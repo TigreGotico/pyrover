@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from pyrover.align import ProgressiveAligner
+from pyrover.compat import CrowdKitROVER
+from pyrover.costs import Cost
+from pyrover.network import Network, Slot, Span
+from pyrover.result import Result
+from pyrover.rover import _timed
+from pyrover.tokens import Hypothesis, Token
+
+
+def _word(key) -> str:
+    """The form of a candidate key, as in the `text` tie rule."""
+    if key is None:
+        return ""
+    if isinstance(key, Span):
+        return " ".join(str(v) for v in key)
+    return str(key)
+
+
+def distance(a: str, b: str) -> float:
+    """Character edit distance of `a` and `b` without spaces, divided by the longer length (1 at least)."""
+    a, b = a.replace(" ", ""), b.replace(" ", "")
+    prev = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i]
+        for j, y in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
+        prev = cur
+    return prev[-1] / max(len(a), len(b), 1)
+
+
+class JoinSplits:
+    """Join runs of 2 to `max_n` tokens of one source that another source wrote as one token."""
+
+    def __init__(self, max_n: int = 3):
+        if max_n < 2:
+            raise ValueError(f"max_n must be 2 or more, got {max_n}")
+        self.max_n = max_n
+
+    def join(self, hypotheses: Sequence[Hypothesis]) -> list[Hypothesis]:
+        """The hypotheses with the joins applied. A joined token is a `_Joined`."""
+        vocab = [{str(t.value) for t in h.tokens} for h in hypotheses]
+        joined = []
+        for i, hyp in enumerate(hypotheses):
+            others = set().union(*(v for j, v in enumerate(vocab) if j != i)) - vocab[i]
+            joined.append(self._scan(hyp, others))
+        return joined
+
+    @staticmethod
+    def spellings(joined: Sequence[Hypothesis]) -> dict[str, str]:
+        """The spelling of each joined value, from the output of `join`."""
+        values = {str(t.value) for h in joined for t in h.tokens if _is_joined(t)}
+        forms: dict[str, dict[str, float]] = {v: {} for v in values}
+        for hyp in joined:
+            for t in hyp.tokens:
+                value = str(t.value)
+                if value in values:
+                    form = t.form if _is_joined(t) else value
+                    forms[value][form] = forms[value].get(form, 0.0) + hyp.weight
+        return {
+            value: max(weights, key=lambda f: (weights[f], len(f), f))
+            for value, weights in forms.items()
+        }
+
+    def _scan(self, hyp, others) -> Hypothesis:
+        tokens, out, k = hyp.tokens, [], 0
+        while k < len(tokens):
+            for n in range(self.max_n, 1, -1):
+                run = tokens[k : k + n]
+                value = "".join(str(t.value) for t in run)
+                if len(run) == n and value in others:
+                    form = " ".join(str(t.value) for t in run)
+                    out.append(_join_tokens(value, run, form))
+                    k += n
+                    break
+            else:
+                out.append(tokens[k])
+                k += 1
+        return dataclasses.replace(hyp, tokens=tuple(out))
+
+
+@dataclass(frozen=True, slots=True)
+class _Joined(Token):
+    """The token of a join: `form` is the split form, `parts` the tokens it replaces. Never in a result."""
+
+    form: str = ""
+    parts: tuple[Token, ...] = ()
+
+
+def _is_joined(token: Token) -> bool:
+    return isinstance(token, _Joined)
+
+
+def _join_tokens(value: str, run: Sequence[Token], form: str) -> Token:
+    timed = _timed(run)
+    conf = None if any(t.conf is None for t in run) else sum(t.conf for t in run) / len(run)
+    return _Joined(
+        value,
+        run[0].start if timed else None,
+        run[-1].end if timed else None,
+        conf,
+        form=form,
+        parts=tuple(run),
+    )
+
+
+class SplitMergeCost(Cost):
+    """Edit-distance cost with the 2:1 merge move (see docs/algorithms/SplitMergeROVER.md)."""
+
+    span = 2
+
+    def __init__(self, max21: float = 0.25):
+        self.max21 = max21
+
+    def match(self, tokens, slot: Slot, net: Network):
+        if len(tokens) == 1:
+            if net.key((tokens[0].value,)) in slot.weights:
+                return 0.0
+            return self._nearest(str(tokens[0].value), slot)
+        form = " ".join(str(t.value) for t in tokens)
+        if any(_word(k) == form for k in slot.weights):
+            c = 0.0
+        else:
+            c = self._nearest(form, slot)
+        return c + 0.5 if c <= self.max21 else None
+
+    def split(self, token, slots, net):
+        return None
+
+    def insert(self, token, net):
+        return 1.0
+
+    def delete(self, slot, net):
+        return 0.0 if None in slot.weights else 1.0
+
+    @staticmethod
+    def _nearest(word: str, slot: Slot) -> float:
+        return min((distance(word, _word(k)) for k in slot.weights if k is not None), default=1.0)
+
+
+class SplitMergeROVER(CrowdKitROVER):
+    """`CrowdKitROVER` that first joins split words that another source wrote as one word."""
+
+    def __init__(
+        self,
+        weights=None,
+        null_penalty: float = 1.0,
+        mbr: float = 0.0,
+        align21: bool = False,
+        max21: float = 0.25,
+        **rover_kwargs,
+    ):
+        super().__init__(weights, null_penalty, mbr, **rover_kwargs)
+        self.joiner = JoinSplits()
+        if align21:
+            self.aligner = ProgressiveAligner(cost=SplitMergeCost(max21), boundary="unit")
+
+    def prepare(self, sources):
+        return self.joiner.join(sources)
+
+    def _decide(self, network) -> Result:
+        result = super()._decide(network)
+        spellings = self.joiner.spellings(network.sources)
+        for d in result.decisions:
+            spelling = spellings.get(d.key) if len(d.tokens) == 1 else None
+            if spelling is not None and spelling != d.key:
+                d.tokens = _spell(d.tokens[0], spelling.split(" "))
+                d.flags.add("split_merge")
+            else:
+                d.tokens = tuple(_plain(t) for t in d.tokens)
+        return result
+
+
+def _plain(token: Token) -> Token:
+    return Token(token.value, token.start, token.end, token.conf, token.meta) if _is_joined(token) else token
+
+
+def _spell(token: Token, words: list[str]) -> tuple[Token, ...]:
+    """The source's own parts when they spell `words` and all have times, else equal parts of the span."""
+    parts = token.parts if _is_joined(token) else ()
+    if [str(t.value) for t in parts] == words and _timed(parts):
+        return tuple(_plain(t) for t in parts)
+    n = len(words)
+    timed = token.start is not None and token.end is not None
+    step = (token.end - token.start) / n if timed else 0.0
+    return tuple(
+        Token(
+            w,
+            token.start + step * k if timed else None,
+            (token.start + step * (k + 1) if k + 1 < n else token.end) if timed else None,
+            token.conf,
+        )
+        for k, w in enumerate(words)
+    )

@@ -16,6 +16,7 @@ from pyrover.rover import (
     MinRiskROVER,
     WeightedROVER,
 )
+from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
 from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import (
     Candidate,
@@ -39,6 +40,7 @@ def catalogue() -> dict[str, str]:
         "WeightedROVER": "original",
         "MinRiskROVER": "original",
         "CrowdKitROVER": "pavlichenko2021",
+        "SplitMergeROVER": "original",
     }
 
 
@@ -69,9 +71,12 @@ __all__ = [
     "rank",
     "EditCounts",
     "Hypothesis",
+    "JoinSplits",
     "Network",
     "ProgressiveAligner",
     "Slot",
+    "SplitMergeCost",
+    "SplitMergeROVER",
     "Span",
     "Step",
     "Token",

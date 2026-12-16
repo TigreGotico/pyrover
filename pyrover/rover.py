@@ -54,9 +54,21 @@ class ROVER:
                 dataclasses.replace(h, tokens=tuple(self.normalizer(t) for t in h.tokens))
                 for h in sources
             ]
-        return self.aligner.build(sources)
+        return self.aligner.build(self.prepare(sources))
+
+    def prepare(self, sources: list[Hypothesis]) -> list[Hypothesis]:
+        """Hook: sees all sources after normalisation, before alignment. The default changes nothing."""
+        return sources
 
     def vote(self, network: Network) -> Result:
+        result = self._decide(network)
+        self._interpolate(result.decisions)
+        for policy in self.policies:
+            policy(result)
+        return result
+
+    def _decide(self, network: Network) -> Result:
+        """The decisions of the vote, before the policies."""
         total = total_weight(network)
         decisions = []
         for j, slot in enumerate(network.slots):
@@ -88,11 +100,7 @@ class ROVER:
                     flags=flags,
                 )
             )
-        self._interpolate(decisions)
-        result = Result(decisions, network, self.detokenizer)
-        for policy in self.policies:
-            policy(result)
-        return result
+        return Result(decisions, network, self.detokenizer)
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Result:
         return self.vote(self.align(hyps, weights))

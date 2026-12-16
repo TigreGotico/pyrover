@@ -9,7 +9,7 @@ A combination has four stages:
 1. **Input.** The caller gives a list of sources. Each source becomes a `Hypothesis`.
 2. **Alignment.** An aligner merges the sources, one at a time, into a `Network` of slots.
 3. **Vote.** A voter scores the candidates of each slot. The tie chain ranks them.
-4. **Policies.** Each policy reads the `Result` and can change decisions in place.
+4. **Policies.** Each policy reads the `Result` and can change decisions in place. With `CrowdKitROVER(keep_empty=True)`, a policy gets the result type that keeps the empty slots in `text`.
 
 A named class, for example `ROVER` or `MinRiskROVER`, is a preset of the four stages. Every stage object is public, so a caller can build any combination.
 
@@ -316,6 +316,7 @@ class ROVER:
     def __init__(self, *, voter=None, aligner=None, policies=(), weights=None,
                  tokenizer=str.split, detokenizer=" ".join, normalizer=None)
     def align(self, hyps, weights=None) -> Network
+    def prepare(self, sources) -> list[Hypothesis]
     def vote(self, network) -> Result
     def combine(self, hyps, weights=None) -> Result
     def __call__(self, hyps, weights=None) -> str
@@ -323,6 +324,7 @@ class ROVER:
 
 - `hyps` is a sequence of anything that `Hypothesis.of` accepts.
 - `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
+- `prepare(sources)` is a hook that sees all sources after normalisation and before alignment. The default returns them unchanged; `SplitMergeROVER` uses it to join split words. The token indexes in `Decision.cells` and `Slot.cells` refer to `network.sources`, which are the prepared sources.
 - `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
 - `detokenizer` gets the list of `str(value)` of the output tokens.
 - `catalogue()` in `pyrover/__init__.py` returns the name of every algorithm class with its source key in `docs/sources.md`.

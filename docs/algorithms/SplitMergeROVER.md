@@ -1,0 +1,78 @@
+# SplitMergeROVER
+
+`SplitMergeROVER` is `CrowdKitROVER` with a repair step for split and merged words. Different sources write "go on" and "goon" for the same word. Without repair, the two forms are two candidates in two slots. With repair, they vote in one slot.
+
+## Part 1: join the splits
+
+`JoinSplits` runs before alignment. It is always on. Let `V_i` be the set of token values of source `i`. Let `O_i` be the union of `V_j` for every other source `j`, minus `V_i`.
+
+1. Scan source `i` from left to right with index `k`.
+2. At `k`, try `n = 3`, then `n = 2`. When the tokens `k` to `k + n - 1` joined with no separator are in `O_i`, replace them by one token with the joined value. Record the occurrence of the form (the `n` tokens joined with one space). Move `k` on by `n`. Otherwise keep the token and move `k` on by 1.
+3. After all sources are scanned, look at each token of each new token list. When its value is a joined value and it is also a token of the original list of the same source, record the occurrence of the merged form (the value itself).
+4. Vote on the new token lists as `CrowdKitROVER` does.
+5. The spelling of a joined value is the recorded form with the largest key `(summed weight, length, form)`. Each occurrence adds the weight of its source. A winning token that holds a joined value is written with the spelling.
+
+A joined token keeps the start of the first token and the end of the last. When any token has no times, the joined token has none. Its confidence is the mean of the confidences, or `None` when any is `None`. A joined token is a private token type that holds the form ("a b") and the tokens it replaces (its parts). Its `meta` is `None`. A `meta` of a source token never marks a join. Every output token is a plain `Token`.
+
+When the spelling is a split form, the decision gets one token for each word. When the output token was joined from parts that spell the same words and all have times, the decision gets those parts with their own times. Otherwise the span of the token goes to the words in equal parts. The decision gets the flag `split_merge`. The respelling runs before the policies, so a policy sees the final tokens. A merged spelling leaves one token and no flag. Only a winner of one token is respelled. A winner of two or more tokens (a `Span` from the 2:1 move) keeps its tokens as written.
+
+## Part 2: the 2:1 move
+
+With `align21=True`, the alignment cost changes. The normalised distance of two strings is the character edit distance (insert, delete, substitute, cost 1) of the strings without spaces, divided by the longer length, and at least 1.
+
+| Move | Cost |
+| :--- | :--- |
+| One token against a slot | 0 when its key is a candidate. Else the smallest normalised distance to a non-null candidate. 1 when the slot has only the null candidate. |
+| Two tokens against one slot | `c` = 0 when the two values joined by one space are the form of a candidate key. Else the smallest normalised distance to a non-null candidate. Allowed only when `c <= max21`. The cost is `c + 0.5`. |
+| Delete | 0 when the slot holds the null candidate, else 1. |
+| Insert | 1. |
+| Split | not allowed. |
+
+The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this order. The cell of a 2:1 move holds two tokens. Its key is `Span((a, b))`, with the form "a b". It is a different candidate from "ab". Part 1 runs before Part 2.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` (all 1) | One weight for each source. |
+| `null_penalty` | 1.0 | Factor on the weight of the null candidate. |
+| `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
+| `align21` | `False` | Use the cost of Part 2. |
+| `max21` | 0.25 | The largest `c` of a 2:1 move. |
+
+Other keyword arguments go to `CrowdKitROVER`. The stages are public: `JoinSplits(max_n=3).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.
+
+## Examples
+
+```python
+from pyrover import SplitMergeROVER
+
+print(SplitMergeROVER(weights=[3, 1])(["go on", "goon"]))  # go on
+print(SplitMergeROVER(weights=[1, 3])(["go on", "goon"]))  # goon
+```
+
+In the first call, "goon" is in `O_0`, so the two tokens of source 0 become "goon". The form "go on" weighs 3 and "goon" weighs 1, so the spelling is "go on". In the second call, the weights are the other way round, so the spelling is "goon".
+
+```python
+from pyrover import SplitMergeROVER
+
+texts = ["abcde", "abc df", "abc df"]
+print(SplitMergeROVER().align(texts).pretty())
+# *   abcde
+# abc df
+# abc df
+print(SplitMergeROVER(align21=True).align(texts).pretty())
+# abcde
+# abc+df
+# abc+df
+```
+
+No source writes "abcdf" as one token, so Part 1 does nothing. Without Part 2, the words "abc" and "df" fill two slots. With Part 2, the two tokens "abc" and "df" go to the slot "abcde" in one 2:1 move. Its `c` is 0.2 (one edit in 5 characters), so the cost is 0.7.
+
+## When it helps
+
+It joins "a b" into "ab" only when another source wrote "ab". It helps on data where sources disagree about word boundaries, for example compounds and clitics. It can hurt when another source wrote the concatenation of two real words as one word: it then joins two real words. Keep it off when the sources have no boundary disagreement. `align21` also can merge two words that are close in form to a word of another source, so keep `max21` low.
+
+## Source
+
+Key `original`: original to pyrover. See [sources](../sources.md).
