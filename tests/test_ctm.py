@@ -204,7 +204,6 @@ def test_write_an_empty_item_writes_nothing_for_it(tmp_path):
         (Token("a"), "has no times"),
         (Token("a", 1.0), "has no times"),
         (Token("a", 1.0, 0.5), "ends before it starts"),
-        (Token("a", 0.0, float("inf")), "not finite"),
         (Token("a b", 0.0, 1.0), "white space"),
         (Token("a\tb", 0.0, 1.0), "white space"),
         (Token("", 0.0, 1.0), "empty"),

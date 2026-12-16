@@ -54,6 +54,8 @@ class Hypothesis:
 
 `weight=None` keeps the weight of a given `Hypothesis`, else 1.0. A weight must be finite and greater than 0, else `ValueError`.
 
+A `Token` time (`start` or `end`) is `None` or a finite real number (`numbers.Real`, for example `int`, `float` or `Fraction`). A `bool`, a string, a `Decimal`, NaN, an infinite value or an `int` too large for a float raises `ValueError`. A missing time is `None`.
+
 ### 2.3 `Span` (`pyrover/network.py`)
 
 `Span` is a subclass of `tuple` for the key of a cell that holds two or more tokens. `Span` overrides `__eq__` and `__hash__`, so a `Span` is never equal to a plain `tuple`:

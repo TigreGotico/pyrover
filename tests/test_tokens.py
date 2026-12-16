@@ -3,6 +3,9 @@ from __future__ import annotations
 import dataclasses
 import math
 
+from decimal import Decimal
+from fractions import Fraction
+
 import pytest
 
 from pyrover import Hypothesis, Token
@@ -69,3 +72,16 @@ def test_weight_must_be_finite_and_positive(weight):
         Hypothesis((Token("a"),), weight=weight)
     with pytest.raises(ValueError):
         Hypothesis.of(Hypothesis.of("a"), weight=weight)
+
+
+@pytest.mark.parametrize("field", ["start", "end"])
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf"), True, "0.5", 10**400, -(10**400), Decimal("0.5")])
+def test_a_time_must_be_a_finite_number(field, bad):
+    with pytest.raises(ValueError, match=f"{field} must be a finite number"):
+        Token("a", **{field: bad})
+
+
+def test_a_time_can_be_none_an_int_or_a_float():
+    assert Token("a", start=0, end=1.5) == Token("a", 0, 1.5)
+    assert Token("a", Fraction(1, 2), 1).start == 0.5
+    assert Token("a").start is None and Token("a").end is None

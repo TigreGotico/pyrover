@@ -417,3 +417,10 @@ def test_vosk_index_counts_across_the_results_of_a_file(tmp_path):
     lines = [{"result": words(("a", 0.0, 0.1, 1.0), ("b", 0.2, 0.3, 1.0))}, {"result": [{"word": "c", "start": None, "end": 0.5}]}]
     with pytest.raises(ValueError, match=r"jl\.json: word 2: start must be a finite number"):
         read_vosk(write(tmp_path, "jl.json", "\n".join(json.dumps(l) for l in lines)))
+
+
+def test_spread_times_near_the_float_limit_raise_with_the_line(tmp_path):
+    # end - start = 3.4e308 overflows to inf, so the spread times are not finite.
+    p = write(tmp_path, "big.tsv", "rec1\t0.0\t1.0\ta\nrec1\t-1.7e308\t1.7e308\ta b c\n")
+    with pytest.raises(ValueError, match=r"big\.tsv, line 2: Token\.(start|end) must be a finite number"):
+        read_segments(p, spread_times=True)

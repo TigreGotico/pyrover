@@ -98,7 +98,7 @@ Returns `{(waveform, channel): Hypothesis}`, with one hypothesis for each pair, 
 
 `items` maps `(waveform, channel)` to a `Result`, a `Hypothesis` or a sequence of `Token`. The writer makes one record for each token, in the order of `items`, and the UTF-8 file ends each line with `\n`. The begin time and the end are rounded to `decimals` decimals, and the duration is the difference of the two rounded values, written with `decimals` decimals. The confidence is written as `repr` of the number.
 
-- A token without times, a token that ends before it starts, or a time that is not finite raises `ValueError`.
+- A token without times or a token that ends before it starts raises `ValueError`. A `Token` cannot hold a time that is not finite.
 - A word, waveform or channel that is empty or has white space raises `ValueError`.
 - A confidence that is not a finite real number (a `bool` is not one), a waveform or channel that starts with `;;`, and a word that is an alternation tag (`<ALT_BEGIN>`, `<ALT>`, `<ALT_END>`) raise `ValueError`.
 - `read_ctm` of the written file gives the same tokens when all times have at most `decimals` decimals. Other times come back within half a unit of the last decimal: a token from `0.0004` to `0.0006` with `decimals=3` is written as `0.000 0.001`.

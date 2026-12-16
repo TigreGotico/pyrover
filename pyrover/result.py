@@ -3,11 +3,10 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass, field, replace
-from numbers import Real
 from typing import Any
 
 from pyrover.network import Network
-from pyrover.tokens import Hypothesis, Token
+from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import Candidate
 
 
@@ -146,7 +145,6 @@ class Result:
 
 
 def _check_number(name: str, value: Any, low: float, *, strict: bool) -> None:
-    ok = isinstance(value, Real) and not isinstance(value, bool) and math.isfinite(value)
-    if not ok or (value <= low if strict else value < low):
+    if not _is_number(value) or (value <= low if strict else value < low):
         bound = "greater than" if strict else "at least"
         raise ValueError(f"{name} must be a finite number {bound} {low}, got {value!r}")

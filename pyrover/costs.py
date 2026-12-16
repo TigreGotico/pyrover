@@ -152,7 +152,6 @@ class TimeCost(Cost):
             if self.untimed is None:
                 raise UntimedToken(f"token {token.value!r} has no times")
             return self.untimed
-        _check_finite(token)
         duration = token.end - token.start
         if not duration >= 0:
             raise ValueError(f"token {token.value!r} ends before it starts")
@@ -180,7 +179,6 @@ class TimeCost(Cost):
                 raise UntimedToken(f"token {token.value!r} has no times")
             key = net.key((token.value,))
             return [self.untimed * (0.0 if key in s.weights else 1.0) for s in slots]
-        _check_finite(token)
         start, end, key, mismatch = token.start, token.end, net.key((token.value,)), self.mismatch
         row = []
         for slot, cells in zip(slots, self._cells(slots, net)):
@@ -224,11 +222,6 @@ class TimeCost(Cost):
         raise ValueError("a slot has no token with times")
 
 
-def _check_finite(token):
-    if not (math.isfinite(token.start) and math.isfinite(token.end)):
-        raise ValueError(f"token {token.value!r} has a time that is not finite")
-
-
 def _timed_cells(slot, net):
     """`(start, end, key)` of each non-null cell of the slot whose first token has a start and last token an end."""
     cells = []
@@ -237,9 +230,5 @@ def _timed_cells(slot, net):
             tokens = net.sources[source].tokens
             first, last = tokens[indexes[0]], tokens[indexes[-1]]
             if first.start is not None and last.end is not None:
-                if not math.isfinite(first.start):
-                    raise ValueError(f"token {first.value!r} has a time that is not finite")
-                if not math.isfinite(last.end):
-                    raise ValueError(f"token {last.value!r} has a time that is not finite")
                 cells.append((first.start, last.end, net.key(tuple(tokens[i].value for i in indexes))))
     return cells

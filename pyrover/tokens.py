@@ -4,7 +4,20 @@ import dataclasses
 import math
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass, field
+from numbers import Real
 from typing import Any
+
+
+def _is_number(x) -> bool:
+    """A finite real number; a bool is not one."""
+    if type(x) is float:
+        return x - x == 0.0  # False for nan and inf
+    if isinstance(x, bool) or not isinstance(x, Real):
+        return False
+    try:
+        return math.isfinite(x)
+    except OverflowError:  # an int too large for a float
+        return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +31,10 @@ class Token:
     def __post_init__(self):
         if self.value is None:
             raise ValueError("Token.value must not be None")
+        for name in ("start", "end"):
+            x = getattr(self, name)
+            if x is not None and not _is_number(x):
+                raise ValueError(f"Token.{name} must be a finite number or None, got {x!r}")
 
 
 @dataclass(frozen=True, slots=True)

@@ -144,7 +144,6 @@ A slot of the network can hold more than two words, and a slot can hold a null c
 - The token pairs with the closest cell of the slot, and the other cells do not add to the cost. See the next section for SCTK.
 - A deletion costs 0 when the slot holds the null candidate, as for `ZeroOne`: the new null joins the null that is already there.
 - A token that ends before it starts raises `ValueError`.
-- A token, or a cell of a slot, with a begin or end time that is not finite raises `ValueError("token <value> has a time that is not finite")`, before the check of the order.
 
 ### Relation to the SCTK network alignment
 

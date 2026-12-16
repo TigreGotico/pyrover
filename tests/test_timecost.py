@@ -180,32 +180,6 @@ def test_a_token_that_ends_before_it_starts_raises():
         TimeCost().insert(Token("b", 2.0, 1.0), net)
 
 
-BAD_TIMES = [(math.nan, 1.0), (math.inf, 2.0), (0.0, math.inf), (-math.inf, 1.0), (0.0, math.nan)]
-
-
-@pytest.mark.parametrize("start, end", BAD_TIMES)
-def test_a_token_time_that_is_not_finite_raises_before_the_order_check(start, end):
-    net = slots_of([Token("a", 0.0, 1.0)])
-    token = Token("zz", start, end)
-    message = "token 'zz' has a time that is not finite"
-    with pytest.raises(ValueError, match=message):
-        TimeCost().insert(token, net)
-    with pytest.raises(ValueError, match=message):
-        TimeCost().match((token,), net.slots[0], net)
-    with pytest.raises(ValueError, match=message):
-        TimeCost().pair_row(token, net.slots, net)
-
-
-@pytest.mark.parametrize("start, end", BAD_TIMES)
-def test_a_cell_time_that_is_not_finite_raises_before_the_order_check(start, end):
-    net = slots_of([Token("yy", start, end)])
-    message = "token 'yy' has a time that is not finite"
-    with pytest.raises(ValueError, match=message):
-        TimeCost().delete(net.slots[0], net)
-    with pytest.raises(ValueError, match=message):
-        TimeCost().match((Token("a", 0.0, 1.0),), net.slots[0], net)
-
-
 def test_the_cost_is_a_cost_with_span_one_and_no_anchors():
     cost = TimeCost()
     assert isinstance(cost, Cost) and cost.span == 1

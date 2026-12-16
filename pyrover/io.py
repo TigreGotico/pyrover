@@ -9,7 +9,7 @@ from decimal import Decimal, DecimalException
 from pathlib import Path
 
 from pyrover.result import Result
-from pyrover.rover import _is_number
+from pyrover.tokens import _is_number
 from pyrover.tokens import Hypothesis, Token
 
 Key = tuple[str, float]
@@ -47,7 +47,10 @@ def read_segments(path, *, sep: str = "\t", spread_times: bool = False) -> dict[
                 raise ValueError(f"{path}, line {number}: repeated key {key!r}")
             tokens = tuple(Token(w) for w in words)
             if spread_times:
-                tokens = _spread(words, start, end, key)
+                try:
+                    tokens = _spread(words, start, end, key)
+                except ValueError as e:  # a span near the float limit gives times that are not finite
+                    raise ValueError(f"{path}, line {number}: {e}") from None
             segments[key] = Hypothesis(tokens, source=name, meta={"start": start, "end": end})
     return segments
 
@@ -243,8 +246,6 @@ def write_ctm(path, items: Mapping[tuple[str, str], Result | Hypothesis | Sequen
                 raise ValueError(f"token {word!r} of {waveform} {channel}: confidence must be a finite real number")
             if token.start is None or token.end is None:
                 raise ValueError(f"token {word!r} of {waveform} {channel} has no times")
-            if not (math.isfinite(token.start) and math.isfinite(token.end)):
-                raise ValueError(f"token {word!r} of {waveform} {channel}: times are not finite")
             if token.end < token.start:
                 raise ValueError(f"token {word!r} of {waveform} {channel} ends before it starts")
             start, end = round(token.start, decimals), round(token.end, decimals)

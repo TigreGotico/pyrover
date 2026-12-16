@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import dataclasses
-import math
 from collections.abc import Callable, Sequence
 
 from pyrover.align import PositionalAligner, ProgressiveAligner
@@ -9,7 +8,7 @@ from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
-from pyrover.tokens import Hypothesis
+from pyrover.tokens import Hypothesis, _is_number
 from pyrover.voting import (
     ConfidenceVoter,
     FrequencyVoter,
@@ -188,15 +187,6 @@ def _segment_span(network):
     if not spans:
         return None
     return min(s for s, _ in spans), max(e for _, e in spans)
-
-
-def _is_number(x):
-    if not isinstance(x, (int, float)) or isinstance(x, bool):
-        return False
-    try:
-        return math.isfinite(x)
-    except OverflowError:  # an int too large for a float
-        return False
 
 
 def _timed(tokens):

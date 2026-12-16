@@ -326,3 +326,8 @@ def test_a_chunk_keeps_the_class_of_its_parent():
     chunks = result.chunks(100)
     assert [type(c) for c in chunks] == [type(result)] * len(chunks)
     assert " ".join(c.text for c in chunks) == "a  c"
+
+
+def test_a_max_len_too_large_for_a_float_raises_value_error():
+    with pytest.raises(ValueError, match="max_len"):
+        middle().chunks(10**400)
