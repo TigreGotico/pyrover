@@ -35,6 +35,7 @@ Each algorithm page cites a source by its key in this table. "Checked" means tha
 | `sim2007` | Sim, K. C. et al. 2007. Consensus network decoding for statistical machine translation system combination. ICASSP 2007. | MBR backbone under TER | Not read |
 | `lee2002` | Lee, C., Grasso, C., Sharlow, M. 2002. Multiple sequence alignment using partial order graphs. Bioinformatics 18(3). | Partial order alignment | Not read |
 | `kheang2015` | Kheang, S., Katsurada, K., Iribe, Y. 2015. Model prioritization voting schemes for phoneme transition network-based grapheme-to-phoneme conversion. CIST 2015. | ROVER for G2P with model priority | Not read |
+| `bisani2004` | Bisani, M., Ney, H. 2004. Bootstrap estimates for confidence intervals in ASR performance evaluation. ICASSP 2004. | Eq. 1 to 7 and footnote 2 (PDF p. 1 to 2); eq. 8 and 9 (p. 3) | Checked |
 | `original` | Original to pyrover. | — | — |
 
 The saved copies are in the maintainer's papers library. The library is not part of this repository.

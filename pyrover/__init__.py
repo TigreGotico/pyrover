@@ -2,6 +2,15 @@
 from __future__ import annotations
 
 from pyrover.align import PREFER, PositionalAligner, ProgressiveAligner, Step, align
+from pyrover.bootstrap import (
+    PairedInterval,
+    WERInterval,
+    bootstrap_wer,
+    interval,
+    mean_and_se,
+    paired_bootstrap,
+    segment_counts,
+)
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
@@ -83,8 +92,11 @@ __all__ = [
     "TimeCost",
     "TimeROVER",
     "Result",
+    "PairedInterval",
     "Voter",
+    "WERInterval",
     "WeightedROVER",
+    "bootstrap_wer",
     "build_candidates",
     "cut",
     "join_segments",
@@ -113,8 +125,12 @@ __all__ = [
     "class_counts",
     "default_key",
     "edit_counts",
+    "interval",
+    "mean_and_se",
     "oracle_wer",
+    "paired_bootstrap",
     "read_ctm",
+    "segment_counts",
     "write_ctm",
     "wer",
 ]
