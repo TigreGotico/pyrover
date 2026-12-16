@@ -68,24 +68,36 @@ def union_segments(files: Sequence[dict[Key, Hypothesis]]) -> dict[Key, list[Hyp
     return {key: [f.get(key) or Hypothesis((), source=key[0]) for f in files] for key in keys}
 
 
-def _vosk_word(w, path, index: int, previous: Token | None) -> Token:
+def _word_token(w, path, index: int, previous: tuple[int, Token] | None, keys: tuple) -> Token:
+    """One token from the word object at `index`; `previous` is the index and token of the last kept object."""
+    value, start, end, conf = keys
     if not isinstance(w, dict):
         raise ValueError(f"{path}: word {index}: expected a JSON object, found {type(w).__name__}")
-    missing = [k for k in ("word", "start", "end") if k not in w]
+    missing = [k for k in (value, start, end) if k not in w]
     if missing:
         raise ValueError(f"{path}: word {index}: missing the key {missing[0]!r}")
-    if not isinstance(w["word"], str):
-        raise ValueError(f"{path}: word {index}: word must be a string, found {w['word']!r}")
-    for field in ("start", "end"):
+    if not isinstance(w[value], str):
+        raise ValueError(f"{path}: word {index}: {value} must be a string, found {w[value]!r}")
+    for field in (start, end):
         if not _is_number(w[field]):
             raise ValueError(f"{path}: word {index}: {field} must be a finite number, found {w[field]!r}")
-    if "conf" in w and not _is_number(w["conf"]):
-        raise ValueError(f"{path}: word {index}: conf must be a finite number, found {w['conf']!r}")
-    if w["start"] > w["end"]:
+    if conf is not None and conf in w and not _is_number(w[conf]):
+        raise ValueError(f"{path}: word {index}: {conf} must be a finite number, found {w[conf]!r}")
+    if w[start] > w[end]:
         raise ValueError(f"{path}: word {index} needs finite times with start <= end")
-    if previous is not None and w["start"] < previous.start:
-        raise ValueError(f"{path}: the start of word {index} is before the start of word {index - 1}")
-    return Token(w["word"], w["start"], w["end"], w.get("conf"))
+    if previous is not None and w[start] < previous[1].start:
+        raise ValueError(f"{path}: the start of word {index} is before the start of word {previous[0]}")
+    return Token(w[value], w[start], w[end], w[conf] if conf is not None and conf in w else None)
+
+
+def _tokens(words, path, keys: tuple, kind: tuple | None) -> tuple[Token, ...]:
+    """The tokens of the word objects; an object whose `kind[0]` is not `kind[1]` is skipped."""
+    kept: list[tuple[int, Token]] = []
+    for index, w in enumerate(words):
+        if kind is not None and isinstance(w, dict) and w.get(kind[0]) != kind[1]:
+            continue
+        kept.append((index, _word_token(w, path, index, kept[-1] if kept else None, keys)))
+    return tuple(token for _, token in kept)
 
 
 def read_vosk(path) -> Hypothesis:
@@ -129,10 +141,33 @@ def read_vosk(path) -> Hypothesis:
             elif "text" not in item:
                 raise ValueError(f"{path}: item {index}: expected the key 'result' or 'text', found {sorted(item)}")
         source, meta = stem, None
-    tokens = []
-    for i, w in enumerate(words):
-        tokens.append(_vosk_word(w, path, i, tokens[-1] if tokens else None))
-    return Hypothesis(tuple(tokens), source=source, meta=meta)
+    return Hypothesis(_tokens(words, path, ("word", "start", "end", "conf"), None), source=source, meta=meta)
+
+
+def read_words(
+    path,
+    *,
+    value: str = "word",
+    start: str = "start",
+    end: str = "end",
+    conf: str | None = "conf",
+    kind: tuple[str, object] | None = None,
+) -> Hypothesis:
+    """Read a JSON word list: one object with `words`, or a bare list of word objects.
+
+    `kind=(key, wanted)` keeps the objects with `item[key] == wanted` and skips the rest.
+    `conf=None` reads no confidence. The source is the file stem.
+    """
+    stem = Path(path).stem
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        data = json.load(f)
+    if isinstance(data, dict):
+        if "words" not in data:
+            raise ValueError(f"{path}: expected the key 'words', found {sorted(data)}")
+        data = data["words"]
+    if not isinstance(data, list):
+        raise ValueError(f"{path}: expected a list of words, found {type(data).__name__}")
+    return Hypothesis(_tokens(data, path, (value, start, end, conf), kind), source=stem)
 
 
 def join_segments(segments: dict[Key, Hypothesis], name: str) -> Hypothesis:

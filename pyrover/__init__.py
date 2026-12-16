@@ -14,7 +14,7 @@ from pyrover.bootstrap import (
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
-from pyrover.io import cut, join_segments, read_ctm, read_segments, read_vosk, union_segments, write_ctm
+from pyrover.io import cut, join_segments, read_ctm, read_segments, read_vosk, read_words, union_segments, write_ctm
 from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
     ClassCounts,
@@ -102,6 +102,7 @@ __all__ = [
     "join_segments",
     "read_segments",
     "read_vosk",
+    "read_words",
     "union_segments",
     "catalogue",
     "rank",

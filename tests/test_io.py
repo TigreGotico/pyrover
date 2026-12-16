@@ -12,6 +12,7 @@ from pyrover import (
     join_segments,
     read_segments,
     read_vosk,
+    read_words,
     union_segments,
 )
 
@@ -424,3 +425,125 @@ def test_spread_times_near_the_float_limit_raise_with_the_line(tmp_path):
     p = write(tmp_path, "big.tsv", "rec1\t0.0\t1.0\ta\nrec1\t-1.7e308\t1.7e308\ta b c\n")
     with pytest.raises(ValueError, match=r"big\.tsv, line 2: Token\.(start|end) must be a finite number"):
         read_segments(p, spread_times=True)
+
+
+def spaced(*items):
+    return [{"type": t, "text": w, "start": s, "end": e} for t, w, s, e in items]
+
+
+def test_words_kind_keeps_only_word_items(tmp_path):
+    items = spaced(
+        ("spacing", " ", 0.0, 0.1),
+        ("word", "red", 0.1, 0.4),
+        ("audio_event", "laugh", 0.4, 0.5),
+        ("word", "cup", 0.5, 0.9),
+    )
+    h = read_words(write(tmp_path, "kw.json", json.dumps({"words": items})), value="text", kind=("type", "word"), conf=None)
+    assert h.tokens == (Token("red", 0.1, 0.4), Token("cup", 0.5, 0.9))
+    assert h.source == "kw"
+
+
+def test_words_bare_list(tmp_path):
+    h = read_words(write(tmp_path, "bare.json", json.dumps(words(("one", 0.1, 0.4, 0.9)))))
+    assert h.tokens == (Token("one", 0.1, 0.4, 0.9),)
+    assert h.source == "bare"
+
+
+def test_words_vosk_object_matches_read_vosk(tmp_path):
+    obj = {"uid": "rec-9", "words": words(("one", 0.1, 0.4, 0.9), ("two", 0.5, 0.8, 0.7))}
+    p = write(tmp_path, "v.json", json.dumps(obj))
+    assert read_words(p).tokens == read_vosk(p).tokens
+
+
+def test_words_missing_kept_key_names_item(tmp_path):
+    items = spaced(("word", "a", 0.0, 0.1)) + [{"type": "word", "start": 0.2, "end": 0.3}]
+    p = write(tmp_path, "mk.json", json.dumps({"words": items}))
+    with pytest.raises(ValueError, match=r"mk\.json: word 1: missing the key 'text'"):
+        read_words(p, value="text", kind=("type", "word"), conf=None)
+
+
+@pytest.mark.parametrize("bad", ["NaN", "true", '"1.0"'])
+def test_words_bad_time_names_item(tmp_path, bad):
+    p = write(tmp_path, "bt.json", '{"words": [{"text": "a", "start": 0.0, "end": 0.1}, {"text": "b", "start": %s, "end": 0.5}]}' % bad)
+    with pytest.raises(ValueError, match=r"bt\.json: word 1: start must be a finite number"):
+        read_words(p, value="text", conf=None)
+
+
+def test_words_start_after_end_names_item(tmp_path):
+    items = spaced(("word", "a", 0.0, 0.1), ("word", "b", 0.9, 0.5))
+    p = write(tmp_path, "se.json", json.dumps({"words": items}))
+    with pytest.raises(ValueError, match=r"se\.json: word 1 needs finite times with start <= end"):
+        read_words(p, value="text", kind=("type", "word"), conf=None)
+
+
+def test_words_no_kept_items_gives_empty(tmp_path):
+    items = spaced(("spacing", " ", 0.0, 0.1))
+    h = read_words(write(tmp_path, "none.json", json.dumps({"words": items})), value="text", kind=("type", "word"), conf=None)
+    assert h == Hypothesis((), source="none")
+
+
+def test_read_words_names_the_value_key_in_the_error(tmp_path):
+    path = tmp_path / "w.json"
+    path.write_text('[{"text": 3, "start": 0.0, "end": 1.0}]')
+    with pytest.raises(ValueError, match="word 0: text must be a string"):
+        read_words(path, value="text")
+
+
+def _words_file(tmp_path, items):
+    path = tmp_path / "w.json"
+    path.write_text(json.dumps(items))
+    return path
+
+
+def test_read_words_order_error_names_the_previous_kept_object(tmp_path):
+    path = _words_file(tmp_path, [
+        {"type": "word", "text": "a", "start": 5.0, "end": 6.0},
+        {"type": "spacing", "text": " ", "start": 0.0, "end": 0.1},
+        {"type": "spacing", "text": " ", "start": 0.1, "end": 0.2},
+        {"type": "word", "text": "b", "start": 1.0, "end": 2.0},
+    ])
+    with pytest.raises(ValueError, match="the start of word 3 is before the start of word 0$"):
+        read_words(path, value="text", kind=("type", "word"))
+
+
+def test_read_words_index_counts_the_skipped_objects(tmp_path):
+    path = _words_file(tmp_path, [{"type": "spacing"}, {"type": "word", "text": "a", "start": 0.0}])
+    with pytest.raises(ValueError, match="word 1: missing the key 'end'"):
+        read_words(path, value="text", kind=("type", "word"))
+
+
+def test_read_words_does_not_check_a_skipped_object(tmp_path):
+    path = _words_file(tmp_path, [{"type": "audio_event", "start": "x"}, {"type": "word", "text": "a", "start": 0.0, "end": 1.0}])
+    assert read_words(path, value="text", kind=("type", "word")).tokens == (Token("a", 0.0, 1.0),)
+
+
+def test_read_words_custom_keys(tmp_path):
+    path = _words_file(tmp_path, [{"w": "a", "t0": 0.0, "t1": 1.0, "p": 0.5}])
+    assert read_words(path, value="w", start="t0", end="t1", conf="p").tokens == (Token("a", 0.0, 1.0, 0.5),)
+
+
+def test_read_words_bad_conf_under_a_custom_key(tmp_path):
+    path = _words_file(tmp_path, [{"word": "a", "start": 0.0, "end": 1.0, "p": "bad"}])
+    with pytest.raises(ValueError, match="word 0: p must be a finite number, found 'bad'"):
+        read_words(path, conf="p")
+
+
+def test_read_words_conf_none_ignores_the_conf_key(tmp_path):
+    path = _words_file(tmp_path, [{"word": "a", "start": 0.0, "end": 1.0, "conf": "bad"}])
+    assert read_words(path, conf=None).tokens == (Token("a", 0.0, 1.0),)
+
+
+def test_read_words_a_non_object_item_under_a_filter(tmp_path):
+    path = _words_file(tmp_path, [{"type": "word", "word": "a", "start": 0.0, "end": 1.0}, "b"])
+    with pytest.raises(ValueError, match="word 1: expected a JSON object, found str"):
+        read_words(path, kind=("type", "word"))
+
+
+def test_read_words_object_without_words(tmp_path):
+    with pytest.raises(ValueError, match="expected the key 'words', found \\['text'\\]"):
+        read_words(_words_file(tmp_path, {"text": "a"}))
+
+
+def test_read_words_words_not_a_list(tmp_path):
+    with pytest.raises(ValueError, match="expected a list of words, found dict"):
+        read_words(_words_file(tmp_path, {"words": {}}))

@@ -68,6 +68,34 @@ The reader joins the results in file order. The start times must not decrease. I
 
 The reader checks each word in file order, and the first bad word raises `ValueError` with the path and the word index. The index counts the words of the whole file, across all results. A word is bad when it is not an object, when it has no `word`, `start` or `end` key, when `word` is not a string, or when a `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers. A missing `conf` gives `None`.
 
+## Word lists
+
+`read_words(path, *, value="word", start="start", end="end", conf="conf", kind=None)` reads a JSON file of word objects and returns one `Hypothesis`. The file holds one object with a `words` list, or a bare list of word objects. The source is the file stem. With the defaults, the `words` object of Vosk JSON gives the same tokens as `read_vosk`.
+
+- `value`, `start`, `end` and `conf` name the keys of a word object. With `conf=None`, no confidence is read and each token has `conf=None`.
+- `kind=(key, wanted)` keeps the objects with `item[key] == wanted`. The other objects are skipped, and their keys are not checked.
+- A kept object must have the keys `value`, `start` and `end`. Its `value` is a string. The time and order rules are those of `read_vosk`. The order rule compares each kept object with the kept object before it.
+- A `ValueError` names the path and the index of the object in the list. The index counts the skipped objects too.
+- A file with no kept object gives an empty `Hypothesis`.
+
+Example. The spacing object has no word, so the filter drops it:
+
+```json
+{"words": [{"type": "word", "text": "red", "start": 0.5, "end": 0.9},
+           {"type": "spacing", "text": " ", "start": 0.9, "end": 1.0},
+           {"type": "word", "text": "cup", "start": 1.0, "end": 1.4}]}
+```
+
+```python
+read_words("kitchen.json", value="text", kind=("type", "word"), conf=None).tokens
+```
+
+Output:
+
+```text
+(Token(value='red', start=0.5, end=0.9, conf=None, meta=None), Token(value='cup', start=1.0, end=1.4, conf=None, meta=None))
+```
+
 ## CTM
 
 The CTM format is the time-marked input of the SCTK programs `sclite` and `rover`. Key `sctk_ctm` in [sources](sources.md). A file holds one record on each line:
