@@ -105,8 +105,32 @@ def edit_counts(
     tokenizer: Callable[[str], list] = str.split,
     lower: bool = False,
 ) -> EditCounts:
-    kinds = [op for op, _, _ in alignment(reference, hypothesis, tokenizer=tokenizer, lower=lower)]
-    return EditCounts(kinds.count("hit"), kinds.count("sub"), kinds.count("del"), kinds.count("ins"))
+    ref = _prepare(reference, tokenizer, lower)
+    hyp = _prepare(hypothesis, tokenizer, lower)
+    n, m = len(ref), len(hyp)
+    # One integer per cell: cost * big - hits. The lowest value has the lowest cost, then the most hits.
+    big = n + m + 1
+    prev = [j * big for j in range(m + 1)]
+    for i in range(1, n + 1):
+        r = ref[i - 1]
+        left = i * big
+        cur = [left]
+        for h, diag, up in zip(hyp, prev, prev[1:]):
+            low = diag - 1 if h == r else diag + big
+            x = up + big
+            if x < low:
+                low = x
+            x = left + big
+            if x < low:
+                low = x
+            left = low
+            cur.append(low)
+        prev = cur
+    cost = -(-prev[m] // big)
+    hits = cost * big - prev[m]
+    # With cost C and hits H on every best path: S = N + M - 2H - C, D = N - H - S, I = M - H - S.
+    subs = n + m - 2 * hits - cost
+    return EditCounts(hits, subs, n - hits - subs, m - hits - subs)
 
 
 def wer(references: Sequence, hypotheses: Sequence, **kwargs: Any) -> float:

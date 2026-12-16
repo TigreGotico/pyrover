@@ -1,0 +1,60 @@
+# Performance
+
+These numbers come from `bench/speed.py`. The script takes no arguments and runs in about 85 seconds.
+
+## Measurements
+
+| Case | Time | Peak memory |
+| :--- | :--- | :--- |
+| `ROVER`, 5 sources of 30 tokens | 476 combines per second | |
+| `align`, 2 sources of 2,000 tokens, `ZeroOne`, exact DP | 0.71 s | 36.3 MB |
+| `ROVER(aligner=ProgressiveAligner(anchor="auto"))`, 5 sources of 10,000 tokens, 500 words, uniform (n = 4) | 0.68 s | 25.6 MB |
+| The same, 5,000 words, Zipf with exponent 1.1 (n = 3) | 0.79 s | 25.9 MB |
+| `edit_counts`, 2 sequences of 20,000 tokens | 55.7 s | 2.4 MB |
+
+In the two anchored cases, kept anchor pairs hold 56 % (uniform) and 55 % (Zipf) of the tokens of the second source. The sources of the alignment cases differ from a reference by 10 % random substitutions, deletions and insertions.
+
+Peak memory comes from `tracemalloc`. The memory of `edit_counts` depends on the length of one row, not on the number of rows. The script measures it with 200 rows of 20,000 cells. The time comes from the full 20,000 by 20,000 run, which has 400 million cells.
+
+## Anchor size against alphabet
+
+A short n-gram is unique by chance when the alphabet is small. The input is 400 tokens over 4 letters with a repeated phrase, 20 % substitutions, 10 % deletions and 10 % insertions. Each row has 100 inputs. `exact_cells=1`.
+
+| `anchor` | Optimal alignments of 100 |
+| :--- | :--- |
+| 4 | 81 |
+| 6 | 86 |
+| 8 | 97 |
+| 10 | 98 |
+| 11 | 100 |
+| `"auto"` (n = 11) | 100 |
+
+With 26 letters and the same noise, `anchor="auto"` (n = 5) gives at least 99 of 100. Use `anchor="auto"` unless the alphabet is known.
+
+## Limits of anchors
+
+An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`) is the reference. Each row is `anchor="auto"` with `exact_cells=1`, on 26 letters.
+
+| Case | Alignments at the exact cost | Largest excess |
+| :--- | :--- | :--- |
+| 600 tokens, 300 tokens deleted in the middle, 10 % substitutions, 200 inputs | 84 of 200 | 4 edits |
+| 4 sources of 250 tokens, 25 % noise, all 3 merges, 150 inputs | 142 of 150 | not measured |
+
+With 300 words instead of 26 letters, the second row is 139 of 150. Use the exact DP when a result must be optimal.
+
+## Machine
+
+- CPU: 11th Gen Intel(R) Core(TM) i9-11900H @ 2.50GHz
+- Python: 3.14.6
+
+## How the speed is reached
+
+- A cost with `span == 1` fills the table in plain loops. It reads the one-sided costs and `pair_row` once for each token.
+- With `anchor=n`, a long input is cut at n-grams that occur once in the tokens and at one slot position. The exact DP runs on the gaps. The result can differ from the exact DP, so the network is marked `approximate`.
+- `edit_counts` keeps two rows and packs the cost and the hits into one integer.
+
+## Run
+
+```bash
+python bench/speed.py
+```

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -26,6 +27,10 @@ class Cost:
     def delete(self, slot: Slot, net: Network) -> float:
         raise NotImplementedError
 
+    def pair_row(self, token: Token, slots: Sequence[Slot], net: Network) -> list[float | None]:
+        """`match((token,), slot)` for every slot. A subclass may compute the row faster."""
+        return [self.match((token,), s, net) for s in slots]
+
 
 class ZeroOne(Cost):
     def match(self, tokens, slot, net):
@@ -41,3 +46,9 @@ class ZeroOne(Cost):
 
     def delete(self, slot, net):
         return 0.0 if None in slot.weights else 1.0
+
+    def pair_row(self, token, slots, net):
+        if type(self).match is not ZeroOne.match:  # a subclass that changes match must keep it in force
+            return super().pair_row(token, slots, net)
+        key = net.key((token.value,))
+        return [0.0 if key in s.weights else 1.0 for s in slots]

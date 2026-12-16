@@ -109,3 +109,13 @@ def test_golden_jiwer_rows():
         assert counts(c) == (hits, subs, dels, ins)
         summed = [s + x for s, x in zip(summed, counts(c))]
     assert summed == list(map(int, total[3:7]))
+
+
+def test_two_row_counts_equal_the_counts_of_the_full_table():
+    rng = random.Random(17)
+    for case in range(2000):
+        ref = [rng.choice("abcd") for _ in range(rng.randint(0, 14))]
+        hyp = [rng.choice("abcd") for _ in range(rng.randint(0, 14))]
+        kinds = [op for op, _, _ in alignment(ref, hyp)]
+        want = EditCounts(kinds.count("hit"), kinds.count("sub"), kinds.count("del"), kinds.count("ins"))
+        assert edit_counts(ref, hyp) == want, (case, ref, hyp)

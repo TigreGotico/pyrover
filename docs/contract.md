@@ -118,8 +118,10 @@ class Cost:
     def split(self, token: Token, slots: tuple[Slot, ...], net: Network) -> float | None
     def insert(self, token: Token, net: Network) -> float
     def delete(self, slot: Slot, net: Network) -> float
+    def pair_row(self, token: Token, slots: Sequence[Slot], net: Network) -> list[float | None]
 ```
 
+- `pair_row` returns `match((token,), slot)` for every slot. The default does exactly that. A subclass can override it to compute the row faster. `align` uses it when `span == 1`.
 - `match` with one token is the 1:1 move. With 2 to `span` tokens it is the merge move. `None` forbids the move.
 - `split` puts one token against 2 to `span` adjacent slots. `None` forbids the move.
 - All costs are finite and 0 or more.
@@ -158,7 +160,8 @@ class Step:
 ### 4.2 `align`
 
 ```python
-def align(tokens, slots, cost, net, prefer=PREFER, boundary="cumulative") -> list[Step]
+def align(tokens, slots, cost, net, prefer=PREFER, boundary="cumulative",
+          anchor=0, exact_cells=4_000_000) -> list[Step]
 PREFER = ("pair", "delete", "insert", "merge", "split")
 ```
 
@@ -166,6 +169,16 @@ PREFER = ("pair", "delete", "insert", "merge", "split")
 - The backtrace starts at `D[n][m]`. At each cell it takes the first move in `prefer` whose predecessor cost plus move cost equals `D[i][j]`. For merge and split, a smaller n comes first.
 - Costs are compared with `==` on floats that the DP added in one fixed order, so the result is deterministic.
 - `boundary="cumulative"` (the default) fills row 0 and column 0 with the move costs. `boundary="unit"` sets `D[0][j] = j` and `D[i][0] = i`, even when slot `j` holds the null. Then the backtrace only deletes at row 0 and only inserts at column 0. `ProgressiveAligner` takes the same keyword.
+
+`anchor=0` (the default) always runs the exact DP. With `anchor=n` (n ≥ 1), `align` uses anchors when `len(tokens) * len(slots)` is more than `exact_cells`:
+
+- An anchor is a pair (i, j) where the n-gram of keys `tokens[i:i+n]` occurs once among the tokens and matches the slots at exactly one position `j`. A slot position matches an n-gram when each key is a key of its slot. A position with more than 16 key combinations is not indexed. Null keys never take part.
+- The longest chain of anchors that rises in i and in j is kept. Ties go to the smaller i, then the smaller j.
+- Anchors on one diagonal with touching n-grams form a run of matched pairs. A run loses its first and last pair, because they border a gap. Each other pair has equal keys. It becomes a pair step when `cost.match` for it returns 0; otherwise it is dropped.
+- A run on diagonal d (token index minus slot index) between runs on diagonals a and b is dropped when `|d - a| + |b - d| - |b - a|` is larger than its number of pairs. The start has diagonal 0 and the end has `len(tokens) - len(slots)`. The rule repeats until no run is dropped.
+- `anchor="auto"` sets n to the smallest integer n ≥ 3 with `V**n >= 16 * len(tokens) * len(slots)`, where V is the number of distinct non-null keys in the tokens and the slots. With V < 2 it uses no anchors.
+- Each gap between kept pairs is aligned with the exact DP. The first gap keeps `boundary`; every later gap uses `"cumulative"`, because `"unit"` applies to row 0 and column 0 of the whole table only. A gap with more than `exact_cells` cells uses a band with half-width `W = max(abs(n_gap - m_gap) + 50, 200)`: each row has up to `2W + 1` cells, centred on the line from the corner (0, 0) to the corner (n_gap, m_gap).
+- `net.approximate` is set to `True` when a pair was kept or a band was used.
 
 ### 4.3 How `Network.merge` applies each step
 
@@ -185,11 +198,12 @@ After the merge, `Network.merge` recomputes `weights` of every slot that changed
 
 ```python
 class ProgressiveAligner:
-    def __init__(self, cost=None, order="given", prefer=PREFER, key=None, boundary="cumulative")
+    def __init__(self, cost=None, order="given", prefer=PREFER, key=None, boundary="cumulative",
+                 anchor=0, exact_cells=4_000_000)
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
 ```
 
-The first source in merge order seeds the network. Each next source is aligned against the network with `align` and merged. This is the method of Fiscus 1997, section 2.1.
+The first source in merge order seeds the network. Each next source is aligned against the network with `align` and merged. This is the method of Fiscus 1997, section 2.1. `anchor` and `exact_cells` go to `align` (section 4.2).
 
 ### 4.5 Merge order
 

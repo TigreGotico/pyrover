@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import math
 from array import array
+from bisect import bisect_left
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import product
 
 from pyrover.costs import Cost, ZeroOne
-from pyrover.network import Network, default_key
+from pyrover.network import Network, Span, default_key
 from pyrover.tokens import Hypothesis
 
 
@@ -42,19 +44,30 @@ def _moves(i, j, tokens, slots, cost, net, best):
 BOUNDARIES = ("cumulative", "unit")
 
 
-def align(
-    tokens, slots, cost: Cost, net: Network, prefer=PREFER, boundary: str = "cumulative"
-) -> list[Step]:
-    """Lowest-cost alignment of `tokens` against `slots` (contract 4.2). Costs must be pure functions:
-    the backtrace recomputes them and compares totals with ==."""
-    if boundary not in BOUNDARIES:
-        raise ValueError(f"unknown boundary {boundary!r}; allowed: {', '.join(BOUNDARIES)}")
-    unknown = [k for k in prefer if k not in PREFER]
-    if unknown:
-        raise ValueError(f"unknown move {unknown[0]!r} in prefer; allowed: {', '.join(PREFER)}")
+class _Band:
+    """One row of a banded table, cells `lo` to `lo + len(v) - 1`; other cells cost infinity."""
+
+    __slots__ = ("lo", "v")
+
+    def __init__(self, lo):
+        self.lo = lo
+        self.v = array("d")
+
+    def __getitem__(self, j):
+        k = j - self.lo
+        return self.v[k] if 0 <= k < len(self.v) else math.inf
+
+    def window(self, first, last):
+        """Cells `first` to `last` as a list, with infinity outside the band."""
+        lo, hi = self.lo, self.lo + len(self.v) - 1
+        a, b = max(first, lo), min(last, hi)
+        if a > b:
+            return [math.inf] * (last - first + 1)
+        return [math.inf] * (a - first) + self.v[a - lo : b - lo + 1].tolist() + [math.inf] * (last - b)
+
+
+def _fill_generic(tokens, slots, cost, net, boundary, best):
     n, m = len(tokens), len(slots)
-    best = [array("d", [math.inf]) * (m + 1) for _ in range(n + 1)]
-    best[0][0] = 0.0
     for i in range(n + 1):
         row = best[i]
         for j in range(m + 1):
@@ -63,6 +76,38 @@ def align(
             elif i or j:
                 row[j] = min(total for _, _, total in _moves(i, j, tokens, slots, cost, net, best))
 
+
+def _fill_pairs(tokens, slots, cost, net, boundary, best):
+    """Same table as `_fill_generic` for costs with span 1: no generator, one-sided costs precomputed."""
+    n, m = len(tokens), len(slots)
+    ins = [cost.insert(t, net) for t in tokens]
+    dele = [cost.delete(s, net) for s in slots]
+    unit = boundary == "unit"
+    row = best[0]
+    row[0] = 0.0
+    for j in range(1, m + 1):
+        row[j] = float(j) if unit else row[j - 1] + dele[j - 1]
+    for i in range(1, n + 1):
+        prev = best[i - 1]
+        left = float(i) if unit else prev[0] + ins[i - 1]
+        row = array("d", [left])
+        ic = ins[i - 1]
+        for diag, up, c, dl in zip(prev, prev[1:], cost.pair_row(tokens[i - 1], slots, net), dele):
+            low = up + ic
+            x = left + dl
+            if x < low:
+                low = x
+            if c is not None:
+                x = diag + c
+                if x < low:
+                    low = x
+            left = low
+            row.append(low)
+        best[i] = row
+
+
+def _backtrace(tokens, slots, cost, net, prefer, boundary, best, n, m, i0=0, j0=0):
+    """Steps from cell (n, m) back to (0, 0), in forward order; offsets i0, j0 shift the indexes."""
     steps = []
     i, j = n, m
     while i or j:
@@ -95,12 +140,230 @@ def align(
             steps.append(Step((i, i), (j - 1, j)))
             j -= 1
     steps.reverse()
+    if i0 or j0:
+        steps = [Step((s.items[0] + i0, s.items[1] + i0), (s.slots[0] + j0, s.slots[1] + j0)) for s in steps]
     return steps
+
+
+def _align_exact(tokens, slots, cost, net, prefer, boundary, i0=0, j0=0, _generic=False):
+    n, m = len(tokens), len(slots)
+    best = [array("d", [math.inf]) * (m + 1) for _ in range(n + 1)]
+    best[0][0] = 0.0
+    fill = _fill_generic if _generic or cost.span != 1 else _fill_pairs
+    fill(tokens, slots, cost, net, boundary, best)
+    return _backtrace(tokens, slots, cost, net, prefer, boundary, best, n, m, i0, j0)
+
+
+def _align_banded(tokens, slots, cost, net, prefer, boundary, i0, j0):
+    """DP over the cells within `max(|n - m| + 50, 200)` of the diagonal; sets `net.approximate`."""
+    n, m = len(tokens), len(slots)
+    width = max(abs(n - m) + 50, 200)
+    if width >= m:
+        return _align_exact(tokens, slots, cost, net, prefer, boundary, i0, j0)
+    net.approximate = True
+    unit = boundary == "unit"
+    pairs = cost.span == 1
+    if pairs:
+        ins = [cost.insert(t, net) for t in tokens]
+        dele = [cost.delete(s, net) for s in slots]
+    best = []
+    for i in range(n + 1):
+        centre = i * m // n
+        lo, hi = max(0, centre - width), min(m, centre + width)
+        row = _Band(lo)
+        best.append(row)
+        if not pairs:
+            for j in range(lo, hi + 1):
+                if unit and (not i or not j):
+                    row.v.append(float(i + j))
+                elif i or j:
+                    row.v.append(min(total for _, _, total in _moves(i, j, tokens, slots, cost, net, best)))
+                else:
+                    row.v.append(0.0)
+        elif i == 0:
+            left = 0.0
+            row.v.append(left)
+            for j in range(1, hi + 1):
+                left = float(j) if unit else left + dele[j - 1]
+                row.v.append(left)
+        else:
+            prev, ic = best[i - 1], ins[i - 1]
+            left = math.inf
+            first = lo
+            if lo == 0:
+                left = float(i) if unit else prev[0] + ic
+                row.v.append(left)
+                first = 1
+            diag, up = prev.window(first - 1, hi - 1), prev.window(first, hi)
+            costs = cost.pair_row(tokens[i - 1], slots[first - 1 : hi], net)
+            for dg, u, c, dl in zip(diag, up, costs, dele[first - 1 : hi]):
+                low = u + ic
+                x = left + dl
+                if x < low:
+                    low = x
+                if c is not None:
+                    x = dg + c
+                    if x < low:
+                        low = x
+                left = low
+                row.v.append(low)
+    return _backtrace(tokens, slots, cost, net, prefer, boundary, best, n, m, i0, j0)
+
+
+MAX_SLOT_NGRAMS = 16  # a slot position with more key combinations is not indexed
+
+
+AUTO_FACTOR = 16  # "auto": V**n must reach this many times the number of cells
+AUTO_MIN = 3
+
+
+def _auto_size(tokens, slots, net):
+    """Smallest n >= AUTO_MIN with V**n >= AUTO_FACTOR * cells, V the number of distinct keys; 0 if V < 2."""
+    alphabet = {net.key((t.value,)) for t in tokens}
+    for slot in slots:
+        alphabet.update(k for k in slot.weights if not isinstance(k, Span))
+    alphabet.discard(None)
+    if len(alphabet) < 2:
+        return 0
+    size, reach = AUTO_MIN, len(alphabet) ** AUTO_MIN
+    while reach < AUTO_FACTOR * len(tokens) * len(slots):
+        size += 1
+        reach *= len(alphabet)
+    return size
+
+
+def _anchors(tokens, slots, net, size):
+    """Pairs (i, j) to keep as cost-0 steps, in increasing order of both i and j.
+
+    An anchor is an n-gram of keys that occurs once among the tokens and at one slot position."""
+    keys = [net.key((t.value,)) for t in tokens]
+    seen: dict = {}
+    for i in range(len(keys) - size + 1):
+        gram = tuple(keys[i : i + size])
+        seen[gram] = seen.get(gram, 0) + 1
+    home: dict = {}  # n-gram -> slot position, or -1 when more than one position has it
+    options = [[k for k in slot.weights if k is not None] for slot in slots]
+    for j in range(len(slots) - size + 1):
+        window = options[j : j + size]
+        if math.prod(map(len, window)) > MAX_SLOT_NGRAMS:
+            continue
+        for gram in product(*window):
+            home[gram] = -1 if gram in home else j
+    found = []
+    for i in range(len(keys) - size + 1):
+        gram = tuple(keys[i : i + size])
+        if seen[gram] == 1 and home.get(gram, -1) >= 0:
+            found.append((i, home[gram]))
+    chain = _longest_chain(found)
+    # Anchors on one diagonal whose n-grams touch form a run of matched pairs. The first and the
+    # last pair of a run border a gap and are the least safe, so a run keeps only its inner pairs.
+    runs = []
+    x = 0
+    while x < len(chain):
+        y = x + 1
+        while (y < len(chain) and chain[y][0] - chain[y][1] == chain[y - 1][0] - chain[y - 1][1]
+               and chain[y][0] - chain[y - 1][0] <= size):
+            y += 1
+        shift = chain[x][1] - chain[x][0]
+        run = [(i, i + shift) for i in range(chain[x][0] + 1, chain[y - 1][0] + size - 1)]
+        if run and not (runs and (run[0][0] <= runs[-1][-1][0] or run[0][1] <= runs[-1][-1][1])):
+            runs.append(run)
+        x = y
+    return [pair for run in _drop_detours(runs, len(tokens) - len(slots)) for pair in run]
+
+
+def _drop_detours(runs, end):
+    """Drop each run whose diagonal leaves the path of its neighbours by more than the run is long.
+
+    A run on diagonal d between diagonals a and b adds |d - a| + |b - d| - |b - a| indels."""
+    changed = True
+    while changed:
+        changed = False
+        kept = []
+        for k, run in enumerate(runs):
+            d = run[0][0] - run[0][1]
+            before = kept[-1][0][0] - kept[-1][0][1] if kept else 0
+            after = runs[k + 1][0][0] - runs[k + 1][0][1] if k + 1 < len(runs) else end
+            if abs(d - before) + abs(after - d) - abs(after - before) > len(run):
+                changed = True
+            else:
+                kept.append(run)
+        runs = kept
+    return runs
+
+
+def _longest_chain(pairs):
+    """Longest chain with i and j both rising; among the longest, the first by (i, j)."""
+    tails: list[int] = []  # patience tails of -j, scanning from the right
+    length = [0] * len(pairs)
+    for x in range(len(pairs) - 1, -1, -1):
+        v = -pairs[x][1]
+        at = bisect_left(tails, v)
+        if at == len(tails):
+            tails.append(v)
+        else:
+            tails[at] = v
+        length[x] = at + 1
+    chain = []
+    need = len(tails)
+    last_j = -1
+    for x, (i, j) in enumerate(pairs):
+        if length[x] == need and j > last_j:
+            chain.append((i, j))
+            need -= 1
+            last_j = j
+    return chain
+
+
+def _align_anchored(tokens, slots, cost, net, prefer, boundary, anchor, exact_cells):
+    if anchor == "auto":
+        anchor = _auto_size(tokens, slots, net)
+    anchors = _anchors(tokens, slots, net, anchor) if anchor else []
+    anchors = [(i, j) for i, j in anchors if cost.match((tokens[i],), slots[j], net) == 0]
+    net.approximate = net.approximate or bool(anchors)
+    steps = []
+    i = j = 0
+    for ai, aj in [*anchors, (len(tokens), len(slots))]:
+        gap_t, gap_s = tokens[i:ai], slots[j:aj]
+        # "unit" is defined for row 0 and column 0 of the whole table only
+        edge = boundary if i == 0 and j == 0 else "cumulative"
+        if gap_t or gap_s:
+            if len(gap_t) * len(gap_s) > exact_cells:
+                steps += _align_banded(gap_t, gap_s, cost, net, prefer, edge, i, j)
+            else:
+                steps += _align_exact(gap_t, gap_s, cost, net, prefer, edge, i, j)
+        if ai < len(tokens):
+            steps.append(Step((ai, ai + 1), (aj, aj + 1)))
+        i, j = ai + 1, aj + 1
+    return steps
+
+
+def _check_anchor(anchor, exact_cells):
+    if not (anchor == "auto" or (isinstance(anchor, int) and anchor >= 0)) or exact_cells < 1:
+        raise ValueError('anchor must be "auto" or an integer of 0 or more, and exact_cells 1 or more')
+
+
+def align(
+    tokens, slots, cost: Cost, net: Network, prefer=PREFER, boundary: str = "cumulative",
+    anchor: int | str = 0, exact_cells: int = 4_000_000, *, _generic: bool = False,
+) -> list[Step]:
+    """Lowest-cost alignment of `tokens` against `slots` (contract 4.2). Costs must be pure functions:
+    the backtrace recomputes them and compares totals with ==. With `anchor` >= 1 and more than
+    `exact_cells` cells, the alignment goes through anchors (contract 4.2); anchor="auto" sizes the n-gram by the alphabet and is approximate."""
+    if boundary not in BOUNDARIES:
+        raise ValueError(f"unknown boundary {boundary!r}; allowed: {', '.join(BOUNDARIES)}")
+    unknown = [k for k in prefer if k not in PREFER]
+    if unknown:
+        raise ValueError(f"unknown move {unknown[0]!r} in prefer; allowed: {', '.join(PREFER)}")
+    _check_anchor(anchor, exact_cells)
+    if anchor and len(tokens) * len(slots) > exact_cells:
+        return _align_anchored(tokens, slots, cost, net, prefer, boundary, anchor, exact_cells)
+    return _align_exact(tokens, slots, cost, net, prefer, boundary, _generic=_generic)
 
 
 class ProgressiveAligner:
     def __init__(self, cost: Cost | None = None, order="given", prefer=PREFER, key=None,
-                 boundary: str = "cumulative"):
+                 boundary: str = "cumulative", anchor: int | str = 0, exact_cells: int = 4_000_000):
         if order in ("canonical", "centroid"):
             raise NotImplementedError(f"order={order!r} is not available yet")
         if not (callable(order) or order in ("given", "weight")):
@@ -112,6 +375,9 @@ class ProgressiveAligner:
         if boundary not in BOUNDARIES:
             raise ValueError(f"unknown boundary {boundary!r}; allowed: {', '.join(BOUNDARIES)}")
         self.boundary = boundary
+        _check_anchor(anchor, exact_cells)
+        self.anchor = anchor
+        self.exact_cells = exact_cells
 
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network:
         net = Network(hypotheses, self.key)
@@ -119,7 +385,8 @@ class ProgressiveAligner:
             if k == 0:
                 net.seed(s)
             else:
-                steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer, self.boundary)
+                steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer, self.boundary,
+                             self.anchor, self.exact_cells)
                 net.merge(s, steps)
         return net
 
