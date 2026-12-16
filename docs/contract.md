@@ -151,7 +151,7 @@ class Step:
 | merge (n:1) | n ≥ 2 | 1 |
 | split (1:n) | 1 | n ≥ 2 |
 | insert | 1 | 0 |
-| delete | 0 | 1 |
+| delete | 0 (`items=(i, i)`, `i` = the next token index) | 1 |
 
 `align` returns the steps in order. Together they cover every token index and every slot index exactly once.
 
@@ -175,7 +175,7 @@ The new source `s` gets one cell in each slot:
 | pair | slot `j` gets cell `(i,)` |
 | merge | slot `j` gets cell `(i, ..., i+n-1)` |
 | delete | slot `j` gets cell `()` |
-| insert | a new slot goes in before the slot that the next step touches. Every source merged earlier gets `()` in it, `s` gets `(i,)` |
+| insert | `slots=(j, j)`: a new slot goes in before slot `j` of the network before the merge (`j = len(slots)` appends). Every source merged earlier gets `()` in it, `s` gets `(i,)` |
 | split | slots `j .. j+n-1` become one slot. Each earlier source gets the concatenation of its cells in those slots. `s` gets `(i,)` |
 
 After the merge, `Network.merge` recomputes `weights` of every slot that changed.
