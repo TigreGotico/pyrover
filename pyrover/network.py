@@ -41,6 +41,8 @@ class Network:
         sources: Sequence[Hypothesis],
         key: Callable[[tuple], Hashable] = default_key,
     ):
+        if key(()) is not None:
+            raise ValueError("key(()) must be None: the empty cell is the null candidate")
         self.sources = tuple(sources)
         self.order: tuple[int, ...] = ()
         self.slots: list[Slot] = []

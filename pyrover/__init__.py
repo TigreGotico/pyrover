@@ -5,12 +5,59 @@ from pyrover.align import PREFER, ProgressiveAligner, Step, align
 from pyrover.costs import Cost, ZeroOne
 from pyrover.metrics import EditCounts, edit_counts, wer
 from pyrover.network import Network, Slot, Span, default_key
+from pyrover.result import Decision, Result
+from pyrover.rover import (
+    ROVER,
+    SCTKROVER,
+    AvgConfidenceROVER,
+    MaxConfidenceROVER,
+    MinRiskROVER,
+    WeightedROVER,
+)
 from pyrover.tokens import Hypothesis, Token
+from pyrover.voting import (
+    Candidate,
+    ConfidenceVoter,
+    FrequencyVoter,
+    MinRiskVoter,
+    Voter,
+    build_candidates,
+    rank,
+)
 from pyrover.version import VERSION_STR as __version__
+
+
+def catalogue() -> dict[str, str]:
+    """Algorithm class name -> source key in docs/sources.md."""
+    return {
+        "ROVER": "fiscus1997",
+        "AvgConfidenceROVER": "fiscus1997",
+        "MaxConfidenceROVER": "fiscus1997",
+        "SCTKROVER": "sctk_rover",
+        "WeightedROVER": "original",
+        "MinRiskROVER": "original",
+    }
+
 
 __all__ = [
     "PREFER",
+    "ROVER",
+    "SCTKROVER",
+    "AvgConfidenceROVER",
+    "Candidate",
+    "ConfidenceVoter",
     "Cost",
+    "Decision",
+    "FrequencyVoter",
+    "MaxConfidenceROVER",
+    "MinRiskROVER",
+    "MinRiskVoter",
+    "Result",
+    "Voter",
+    "WeightedROVER",
+    "build_candidates",
+    "catalogue",
+    "rank",
     "EditCounts",
     "Hypothesis",
     "Network",

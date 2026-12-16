@@ -72,7 +72,7 @@ This keeps a token whose value is a tuple apart from two tokens.
 | one value `v` | `v` |
 | two or more values | `Span(values)` |
 
-A caller can give another key function, for example one that joins a split form so that `"a b"` and `"ab"` are one candidate.
+A caller can give another key function, for example one that joins a split form so that `"a b"` and `"ab"` are one candidate. A key function must return `None` for the empty cell `()`: `Network` raises `ValueError` otherwise.
 
 ### 2.5 `Slot` (`pyrover/network.py`)
 
@@ -266,8 +266,8 @@ class Result:
     text -> str                 # detokenizer(values)
 ```
 
-- `Decision.tokens` copies the tokens of one supporter of the winner: the supporter with token times, by weight descending, then merge order. When no supporter has times, the first supporter by weight descending, then merge order.
-- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`. `tie` is set when the winner and the runner-up have the same score.
+- `Decision.tokens` copies the tokens of one supporter of the winner: the supporter whose tokens of the cell all have `start` and `end`, by weight descending, then merge order. When no supporter has times, the first supporter by weight descending, then merge order.
+- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic.
 
 ## 7. `ROVER` (`pyrover/rover.py`)
 
@@ -275,7 +275,7 @@ class Result:
 class ROVER:
     def __init__(self, *, voter=None, aligner=None, policies=(), weights=None,
                  tokenizer=str.split, detokenizer=" ".join, normalizer=None)
-    def align(self, hyps) -> Network
+    def align(self, hyps, weights=None) -> Network
     def vote(self, network) -> Result
     def combine(self, hyps, weights=None) -> Result
     def __call__(self, hyps, weights=None) -> str

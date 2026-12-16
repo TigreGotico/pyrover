@@ -1,0 +1,177 @@
+from __future__ import annotations
+
+from collections.abc import Callable, Hashable
+from dataclasses import dataclass
+
+from pyrover.network import Network, Slot, Span
+
+
+@dataclass(slots=True)
+class Candidate:
+    key: Hashable
+    weight: float  # summed source weight
+    sources: tuple[int, ...]  # supporters, in merge order
+    score: float = 0.0
+
+
+def form(key: Hashable) -> str:
+    if key is None:
+        return ""
+    if isinstance(key, Span):
+        return " ".join(str(v) for v in key)
+    return str(key)
+
+
+def build_candidates(slot: Slot, net: Network) -> list[Candidate]:
+    """One candidate per key of the slot, in first-support order."""
+    supporters: dict[Hashable, list[int]] = {}
+    for s in net.order:
+        key = net.key(tuple(net.sources[s].tokens[i].value for i in slot.cells[s]))
+        supporters.setdefault(key, []).append(s)
+    return [Candidate(key, weight, tuple(supporters[key])) for key, weight in slot.weights.items()]
+
+
+def rank(candidates: list[Candidate], tie_break: tuple[str, ...], net: Network) -> list[Candidate]:
+    """Sort by the tie chain (contract 5.3). The chain always ends with `order`, then `text`."""
+    position = {s: i for i, s in enumerate(net.order)}
+    keys = {
+        "score": lambda c: -c.score,
+        "weight": lambda c: -c.weight,
+        "order": lambda c: position[c.sources[0]],
+        "length": lambda c: -len(form(c.key)),
+        "text": lambda c: form(c.key),
+    }
+    chain = [*tie_break, *(k for k in ("order", "text") if k not in tie_break)]
+    unknown = [k for k in chain if k not in keys]
+    if unknown:
+        raise ValueError(f"unknown tie_break key {unknown[0]!r}; allowed: {', '.join(keys)}")
+    return sorted(candidates, key=lambda c: tuple(keys[k](c) for k in chain))
+
+
+class Voter:
+    tie_break: tuple[str, ...] = ("score", "weight", "order")
+
+    def __init__(self, tie_break: tuple[str, ...] | None = None):
+        if tie_break is not None:
+            self.tie_break = tuple(tie_break)
+
+    def score(self, candidates: list[Candidate], slot: Slot, net: Network) -> None:
+        raise NotImplementedError
+
+
+def total_weight(net: Network) -> float:
+    return sum(net.weight(s) for s in net.order)
+
+
+class FrequencyVoter(Voter):
+    def __init__(self, null_penalty: float = 1.0, tie_break=None):
+        super().__init__(tie_break)
+        self.null_penalty = null_penalty
+
+    def score(self, candidates, slot, net):
+        total = total_weight(net)
+        for c in candidates:
+            c.score = c.weight * (self.null_penalty if c.key is None else 1.0) / total
+
+
+def cell_conf(
+    net: Network, slot: Slot, source: int, null_conf: float, default_conf: float | None
+) -> float:
+    """Contract 5.4: mean token confidence of the cell, `null_conf` for a null cell."""
+    indexes = slot.cells[source]
+    if not indexes:
+        return null_conf
+    confs = []
+    for i in indexes:
+        t = net.sources[source].tokens[i]
+        if t.conf is None:
+            if default_conf is None:
+                raise ValueError(
+                    f"source {source} has a token without confidence and default_conf is None"
+                )
+            confs.append(default_conf)
+        else:
+            confs.append(t.conf)
+    return sum(confs) / len(confs)
+
+
+class ConfidenceVoter(Voter):
+    """Fiscus 1997: Score(w) = alpha * N(w) / Ns + (1 - alpha) * C(w)."""
+
+    def __init__(
+        self,
+        mode: str = "avg",
+        alpha: float = 1.0,
+        null_conf: float = 0.0,
+        null_conf_mode: str = "fixed",
+        default_conf: float | None = None,
+        tie_break=None,
+    ):
+        super().__init__(tie_break)
+        if mode not in ("avg", "max"):
+            raise ValueError(f"mode must be 'avg' or 'max', got {mode!r}")
+        if null_conf_mode not in ("fixed", "fraction"):
+            raise ValueError(f"null_conf_mode must be 'fixed' or 'fraction', got {null_conf_mode!r}")
+        self.mode = mode
+        self.alpha = alpha
+        self.null_conf = null_conf
+        self.null_conf_mode = null_conf_mode
+        self.default_conf = default_conf
+
+    def score(self, candidates, slot, net):
+        total = total_weight(net)
+        for c in candidates:
+            share = c.weight / total
+            if self.alpha == 1.0:
+                conf = 0.0
+            elif c.key is None and self.null_conf_mode == "fraction":
+                conf = share
+            else:
+                confs = [
+                    cell_conf(net, slot, s, self.null_conf, self.default_conf)
+                    for s in c.sources
+                ]
+                if self.mode == "max":
+                    conf = max(confs)
+                else:
+                    conf = sum(net.weight(s) * x for s, x in zip(c.sources, confs)) / c.weight
+            c.score = self.alpha * share + (1 - self.alpha) * conf
+
+
+def edit_distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        cur = [i]
+        for j, y in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
+        prev = cur
+    return prev[-1]
+
+
+class MinRiskVoter(Voter):
+    """The candidate with the lowest expected distance to the other candidates."""
+
+    tie_break = ("score", "weight", "length", "text")
+
+    def __init__(
+        self,
+        mbr: float = 0.5,
+        null_penalty: float = 0.8,
+        distance: Callable[[str, str], float] | None = None,
+        tie_break=None,
+    ):
+        super().__init__(tie_break)
+        self.mbr = mbr
+        self.null_penalty = null_penalty
+        self.distance = distance or edit_distance
+
+    def score(self, candidates, slot, net):
+        weight = [c.weight * (self.null_penalty if c.key is None else 1.0) for c in candidates]
+        forms = [form(c.key) for c in candidates]
+        for a, c in enumerate(candidates):
+            risk = sum(
+                weight[b] * ((1 - self.mbr) + self.mbr * self.distance(forms[a], forms[b]))
+                for b in range(len(candidates))
+                if b != a
+            )
+            c.score = -risk

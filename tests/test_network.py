@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from helpers import SpanCost, build, check_invariant, hyps, random_cases
 from pyrover import (
     Hypothesis,
@@ -150,3 +152,8 @@ def test_invariant_after_every_seed_and_merge_on_300_random_cases():
         for s in range(1, len(h)):
             net.merge(s, align(h[s].tokens, net.slots, ZeroOne(), net))
             check_invariant(net)
+
+
+def test_key_must_map_the_empty_cell_to_none():
+    with pytest.raises(ValueError, match="key"):
+        Network((), key=lambda values: "".join(values))
