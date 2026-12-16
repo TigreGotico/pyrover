@@ -1,0 +1,10 @@
+pyrover
+TigreGotico
+
+Crowd-Kit
+
+CrowdKitROVER follows the behaviour of the ROVER class of Crowd-Kit
+(https://github.com/Toloka/crowd-kit), which is licensed under the Apache
+License, Version 2.0 (Apache-2.0), with the copyright line
+"Copyright 2020 Crowd-Kit team authors". SplitMergeROVER builds on
+CrowdKitROVER. The code of pyrover is its own.

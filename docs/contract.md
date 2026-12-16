@@ -362,7 +362,7 @@ class ROVER:
 ## 8. Fixed rules
 
 - No result depends on the iteration order of a `set`, or on `PYTHONHASHSEED`.
-- Floats are summed in merge order.
+- Floats are summed in merge order, added one by one. The result does not depend on the Python version: `sum` is compensated since Python 3.12.
 - Every module starts with `from __future__ import annotations`.
 - Python 3.10 or later.
 - The package imports only the standard library.

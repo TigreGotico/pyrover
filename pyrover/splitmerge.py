@@ -11,6 +11,7 @@ from pyrover.network import Network, Slot, Span
 from pyrover.result import Result
 from pyrover.rover import _timed
 from pyrover.tokens import Hypothesis, Token
+from pyrover.voting import _add
 
 
 def _word(key) -> str:
@@ -130,7 +131,7 @@ def _is_joined(token: Token) -> bool:
 
 def _join_tokens(value: str, run: Sequence[Token], form: str, tabled: bool = False) -> Token:
     timed = _timed(run)
-    conf = None if any(t.conf is None for t in run) else sum(t.conf for t in run) / len(run)
+    conf = None if any(t.conf is None for t in run) else _add(t.conf for t in run) / len(run)
     return _Joined(
         value,
         run[0].start if timed else None,

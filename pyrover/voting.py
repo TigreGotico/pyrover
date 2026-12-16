@@ -68,8 +68,16 @@ class Voter:
         raise NotImplementedError
 
 
+def _add(values) -> float:
+    """Add floats one by one: the same bits on every Python version (`sum` is compensated since 3.12)."""
+    total = 0  # as sum(): no terms give the int 0
+    for v in values:
+        total += v
+    return total
+
+
 def total_weight(net: Network) -> float:
-    return sum(net.weight(s) for s in net.order)
+    return _add(net.weight(s) for s in net.order)
 
 
 class FrequencyVoter(Voter):
@@ -102,7 +110,7 @@ def cell_conf(
             confs.append(default_conf)
         else:
             confs.append(t.conf)
-    return sum(confs) / len(confs)
+    return _add(confs) / len(confs)
 
 
 class ConfidenceVoter(Voter):
@@ -144,7 +152,7 @@ class ConfidenceVoter(Voter):
                 if self.mode == "max":
                     conf = max(confs)
                 else:
-                    conf = sum(net.weight(s) * x for s, x in zip(c.sources, confs)) / c.weight
+                    conf = _add(net.weight(s) * x for s, x in zip(c.sources, confs)) / c.weight
             c.score = self.alpha * share + (1 - self.alpha) * conf
 
 
@@ -183,7 +191,7 @@ class MinRiskVoter(Voter):
         weight = [c.vote_weight for c in candidates]
         forms = [form(c.key) for c in candidates]
         for a, c in enumerate(candidates):
-            risk = sum(
+            risk = _add(
                 weight[b] * ((1 - self.mbr) + self.mbr * self.distance(forms[a], forms[b]))
                 for b in range(len(candidates))
                 if b != a
