@@ -158,12 +158,6 @@ def test_order_callable_must_return_a_permutation():
         build(["x", "y"], order=lambda hs: [0, 0])
 
 
-@pytest.mark.parametrize("order", ["canonical", "centroid"])
-def test_later_orders_raise_not_implemented(order):
-    with pytest.raises(NotImplementedError, match=order):
-        ProgressiveAligner(order=order)
-
-
 def test_unknown_order_raises():
     with pytest.raises(ValueError):
         ProgressiveAligner(order="nope")

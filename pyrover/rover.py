@@ -26,6 +26,7 @@ class ROVER:
         *,
         voter: Voter | None = None,
         aligner: ProgressiveAligner | None = None,
+        order="given",
         policies: Sequence[Callable[[Result], None]] = (),
         weights: Sequence[float] | None = None,
         tokenizer: Callable[[str], Sequence] = str.split,
@@ -33,7 +34,9 @@ class ROVER:
         normalizer: Callable | None = None,
     ):
         self.voter = voter or FrequencyVoter()
-        self.aligner = aligner or ProgressiveAligner()
+        if aligner is not None and order != "given":
+            raise ValueError("give order to the aligner, or give no aligner")
+        self.aligner = aligner or ProgressiveAligner(order=order)
         self.policies = tuple(policies)
         self.weights = weights
         self.tokenizer = tokenizer

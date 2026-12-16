@@ -25,7 +25,10 @@ for _ in range(50):
         Hypothesis.of([Token(w, conf=rng.random()) for w in s.split()], weight=h.weight)
         for s, h in zip(sources, hyps)
     ]
-    for rover in (ROVER(), AvgConfidenceROVER(), MinRiskROVER()):
+    for order in ("canonical", "centroid"):
+        print(ProgressiveAligner(order=order).build(hyps).pretty())
+        print("~~")
+    for rover in (ROVER(), AvgConfidenceROVER(), MinRiskROVER(), ROVER(order="centroid")):
         result = rover.combine(toks)
         print(result.text)
         print([(d.key, d.score, d.margin, d.agreement, sorted(d.flags)) for d in result.decisions])
@@ -49,5 +52,6 @@ def run(hashseed):
 def test_pretty_is_identical_for_three_hash_seeds():
     outputs = [run(seed) for seed in (0, 1, 2)]
     assert outputs[0].count("--") == 100
-    assert outputs[0].count("==") == 150
+    assert outputs[0].count("~~") == 100
+    assert outputs[0].count("==") == 200
     assert outputs[0] == outputs[1] == outputs[2]

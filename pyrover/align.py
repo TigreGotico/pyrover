@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from itertools import product
 
 from pyrover.costs import Cost, ZeroOne
+from pyrover.metrics import edit_counts
 from pyrover.network import Network, Span, default_key
 from pyrover.tokens import Hypothesis
 
@@ -361,12 +362,32 @@ def align(
     return _align_exact(tokens, slots, cost, net, prefer, boundary, _generic=_generic)
 
 
+ORDERS = ("given", "weight", "canonical", "centroid")
+
+
+def _canonical_key(i: int, hypotheses) -> tuple:
+    h = hypotheses[i]
+    values = tuple(repr(t.value) for t in h.tokens)
+    marks = tuple(repr((t.start, t.end, t.conf)) for t in h.tokens)
+    return (-h.weight, -len(h.tokens), values, h.source, marks, i)
+
+
+def _centroid_sums(hypotheses) -> list[int]:
+    """Summed edit distance of each source to all others; each pair is computed once."""
+    values = [[t.value for t in h.tokens] for h in hypotheses]
+    sums = [0] * len(values)
+    for i in range(len(values)):
+        for j in range(i + 1, len(values)):
+            distance = edit_counts(values[i], values[j]).errors
+            sums[i] += distance
+            sums[j] += distance
+    return sums
+
+
 class ProgressiveAligner:
     def __init__(self, cost: Cost | None = None, order="given", prefer=PREFER, key=None,
                  boundary: str = "cumulative", anchor: int | str = 0, exact_cells: int = 4_000_000):
-        if order in ("canonical", "centroid"):
-            raise NotImplementedError(f"order={order!r} is not available yet")
-        if not (callable(order) or order in ("given", "weight")):
+        if not (callable(order) or order in ORDERS):
             raise ValueError(f"unknown order {order!r}")
         self.cost = cost or ZeroOne()
         self.order = order
@@ -396,6 +417,11 @@ class ProgressiveAligner:
             return indexes
         if self.order == "weight":
             return sorted(indexes, key=lambda i: -hypotheses[i].weight)
+        if self.order == "canonical":
+            return sorted(indexes, key=lambda i: _canonical_key(i, hypotheses))
+        if self.order == "centroid":
+            sums = _centroid_sums(hypotheses)
+            return sorted(indexes, key=lambda i: (sums[i], *_canonical_key(i, hypotheses)))
         order = list(self.order(hypotheses))
         if sorted(order) != indexes:
             raise ValueError("order must return a permutation of the source indexes")

@@ -158,14 +158,14 @@ class SplitMergeROVER(CrowdKitROVER):
         super().__init__(weights, null_penalty, mbr, **rover_kwargs)
         self.joiner = JoinSplits()
         if align21:
-            self.aligner = ProgressiveAligner(cost=SplitMergeCost(max21), boundary="unit")
+            self.aligner = ProgressiveAligner(cost=SplitMergeCost(max21), boundary="unit", order=self.aligner.order)
 
     def prepare(self, sources):
         return self.joiner.join(sources)
 
     def _decide(self, network) -> Result:
         result = super()._decide(network)
-        spellings = self.joiner.spellings(network.sources)
+        spellings = self.joiner.spellings([network.sources[s] for s in network.order])
         for d in result.decisions:
             spelling = spellings.get(d.key) if len(d.tokens) == 1 else None
             if spelling is not None and spelling != d.key:

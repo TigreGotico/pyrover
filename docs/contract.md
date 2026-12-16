@@ -214,9 +214,11 @@ The first source in merge order seeds the network. Each next source is aligned a
 | :--- | :--- |
 | `"given"` | caller order |
 | `"weight"` | weight descending; equal weights in caller order |
-| `"canonical"` | weight descending, then token count descending, then the tuple of `repr(value)` of the tokens ascending, then source name ascending, then caller order |
+| `"canonical"` | weight descending, then token count descending, then the tuple of `repr(value)` of the tokens ascending, then source name ascending, then the tuple of `repr((start, end, conf))` of the tokens ascending, then caller order |
 | `"centroid"` | summed `ZeroOne` edit distance to the other sources ascending, then the `"canonical"` chain |
 | a callable | `order(hypotheses) -> list[int]`, a permutation |
+
+The source name is `Hypothesis.source`. Two sources that tie on the whole `"canonical"` key are equal in weight, name and every token field but `meta`, so the output is the same in either order. A token value whose `repr` holds a memory address (an object without its own `__repr__`) gives the same order for each caller order in one process, but the order can change from one run to the next. The distance of `"centroid"` is `errors` of `edit_counts` on the token values, with each pair computed once. `ROVER(order=...)` and `CrowdKitROVER(..., order=...)` pass `order` to the aligner. See `docs/order.md`.
 
 ## 5. Vote (`pyrover/voting.py`)
 

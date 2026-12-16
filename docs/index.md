@@ -5,7 +5,8 @@
 3. [Sources](sources.md): the sources that the algorithm pages cite.
 4. [Performance](performance.md): speed and memory, and how to measure them.
 5. [Readers and joins](io.md): segment files, Vosk JSON, `union_segments`, `join_segments` and `cut`.
-6. Algorithms:
+6. [Source order](order.md): the merge orders and how they make the output independent of the caller order.
+7. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
