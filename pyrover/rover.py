@@ -108,7 +108,7 @@ class ROVER:
                 flags.add("member_gap")
                 if len(win.sources) == 1:
                     flags.add("single_support")
-            tokens, time_flag = self._output_tokens(win, slot, network)
+            tokens, time_flag, time_source = self._output_tokens(win, slot, network)
             if time_flag:
                 flags.add(time_flag)
             decisions.append(
@@ -122,6 +122,7 @@ class ROVER:
                     candidates=ranked,
                     cells=dict(full.cells),
                     flags=flags,
+                    time_source=time_source,
                 )
             )
         return Result(decisions, network, self.detokenizer, runs)
@@ -134,9 +135,9 @@ class ROVER:
 
     @staticmethod
     def _output_tokens(win, slot, network):
-        """Output tokens and time flag of one slot (contract 6, rules 1, 2 and 5)."""
+        """Output tokens, time flag and time source of one slot (contract 6, rules 1, 2 and 5)."""
         if win.key is None:
-            return (), None
+            return (), None, None
         cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order if s in slot.cells}
         by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
         values = {s: tuple(t.value for t in cells[s]) for s in win.sources}
@@ -149,15 +150,15 @@ class ROVER:
         supporters = [s for s in by_weight if values[s] == form]
         for s in supporters:
             if _timed(cells[s]):
-                return cells[s], None
+                return cells[s], None, s
         donors = sorted(
             (s for s in cells if s not in supporters and cells[s] and _timed(cells[s])),
             key=lambda s: -network.weight(s),
         )
         if not donors:
-            return cells[supporters[0]], None
+            return cells[supporters[0]], None, None
         donor = cells[donors[0]]
-        return _retime(cells[supporters[0]], donor[0].start, donor[-1].end), "time_borrowed"
+        return _retime(cells[supporters[0]], donor[0].start, donor[-1].end), "time_borrowed", donors[0]
 
     @staticmethod
     def _interpolate(decisions, span):

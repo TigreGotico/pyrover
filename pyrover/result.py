@@ -7,7 +7,7 @@ from typing import Any
 
 from pyrover.network import Network
 from pyrover.tokens import Hypothesis, Token, _is_number
-from pyrover.voting import Candidate
+from pyrover.voting import Candidate, form, total_weight
 
 
 @dataclass(slots=True)
@@ -22,6 +22,7 @@ class Decision:
     cells: dict[int, tuple[int, ...]]  # source index -> token indexes
     flags: set[str] = field(default_factory=set)
     weight: float = 1.0  # training weight; policies can set 0
+    time_source: int | None = None  # index of the source whose times the output tokens carry
 
 
 @dataclass(slots=True)
@@ -44,6 +45,20 @@ class Result:
     @property
     def text(self) -> str:
         return self.detokenizer([str(v) for v in self.values])
+
+    def to_dict(self) -> dict:
+        """A record of the result for `json.dumps`, when the token values are str, int or float."""
+        total = total_weight(self.network)
+        return {
+            "text": self.text,
+            "sources": [
+                {"index": i, "name": h.source, "weight": h.weight} for i, h in enumerate(self.network.sources)
+            ],
+            "decisions": [_decision_record(d, self.network, total) for d in self.decisions],
+            "gaps": [list(g) for g in self.gaps],
+            "span": None if self.span is None else list(self.span),
+            "dropped": [h.source for h in self.dropped],
+        }
 
     def chunks(self, max_len: float, *, min_gap: float = 0.0, measure: str = "tokens") -> list[Result]:
         """Cut the result into independent results at slots where every source agrees or is silent."""
@@ -148,3 +163,38 @@ def _check_number(name: str, value: Any, low: float, *, strict: bool) -> None:
     if not _is_number(value) or (value <= low if strict else value < low):
         bound = "greater than" if strict else "at least"
         raise ValueError(f"{name} must be a finite number {bound} {low}, got {value!r}")
+
+
+def _form(key: Hashable) -> str | None:
+    return None if key is None else form(key)
+
+
+def _time_kind(d: Decision) -> str | None:
+    if not d.tokens or any(t.start is None or t.end is None for t in d.tokens):
+        return None
+    if "time_borrowed" in d.flags:
+        return "borrowed"
+    if "time_interpolated" in d.flags:
+        return "interpolated"
+    return "own" if d.time_source is not None else "span"
+
+
+def _decision_record(d: Decision, network: Network, total: float) -> dict:
+    winner = next((c for c in d.candidates if c.key == d.key), None)
+    return {
+        "index": d.index,
+        "form": _form(d.key),
+        "tokens": [{"value": t.value, "start": t.start, "end": t.end, "conf": t.conf} for t in d.tokens],
+        "time_source": d.time_source,
+        "time_kind": _time_kind(d),
+        "score": d.score,
+        "margin": d.margin,
+        "agreement": d.agreement,
+        "weight": d.weight,
+        "flags": sorted(d.flags),
+        "supporters": [] if winner is None else [{"source": s, "share": network.weight(s) / total} for s in winner.sources],
+        "candidates": [
+            {"form": _form(c.key), "weight": c.weight, "vote_weight": c.vote_weight, "score": c.score, "sources": list(c.sources)}
+            for c in d.candidates
+        ],
+    }

@@ -49,6 +49,7 @@ def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
     decision.flags -= REPLACED_FLAGS
     decision.key = mask
     decision.tokens = (Token(mask, start, end),)
+    decision.time_source = None
     decision.flags.add("abstained")
 
 
@@ -70,13 +71,14 @@ def _own_words(tokens) -> tuple[Token, ...]:
 def _switch(decision: Decision, candidate: Candidate, network: Network) -> str | None:
     """Make `candidate` the winner of the decision. Returns the time flag of the new tokens."""
     slot = network.slots[decision.index]
-    tokens, time_flag = ROVER._output_tokens(candidate, slot, network)
+    tokens, time_flag, time_source = ROVER._output_tokens(candidate, slot, network)
     decision.key = candidate.key
     own = _own_words(tokens)
     if not _timed(own) and _timed(tokens):
         # a joined word whose source words lack times shares the span of its token in equal parts
         own = _retime(own, tokens[0].start, tokens[-1].end)
     decision.tokens = own
+    decision.time_source = time_source
     decision.flags -= REPLACED_FLAGS
     if is_tabled(tokens):
         decision.flags.add("convention")
@@ -148,6 +150,7 @@ class Abstain:
             if self.outcome == "null":
                 decision.key = None
                 decision.tokens = ()
+                decision.time_source = None
                 decision.flags.add("abstained")
             else:
                 self._keep_anchor(decision, anchor, cells, network)
@@ -162,6 +165,7 @@ class Abstain:
         if is_tabled(cell):
             decision.flags.add("convention")
         decision.tokens = own
+        decision.time_source = anchor if own and _timed(own) else None
         if not own or _timed(own):
             return
         donors = sorted(
@@ -171,6 +175,7 @@ class Abstain:
         if donors:
             donor = cells[donors[0]]
             decision.tokens = _retime(own, donor[0].start, donor[-1].end)
+            decision.time_source = donors[0]
             decision.flags.add("time_borrowed")
 
 

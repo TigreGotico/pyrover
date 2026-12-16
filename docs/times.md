@@ -16,6 +16,8 @@ A token has times when it has `start` and `end`. In the examples, `T` is `pyrove
 
 With a custom network `key`, the supporters of the winner can write the word in different forms, for example `"120"` and `"centoventi"` under a key that maps both to one candidate. The output form is the form with the largest summed weight. The rules below pick the tokens and the times inside that form. With the default key, the winner has one form.
 
+`Decision.time_source` is the index of the source whose times the output tokens carry: the supporter of rule 1, the donor of rule 2, and `None` for rule 3 and for a slot without times.
+
 ## Rule 1: a supporter has times
 
 The first supporter with times gives the tokens. A heavier source without times does not change them.

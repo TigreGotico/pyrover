@@ -53,7 +53,7 @@ class LVROVER(ROVER):
             flags = set()
             if margin == 0 and verified[win.key] == verified[candidates[1].key]:
                 flags.add("tie")
-            tokens, time_flag = self._output_tokens(win, network.slots[j], network)
+            tokens, time_flag, time_source = self._output_tokens(win, network.slots[j], network)
             if time_flag:
                 flags.add(time_flag)
             decisions.append(
@@ -67,6 +67,7 @@ class LVROVER(ROVER):
                     candidates=candidates,
                     cells=dict(network.slots[j].cells),
                     flags=flags,
+                    time_source=time_source,
                 )
             )
         return Result(decisions, network, self.detokenizer, dropped=network.dropped)

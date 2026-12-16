@@ -38,6 +38,7 @@ from pyrover.rover import (
     TimeROVER,
     WeightedROVER,
 )
+from pyrover.settings import describe
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
 from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import (
@@ -125,6 +126,7 @@ __all__ = [
     "alignment",
     "class_counts",
     "default_key",
+    "describe",
     "edit_counts",
     "interval",
     "mean_and_se",

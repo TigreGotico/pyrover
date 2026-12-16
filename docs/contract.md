@@ -343,6 +343,7 @@ class Decision:
     cells: dict[int, tuple[int, ...]] # index of network.sources -> token indexes
     flags: set[str]
     weight: float = 1.0               # training weight; policies can set 0
+    time_source: int | None = None    # index of the source whose times the output tokens carry
 
 class Result:
     decisions: list[Decision]   # one for each slot, null slots included
@@ -354,12 +355,35 @@ class Result:
     dropped: tuple[Hypothesis, ...]   # prepared sources that the engine left out of the network; empty by default
     span: tuple[int, int, float | None, float | None] | None  # (first slot, end slot, t0, t1) of a chunk; None by default
     chunks(max_len, *, min_gap=0.0, measure="tokens") -> list[Result]
+    to_dict() -> dict           # JSON-ready record
 ```
 
 - `Result.chunks` cuts the result into independent results at slots where every source agrees or is silent. `span` is set on a chunk only. The rules are in [Chunks](chunks.md).
 - `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER`, that is the caller order. `LVROVER` keeps only some sources, so its indexes count the kept sources.
 - `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine.
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.
+- `Decision.time_source` is the index in `network.sources` of the source whose times the output tokens carry. It is the supporter of rule 1, or the donor of rule 2. A switch by a policy follows the same rules. `Abstain(outcome="keep_anchor")` gives the anchor when its own times stay, else the donor of the borrowed times. It is `None` for a null decision, for rule 3 (interpolation), when no cell has times, and for a mask token. `Result.chunks` copies it. `SplitMergeROVER` keeps the value of the cell that its tokens came from.
+- `Result.to_dict()` returns the record below. `json.dumps` accepts it when the token values are `str`, `int` or `float`.
+
+```python
+{"text": str,
+ "sources": [{"index": int, "name": str, "weight": float}],   # network.sources, caller order
+ "decisions": [{                                              # every decision, null winners included
+     "index": int,
+     "form": str | None,                                      # form of the key; None for the null winner
+     "tokens": [{"value": ..., "start": float | None, "end": float | None, "conf": float | None}],
+     "time_source": int | None,
+     "time_kind": "own" | "borrowed" | "interpolated" | "span" | None,
+     "score": float, "margin": float | None, "agreement": float, "weight": float,
+     "flags": [str, ...],                                     # sorted
+     "supporters": [{"source": int, "share": float}],         # sources of the winner, merge order
+     "candidates": [{"form": str | None, "weight": float, "vote_weight": float, "score": float, "sources": [int, ...]}],
+ }, ...],                                                     # candidates in the rank of the vote
+ "gaps": [[source, first, last], ...], "span": [first, end, t0, t1] | None, "dropped": [name, ...]}
+```
+
+`time_kind` is `"own"` when the tokens have the times of `time_source` and the decision has neither `time_borrowed` nor `time_interpolated`, `"borrowed"` with `time_borrowed`, `"interpolated"` with `time_interpolated`, `"span"` when the tokens have times from no single source (a mask token takes the span of the timed cells of its slot), and `None` when the tokens have no times. The `share` values of a decision are divided one by one, so their sum can differ from `agreement` in the last bit. `share` is the weight of the source divided by the summed weight of all sources, the base of `agreement`. `candidates` keep the rank of the vote. When a policy changes the key, the winner is the candidate whose `form` is the `form` of the decision, and it need not be first. A decision that a policy settled with a new key has no supporters when the key is not a candidate, for example a mask.
+- `describe(engine)` returns `{"class": "<module>.<qualname>", "version": <pyrover version>, "settings": {...}}`, to store with each output. `settings` holds the public attributes of the engine (from `__dict__` and `__slots__`, names without a leading `_`) in sorted order. `None`, `bool`, `int`, `float` and `str` stay. A list or tuple becomes a list, and a set becomes a list in the order of the `repr` of its items. A `dict` with `str` keys becomes a `dict`. A stage object (voter, aligner, cost, policy, tokenizer object) becomes `{"class": ..., "settings": {...}}` by the same rule. A function, a method or a class becomes `"<module>.<qualname>"`. A `functools.partial` becomes `{"function": ..., "args": [...], "keywords": {...}}`. Any other object with attributes, a callable object included, becomes `{"class": ..., "settings": {...}}`. Anything else becomes its `repr`. An object that occurs twice on one path becomes its class name.
 - Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `approximate`, `member_gap`, `single_support`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic. `joined` is set only by `SplitMergeROVER`. See [SplitMergeROVER](algorithms/SplitMergeROVER.md).
 
 ### Output times
