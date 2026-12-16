@@ -6,7 +6,16 @@ from pyrover.compat import CrowdKitROVER
 from pyrover.costs import Cost, ZeroOne
 from pyrover.gaps import MemberGaps
 from pyrover.io import cut, join_segments, read_segments, read_vosk, union_segments
-from pyrover.metrics import EditCounts, edit_counts, wer
+from pyrover.metrics import (
+    ClassCounts,
+    EditCounts,
+    OracleResult,
+    alignment,
+    class_counts,
+    edit_counts,
+    oracle_wer,
+    wer,
+)
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Blend, Protect
 from pyrover.result import Decision, Result
@@ -75,7 +84,9 @@ __all__ = [
     "union_segments",
     "catalogue",
     "rank",
+    "ClassCounts",
     "EditCounts",
+    "OracleResult",
     "Hypothesis",
     "JoinSplits",
     "Network",
@@ -89,7 +100,10 @@ __all__ = [
     "ZeroOne",
     "__version__",
     "align",
+    "alignment",
+    "class_counts",
     "default_key",
     "edit_counts",
+    "oracle_wer",
     "wer",
 ]

@@ -12,7 +12,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/voting.py` | Voters and the tie chain |
 | `pyrover/result.py`, `pyrover/policies.py` | `Decision`, `Result`, policies |
 | `pyrover/rover.py` | `ROVER` and the network-vote classes |
-| `pyrover/metrics.py`, `pyrover/io.py` | Edit counts and WER, readers and writers |
+| `pyrover/metrics.py`, `pyrover/io.py` | Edit counts, alignment, class counts, oracle WER, readers and writers |
 | `docs/contract.md` | The architecture contract. Read it before you change any module |
 | `docs/sources.md` | Every source that a docs page cites |
 

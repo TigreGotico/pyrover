@@ -1,0 +1,78 @@
+# Metrics
+
+All functions are in `pyrover.metrics` and in the top-level `pyrover` namespace. A text argument is split with `str.split`. A list is used as it is. The `tokenizer` option changes the split. With `lower=True`, each string token is lowercased before the comparison.
+
+Every edit costs 1. The lowest cost wins, then the most hits.
+
+## edit_counts and wer
+
+`edit_counts(reference, hypothesis)` returns `EditCounts(hits, substitutions, deletions, insertions)`. The properties `errors`, `reference_length` and `wer` follow from them. `wer(references, hypotheses)` adds the counts of all pairs, then divides.
+
+```python
+from pyrover import edit_counts, wer
+
+c = edit_counts("the cat sat", "the hat sat down")
+print(c.hits, c.substitutions, c.deletions, c.insertions)  # 2 1 0 1
+print(wer(["a b", "c"], ["a x", "c"]))  # 0.3333333333333333
+```
+
+Tie rule: none is needed. The counts of all best alignments are equal.
+
+## alignment
+
+`alignment(reference, hypothesis)` returns an optimal alignment as `(reference index, hypothesis index)` pairs in order. `(i, j)` is a hit or a substitution. `(i, None)` is a deletion. `(None, j)` is an insertion.
+
+```python
+from pyrover import alignment
+
+print(alignment("a b c", "a x c d"))  # [(0, 0), (1, 1), (2, 2), (None, 3)]
+```
+
+Tie rule: the backtrace starts at the end of both sequences. Among the alignments with the lowest cost and the most hits, each step prefers the pair, then the deletion, then the insertion.
+
+Memory: up to 4 million table cells, the function keeps every row and backtraces from them. A pair of 1,990 by 1,990 tokens takes about 0.5 seconds and 159 MB of Python memory. Above 4 million cells, the function keeps one row in about sqrt(n) rows. The backtrace rebuilds one block of rows at a time. It reads the same cells as the full table, so the alignment and the tie rule do not change. The same pair of 1,990 tokens in this mode takes about 0.8 seconds and 7.5 MB. A pair of 3,000 by 3,000 tokens takes about 1.9 seconds and 14 MB.
+
+## class_counts
+
+`class_counts(reference, hypothesis, classes)` counts the errors of each class of tokens. `classes` maps a name to a collection of values or to a predicate. A predicate is tested by truthiness, so `re.compile(r"\d").fullmatch` works. A token counts in each class that holds it. The result maps each name to a `ClassCounts`.
+
+| Field | Meaning |
+| :--- | :--- |
+| `ref` | Reference tokens of the class |
+| `hits` | Reference tokens of the class that match |
+| `substitutions` | Reference tokens of the class replaced by another value |
+| `deletions` | Reference tokens of the class that are deleted |
+| `insertions` | Hypothesis tokens of the class that are inserted |
+| `confusions` | Substitutions into the class from a value outside the class |
+| `errors` | `substitutions + deletions + insertions` |
+| `rate` | `errors / ref`, or `None` when `ref` is 0 |
+
+```python
+from pyrover import class_counts
+
+got = class_counts("the cat sat", "the hat sat down", {"animals": {"cat", "hat"}, "all": lambda w: True})
+print(got["animals"].substitutions, got["animals"].rate)  # 1 1.0
+print(got["all"].insertions, got["all"].rate)  # 1 0.6666666666666666
+```
+
+With `lower=True`, the tokens are lowercased and the class members are not. Give lowercase members, or a predicate.
+
+Tie rule: the counts come from `alignment`, with the rule of that function.
+
+## oracle_wer
+
+`oracle_wer(network, reference)` returns an `OracleResult(errors, ref, path)`. It takes a `Network` or a `Result`. `errors` is the lowest edit count of any path that takes one output form from each slot. The form of a cell is the tuple of its token values. A joined token of `SplitMergeROVER` counts as the words of its source. A null cell gives the empty form. `rate` is `errors / ref`, or `None` when `ref` is 0. `path` holds the chosen form of each slot: the value for a form of one token, a tuple for a form of more tokens, and `None` for the empty form.
+
+```python
+from pyrover import Hypothesis, ROVER, oracle_wer
+
+result = ROVER().combine([Hypothesis.of(t) for t in ["red car runs", "red cat runs", "tan car jumps"]])
+got = oracle_wer(result, "red cat jumps")
+print(got.errors, got.path)  # 0 ('red', 'cat', 'jumps')
+```
+
+The oracle is a lower bound for every output that takes one cell form per slot. That includes every voter and the policy switches (`Protect`, `Blend`, and `Abstain` with `keep_anchor`). Two outputs can go below it: `Abstain` with `outcome="null"`, which can delete a word in a slot that has no null cell, and the mask token of `Abstain` and `Protect`, which is not a form of any cell.
+
+Tie rule: from the last slot backwards, the form that comes first in the first-support order of its slot wins. Inside one form, equal costs prefer the pair, then the insertion of a form token, then the deletion of a reference token. The choice inside a form also fixes the reference position where the earlier slot ends, before that slot is chosen. For example, if the last slot can either replace the one reference word or insert after it, the pair wins, so the earlier slots end with no reference word consumed and choose the empty form.
+
+Cost: the work grows with the reference length times the number of form tokens in the network. The memory grows with slots times forms times reference length. A reference of 500 words on 543 slots takes 0.1 seconds and 28 MB. A reference of 1,500 words takes 0.9 seconds and 127 MB. A reference of 3,000 words on 3,300 slots takes 3.8 seconds and 464 MB (peak process memory, three sources with 20% errors).
