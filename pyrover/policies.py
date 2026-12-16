@@ -1,14 +1,76 @@
 from __future__ import annotations
 
-from pyrover.result import Result
-from pyrover.rover import _retime, _timed
+from collections.abc import Callable, Collection, Hashable, Mapping
+
+from pyrover.network import Network, Span
+from pyrover.result import Decision, Result
+from pyrover.rover import ROVER, _retime, _timed
 from pyrover.splitmerge import _Joined
 from pyrover.tokens import Token
-from pyrover.voting import total_weight
+from pyrover.voting import Candidate, total_weight
 
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
 REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge"}
+Classes = Mapping[str, "Collection | Callable[[object], bool]"]
+
+
+def _source_index(network: Network, anchor: int | str) -> int:
+    if isinstance(anchor, int):
+        if not 0 <= anchor < len(network.sources):
+            raise ValueError(f"anchor {anchor} is not a source index")
+        return anchor
+    found = [i for i, h in enumerate(network.sources) if h.source == anchor]
+    if len(found) != 1:
+        raise ValueError(f"anchor {anchor!r} names {len(found)} sources, need exactly 1")
+    return found[0]
+
+
+def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
+    """Replace the decision by one mask token that spans the timed cells of its slot."""
+    cells = [network.tokens(decision.index, s) for s in network.order]
+    timed = [c for c in cells if c and _timed(c)]
+    start = min(c[0].start for c in timed) if timed else None
+    end = max(c[-1].end for c in timed) if timed else None
+    decision.flags -= REPLACED_FLAGS
+    decision.key = mask
+    decision.tokens = (Token(mask, start, end),)
+    decision.flags.add("abstained")
+
+
+def _own_words(tokens) -> tuple[Token, ...]:
+    """A joined token of the split/merge vote becomes the words that its source wrote."""
+    return tuple(p for t in tokens for p in (t.parts if isinstance(t, _Joined) else (t,)))
+
+
+def _switch(decision: Decision, candidate: Candidate, network: Network) -> str | None:
+    """Make `candidate` the winner of the decision. Returns the time flag of the new tokens."""
+    slot = network.slots[decision.index]
+    tokens, time_flag = ROVER._output_tokens(candidate, slot, network)
+    decision.key = candidate.key
+    own = _own_words(tokens)
+    if not _timed(own) and _timed(tokens):
+        # a joined word whose source words lack times shares the span of its token in equal parts
+        own = _retime(own, tokens[0].start, tokens[-1].end)
+    decision.tokens = own
+    decision.flags -= REPLACED_FLAGS
+    if time_flag:
+        decision.flags.add(time_flag)
+    return time_flag
+
+
+def _values(key: Hashable) -> tuple:
+    if key is None:
+        return ()
+    return tuple(key) if isinstance(key, Span) else (key,)
+
+
+def _protected(classes: Classes, key: Hashable) -> bool:
+    return any(
+        members(value) if callable(members) else value in members
+        for members in classes.values()
+        for value in _values(key)
+    )
 
 
 class Abstain:
@@ -33,9 +95,9 @@ class Abstain:
     def __call__(self, result: Result) -> None:
         network = result.network
         total = total_weight(network)
-        anchor = self._anchor_index(network) if self.outcome == "keep_anchor" else None
+        anchor = _source_index(network, self.anchor) if self.outcome == "keep_anchor" else None
         for decision in result.decisions:
-            if len(decision.candidates) < 2:
+            if len(decision.candidates) < 2 or "abstained" in decision.flags:
                 continue
             w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
             contested = (w1 - w2) / total <= self.min_margin or (
@@ -43,34 +105,17 @@ class Abstain:
             )
             if not contested:
                 continue
+            if self.outcome == "mask":
+                _mask_decision(decision, network, self.mask)
+                continue
             cells = {s: network.tokens(decision.index, s) for s in network.order}
             decision.flags -= REPLACED_FLAGS
-            if self.outcome == "mask":
-                decision.key = self.mask
-                decision.tokens = (self._mask_token(cells),)
-                decision.flags.add("abstained")
-            elif self.outcome == "null":
+            if self.outcome == "null":
                 decision.key = None
                 decision.tokens = ()
                 decision.flags.add("abstained")
             else:
                 self._keep_anchor(decision, anchor, cells, network)
-
-    def _anchor_index(self, network) -> int:
-        if isinstance(self.anchor, int):
-            if not 0 <= self.anchor < len(network.sources):
-                raise ValueError(f"anchor {self.anchor} is not a source index")
-            return self.anchor
-        found = [i for i, h in enumerate(network.sources) if h.source == self.anchor]
-        if len(found) != 1:
-            raise ValueError(f"anchor {self.anchor!r} names {len(found)} sources, need exactly 1")
-        return found[0]
-
-    def _mask_token(self, cells) -> Token:
-        timed = [c for c in cells.values() if c and _timed(c)]
-        if not timed:
-            return Token(self.mask)
-        return Token(self.mask, min(c[0].start for c in timed), max(c[-1].end for c in timed))
 
     @staticmethod
     def _keep_anchor(decision, anchor, cells, network) -> None:
@@ -78,7 +123,7 @@ class Abstain:
         decision.weight = 0.0
         decision.flags.add("kept_anchor")
         decision.key = network.key(tuple(t.value for t in cell))
-        own = tuple(p for t in cell for p in (t.parts if isinstance(t, _Joined) else (t,)))
+        own = _own_words(cell)
         decision.tokens = own
         if not own or _timed(own):
             return
@@ -90,3 +135,96 @@ class Abstain:
             donor = cells[donors[0]]
             decision.tokens = _retime(own, donor[0].start, donor[-1].end)
             decision.flags.add("time_borrowed")
+
+
+class Protect:
+    """Flag, or settle by the reference source, a slot where a protected word is in dispute.
+
+    A candidate is protected when one of its values is in a class of `classes`. A class is a
+    collection of values or a predicate. `anchor` names the reference source: "heaviest", a
+    source index or a source name.
+    """
+
+    ACTIONS = ("flag", "keep_anchor", "abstain")
+
+    def __init__(
+        self, classes: Classes, action: str = "flag", anchor: int | str = "heaviest", mask: str = "<?>"
+    ):
+        if action not in self.ACTIONS:
+            raise ValueError(f"unknown action {action!r}; allowed: {', '.join(self.ACTIONS)}")
+        self.classes = classes
+        self.action = action
+        self.mask = mask
+        self.anchor = anchor
+
+    def __call__(self, result: Result) -> None:
+        network = result.network
+        reference = self._reference(network)
+        for decision in result.decisions:
+            if len(decision.candidates) < 2 or "abstained" in decision.flags:
+                continue
+            if not any(_protected(self.classes, c.key) for c in decision.candidates):
+                continue
+            decision.flags.add("critical_disagreement")
+            ref_key = None
+            if reference is not None:
+                ref_key = network.key(network.values(decision.index, reference))
+                if ref_key != decision.key and self.action != "keep_anchor":
+                    decision.flags.add("critical_override")
+            if self.action == "abstain":
+                _mask_decision(decision, network, self.mask)
+            elif self.action == "keep_anchor" and reference is not None and ref_key != decision.key:
+                _switch(decision, next(c for c in decision.candidates if c.key == ref_key), network)
+                decision.flags.add("kept_anchor")
+
+    def _reference(self, network: Network) -> int | None:
+        """The source of the reference cell; None when two sources share the top weight."""
+        if self.anchor != "heaviest":
+            return _source_index(network, self.anchor)
+        top = max((network.weight(s) for s in network.order), default=None)
+        heaviest = [s for s in network.order if network.weight(s) == top]
+        return heaviest[0] if len(heaviest) == 1 else None
+
+
+class Blend:
+    """Let an external scorer change the vote when the votes tie or the scores differ enough.
+
+    `scorer(decision, network)` returns a mapping from candidate key to a score; higher is better.
+    """
+
+    def __init__(
+        self,
+        scorer: Callable[[Decision, Network], Mapping[Hashable, float]],
+        threshold: float = 5.0,
+        protect: Classes | None = None,
+    ):
+        self.scorer = scorer
+        self.threshold = threshold
+        self.protect = protect
+
+    def __call__(self, result: Result) -> None:
+        network = result.network
+        for decision in result.decisions:
+            if len(decision.candidates) < 2 or "abstained" in decision.flags:
+                continue
+            scores = self.scorer(decision, network)
+            scored = [c for c in decision.candidates if c.key in scores]
+            if not scored:
+                continue
+            best = max(scored, key=lambda c: scores[c.key])  # max keeps the first of equals
+            if best.key == decision.key:
+                continue
+            if self.protect is not None and (
+                _protected(self.protect, decision.key) or _protected(self.protect, best.key)
+            ):
+                decision.flags.add("scorer_blocked")
+                continue
+            w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
+            if w1 == w2 and best.vote_weight == w1:
+                flag = "scorer_tiebreak"
+            elif scores[best.key] - scores.get(decision.key, float("-inf")) >= self.threshold:
+                flag = "scorer_override"
+            else:
+                continue
+            _switch(decision, best, network)
+            decision.flags.add(flag)

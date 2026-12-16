@@ -10,12 +10,16 @@ from pyrover import (
     ROVER,
     Abstain,
     AvgConfidenceROVER,
+    Blend,
     CrowdKitROVER,
     FrequencyVoter,
     Hypothesis,
+    Protect,
+    Span,
     SplitMergeROVER,
     Token,
 )
+from pyrover.policies import _protected
 from pyrover.voting import form
 
 T = Token
@@ -320,3 +324,437 @@ def test_a_changed_decision_has_the_key_of_its_outcome():
     anchor = ROVER(policies=[Abstain(outcome="keep_anchor", anchor=1)]).combine(srcs)
     assert anchor.decisions[1].key == "y"
     assert mask.decisions[0].key == "a"
+
+# ---------------------------------------------------------------------------
+# Protect and Blend
+# ---------------------------------------------------------------------------
+
+NUMBER_WORDS = {"uno", "due", "tre", "sei", "sette", "otto", "nove", "dieci"}
+CLASSES = {
+    "negation": {"non", "no", "senza", "nessun", "nessuna"},
+    "side": {"destra", "sinistra"},
+    "number": lambda value: value.isdigit() or value in NUMBER_WORDS,
+}
+POLICY_KINDS = ("critical", "scorer")
+FLAG_KINDS = ("critical_override", "scorer_override", "scorer_tiebreak", "scorer_blocked")
+
+
+def load_policy_rows():
+    with open(DATA, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+    return [r for r in rows if r["kind"] in POLICY_KINDS]
+
+
+POLICY_ROWS = load_policy_rows()
+
+
+def decisions_at(result, position):
+    """Decisions that hold output position `position`, plus the null decisions just before it."""
+    found, offset = [], 0
+    for d in result.decisions:
+        if offset <= position < offset + len(d.tokens) or (not d.tokens and offset == position):
+            found.append(d)
+        offset += len(d.tokens)
+    return found
+
+
+def reference_form(result, decision):
+    """Form of the cell of the heaviest source, by plain arithmetic over the weights."""
+    network = result.network
+    heaviest = max(network.order, key=lambda s: network.weight(s))
+    return " ".join(str(v) for v in network.values(decision.index, heaviest))
+
+
+def flag_problems(result, wanted_flags):
+    """Compare the wanted flag column with the result. Returns a list of differences."""
+    wanted = [f.split(":", 2) for f in wanted_flags.split(";") if f]
+    problems = []
+    has = lambda flag: [d for d in result.decisions if flag in d.flags]
+    if bool(has("critical_disagreement")) != any(w[0] == "critical_disagreement" for w in wanted):
+        problems.append("critical_disagreement")
+    for kind in FLAG_KINDS:
+        asked = [w for w in wanted if w[0] == kind]
+        if len(has(kind)) != len(asked):
+            problems.append(f"{kind}: {len(has(kind))} decisions, {len(asked)} wanted")
+        for _, position, word in asked:
+            ok = False
+            for d in decisions_at(result, int(position)):
+                if kind not in d.flags:
+                    continue
+                if kind == "critical_override":
+                    ok = ok or reference_form(result, d) == word
+                elif kind == "scorer_blocked":
+                    ok = ok or any(form(c.key) == word and _protected(CLASSES, c.key) for c in d.candidates)
+                else:
+                    ok = ok or form(d.candidates[0].key) == word
+            if not ok:
+                problems.append(f"{kind}:{position}:{word} not found")
+    return problems
+
+
+def test_flag_mapper_accepts_and_rejects():
+    srcs = ["la porta destra", "la porta sinistra", "la porta sinistra"]
+    result = ROVER(policies=[Protect(CLASSES)]).combine(srcs, weights=[2.0, 1.5, 1.5])
+    assert result.text == "la porta sinistra"
+    assert flag_problems(result, "critical_disagreement;critical_override:2:destra") == []
+    assert flag_problems(result, "critical_disagreement;critical_override:2:sinistra") == [
+        "critical_override:2:sinistra not found"
+    ]
+    assert flag_problems(result, "critical_disagreement") == ["critical_override: 1 decisions, 0 wanted"]
+    assert flag_problems(result, "") == [
+        "critical_disagreement", "critical_override: 1 decisions, 0 wanted"
+    ]
+    assert flag_problems(result, "critical_disagreement;critical_override:1:destra") == [
+        "critical_override:1:destra not found"
+    ]
+
+
+def test_wanted_file_has_critical_and_scorer_rows():
+    assert [r["id"] for r in POLICY_ROWS] == [f"cr-0{i}" for i in range(1, 8)] + [
+        f"sc-0{i}" for i in range(1, 8)
+    ]
+
+
+# Scores per scorer row, by slot index, written by hand from the note column of the row.
+# A key that no member wrote is a key outside the candidates.
+ROW_SCORES = {
+    # note: "margherita 0.0, margarita -12.0"
+    "sc-01": {1: {"margherita": 0.0, "margarita": -12.0}},
+    # note: "scorer margin 2 under threshold 5": the scorer prefers margherita by 2
+    "sc-02": {1: {"margherita": 0.0, "margarita": -2.0}},
+    # note: "prefers the minority negation with margin 9": non 0.0, the empty word -9.0
+    "sc-03": {0: {"non": 0.0, None: -9.0}},
+    # note: "scorer margin 1": cosa wins over casa by 1
+    "sc-04": {1: {"cosa": -2.0, "casa": -3.0}},
+    # note: "prefers the empty word with margin 8"
+    "sc-05": {4: {None: 0.0, "grazie": -8.0}},
+    # note: "the scorer agrees with the vote": both rank colazione first
+    "sc-06": {0: {"colazione": 0.0, "colazioni": -6.0}},
+    # note: "ranks a spelling that no member wrote first ... best member word wins with margin 6":
+    # margheritta (no member) 1.0, margherita 0.0, the other member spellings -6.0
+    "sc-07": {1: {"margheritta": 1.0, "margherita": 0.0, "margarita": -6.0, "margerita": -6.0}},
+}
+
+
+def row_scorer(row_id):
+    scores = ROW_SCORES[row_id]
+    return lambda decision, network: scores.get(decision.index, {})
+
+
+def run_row(row):
+    members = json.loads(row["members"])
+    policies = [Protect(CLASSES)]
+    if row["kind"] == "scorer":
+        policies.append(Blend(row_scorer(row["id"]), threshold=5.0, protect=CLASSES))
+    rover = CrowdKitROVER(mbr=0.5, null_penalty=0.8, policies=policies)
+    return rover.combine([m["text"] for m in members], weights=[m["weight"] for m in members])
+
+
+@pytest.mark.parametrize("row", POLICY_ROWS, ids=[r["id"] for r in POLICY_ROWS])
+def test_policy_row_output(row):
+    assert run_row(row).text == row["wanted_output"]
+
+
+@pytest.mark.parametrize(
+    "row",
+    POLICY_ROWS,
+    ids=[r["id"] for r in POLICY_ROWS],
+)
+def test_policy_row_flags(row):
+    assert flag_problems(run_row(row), row["wanted_flags"]) == []
+
+
+# --- Protect ---------------------------------------------------------------
+
+SIDE = ["la porta destra", "la porta sinistra", "la porta sinistra"]
+SIDE_WEIGHTS = [2.0, 1.5, 1.5]  # sinistra 3.0 beats destra 2.0; source 0 is the heaviest
+
+
+def side(policy, srcs=SIDE, weights=SIDE_WEIGHTS):
+    return ROVER(policies=[policy]).combine(srcs, weights=weights)
+
+
+def test_protect_flag_marks_the_vote_and_changes_nothing_else():
+    result = side(Protect(CLASSES))
+    assert result.text == "la porta sinistra"
+    assert result.decisions[2].flags == {"critical_disagreement", "critical_override"}
+    assert result.decisions[0].flags == set() and result.decisions[1].flags == set()
+
+
+def test_protect_keep_anchor_switches_to_the_reference_cell():
+    result = side(Protect(CLASSES, action="keep_anchor"))
+    d = result.decisions[2]
+    assert result.text == "la porta destra"
+    assert (d.key, d.flags) == ("destra", {"critical_disagreement", "kept_anchor"})
+
+
+def test_protect_keep_anchor_without_a_switch_adds_no_kept_anchor():
+    result = side(Protect(CLASSES, action="keep_anchor", anchor=1))
+    assert result.text == "la porta sinistra"
+    assert result.decisions[2].flags == {"critical_disagreement"}
+
+
+def test_protect_abstain_masks_the_slot():
+    result = side(Protect(CLASSES, action="abstain"))
+    assert result.text == "la porta <?>"
+    assert result.decisions[2].flags == {"critical_disagreement", "critical_override", "abstained"}
+    assert result.decisions[2].key == "<?>"  # a mask has the mask value as its key
+
+
+def test_protect_abstain_mask_equals_the_abstain_policy_mask():
+    srcs = [[T("la"), T("destra", 1.0, 2.0)], [T("la"), T("sinistra", 1.5, 2.5)], [T("la"), T("sinistra")]]
+    weights = [2.0, 1.5, 1.5]
+    protect = ROVER(policies=[Protect(CLASSES, action="abstain")]).combine(srcs, weights=weights)
+    abstain = ROVER(policies=[Abstain(min_margin=1.0)]).combine(srcs, weights=weights)
+    assert protect.tokens[1] == abstain.tokens[1] == T("<?>", 1.0, 2.5)
+
+
+def test_protect_reference_by_index_and_by_name():
+    by_index = side(Protect(CLASSES, anchor=0))
+    assert "critical_override" in by_index.decisions[2].flags
+    assert "critical_override" not in side(Protect(CLASSES, anchor=1)).decisions[2].flags
+    named = [Hypothesis.of(t, source=n) for t, n in zip(SIDE, ["m1", "m2", "m3"])]
+    by_name = side(Protect(CLASSES, anchor="m1"), srcs=named)
+    assert "critical_override" in by_name.decisions[2].flags
+    assert "critical_override" not in side(Protect(CLASSES, anchor="m2"), srcs=named).decisions[2].flags
+    kept = side(Protect(CLASSES, action="keep_anchor", anchor="m1"), srcs=named)
+    assert kept.text == "la porta destra"
+
+
+def test_protect_no_reference_cell_when_two_sources_share_the_top_weight():
+    for action, text in (("flag", "la porta sinistra"), ("keep_anchor", "la porta sinistra"), ("abstain", "la porta <?>")):
+        result = side(Protect(CLASSES, action=action), weights=[2.0, 2.0, 1.0])
+        assert result.text == text
+        flags = result.decisions[2].flags
+        assert flags >= {"critical_disagreement"}
+        assert not flags & {"critical_override", "kept_anchor"}
+
+
+def test_protect_ignores_unprotected_and_single_candidate_slots():
+    plain = ROVER(policies=[Protect(CLASSES)]).combine(["la porta rossa", "la porta blu", "la porta blu"])
+    assert all(d.flags == set() for d in plain.decisions)
+    agreed = ROVER(policies=[Protect(CLASSES)]).combine(["non fare", "non fare"])
+    assert all(d.flags == set() for d in agreed.decisions)
+
+
+def test_protect_classes_are_collections_or_predicates():
+    assert _protected(CLASSES, "sette") and _protected(CLASSES, "12") and _protected(CLASSES, "senza")
+    assert not _protected(CLASSES, "porta") and not _protected(CLASSES, None)
+    assert _protected(CLASSES, Span(("la", "destra")))
+    assert not _protected(CLASSES, Span(("la", "porta")))
+    assert _protected({"list": ["x"], "tuple": ("y",)}, "y")
+
+
+def test_protect_unknown_action_and_anchor():
+    with pytest.raises(ValueError):
+        Protect(CLASSES, action="other")
+    with pytest.raises(ValueError):
+        side(Protect(CLASSES, anchor=9))
+    with pytest.raises(ValueError):
+        side(Protect(CLASSES, anchor="nobody"))
+
+
+def test_protect_switch_takes_the_times_of_the_new_winner_rule_1():
+    srcs = [[T("destra", 0.0, 1.0)], [T("sinistra", 1.0, 2.0)], [T("sinistra", 1.2, 2.2)]]
+    result = side(Protect(CLASSES, action="keep_anchor"), srcs=srcs)
+    assert result.tokens == [T("destra", 0.0, 1.0)]
+    assert result.decisions[0].flags == {"critical_disagreement", "kept_anchor"}
+
+
+def test_protect_switch_borrows_times_rule_2_and_keeps_the_new_flag():
+    srcs = [[T("destra")], [T("sinistra", 1.0, 2.0)], [T("sinistra", 1.2, 2.2)]]
+    result = side(Protect(CLASSES, action="keep_anchor"), srcs=srcs)
+    assert result.tokens == [T("destra", 1.0, 2.0)]
+    assert result.decisions[0].flags == {"critical_disagreement", "kept_anchor", "time_borrowed"}
+
+
+def test_protect_switch_drops_the_time_flag_of_the_old_winner():
+    srcs = [[T("destra", 0.0, 1.0)], [T("sinistra")], [T("sinistra")]]
+    plain = ROVER().combine(srcs, weights=SIDE_WEIGHTS)
+    assert plain.tokens == [T("sinistra", 0.0, 1.0)]
+    assert plain.decisions[0].flags == {"time_borrowed"}
+    result = side(Protect(CLASSES, action="keep_anchor"), srcs=srcs)
+    assert result.tokens == [T("destra", 0.0, 1.0)]
+    assert result.decisions[0].flags == {"critical_disagreement", "kept_anchor"}
+
+
+# --- Blend -----------------------------------------------------------------
+
+
+def scores_of(mapping):
+    return lambda decision, network: mapping
+
+
+def blend(srcs, mapping, weights=None, **kwargs):
+    return ROVER(policies=[Blend(scores_of(mapping), **kwargs)]).combine(srcs, weights=weights)
+
+
+def test_blend_breaks_a_tie_with_any_margin():
+    result = blend(["a x", "a y"], {"x": -2.0, "y": -1.0})
+    assert result.text == "a y"
+    assert result.decisions[1].flags == {"tie", "scorer_tiebreak"}
+    assert result.decisions[1].key == "y"
+    assert blend(["a x", "a y"], {"x": -1.0, "y": -2.0}).text == "a x"
+    assert blend(["a x", "a y"], {"x": -1.0, "y": -1.0}).text == "a x"  # equal scores: ranked first
+
+
+def test_blend_tiebreak_needs_the_scored_best_among_the_top_weight():
+    srcs = ["a x", "a y", "a z"]
+    weights = [2.0, 2.0, 1.0]
+    small = blend(srcs, {"x": -9.0, "y": -9.0, "z": -8.0}, weights)
+    assert small.text == "a x" and small.decisions[1].flags == {"tie"}
+    large = blend(srcs, {"x": -9.0, "y": -9.0, "z": -3.0}, weights)
+    assert large.text == "a z" and large.decisions[1].flags == {"tie", "scorer_override"}
+
+
+def test_blend_override_at_and_below_the_threshold():
+    srcs = ["a x", "a x", "a y"]
+    at = blend(srcs, {"y": 0.0, "x": -5.0})
+    assert at.text == "a y" and at.decisions[1].flags == {"scorer_override"}
+    assert blend(srcs, {"y": 0.0, "x": -4.9}).text == "a x"
+    assert blend(srcs, {"y": 0.0, "x": -4.0}).decisions[1].flags == set()
+    assert blend(srcs, {"y": 0.0, "x": -2.5}, threshold=2.0).text == "a y"
+
+
+def test_blend_scorer_that_agrees_changes_nothing():
+    result = blend(["a x", "a x", "a y"], {"x": 0.0, "y": -50.0})
+    assert result.text == "a x" and result.decisions[1].flags == set()
+
+
+def test_blend_blocks_a_protected_word_on_either_side():
+    protect = {"negation": {"non"}}
+    out = blend(["a non", "a", "a"], {"non": 0.0, None: -10.0}, protect=protect)
+    assert out.text == "a" and out.decisions[1].flags == {"scorer_blocked"}
+    inn = blend(["a non", "a non", "a"], {None: 0.0, "non": -10.0}, protect=protect)
+    assert inn.text == "a non" and inn.decisions[1].flags == {"scorer_blocked"}
+    free = blend(["a non", "a", "a"], {"non": 0.0, None: -10.0})
+    assert free.text == "a non" and free.decisions[1].flags == {"scorer_override"}
+
+
+def test_blend_ignores_a_scorer_key_outside_the_candidates():
+    result = blend(["a x", "a x", "a y"], {"zzz": 100.0, "x": 0.0, "y": -1.0})
+    assert result.text == "a x" and result.decisions[1].flags == set()
+    only_outside = blend(["a x", "a x", "a y"], {"zzz": 100.0})
+    assert only_outside.text == "a x" and only_outside.decisions[1].flags == set()
+
+
+def test_blend_candidate_without_a_score_cannot_be_chosen():
+    srcs = ["a y", "a y", "a x"]
+    assert blend(srcs, {"y": -50.0}).text == "a y"
+    assert blend(srcs, {}).text == "a y"
+
+
+def test_blend_missing_score_of_the_vote_winner_counts_as_minus_infinity():
+    result = blend(["a y", "a y", "a x"], {"x": -100.0})
+    assert result.text == "a x" and result.decisions[1].flags == {"scorer_override"}
+
+
+def test_blend_can_switch_to_null():
+    result = blend(["a x", "a x", "a"], {None: 0.0, "x": -5.0})
+    d = result.decisions[1]
+    assert (result.text, d.key, d.tokens, d.flags) == ("a", None, (), {"scorer_override"})
+
+
+def test_blend_switch_from_null_gives_tokens():
+    result = blend(["a", "a", "a x"], {"x": 0.0, None: -7.0})
+    assert result.text == "a x" and result.decisions[1].tokens == (T("x"),)
+
+
+def test_blend_switch_takes_the_times_of_the_new_winner_rule_1():
+    srcs = [[T("x", 0.0, 1.0)], [T("x", 0.0, 1.0)], [T("y", 5.0, 6.0)]]
+    result = blend(srcs, {"y": 0.0, "x": -9.0})
+    assert result.tokens == [T("y", 5.0, 6.0)]
+    assert result.decisions[0].flags == {"scorer_override"}
+
+
+def test_blend_switch_borrows_times_rule_2():
+    srcs = [[T("x", 1.0, 2.0)], [T("x", 1.0, 2.0)], [T("y")]]
+    result = blend(srcs, {"y": 0.0, "x": -9.0})
+    assert result.tokens == [T("y", 1.0, 2.0)]
+    assert result.decisions[0].flags == {"scorer_override", "time_borrowed"}
+
+
+def test_blend_switch_drops_the_time_flag_of_the_old_winner():
+    srcs = [[T("x")], [T("x")], [T("y", 5.0, 6.0)]]
+    plain = ROVER().combine(srcs)
+    assert plain.tokens == [T("x", 5.0, 6.0)] and plain.decisions[0].flags == {"time_borrowed"}
+    result = blend(srcs, {"y": 0.0, "x": -9.0})
+    assert result.tokens == [T("y", 5.0, 6.0)]
+    assert result.decisions[0].flags == {"scorer_override"}
+
+
+def test_policies_run_in_list_order_protect_before_blend():
+    scores = {"destra": -20.0, "sinistra": 0.0}
+    kept_first = ROVER(policies=[Protect(CLASSES, action="keep_anchor"), Blend(scores_of(scores))])
+    result = kept_first.combine(SIDE, weights=SIDE_WEIGHTS)
+    assert result.text == "la porta sinistra"
+    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor", "scorer_override"}
+    guarded = ROVER(policies=[Protect(CLASSES, action="keep_anchor"), Blend(scores_of(scores), protect=CLASSES)])
+    result = guarded.combine(SIDE, weights=SIDE_WEIGHTS)
+    assert result.text == "la porta destra"
+    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor", "scorer_blocked"}
+
+
+def test_a_switch_under_split_merge_gives_plain_tokens():
+    # The vote picks "porto" (3 against 2). The scorer switches to the joined value "portabagagli", whose
+    # first supporter in merge order wrote "porta bagagli": the switch gives that source's own two words.
+    sources = ["il porto", "il porto", "il porto", "il porta bagagli", "il portabagagli"]
+    scorer = lambda decision, network: {"portabagagli": 10.0}
+    result = SplitMergeROVER(policies=[Blend(scorer, threshold=1.0)]).combine(sources)
+    assert result.text == "il porta bagagli"
+    assert result.decisions[1].flags == {"scorer_override"}
+    assert all(type(t) is Token for t in result.tokens)
+    assert "split_merge" not in result.decisions[1].flags
+
+
+def test_a_switch_to_an_untimed_joined_word_borrows_one_span_for_its_words():
+    # The supporters of "portabagagli" have no times, so rule 2 borrows the span 1-2 of the heaviest
+    # timed cell ("porto", weight 1.5); the two words of source 2 share it in equal parts.
+    sources = [
+        [Token("il", 0, 1), Token("porto", 1, 2)],
+        [Token("il", 0, 1), Token("porto", 1, 2)],
+        [Token("il"), Token("porta"), Token("bagagli")],
+        [Token("il"), Token("portabagagli")],
+    ]
+    protect = Protect({"x": {"portabagagli", "porto"}}, action="keep_anchor")
+    result = SplitMergeROVER(policies=[protect]).combine(sources, weights=[1.5, 1.5, 2.0, 0.5])
+    decision = result.decisions[1]
+    assert decision.tokens == (Token("porta", 1.0, 1.5), Token("bagagli", 1.5, 2.0))
+    assert decision.flags == {"critical_disagreement", "kept_anchor", "time_borrowed"}
+
+
+def test_a_later_policy_leaves_a_masked_decision_alone():
+    classes = {"negation": {"non"}}
+    policies = [Protect(classes, action="abstain"), Blend(lambda d, n: {None: 0.0, "non": -1.0}, protect=classes)]
+    result = ROVER(policies=policies).combine(["a non", "a", "a"])
+    assert result.text == "a <?>"
+    # three equal weights: no heaviest source, so no reference and no critical_override
+    assert result.decisions[1].flags == {"critical_disagreement", "abstained"}
+    policies = [Abstain(min_agreement=0.9), Blend(lambda d, n: {"y": -1.0, "x": -0.999})]
+    assert ROVER(policies=policies).combine(["a x", "a x", "a y"]).text == "a <?>"
+    policies = [Abstain(), Protect({"side": {"destra", "sinistra"}}, action="keep_anchor", anchor=1)]
+    assert ROVER(policies=policies).combine(["la destra", "la sinistra"]).text == "la <?>"
+
+
+def test_blend_tie_rule_uses_the_two_largest_supports():
+    # Ranked by confidence: x (weight 1), y (weight 1), z (weight 2). The two largest supports are 2 and 1,
+    # so the slot is not a tie, and a score margin of 0.5 is under the threshold: no switch.
+    sources = [
+        Hypothesis((Token("a", conf=1.0), Token("x", conf=0.99))),
+        Hypothesis((Token("a", conf=1.0), Token("y", conf=0.98))),
+        Hypothesis((Token("a", conf=1.0), Token("z", conf=0.1)), weight=2),
+    ]
+    rover = AvgConfidenceROVER(policies=[Blend(lambda d, n: {"y": -1.0, "x": -1.5})])
+    result = rover.combine(sources)
+    assert result.text == "a x"
+    assert "scorer_tiebreak" not in result.decisions[1].flags
+
+
+def test_protect_on_empty_input():
+    assert ROVER(policies=[Protect({"x": {"a"}})]).combine([]).text == ""
+
+
+def test_protect_abstain_uses_its_mask():
+    result = side(Protect(CLASSES, action="abstain", mask="[unk]"))
+    assert result.text == "la porta [unk]"
+    assert result.decisions[2].key == "[unk]"

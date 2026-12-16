@@ -51,6 +51,62 @@ The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join m
 
 The flags `time_borrowed`, `time_interpolated` and `split_merge` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
 
+## Protect
+
+`pyrover.Protect` guards the words of protected classes, such as negations, sides and numbers. The code is in `pyrover/policies.py`.
+
+```python
+Protect(classes, action="flag", anchor="heaviest", mask="<?>")
+```
+
+`classes` maps a class name to a collection of values or to a predicate `value -> bool`. A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none.
+
+### Rules
+
+- A decision with two or more candidates, of which at least one is protected, has a critical disagreement. It gets the flag `critical_disagreement`.
+- The reference cell is the cell of the one source with the largest weight. When two or more sources share the largest weight, there is no reference cell. With `anchor` set to a source index or a source name, the reference cell is the cell of that source. A source named `"heaviest"` cannot be selected by name.
+- On a critical disagreement, when the reference cell exists and its key differs from the key of the decision, the decision gets the flag `critical_override`.
+
+The flags describe the vote. The policy sets them before the action changes the decision.
+
+### Actions
+
+| Action | On a critical disagreement |
+| :--- | :--- |
+| `"flag"` | Only the flags. |
+| `"keep_anchor"` | When a reference cell exists and differs from the vote, the decision switches to the candidate of the reference cell. It gets `kept_anchor` and no `critical_override`. |
+| `"abstain"` | The decision becomes the mask token `mask`, as with `Abstain(outcome="mask")`. It gets `abstained`. |
+
+### Output times after a switch
+
+A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate keep their own times when a supporter has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated` and `split_merge` of the old winner do not stay. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. See [times](times.md).
+
+## Blend
+
+`pyrover.Blend` lets an external scorer, such as a language model, change the vote under rules.
+
+```python
+Blend(scorer, threshold=5.0, protect=None)
+```
+
+`scorer(decision, network)` returns a mapping from candidate key to a score. A higher score is better, for example a log probability. A key that is not a candidate is ignored, because the output takes only candidate words. A candidate that the scorer leaves out has no score, and the scorer cannot choose it. `protect` is `None` or a `classes` mapping as in `Protect`.
+
+### Rules
+
+Let `v` be the key of the decision, after earlier policies. Let `s` be the scored candidate with the highest score. The earlier candidate in the ranking wins an equal score.
+
+1. When no candidate has a score, or `s` equals `v`, nothing changes.
+2. When `protect` is given and `v` or `s` is protected, nothing changes. The decision gets `scorer_blocked`.
+3. When the two largest `vote_weight` values of the slot are equal, and `s` has that `vote_weight`, the decision switches to `s`. The rule uses the two largest values, not the first two ranked candidates, as `Abstain` does. It gets `scorer_tiebreak`. Any score margin is enough.
+4. When `score(s) - score(v)` is at least `threshold`, the decision switches to `s`. It gets `scorer_override`. A missing score of `v` counts as minus infinity. The null candidate can win this way, and the word is removed.
+5. Otherwise nothing changes.
+
+A switch sets the times and the time flags as `Protect` does.
+
+### Policy order
+
+A `ROVER` runs its policies in the order of the `policies` list. Put `Protect` before `Blend`. Then `Blend` sees the key that `Protect` kept, and `protect` guards the same words. A decision with the flag `abstained` (a mask or a null from an earlier policy) is final: `Abstain`, `Protect` and `Blend` do not change it. A switch by `Protect` or `Blend` does not change `weight`.
+
 ## Examples
 
 Three sources disagree on one word. The slot has no majority, so it becomes a mask.
@@ -73,4 +129,27 @@ result = rover.combine([[T("x")], [T("y", 1.0, 2.0)]])
 # x: start 1.0, end 2.0
 # flags: tie, kept_anchor, time_borrowed
 # weight: 0.0
+```
+
+A side word is in dispute. The source with the largest weight wrote `destra`, but the other two sources outvote it. `Protect` flags the override.
+
+```python
+from pyrover import ROVER, Protect
+
+rover = ROVER(policies=[Protect({"side": {"destra", "sinistra"}})])
+result = rover.combine(["la porta destra", "la porta sinistra", "la porta sinistra"], weights=[2.0, 1.5, 1.5])
+# result.text: 'la porta sinistra'
+# flags of slot 2: critical_disagreement, critical_override
+```
+
+A scorer overrules a vote of two against one, because its margin of 12 is above the threshold of 5.
+
+```python
+from pyrover import ROVER, Blend
+
+scores = {"margherita": 0.0, "margarita": -12.0}
+rover = ROVER(policies=[Blend(lambda decision, network: scores)])
+result = rover.combine(["torta margherita", "torta margarita", "torta margarita"])
+# result.text: 'torta margherita'
+# flags of slot 1: scorer_override
 ```
