@@ -252,7 +252,7 @@ def test_policy_sees_the_split_spelling_and_flag():
 
     r = SplitMergeROVER(weights=[3, 1], policies=[record])
     assert r(["porta bagagli", "portabagagli"]) == "porta bagagli"
-    assert seen == [(["porta", "bagagli"], {"split_merge"})]
+    assert seen == [(["porta", "bagagli"], {"split_merge", "joined"})]
 
 
 def test_one_instance_is_not_stateful_between_calls():
@@ -304,7 +304,7 @@ def test_borrowed_times_reach_the_split_parts():
     res = SplitMergeROVER().combine([s0, s1, s2])
     d = res.decisions[1]
     assert [(t.value, t.start, t.end) for t in d.tokens] == [("a", 1.0, 2.5), ("b", 2.5, 4.0)]
-    assert d.flags == {"split_merge", "time_borrowed"}
+    assert d.flags == {"split_merge", "joined", "time_borrowed"}
 
 
 def test_two_stage_combine_ignores_the_marker():

@@ -29,7 +29,7 @@ def test_sm03_without_the_table():
 def test_canonical_form_that_no_source_wrote():
     res = combine(["mi piace sopra tutto", "mi piace sopratutto"], convention=TABLE)
     assert res.text == "mi piace soprattutto"
-    assert [sorted(d.flags) for d in res.decisions] == [[], [], ["convention"]]
+    assert [sorted(d.flags) for d in res.decisions] == [[], [], ["convention", "joined"]]
 
 
 def test_the_table_wins_over_the_weights():
@@ -192,7 +192,7 @@ def test_the_flag_is_set_per_slot():
 def test_run_equal_to_a_canonical_form_with_spaces_is_joined_and_flagged():
     res = combine(["mi piace sopra tutto"] * 3, convention={"soprattutto": "sopra tutto"})
     assert res.text == "mi piace sopra tutto"
-    assert [sorted(d.flags) for d in res.decisions] == [[], [], ["convention"]]
+    assert [sorted(d.flags) for d in res.decisions] == [[], [], ["convention", "joined"]]
 
 
 def test_part_one_join_whose_value_is_a_key_is_mapped():

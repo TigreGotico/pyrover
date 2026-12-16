@@ -261,6 +261,8 @@ class Voter:
 
 `score` sets `Candidate.score`. A higher score is better.
 
+`MinRiskVoter(mbr, null_penalty, distance, tie_break, join)` measures the distance on the form of each candidate key. For the risk distance, the form of a `Span` key is its values joined with the string `join`, which is one space by default. The tie keys `length` and `text` and the output use `form(key)` of section 5.3, with one space. A voter for a network with 2:1 cells passes `join=""` to join the two words without a space, as the stock engine does. `join` changes no other key.
+
 ### 5.3 Tie chain
 
 The candidates of a slot are ranked by the keys of `tie_break`, in order:
@@ -320,7 +322,7 @@ the cat sat
 the cot sat
 ```
 
-**Classes that take `voter=`.** `ROVER`, `CrowdKitROVER`, `SplitMergeROVER` and `TimeROVER`. `CrowdKitROVER` and `SplitMergeROVER` build a voter from `mbr` and `null_penalty` when `voter` is `None`. With a `voter`, a value of `mbr` or `null_penalty` that is not the default raises `ValueError`: give them to the voter. The voter also brings its own `tie_break`, and the default tie chain of the class does not apply. `FrequencyVoter(tie_break=("score", "length", "text_desc"))` gives the default chain with `mbr` 0. `MinRiskVoter(mbr, null_penalty)` gives the default chain with `mbr` greater than 0.
+**Classes that take `voter=`.** `ROVER`, `CrowdKitROVER`, `SplitMergeROVER` and `TimeROVER`. `CrowdKitROVER` and `SplitMergeROVER` build a voter from `mbr` and `null_penalty` when `voter` is `None`. With a `voter`, a value of `mbr` or `null_penalty` that is not the default raises `ValueError`: give them to the voter. The voter also brings its own `tie_break`, and the default tie chain of the class does not apply. `FrequencyVoter(tie_break=("score", "length", "text_desc"))` gives the default chain with `mbr` 0. `MinRiskVoter(mbr, null_penalty)` gives the default chain with `mbr` greater than 0. For `SplitMergeROVER(align21=True)`, the voter that gives the default output is `MinRiskVoter(mbr, null_penalty, join="")`.
 
 **Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER` and `LVROVER` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote.
 
@@ -356,7 +358,7 @@ class Result:
 - `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER`, that is the caller order. `LVROVER` keeps only some sources, so its indexes count the kept sources.
 - `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine.
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.
-- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `approximate`, `member_gap`, `single_support`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic.
+- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `approximate`, `member_gap`, `single_support`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic. `joined` is set only by `SplitMergeROVER`. See [SplitMergeROVER](algorithms/SplitMergeROVER.md).
 
 ### Output times
 

@@ -16,6 +16,8 @@ A joined token keeps the start of the first token and the end of the last. When 
 
 When the spelling is a split form, the decision gets one token for each word. When the output token was joined from parts that spell the same words and all have times, the decision gets those parts with their own times. Otherwise the span of the token goes to the words in equal parts. The decision gets the flag `split_merge`. The respelling runs before the policies, so a policy sees the final tokens. A merged spelling leaves one token and no flag. Only a winner of one token is respelled. A winner of two or more tokens (a `Span` from the 2:1 move) keeps its tokens as written.
 
+The decision gets the flag `joined` when at least one supporter of the winning candidate has a cell that comes from a join: a joined token with two or more parts, or a cell of two or more tokens from the 2:1 move. A single token that the `convention` table respells is not a join: it gets `convention` only. The flag is set whatever the spelling of the winner, with `split_merge` or `convention` as well. A decision that no join supports has no flag. `joined` describes the vote, so a policy that changes the winner removes it.
+
 ## Part 2: the 2:1 move
 
 With `align21=True`, the alignment cost changes. The normalised distance of two strings is the character edit distance (insert, delete, substitute, cost 1) of the strings without spaces, divided by the longer length, and at least 1.
@@ -28,7 +30,7 @@ With `align21=True`, the alignment cost changes. The normalised distance of two 
 | Insert | 1. |
 | Split | not allowed. |
 
-The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this order. The cell of a 2:1 move holds two tokens. Its key is `Span((a, b))`, with the form "a b". It is a different candidate from "ab". Part 1 runs before Part 2.
+The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this order. The cell of a 2:1 move holds two tokens. Its key is `Span((a, b))`, with the form "a b". It is a different candidate from "ab". Part 1 runs before Part 2. With `align21=True` and `mbr > 0`, the risk distance joins the two words of a `Span` key without a space, so "porta bagagli" is measured as "portabagagli". A custom voter for this case passes `join=""`.
 
 ## Part 3: the convention table
 

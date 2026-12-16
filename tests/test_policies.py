@@ -715,6 +715,7 @@ def test_protect_keep_anchor_is_final_when_the_vote_already_has_the_anchor_word(
     assert result.text == "la porta destra"
     assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor"}
 
+
 def test_a_switch_under_split_merge_gives_plain_tokens():
     # The vote picks "porto" (3 against 2). The scorer switches to the joined value "portabagagli", whose
     # first supporter in merge order wrote "porta bagagli": the switch gives that source's own two words.

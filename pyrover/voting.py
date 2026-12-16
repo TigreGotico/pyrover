@@ -171,7 +171,10 @@ def edit_distance(a: str, b: str) -> int:
 
 
 class MinRiskVoter(Voter):
-    """The candidate with the lowest expected distance to the other candidates."""
+    """The candidate with the lowest expected distance to the other candidates.
+
+    `join` joins the values of a `Span` key for the distance.
+    """
 
     tie_break = ("score", "vote_weight", "length", "text")
 
@@ -181,6 +184,7 @@ class MinRiskVoter(Voter):
         null_penalty: float = 0.8,
         distance: Callable[[str, str], float] | None = None,
         tie_break=None,
+        join: str = " ",
     ):
         super().__init__(tie_break)
         if not 0 <= mbr <= 1:
@@ -188,6 +192,7 @@ class MinRiskVoter(Voter):
         self.mbr = mbr
         self.null_penalty = null_penalty
         self.distance = distance or edit_distance
+        self.join = join
 
     def vote_weight(self, candidate: Candidate, slot: Slot, net: Network) -> float:
         """The weight that the candidate votes with in the risk and the tie key. A subclass can change it."""
@@ -197,7 +202,7 @@ class MinRiskVoter(Voter):
         for c in candidates:
             c.vote_weight = self.vote_weight(c, slot, net)
         weight = [c.vote_weight for c in candidates]
-        forms = [form(c.key) for c in candidates]
+        forms = [self.join.join(str(v) for v in c.key) if isinstance(c.key, Span) else form(c.key) for c in candidates]
         for a, c in enumerate(candidates):
             risk = _add(
                 weight[b] * ((1 - self.mbr) + self.mbr * self.distance(forms[a], forms[b]))

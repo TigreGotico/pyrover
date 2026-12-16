@@ -11,7 +11,7 @@ from pyrover.network import Network, Slot, Span
 from pyrover.result import Result
 from pyrover.rover import _timed
 from pyrover.tokens import Hypothesis, Token
-from pyrover.voting import _add
+from pyrover.voting import MinRiskVoter, _add
 
 
 def _word(key) -> str:
@@ -195,6 +195,8 @@ class SplitMergeROVER(CrowdKitROVER):
         super().__init__(weights, null_penalty, mbr, **rover_kwargs)
         self.joiner = JoinSplits(convention=convention)
         if align21:
+            if mbr > 0:
+                self.voter = MinRiskVoter(mbr, null_penalty, tie_break=self.voter.tie_break, join="")
             self.aligner = ProgressiveAligner(cost=SplitMergeCost(max21), boundary="unit", order=self.aligner.order)
 
     def prepare(self, sources):
@@ -204,6 +206,8 @@ class SplitMergeROVER(CrowdKitROVER):
         result = super()._decide(network)
         spellings = self.joiner.spellings([network.sources[s] for s in network.order])
         for d in result.decisions:
+            if _supported_by_join(d, network):
+                d.flags.add("joined")
             single = len(d.tokens) == 1
             spelling = spellings.get(d.key) if single else None
             if single and _supported_by_table(d, network):
@@ -217,6 +221,15 @@ class SplitMergeROVER(CrowdKitROVER):
             else:
                 d.tokens = tuple(_plain(t) for t in d.tokens)
         return result
+
+
+def _supported_by_join(decision, network: Network) -> bool:
+    """True when a supporter of the winning key has a token joined from 2 or more tokens, or a cell of 2 or more tokens."""
+    winner = next(c for c in decision.candidates if c.key == decision.key)
+    return any(
+        len(cell) > 1 or any(isinstance(t, _Joined) and len(t.parts) > 1 for t in cell)
+        for cell in (network.tokens(decision.index, s) for s in winner.sources)
+    )
 
 
 def _supported_by_table(decision, network: Network) -> bool:
