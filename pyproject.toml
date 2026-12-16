@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyrover"
+dynamic = ["version"]
+description = "Sequence combination by alignment and voting: ROVER and its varieties for speech, OCR, translation, labels and crowd data"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = []
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+keywords = ["rover", "system-combination", "asr", "ocr", "ensemble", "consensus", "alignment", "voting"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools.dynamic]
+version = {attr = "pyrover.version.VERSION_STR"}
+
+[tool.setuptools.packages.find]
+include = ["pyrover*"]

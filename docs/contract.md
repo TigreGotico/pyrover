@@ -1,0 +1,296 @@
+# Architecture contract
+
+This page defines the data model, the stage protocols and the fixed rules of pyrover. Every module implements this page. A change to this page needs the maintainer's approval.
+
+## 1. Pipeline
+
+A combination has four stages:
+
+1. **Input.** The caller gives a list of sources. Each source becomes a `Hypothesis`.
+2. **Alignment.** An aligner merges the sources, one at a time, into a `Network` of slots.
+3. **Vote.** A voter scores the candidates of each slot. The tie chain ranks them.
+4. **Policies.** Each policy reads the `Result` and can change decisions in place.
+
+A named class, for example `ROVER` or `MinRiskROVER`, is a preset of the four stages. Every stage object is public, so a caller can build any combination.
+
+## 2. Data model
+
+### 2.1 `Token` (`pyrover/tokens.py`)
+
+```python
+@dataclass(frozen=True, slots=True)
+class Token:
+    value: Hashable
+    start: float | None = None
+    end: float | None = None
+    conf: float | None = None
+    meta: Any = None   # excluded from eq and hash
+```
+
+- `value` is any hashable object except `None`. `Token(None)` raises `ValueError`.
+- The engine never changes `value`.
+
+### 2.2 `Hypothesis` (`pyrover/tokens.py`)
+
+```python
+@dataclass(frozen=True, slots=True)
+class Hypothesis:
+    tokens: tuple[Token, ...]
+    source: str = ""
+    weight: float = 1.0
+
+    @classmethod
+    def of(cls, data, *, source="", weight=None, tokenizer=str.split) -> Hypothesis
+```
+
+`Hypothesis.of` accepts:
+
+- a `Hypothesis`: returned as it is, or with `source` and `weight` replaced when the caller gives them;
+- a `str`: `tokenizer(data)`, each item made a `Token`;
+- any other iterable: each item that is a `Token` is kept, each other item becomes `Token(item)`.
+
+`weight=None` keeps the weight of a given `Hypothesis`, else 1.0. A weight must be finite and greater than 0, else `ValueError`.
+
+### 2.3 `Span` (`pyrover/network.py`)
+
+`Span` is a subclass of `tuple` for the key of a cell that holds two or more tokens. `Span` overrides `__eq__` and `__hash__`, so a `Span` is never equal to a plain `tuple`:
+
+```python
+Span(("a", "b")) == ("a", "b")   # False
+hash(Span(("a", "b"))) == hash(("pyrover.Span", "a", "b"))
+```
+
+This keeps a token whose value is a tuple apart from two tokens.
+
+### 2.4 Candidate key
+
+`Network.key(values: tuple) -> Hashable` maps the token values of one cell to the key of its candidate. The default:
+
+| Cell | Key |
+| :--- | :--- |
+| `()` (null) | `None` |
+| one value `v` | `v` |
+| two or more values | `Span(values)` |
+
+A caller can give another key function, for example one that joins a split form so that `"a b"` and `"ab"` are one candidate.
+
+### 2.5 `Slot` (`pyrover/network.py`)
+
+```python
+@dataclass(slots=True)
+class Slot:
+    cells: dict[int, tuple[int, ...]]   # source index -> token indexes in that source
+    weights: dict[Hashable, float]      # candidate key -> summed source weight
+```
+
+- `cells` has one entry for each source merged so far, in merge order.
+- `()` is the null cell: the source has no token in this slot.
+- A cell with two or more indexes comes from a merge move (n:1) or from a split move (section 4.3).
+- `weights` is derived from `cells`. Its keys are in first-support order: the order of the first source, in merge order, that supports each key. The sums run in merge order.
+
+### 2.6 `Network` (`pyrover/network.py`)
+
+```python
+class Network:
+    sources: tuple[Hypothesis, ...]  # caller order
+    order: tuple[int, ...]           # merge order, indexes into sources
+    slots: list[Slot]
+    key: Callable[[tuple], Hashable]
+    approximate: bool                 # True when an aligner did not use the exact DP everywhere
+
+    def values(self, slot, source) -> tuple       # token values of one cell
+    def tokens(self, slot, source) -> tuple[Token, ...]
+    def weight(self, source) -> float
+    def seed(self, source) -> None                # first source: one slot per token
+    def merge(self, source, steps) -> None        # later sources: apply an alignment
+    def pretty(self) -> str                        # one row per source, one column per slot
+```
+
+Invariant, tested after every `seed` and `merge`: for each merged source, the cells read across the slots, in slot order, give the indexes `0 .. len(tokens) - 1` exactly once and in order. So the network read along one source gives that source back.
+
+## 3. Costs (`pyrover/costs.py`)
+
+```python
+class Cost:
+    span: int = 1   # the largest n of an n:1 or 1:n move; 1 means no such move
+
+    def match(self, tokens: tuple[Token, ...], slot: Slot, net: Network) -> float | None
+    def split(self, token: Token, slots: tuple[Slot, ...], net: Network) -> float | None
+    def insert(self, token: Token, net: Network) -> float
+    def delete(self, slot: Slot, net: Network) -> float
+```
+
+- `match` with one token is the 1:1 move. With 2 to `span` tokens it is the merge move. `None` forbids the move.
+- `split` puts one token against 2 to `span` adjacent slots. `None` forbids the move.
+- All costs are finite and 0 or more.
+
+`ZeroOne` is the default cost:
+
+| Move | Cost |
+| :--- | :--- |
+| `match`, one token | 0 when `net.key((token.value,))` is a key of `slot.weights`, else 1 |
+| `match`, two or more tokens | `None` |
+| `split` | `None` |
+| `insert` | 1 |
+| `delete` | 0 when `None` is a key of `slot.weights`, else 1 |
+
+## 4. Alignment (`pyrover/align.py`)
+
+### 4.1 `Step`
+
+```python
+@dataclass(frozen=True, slots=True)
+class Step:
+    items: tuple[int, int]   # half-open range of token indexes in the new source
+    slots: tuple[int, int]   # half-open range of slot indexes in the network before the merge
+```
+
+| Move | `items` length | `slots` length |
+| :--- | :--- | :--- |
+| pair (1:1) | 1 | 1 |
+| merge (n:1) | n ≥ 2 | 1 |
+| split (1:n) | 1 | n ≥ 2 |
+| insert | 1 | 0 |
+| delete | 0 | 1 |
+
+`align` returns the steps in order. Together they cover every token index and every slot index exactly once.
+
+### 4.2 `align`
+
+```python
+def align(tokens, slots, cost, net, prefer=PREFER) -> list[Step]
+PREFER = ("pair", "delete", "insert", "merge", "split")
+```
+
+- The forward DP fills `D[i][j]`, the lowest cost to align the first `i` tokens with the first `j` slots.
+- The backtrace starts at `D[n][m]`. At each cell it takes the first move in `prefer` whose predecessor cost plus move cost equals `D[i][j]`. For merge and split, a smaller n comes first.
+- Costs are compared with `==` on floats that the DP added in one fixed order, so the result is deterministic.
+
+### 4.3 How `Network.merge` applies each step
+
+The new source `s` gets one cell in each slot:
+
+| Step | Effect on the network |
+| :--- | :--- |
+| pair | slot `j` gets cell `(i,)` |
+| merge | slot `j` gets cell `(i, ..., i+n-1)` |
+| delete | slot `j` gets cell `()` |
+| insert | a new slot goes in before the slot that the next step touches. Every source merged earlier gets `()` in it, `s` gets `(i,)` |
+| split | slots `j .. j+n-1` become one slot. Each earlier source gets the concatenation of its cells in those slots. `s` gets `(i,)` |
+
+After the merge, `Network.merge` recomputes `weights` of every slot that changed.
+
+### 4.4 `ProgressiveAligner`
+
+```python
+class ProgressiveAligner:
+    def __init__(self, cost=None, order="given", prefer=PREFER, key=None)
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network
+```
+
+The first source in merge order seeds the network. Each next source is aligned against the network with `align` and merged. This is the method of Fiscus 1997, section 2.1.
+
+### 4.5 Merge order
+
+| `order` | Merge order |
+| :--- | :--- |
+| `"given"` | caller order |
+| `"weight"` | weight descending; equal weights in caller order |
+| `"canonical"` | weight descending, then token count descending, then the tuple of `repr(value)` of the tokens ascending, then source name ascending, then caller order |
+| `"centroid"` | summed `ZeroOne` edit distance to the other sources ascending, then the `"canonical"` chain |
+| a callable | `order(hypotheses) -> list[int]`, a permutation |
+
+## 5. Vote (`pyrover/voting.py`)
+
+### 5.1 `Candidate`
+
+```python
+@dataclass(slots=True)
+class Candidate:
+    key: Hashable
+    weight: float              # summed source weight
+    sources: tuple[int, ...]   # supporters, in merge order
+    score: float = 0.0
+```
+
+### 5.2 `Voter`
+
+```python
+class Voter:
+    tie_break: tuple[str, ...] = ("score", "weight", "order")
+
+    def score(self, candidates: list[Candidate], slot: Slot, net: Network) -> None
+```
+
+`score` sets `Candidate.score`. A higher score is better.
+
+### 5.3 Tie chain
+
+The candidates of a slot are ranked by the keys of `tie_break`, in order:
+
+| Key | Rank |
+| :--- | :--- |
+| `score` | descending |
+| `weight` | descending |
+| `order` | the position in merge order of the first supporter, ascending |
+| `length` | the length of `form(key)` descending |
+| `text` | `form(key)` ascending, by code point |
+
+`form(key)` is `""` for `None`, `str(v)` for one value, and the `str` of each value joined by one space for a `Span`. Every chain ends with `order`, then `text`, so the ranking is total.
+
+### 5.4 Confidence of a cell
+
+The confidence of a non-null cell is the mean `conf` of its tokens. A token with `conf=None` takes the voter's `default_conf`. When `default_conf` is `None`, a missing confidence raises `ValueError`. The null cell takes the voter's `null_conf`.
+
+## 6. Result (`pyrover/result.py`)
+
+```python
+@dataclass(slots=True)
+class Decision:
+    index: int                        # slot index
+    key: Hashable                     # winning key; None for null
+    tokens: tuple[Token, ...]         # output tokens of the slot; () for null
+    score: float
+    margin: float | None              # winner score minus runner-up score; None with one candidate
+    agreement: float                  # winner weight / summed weight of all sources
+    candidates: list[Candidate]       # ranked, winner first
+    cells: dict[int, tuple[int, ...]] # caller source index -> token indexes
+    flags: set[str]
+    weight: float = 1.0               # training weight; policies can set 0
+
+class Result:
+    decisions: list[Decision]   # one for each slot, null slots included
+    network: Network
+    tokens -> list[Token]       # non-null decisions, slot order
+    values -> list              # token values
+    text -> str                 # detokenizer(values)
+```
+
+- `Decision.tokens` copies the tokens of one supporter of the winner: the supporter with token times, by weight descending, then merge order. When no supporter has times, the first supporter by weight descending, then merge order.
+- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`. `tie` is set when the winner and the runner-up have the same score.
+
+## 7. `ROVER` (`pyrover/rover.py`)
+
+```python
+class ROVER:
+    def __init__(self, *, voter=None, aligner=None, policies=(), weights=None,
+                 tokenizer=str.split, detokenizer=" ".join, normalizer=None)
+    def align(self, hyps) -> Network
+    def vote(self, network) -> Result
+    def combine(self, hyps, weights=None) -> Result
+    def __call__(self, hyps, weights=None) -> str
+```
+
+- `hyps` is a sequence of anything that `Hypothesis.of` accepts.
+- `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
+- `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
+- `detokenizer` gets the list of `str(value)` of the output tokens.
+- `catalogue()` in `pyrover/__init__.py` returns the name of every algorithm class with its source key in `docs/sources.md`.
+
+## 8. Fixed rules
+
+- No result depends on the iteration order of a `set`, or on `PYTHONHASHSEED`.
+- Floats are summed in merge order.
+- Every module starts with `from __future__ import annotations`.
+- Python 3.10 or later.
+- The package imports only the standard library.
