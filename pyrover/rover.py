@@ -15,6 +15,7 @@ from pyrover.voting import (
     MinRiskVoter,
     Voter,
     build_candidates,
+    _add,
     rank,
     total_weight,
 )
@@ -136,19 +137,27 @@ class ROVER:
         """Output tokens and time flag of one slot (contract 6, rules 1, 2 and 5)."""
         if win.key is None:
             return (), None
-        by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
         cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order if s in slot.cells}
-        for s in by_weight:
+        by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
+        values = {s: tuple(t.value for t in cells[s]) for s in win.sources}
+        forms: dict[tuple, list[int]] = {}
+        for s in win.sources:
+            forms.setdefault(values[s], []).append(s)
+        weight = {f: _add(network.weight(s) for s in group) for f, group in forms.items()}
+        top = max(weight.values())
+        form = next(values[s] for s in by_weight if weight[values[s]] == top)
+        supporters = [s for s in by_weight if values[s] == form]
+        for s in supporters:
             if _timed(cells[s]):
                 return cells[s], None
         donors = sorted(
-            (s for s in cells if s not in win.sources and cells[s] and _timed(cells[s])),
+            (s for s in cells if s not in supporters and cells[s] and _timed(cells[s])),
             key=lambda s: -network.weight(s),
         )
         if not donors:
-            return cells[by_weight[0]], None
+            return cells[supporters[0]], None
         donor = cells[donors[0]]
-        return _retime(cells[by_weight[0]], donor[0].start, donor[-1].end), "time_borrowed"
+        return _retime(cells[supporters[0]], donor[0].start, donor[-1].end), "time_borrowed"
 
     @staticmethod
     def _interpolate(decisions, span):

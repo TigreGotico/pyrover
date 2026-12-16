@@ -8,9 +8,13 @@ A token has times when it has `start` and `end`. In the examples, `T` is `pyrove
 
 | Flag | Meaning |
 | :--- | :--- |
-| none | The tokens come from a supporter of the winner. Their times are the times of that source, or `None`. |
-| `time_borrowed` | No supporter of the winner has times. The times come from a cell of another candidate in the same slot. |
+| none | The tokens come from a supporter of the output form. Their times are the times of that source, or `None`. |
+| `time_borrowed` | No supporter of the output form has times. The times come from another cell of the same slot: a cell of another candidate, or of another form of the winner. |
 | `time_interpolated` | No cell of the slot has times. The times fill the gap between the timed neighbours. |
+
+## Output form
+
+With a custom network `key`, the supporters of the winner can write the word in different forms, for example `"120"` and `"centoventi"` under a key that maps both to one candidate. The output form is the form with the largest summed weight. The rules below pick the tokens and the times inside that form. With the default key, the winner has one form.
 
 ## Rule 1: a supporter has times
 
@@ -25,7 +29,7 @@ result = ROVER().combine([[T("a", 1.0, 2.0)], [T("a")]], weights=[1, 3])
 
 ## Rule 2: borrow from another candidate
 
-The word comes from the winner. The times come from the timed cell with the largest weight.
+The word comes from the output form of the winner. The times come from the timed cell with the largest weight. A cell of another form of the winner can give them.
 
 ```python
 result = ROVER().combine([[T("a")], [T("a")], [T("b", 1.18, 1.60)]])

@@ -83,7 +83,7 @@ The flags describe the vote. The policy sets them before the action changes the 
 
 ### Output times after a switch
 
-A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate keep their own times when a supporter has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention` and `joined` of the old winner do not stay. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
+A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate come from its output form, and keep their own times when a supporter of that form has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention` and `joined` of the old winner do not stay. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
 
 ## Blend
 

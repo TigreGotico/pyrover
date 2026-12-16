@@ -79,6 +79,8 @@ This keeps a token whose value is a tuple apart from two tokens.
 
 A caller can give another key function, for example one that joins a split form so that `"a b"` and `"ab"` are one candidate. A key function must return `None` for the empty cell `()`: `Network` raises `ValueError` otherwise.
 
+With a custom key, the supporters of one candidate can have cells with different values. Each distinct tuple of values is one form of the candidate. The output tokens are the tokens of one form (section 6, output times). With the default key, all supporters of a candidate have the same values, so the candidate has one form.
+
 ### 2.5 `Slot` (`pyrover/network.py`)
 
 ```python
@@ -362,12 +364,12 @@ class Result:
 
 ### Output times
 
-A token has times when it has `start` and `end`. A cell has times when it has at least one token and all its tokens have times. The best supporter of the winner is the supporter with the largest weight, then the earliest in merge order. `vote` runs the rules in two passes.
+A token has times when it has `start` and `end`. A cell has times when it has at least one token and all its tokens have times. The best supporter of the winner is the supporter with the largest weight, then the earliest in merge order. The supporters of the winner are grouped by the tuple of the values of their cells: each group is a form. The output form is the form with the largest summed weight, added one by one in merge order. A tie goes to the form that holds the best supporter. The best supporter of the output form is its supporter with the largest weight, then the earliest in merge order. The rules below pick the tokens inside the output form. `vote` runs the rules in two passes.
 
-**Pass 1** gives each slot rule 1 or rule 2. A slot that gets neither rule has the tokens of the best supporter of the winner, not changed, and no flag:
+**Pass 1** gives each slot rule 1 or rule 2. A slot that gets neither rule has the tokens of the best supporter of the output form, not changed, and no flag:
 
-1. A supporter of the winner has times. The output tokens are the tokens of the first such supporter, by weight descending, then merge order. They are not changed. No flag. A supporter without times never changes the output times in this case.
-2. No supporter of the winner has times, but another cell of the same slot has times. A null cell is not such a cell. The donor is the source of the timed cell with the largest weight, then the earliest in merge order. The output tokens are the tokens of the best supporter of the winner (value, `conf` and `meta` stay). Their times come from the donor cell: the span is [first `start`, last `end`] of that cell. With k output tokens, the span is split into k equal parts in order. Flag `time_borrowed`.
+1. A supporter of the output form has times. The output tokens are the tokens of the first such supporter, by weight descending, then merge order. They are not changed. No flag. A supporter without times never changes the output times in this case.
+2. No supporter of the output form has times, but another cell of the same slot has times. A null cell is not such a cell. The cells of the other forms of the winner can be donors. The donor is the source of the timed cell with the largest weight, then the earliest in merge order. The output tokens are the tokens of the best supporter of the output form (value, `conf` and `meta` stay). Their times come from the donor cell: the span is [first `start`, last `end`] of that cell. With k output tokens, the span is split into k equal parts in order. Flag `time_borrowed`.
 
 **Pass 2** gives rule 3 to each slot that is still without times. It reads only the times from pass 1. An interpolated time is never the neighbour of another interpolation.
 

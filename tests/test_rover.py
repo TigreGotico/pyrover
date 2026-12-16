@@ -267,14 +267,16 @@ def test_min_risk_rover_default_mbr():
 
 
 def test_output_tokens_need_times_on_every_token_of_the_cell():
-    # Source 0 has a time on one of its two merged tokens only; source 1 has both: source 1 gives the tokens.
+    # Source 0 has a time on one of its two merged tokens only, so its form ("a", "b") has no times:
+    # the tokens stay and the span of source 1 is shared between them.
     from helpers import SpanCost
 
     partial = Hypothesis.of([Token("a", 0.0, 0.5), Token("b")])
     full = Hypothesis.of([Token("ab", 1.0, 2.0)])
     rover = ROVER(aligner=ProgressiveAligner(cost=SpanCost(), key=lambda v: "".join(v) if v else None))
     d = rover.combine([partial, full]).decisions[0]
-    assert d.tokens == (Token("ab", 1.0, 2.0),)
+    assert d.tokens == (Token("a", 1.0, 1.5), Token("b", 1.5, 2.0))
+    assert d.flags == {"time_borrowed"}
 
 
 def test_output_tokens_need_an_end_time_too():
