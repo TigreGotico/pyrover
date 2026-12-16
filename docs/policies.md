@@ -39,7 +39,7 @@ The times of a mask are the first start and the last end of the timed cells of t
 
 ### keep_anchor
 
-`anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source. With `LVROVER`, `network.sources` holds only the kept sources, so name the sources. A named source that the count vote dropped (`Result.dropped`) counts as silent in every slot.
+`anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together. With `LVROVER`, `network.sources` holds only the kept sources, so name the sources. A named source that the count vote dropped (`Result.dropped`) counts as silent in every slot. On a result with no decisions, `Abstain` does nothing and does not check the anchor.
 
 The decision keeps the cell of the anchor. It gets `weight = 0.0` and `key` set to the key of that cell (`None` for a null cell).
 
@@ -78,7 +78,7 @@ The flags describe the vote. The policy sets them before the action changes the 
 | Action | On a critical disagreement |
 | :--- | :--- |
 | `"flag"` | Only the flags. |
-| `"keep_anchor"` | When a reference cell exists and differs from the vote, the decision switches to the candidate of the reference cell. It gets `kept_anchor` and no `critical_override`. |
+| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the reference cell differs from the vote, the decision also switches to the candidate of the reference cell. |
 | `"abstain"` | The decision becomes the mask token `mask`, as with `Abstain(outcome="mask")`. It gets `abstained`. |
 
 ### Output times after a switch
@@ -109,7 +109,7 @@ A switch sets the times and the time flags as `Protect` does.
 
 ### Policy order
 
-A `ROVER` runs its policies in the order of the `policies` list. Put `Protect` before `Blend`. Then `Blend` sees the key that `Protect` kept, and `protect` guards the same words. A decision with the flag `abstained` (a mask or a null from an earlier policy) is final: `Abstain`, `Protect` and `Blend` do not change it. A switch by `Protect` or `Blend` does not change `weight`.
+A `ROVER` runs its policies in the order of the `policies` list. Put `Protect` before `Blend`. Then the word that `Protect` keeps is final, and `protect` guards the same words in the slots that `Protect` only flags. A decision with the flag `abstained` (a mask or a null) or `kept_anchor` (the word of an anchor) from an earlier policy is final: `Abstain`, `Protect` and `Blend` do not change it. `Protect` still adds `critical_disagreement` to a final decision. A switch by `Protect` or `Blend` does not change `weight`.
 
 ## Examples
 

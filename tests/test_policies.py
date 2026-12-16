@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
+    LVROVER,
     ROVER,
     Abstain,
     AvgConfidenceROVER,
@@ -489,10 +490,11 @@ def test_protect_keep_anchor_switches_to_the_reference_cell():
     assert (d.key, d.flags) == ("destra", {"critical_disagreement", "kept_anchor"})
 
 
-def test_protect_keep_anchor_without_a_switch_adds_no_kept_anchor():
+def test_protect_keep_anchor_without_a_switch_still_flags_kept_anchor():
+    # The vote already has the word of the anchor: no switch, and the decision is final.
     result = side(Protect(CLASSES, action="keep_anchor", anchor=1))
     assert result.text == "la porta sinistra"
-    assert result.decisions[2].flags == {"critical_disagreement"}
+    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor"}
 
 
 def test_protect_abstain_masks_the_slot():
@@ -686,15 +688,24 @@ def test_blend_switch_drops_the_time_flag_of_the_old_winner():
 
 def test_policies_run_in_list_order_protect_before_blend():
     scores = {"destra": -20.0, "sinistra": 0.0}
+    # The word that Protect keeps is final: a later Blend does not change it, with or without `protect`.
     kept_first = ROVER(policies=[Protect(CLASSES, action="keep_anchor"), Blend(scores_of(scores))])
     result = kept_first.combine(SIDE, weights=SIDE_WEIGHTS)
-    assert result.text == "la porta sinistra"
-    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor", "scorer_override"}
-    guarded = ROVER(policies=[Protect(CLASSES, action="keep_anchor"), Blend(scores_of(scores), protect=CLASSES)])
-    result = guarded.combine(SIDE, weights=SIDE_WEIGHTS)
     assert result.text == "la porta destra"
-    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor", "scorer_blocked"}
+    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor"}
+    guarded = ROVER(policies=[Protect(CLASSES, action="keep_anchor"), Blend(scores_of(scores), protect=CLASSES)])
+    assert guarded.combine(SIDE, weights=SIDE_WEIGHTS).text == "la porta destra"
 
+
+
+def test_protect_keep_anchor_is_final_when_the_vote_already_has_the_anchor_word():
+    # With weights 3, 1, 1 the vote is "destra", the word of the anchor: no switch. The word is still
+    # the anchor's, so it is final, and the scorer that prefers "sinistra" does not change it.
+    scores = {"destra": -20.0, "sinistra": 0.0}
+    rover = ROVER(policies=[Protect(CLASSES, action="keep_anchor", anchor=0), Blend(scores_of(scores))])
+    result = rover.combine(SIDE, weights=[3.0, 1.0, 1.0])
+    assert result.text == "la porta destra"
+    assert result.decisions[2].flags == {"critical_disagreement", "kept_anchor"}
 
 def test_a_switch_under_split_merge_gives_plain_tokens():
     # The vote picks "porto" (3 against 2). The scorer switches to the joined value "portabagagli", whose
@@ -761,6 +772,25 @@ def test_protect_abstain_uses_its_mask():
     assert result.decisions[2].key == "[unk]"
 
 
+def test_a_decision_kept_by_the_anchor_is_final():
+    # Abstain keeps the anchor's "x" in the tied slot; a later Blend must not replace it.
+    policies = [Abstain(outcome="keep_anchor", anchor=0), Blend(lambda d, n: {"y": 10.0, "x": 0.0}, threshold=1.0)]
+    result = ROVER(policies=policies).combine(["a x", "a y"])
+    assert result.text == "a x"
+    assert result.decisions[1].flags == {"tie", "kept_anchor"}
+
+
+def test_protect_reports_a_disagreement_on_a_final_decision_and_changes_nothing():
+    policies = [Abstain(min_agreement=0.9), Protect({"negation": {"non"}}, action="keep_anchor", anchor=1)]
+    result = ROVER(policies=policies).combine(["a non b", "a b", "a non b"])
+    assert result.text == "a <?> b"
+    assert result.decisions[1].flags == {"abstained", "critical_disagreement"}
+
+
+def test_abstain_keep_anchor_on_empty_input():
+    assert ROVER(policies=[Abstain(outcome="keep_anchor", anchor=0)]).combine([]).text == ""
+
+
 # A silent source in a gap slot is not a reference or an anchor there.
 
 def silent_reference_hyps():
@@ -808,3 +838,11 @@ def test_abstain_keep_anchor_with_a_silent_anchor_keeps_the_vote():
     slot = result.decisions[3]
     assert slot.flags == {"member_gap", "single_support", "tie"}
     assert slot.weight == 1.0
+
+
+def test_a_name_must_match_one_source_among_the_kept_and_the_dropped():
+    # LVROVER drops the first "x" (one token against two); the kept sources hold a second "x".
+    hyps = [Hypothesis.of("q", source="x"), Hypothesis.of("a b", source="x"),
+            Hypothesis.of("a c", source="m2"), Hypothesis.of("a b", source="m3")]
+    with pytest.raises(ValueError, match="names 2 sources"):
+        LVROVER(policies=[Abstain(outcome="keep_anchor", anchor="x")]).combine(hyps)

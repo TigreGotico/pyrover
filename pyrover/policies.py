@@ -12,6 +12,8 @@ from pyrover.voting import Candidate, total_weight
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
 REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention"}
+# a decision with one of these flags was settled by a policy, and no later policy changes it
+FINAL_FLAGS = {"abstained", "kept_anchor"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]
 
 
@@ -23,11 +25,10 @@ def _source_index(result: Result, anchor: int | str) -> int | None:
             raise ValueError(f"anchor {anchor} is not a source index")
         return anchor
     found = [i for i, h in enumerate(network.sources) if h.source == anchor]
-    if not found and any(h.source == anchor for h in result.dropped):
-        return None
-    if len(found) != 1:
-        raise ValueError(f"anchor {anchor!r} names {len(found)} sources, need exactly 1")
-    return found[0]
+    dropped = sum(h.source == anchor for h in result.dropped)
+    if len(found) + dropped != 1:
+        raise ValueError(f"anchor {anchor!r} names {len(found) + dropped} sources, need exactly 1")
+    return found[0] if found else None
 
 
 def _silent_sources(result: Result) -> dict[int, set[int]]:
@@ -123,11 +124,13 @@ class Abstain:
     def __call__(self, result: Result) -> None:
         network = result.network
         total = total_weight(network)
+        if not result.decisions:
+            return
         keep = self.outcome == "keep_anchor"
         anchor = _source_index(result, self.anchor) if keep else None
         silent = _silent_sources(result)
         for decision in result.decisions:
-            if len(decision.candidates) < 2 or "abstained" in decision.flags:
+            if len(decision.candidates) < 2 or decision.flags & FINAL_FLAGS:
                 continue
             w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
             contested = (w1 - w2) / total <= self.min_margin or (
@@ -196,11 +199,13 @@ class Protect:
         reference = self._reference(result)
         silent = _silent_sources(result)
         for decision in result.decisions:
-            if len(decision.candidates) < 2 or "abstained" in decision.flags:
+            if len(decision.candidates) < 2:
                 continue
             if not any(_protected(self.classes, c.key) for c in decision.candidates):
                 continue
             decision.flags.add("critical_disagreement")
+            if decision.flags & FINAL_FLAGS:
+                continue
             has_reference = reference is not None and reference not in silent.get(decision.index, ())
             ref_key = network.key(network.values(decision.index, reference)) if has_reference else None
             if has_reference and ref_key not in {c.key for c in decision.candidates}:
@@ -210,8 +215,9 @@ class Protect:
                 decision.flags.add("critical_override")
             if self.action == "abstain":
                 _mask_decision(decision, network, self.mask)
-            elif self.action == "keep_anchor" and has_reference and ref_key != decision.key:
-                _switch(decision, next(c for c in decision.candidates if c.key == ref_key), network)
+            elif self.action == "keep_anchor" and has_reference:
+                if ref_key != decision.key:
+                    _switch(decision, next(c for c in decision.candidates if c.key == ref_key), network)
                 decision.flags.add("kept_anchor")
 
     def _reference(self, result: Result) -> int | None:
@@ -243,7 +249,7 @@ class Blend:
     def __call__(self, result: Result) -> None:
         network = result.network
         for decision in result.decisions:
-            if len(decision.candidates) < 2 or "abstained" in decision.flags:
+            if len(decision.candidates) < 2 or decision.flags & FINAL_FLAGS:
                 continue
             scores = self.scorer(decision, network)
             scored = [c for c in decision.candidates if c.key in scores]
