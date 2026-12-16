@@ -24,6 +24,7 @@ With `"maxconfa"`, the null confidence is the summed weight of the null cells di
 | `alpha` | 1.0 | Weight of the vote share. With 1.0 the score ignores confidences. |
 | `null_conf` | 0.0 | Confidence of a null cell for the fixed methods. |
 | `default_conf` | `None` | Confidence for a token without `conf`. With `alpha = 1.0` no confidence is read, so sources without confidences work. |
+| `time_align` | `False` | `True` aligns with `TimeCost()`, as `rover -T` does (key `sctk_time_distance`). The sources need word times. Giving `cost` as well raises `ValueError`. See [costs](../costs.md). |
 
 Other keyword arguments go to `ROVER`.
 

@@ -116,6 +116,7 @@ Invariant, tested after every `seed` and `merge`: for each merged source, the ce
 ```python
 class Cost:
     span: int = 1   # the largest n of an n:1 or 1:n move; 1 means no such move
+    anchors: bool = True   # False when a match of equal keys can cost more than 0
 
     def match(self, tokens: tuple[Token, ...], slot: Slot, net: Network) -> float | None
     def split(self, token: Token, slots: tuple[Slot, ...], net: Network) -> float | None
@@ -128,6 +129,7 @@ class Cost:
 - `match` with one token is the 1:1 move. With 2 to `span` tokens it is the merge move. `None` forbids the move.
 - `split` puts one token against 2 to `span` adjacent slots. `None` forbids the move.
 - All costs are finite and 0 or more.
+- `anchors` says whether `align` may keep anchors (section 4.2). A cost that gives equal keys a cost above 0, such as `TimeCost`, sets it to `False`.
 
 `ZeroOne` is the default cost:
 
@@ -139,7 +141,7 @@ class Cost:
 | `insert` | 1 |
 | `delete` | 0 when `None` is a key of `slot.weights`, else 1 |
 
-`CharCost(scale=2.0)` is an option with a graded 1:1 move. See [costs](costs.md).
+`CharCost(scale=2.0)` is an option with a graded 1:1 move. `TimeCost()` is an option that reads the token times. See [costs](costs.md).
 
 ## 4. Alignment (`pyrover/align.py`)
 
@@ -175,7 +177,7 @@ PREFER = ("pair", "delete", "insert", "merge", "split")
 - Costs are compared with `==` on floats that the DP added in one fixed order, so the result is deterministic.
 - `boundary="cumulative"` (the default) fills row 0 and column 0 with the move costs. `boundary="unit"` sets `D[0][j] = j` and `D[i][0] = i`, even when slot `j` holds the null. Then the backtrace only deletes at row 0 and only inserts at column 0. `ProgressiveAligner` takes the same keyword.
 
-`anchor=0` (the default) always runs the exact DP. With `anchor=n` (n ≥ 1), `align` uses anchors when `len(tokens) * len(slots)` is more than `exact_cells`:
+`anchor=0` (the default) always runs the exact DP. A cost with `anchors = False` always runs the exact DP, whatever `anchor` and `exact_cells` are. With `anchor=n` (n ≥ 1) and a cost with `anchors = True`, `align` uses anchors when `len(tokens) * len(slots)` is more than `exact_cells`:
 
 - An anchor is a pair (i, j) where the n-gram of keys `tokens[i:i+n]` occurs once among the tokens and matches the slots at exactly one position `j`. A slot position matches an n-gram when each key is a key of its slot. A position with more than 16 key combinations is not indexed. Null keys never take part.
 - The longest chain of anchors that rises in i and in j is kept. Ties go to the smaller i, then the smaller j.

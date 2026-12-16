@@ -7,7 +7,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from itertools import product
 
-from pyrover.costs import Cost, ZeroOne
+from pyrover.costs import Cost, UntimedToken, ZeroOne
 from pyrover.metrics import edit_counts
 from pyrover.network import Network, Span, default_key
 from pyrover.tokens import Hypothesis
@@ -357,7 +357,7 @@ def align(
     if unknown:
         raise ValueError(f"unknown move {unknown[0]!r} in prefer; allowed: {', '.join(PREFER)}")
     _check_anchor(anchor, exact_cells)
-    if anchor and len(tokens) * len(slots) > exact_cells:
+    if anchor and cost.anchors and len(tokens) * len(slots) > exact_cells:
         return _align_anchored(tokens, slots, cost, net, prefer, boundary, anchor, exact_cells)
     return _align_exact(tokens, slots, cost, net, prefer, boundary, _generic=_generic)
 
@@ -406,8 +406,13 @@ class ProgressiveAligner:
             if k == 0:
                 net.seed(s)
             else:
-                steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer, self.boundary,
-                             self.anchor, self.exact_cells)
+                try:
+                    steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer, self.boundary,
+                                  self.anchor, self.exact_cells)
+                except UntimedToken as error:
+                    i, token = next((i, t) for i, t in enumerate(net.sources[s].tokens)
+                                    if t.start is None or t.end is None)
+                    raise ValueError(f"source {s}, token {i} ({token.value!r}) has no times") from error
                 net.merge(s, steps)
         return net
 

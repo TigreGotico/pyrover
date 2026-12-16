@@ -1,12 +1,14 @@
-"""Readers for segment files and Vosk JSON, and time-based joins and cuts."""
+"""Readers for segment files, Vosk JSON and CTM, a CTM writer, and time-based joins and cuts."""
 from __future__ import annotations
 
 import dataclasses
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from decimal import Decimal, DecimalException
 from pathlib import Path
 
+from pyrover.result import Result
 from pyrover.rover import _is_number
 from pyrover.tokens import Hypothesis, Token
 
@@ -157,3 +159,101 @@ def cut(hypothesis: Hypothesis, start: float, end: float) -> Hypothesis:
         if _is_number(meta.get("end")):
             meta["end"] = min(meta["end"], end)
     return dataclasses.replace(hypothesis, tokens=tuple(kept), meta=meta)
+
+
+ALTERNATION_TAGS = ("<ALT_BEGIN>", "<ALT>", "<ALT_END>")
+
+
+def read_ctm(path, *, encoding: str = "utf-8-sig") -> dict[tuple[str, str], Hypothesis]:
+    """Read a CTM file (`F C BT DUR WORD [CONF]`) into one `Hypothesis` for each (waveform, channel).
+
+    The source of each hypothesis is the file stem. The end of a token is `BT + DUR`, added as decimals."""
+    stem = Path(path).stem
+    tokens: dict[tuple[str, str], list[Token]] = {}
+    last: dict[tuple[str, str], tuple[Decimal, str]] = {}  # begin time of the previous record, as a number and as text
+    with open(path, encoding=encoding, newline="") as f:
+        for number, line in enumerate(f, 1):
+            line = line.strip()
+            if not line or line.startswith(";;"):
+                continue
+            fields = line.split()
+            if len(fields) not in (5, 6):
+                raise ValueError(f"{path}, line {number}: expected 5 or 6 fields, got {len(fields)}")
+            if fields[4] in ALTERNATION_TAGS:
+                raise ValueError(
+                    f"{path}, line {number}: alternation tag {fields[4]}; tags are for reference files and are not supported"
+                )
+            begin = _decimal(fields[2], path, number, "begin time")
+            duration = _decimal(fields[3], path, number, "duration")
+            if duration < 0:
+                raise ValueError(f"{path}, line {number}: negative duration {fields[3]}")
+            conf = None
+            if len(fields) == 6:
+                try:
+                    conf = float(fields[5])
+                except ValueError:
+                    conf = math.nan
+                if not math.isfinite(conf):
+                    raise ValueError(f"{path}, line {number}: confidence must be a finite number, got {fields[5]!r}")
+            key = (fields[0], fields[1])
+            if key in last and begin < last[key][0]:
+                raise ValueError(
+                    f"{path}, line {number}: begin time {fields[2]} is before {last[key][1]}, "
+                    "the begin time of the previous record of the same waveform and channel"
+                )
+            last[key] = (begin, fields[2])
+            try:
+                end = float(begin + duration)
+            except DecimalException:
+                end = math.inf
+            if not math.isfinite(end):
+                raise ValueError(f"{path}, line {number}: the end time, begin time plus duration, must be a finite number")
+            tokens.setdefault(key, []).append(Token(fields[4], float(begin), end, conf))
+    return {key: Hypothesis(tuple(rows), source=stem) for key, rows in tokens.items()}
+
+
+def _decimal(text: str, path, number: int, what: str) -> Decimal:
+    try:
+        value = Decimal(text)
+        ok = math.isfinite(float(value))
+    except (DecimalException, OverflowError, ValueError):
+        ok = False
+    if not ok:
+        raise ValueError(f"{path}, line {number}: {what} must be a finite number, got {text!r}")
+    return value
+
+
+def write_ctm(path, items: Mapping[tuple[str, str], Result | Hypothesis | Sequence[Token]], *, decimals: int = 3) -> None:
+    """Write one record `F C BT DUR WORD [CONF]` for each token of each (waveform, channel) item.
+
+    Times have `decimals` decimals: the begin time and the end are rounded, and the duration is their difference.
+    A token without times, or a name with white space, raises `ValueError`."""
+    lines = []
+    for (waveform, channel), item in items.items():
+        for name in (waveform, channel):
+            _check_name(name, "waveform and channel")
+            if name.startswith(";;"):
+                raise ValueError(f"waveform and channel {name!r} starts with ';;', the comment mark")
+        for token in item.tokens if isinstance(item, (Result, Hypothesis)) else item:
+            word = str(token.value)
+            _check_name(word, "word")
+            if word in ALTERNATION_TAGS:
+                raise ValueError(f"word {word}: alternation tag; tags are for reference files and are not written")
+            if token.conf is not None and not _is_number(token.conf):
+                raise ValueError(f"token {word!r} of {waveform} {channel}: confidence must be a finite real number")
+            if token.start is None or token.end is None:
+                raise ValueError(f"token {word!r} of {waveform} {channel} has no times")
+            if not (math.isfinite(token.start) and math.isfinite(token.end)):
+                raise ValueError(f"token {word!r} of {waveform} {channel}: times are not finite")
+            if token.end < token.start:
+                raise ValueError(f"token {word!r} of {waveform} {channel} ends before it starts")
+            start, end = round(token.start, decimals), round(token.end, decimals)
+            line = f"{waveform} {channel} {start:.{decimals}f} {end - start:.{decimals}f} {word}"
+            lines.append(line if token.conf is None else f"{line} {token.conf!r}")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.writelines(line + "\n" for line in lines)
+
+
+def _check_name(text: str, what: str) -> None:
+    if not text or any(c.isspace() for c in text):
+        raise ValueError(f"{what} {text!r} is empty or contains white space")

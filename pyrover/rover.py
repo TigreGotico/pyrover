@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable, Sequence
 
 from pyrover.align import PositionalAligner, ProgressiveAligner
-from pyrover.costs import Cost
+from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
@@ -238,13 +238,24 @@ class SCTKROVER(ROVER):
 
     def __init__(
         self, method: str = "avgconf", alpha: float = 1.0, null_conf: float = 0.0,
-        default_conf=None, **kwargs,
+        default_conf=None, time_align: bool = False, **kwargs,
     ):
+        if time_align:
+            if kwargs.get("cost") is not None:
+                raise ValueError("give time_align or cost, not both")
+            kwargs["cost"] = TimeCost()
         if method not in self.METHODS:
             raise ValueError(f"unknown method {method!r}; allowed: {', '.join(self.METHODS)}")
         mode, null_mode = self.METHODS[method]
         voter = ConfidenceVoter(mode, alpha, null_conf, null_mode, default_conf)
         super().__init__(voter=voter, **kwargs)
+
+
+class TimeROVER(ROVER):
+    """`ROVER` with the time distance of SCTK `rover -T`: words that start and end together share a slot."""
+
+    def __init__(self, mismatch: float = 0.001, untimed: float | None = None, **kwargs):
+        super().__init__(cost=TimeCost(mismatch, untimed), **kwargs)
 
 
 class WeightedROVER(ROVER):

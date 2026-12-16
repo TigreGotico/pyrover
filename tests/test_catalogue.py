@@ -11,6 +11,7 @@ EXPECTED = {
     "AvgConfidenceROVER": "fiscus1997",
     "MaxConfidenceROVER": "fiscus1997",
     "SCTKROVER": "sctk_rover",
+    "TimeROVER": "sctk_time_distance",
     "WeightedROVER": "original",
     "MinRiskROVER": "original",
     "CrowdKitROVER": "pavlichenko2021",

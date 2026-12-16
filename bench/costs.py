@@ -1,4 +1,4 @@
-"""Effect of CharCost against ZeroOne. Run: python bench/costs.py"""
+"""Effect of CharCost and TimeCost against ZeroOne. Run: python bench/costs.py"""
 from __future__ import annotations
 
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from speed import sources
 
-from pyrover import CharCost, CrowdKitROVER, ZeroOne, edit_counts
+from pyrover import CharCost, CrowdKitROVER, Hypothesis, TimeCost, Token, ZeroOne, edit_counts
 from pyrover.sim import Channel, simulate
 
 GOLDEN = Path(__file__).parent.parent / "tests" / "data" / "golden_weighted_crowdkit.jsonl"
@@ -103,6 +103,41 @@ def seconds_long(cost):
     return time.perf_counter() - start
 
 
+def timed_sources(count, length, vocabulary, seed):
+    """`count` noisy copies of a timed reference: word i lasts 0.4 s from 0.5 * i. A copy drops 5 %, replaces
+    5 % and adds 5 % of the words, and moves each time by up to 0.05 s."""
+    rng = random.Random(seed)
+    words = [f"w{i}" for i in range(vocabulary)]
+    reference = rng.choices(words, k=length)
+    out = []
+    for _ in range(count):
+        items = []
+        for i, word in enumerate(reference):
+            start = 0.5 * i + rng.uniform(-0.05, 0.05)
+            if rng.random() >= 0.05:
+                items.append(Token(rng.choice(words) if rng.random() < 0.05 else word, start, start + 0.4))
+            if rng.random() < 0.05:
+                items.append(Token(rng.choice(words), start + 0.2, start + 0.45))
+        out.append(Hypothesis(tuple(items)))
+    return out
+
+
+def timed_combines_per_second(cost):
+    hyps = timed_sources(5, 30, 20, 1)
+    done, start = 0, time.perf_counter()
+    while time.perf_counter() - start < 2.0:
+        rover(cost).combine(hyps)
+        done += 1
+    return done / (time.perf_counter() - start)
+
+
+def timed_seconds_long(cost):
+    hyps = timed_sources(5, 2000, 300, 2)
+    start = time.perf_counter()
+    rover(cost).combine(hyps)
+    return time.perf_counter() - start
+
+
 if __name__ == "__main__":
     total, changed = golden_changes()
     print(f"golden rows that change with CharCost: {len(changed)} of {total}: {changed}")
@@ -112,3 +147,7 @@ if __name__ == "__main__":
     for name, cost in (("ZeroOne", ZeroOne()), ("CharCost", CharCost())):
         print(f"{name}: {combines_per_second(cost):.0f} combines per second (5 x 30); "
               f"{seconds_long(cost):.2f} s (5 x 2,000)", flush=True)
+    print("timed sources (word times, 5 % each of drops, replacements and additions):")
+    for name, cost in (("ZeroOne", ZeroOne()), ("TimeCost", TimeCost())):
+        print(f"{name}: {timed_combines_per_second(cost):.0f} combines per second (5 x 30); "
+              f"{timed_seconds_long(cost):.2f} s (5 x 2,000)", flush=True)

@@ -3,9 +3,9 @@ from __future__ import annotations
 
 from pyrover.align import PREFER, PositionalAligner, ProgressiveAligner, Step, align
 from pyrover.compat import CrowdKitROVER
-from pyrover.costs import CharCost, Cost, ZeroOne
+from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
-from pyrover.io import cut, join_segments, read_segments, read_vosk, union_segments
+from pyrover.io import cut, join_segments, read_ctm, read_segments, read_vosk, union_segments, write_ctm
 from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
     ClassCounts,
@@ -26,6 +26,7 @@ from pyrover.rover import (
     AvgConfidenceROVER,
     MaxConfidenceROVER,
     MinRiskROVER,
+    TimeROVER,
     WeightedROVER,
 )
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
@@ -49,6 +50,7 @@ def catalogue() -> dict[str, str]:
         "AvgConfidenceROVER": "fiscus1997",
         "MaxConfidenceROVER": "fiscus1997",
         "SCTKROVER": "sctk_rover",
+        "TimeROVER": "sctk_time_distance",
         "WeightedROVER": "original",
         "MinRiskROVER": "original",
         "CrowdKitROVER": "pavlichenko2021",
@@ -78,6 +80,8 @@ __all__ = [
     "MemberGaps",
     "MinRiskROVER",
     "MinRiskVoter",
+    "TimeCost",
+    "TimeROVER",
     "Result",
     "Voter",
     "WeightedROVER",
@@ -110,5 +114,7 @@ __all__ = [
     "default_key",
     "edit_counts",
     "oracle_wer",
+    "read_ctm",
+    "write_ctm",
     "wer",
 ]

@@ -1,6 +1,6 @@
 # Readers and joins
 
-`pyrover.io` reads the output of recognisers and joins or cuts hypotheses by time. It uses only the standard library. The package exports all five functions.
+`pyrover.io` reads the output of recognisers, writes CTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
 
 ## Segment files
 
@@ -67,6 +67,42 @@ A result with no speech is `{"text": ""}` and has no `result` key. The reader sk
 The reader joins the results in file order. The start times must not decrease. If one does, the reader raises `ValueError` with the index of the word. A result with an `alternatives` key raises `ValueError`. Any other shape raises `ValueError` that names the keys it found.
 
 The reader checks each word in file order, and the first bad word raises `ValueError` with the path and the word index. The index counts the words of the whole file, across all results. A word is bad when it is not an object, when it has no `word`, `start` or `end` key, when `word` is not a string, or when a `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers. A missing `conf` gives `None`.
+
+## CTM
+
+The CTM format is the time-marked input of the SCTK programs `sclite` and `rover`. Key `sctk_ctm` in [sources](sources.md). A file holds one record on each line:
+
+```text
+<F> <C> <BT> <DUR> <WORD> [<CONF>]
+```
+
+`F` is the waveform name, `C` the channel, `BT` the begin time in seconds, `DUR` the duration in seconds, `WORD` the word and `CONF` an optional confidence. The fields are separated by white space. The file is sorted by `F`, then `C`, then `BT`. A line that begins with `;;` is a comment. Blank lines are ignored. Example:
+
+```text
+;; two channels of waveform 7654
+7654 A 11.34 0.2  YES -6.763
+7654 A 12.00 0.34 YOU -12.384530
+7654 B 1.34 0.2  I -6.763
+```
+
+### `read_ctm(path, *, encoding="utf-8-sig")`
+
+Returns `{(waveform, channel): Hypothesis}`, with one hypothesis for each pair, in the order of first appearance in the file. The source of each hypothesis is the file stem.
+
+- A token has `value=WORD`, `start=BT`, `end=BT + DUR` and `conf=CONF`. A record with 5 fields gives `conf=None`.
+- The end is the sum of the two decimal numbers in the file, so `0.1` and `0.2` give `0.3` and not `0.30000000000000004`.
+- `ValueError` with the path and the line number, for: a line that has not 5 or 6 fields; a begin time, a duration or a confidence that is not a finite number, or that is too large for a float (for example `1e400`); a begin time plus a duration that is too large for a float (for example `1e308 1e308`); a negative duration; a begin time that is smaller than the begin time of the previous record of the same waveform and channel.
+- The alternation tags `<ALT_BEGIN>`, `<ALT>` and `<ALT_END>` mark alternative transcripts in reference files. The reader refuses them with `ValueError`.
+
+### `write_ctm(path, items, *, decimals=3)`
+
+`items` maps `(waveform, channel)` to a `Result`, a `Hypothesis` or a sequence of `Token`. The writer makes one record for each token, in the order of `items`, and the UTF-8 file ends each line with `\n`. The begin time and the end are rounded to `decimals` decimals, and the duration is the difference of the two rounded values, written with `decimals` decimals. The confidence is written as `repr` of the number.
+
+- A token without times, a token that ends before it starts, or a time that is not finite raises `ValueError`.
+- A word, waveform or channel that is empty or has white space raises `ValueError`.
+- A confidence that is not a finite real number (a `bool` is not one), a waveform or channel that starts with `;;`, and a word that is an alternation tag (`<ALT_BEGIN>`, `<ALT>`, `<ALT_END>`) raise `ValueError`.
+- `read_ctm` of the written file gives the same tokens when all times have at most `decimals` decimals. Other times come back within half a unit of the last decimal: a token from `0.0004` to `0.0006` with `decimals=3` is written as `0.000 0.001`.
+- The writer does not sort. Give the tokens of each pair in the order of their begin times, or `read_ctm` refuses the file.
 
 ## Joins and cuts
 
