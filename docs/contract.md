@@ -158,13 +158,14 @@ class Step:
 ### 4.2 `align`
 
 ```python
-def align(tokens, slots, cost, net, prefer=PREFER) -> list[Step]
+def align(tokens, slots, cost, net, prefer=PREFER, boundary="cumulative") -> list[Step]
 PREFER = ("pair", "delete", "insert", "merge", "split")
 ```
 
 - The forward DP fills `D[i][j]`, the lowest cost to align the first `i` tokens with the first `j` slots.
 - The backtrace starts at `D[n][m]`. At each cell it takes the first move in `prefer` whose predecessor cost plus move cost equals `D[i][j]`. For merge and split, a smaller n comes first.
 - Costs are compared with `==` on floats that the DP added in one fixed order, so the result is deterministic.
+- `boundary="cumulative"` (the default) fills row 0 and column 0 with the move costs. `boundary="unit"` sets `D[0][j] = j` and `D[i][0] = i`, even when slot `j` holds the null. Then the backtrace only deletes at row 0 and only inserts at column 0. `ProgressiveAligner` takes the same keyword.
 
 ### 4.3 How `Network.merge` applies each step
 
@@ -184,7 +185,7 @@ After the merge, `Network.merge` recomputes `weights` of every slot that changed
 
 ```python
 class ProgressiveAligner:
-    def __init__(self, cost=None, order="given", prefer=PREFER, key=None)
+    def __init__(self, cost=None, order="given", prefer=PREFER, key=None, boundary="cumulative")
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
 ```
 
@@ -211,6 +212,7 @@ class Candidate:
     weight: float              # summed source weight
     sources: tuple[int, ...]   # supporters, in merge order
     score: float = 0.0
+    vote_weight: float | None = None   # the weight a tie counts; `weight` unless a voter sets it
 ```
 
 ### 5.2 `Voter`
@@ -232,9 +234,11 @@ The candidates of a slot are ranked by the keys of `tie_break`, in order:
 | :--- | :--- |
 | `score` | descending |
 | `weight` | descending |
+| `vote_weight` | descending: the weight that a tie counts. `MinRiskVoter` sets it to `weight` times `null_penalty` for the null candidate. For every other candidate, and with every other voter, it is `weight` |
 | `order` | the position in merge order of the first supporter, ascending |
 | `length` | the length of `form(key)` descending |
 | `text` | `form(key)` ascending, by code point |
+| `text_desc` | `form(key)` descending, by code point |
 
 `form(key)` is `""` for `None`, `str(v)` for one value, and the `str` of each value joined by one space for a `Span`. Every chain ends with `order`, then `text`, so the ranking is total.
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pyrover.align import PREFER, ProgressiveAligner, Step, align
+from pyrover.compat import CrowdKitROVER
 from pyrover.costs import Cost, ZeroOne
 from pyrover.metrics import EditCounts, edit_counts, wer
 from pyrover.network import Network, Slot, Span, default_key
@@ -36,6 +37,7 @@ def catalogue() -> dict[str, str]:
         "SCTKROVER": "sctk_rover",
         "WeightedROVER": "original",
         "MinRiskROVER": "original",
+        "CrowdKitROVER": "pavlichenko2021",
     }
 
 
@@ -47,6 +49,7 @@ __all__ = [
     "Candidate",
     "ConfidenceVoter",
     "Cost",
+    "CrowdKitROVER",
     "Decision",
     "FrequencyVoter",
     "MaxConfidenceROVER",

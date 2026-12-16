@@ -1,0 +1,22 @@
+line	reference	hypothesis	hits	substitutions	deletions	insertions	wer
+1	il drago chiede limonata fresca ogni martedì	il drago chiede limonata fresca ogni martedì	7	0	0	0	0.000000
+2	non ballano mai le giraffe viola	ballano mai le giraffe viola	5	0	1	0	0.166667
+3	il pinguino destro porta un cappello giallo	il pinguino sinistro porta un cappello giallo	6	1	0	0	0.142857
+4	otto ombrelli sul lato sinistro della luna	otto ombrelli sul lato sinistro della luna luna	7	0	0	1	0.142857
+5	torta cotta con zucchero di canna	torte cotta con il zucchero di canna	5	1	0	1	0.333333
+6	la gatta dorme distesa e sorridente	la gatta dorme distesa	4	0	2	0	0.333333
+7	punteggio centoventi a ottanta	punteggio 120 a 80	2	2	0	0	0.500000
+8	il porta bagagli	il portabagagli	1	1	1	0	0.666667
+9	conviene contare i biscotti fra sei settimane	conviene contare tutti i biscotti fra sei settimane grazie	7	0	0	2	0.285714
+10	castello di torri storte	castello torri storte	3	0	1	0	0.250000
+11	luna gialla sorridente		0	0	3	0	1.000000
+12	nessuna coda di gatto annodata	nessuna coda gatto annodata	4	0	1	0	0.200000
+13	il pinguino è libero	il pinguino è libero	4	0	0	0	0.000000
+14	l'aquilone è giallo	l aquilone e giallo	1	2	0	1	1.000000
+15	mulino di legno dipinto	mulino legno dipinta	2	1	1	0	0.500000
+16	viaggio extraterrestre tranquillo	viaggio extra terrestre tranquillo	2	1	0	1	0.666667
+17	no no	no no no	2	0	0	1	0.500000
+18	apri porta chiudi porta	aperta porta chiusa porta	2	2	0	0	0.500000
+19	pane burro latte e uova sale	pane burro latte uova sale	5	0	1	0	0.166667
+20	zucca arancione di due chili	zucca aranciona di 2 chili	3	2	0	0	0.400000
+ALL			72	13	11	7	0.322917

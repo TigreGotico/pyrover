@@ -232,3 +232,36 @@ def test_prefer_without_a_needed_move_raises():
     net.seed(0)
     with pytest.raises(ValueError, match="prefer"):
         align(net.sources[1].tokens, net.slots, ZeroOne(), net, prefer=("pair", "delete"))
+
+
+def test_boundary_default_is_cumulative():
+    assert ProgressiveAligner().boundary == "cumulative"
+    texts = ["a", "b c b", "b"]
+    assert build(texts).pretty() == build(texts, boundary="cumulative").pretty()
+    assert build(texts).pretty() == "* * a\nb c b\n* * b"
+
+
+def test_boundary_unit_charges_the_row_zero_deletions():
+    # "b" against {*,b} {*,c} {a,b}: row 0 costs 1 a slot, so b pairs with slot 1.
+    assert build(["a", "b c b", "b"], boundary="unit").pretty() == "* * a\nb c b\nb * *"
+
+
+def test_boundary_unit_steps_on_the_edges():
+    net = seeded("a b")
+    steps = align(net.sources[0].tokens[:0], net.slots, ZeroOne(), net, boundary="unit")
+    assert steps == [Step((0, 0), (0, 1)), Step((0, 0), (1, 2))]
+    steps = align(net.sources[0].tokens, [], ZeroOne(), net, boundary="unit")
+    assert steps == [Step((0, 1), (0, 0)), Step((1, 2), (0, 0))]
+
+
+def test_boundary_unit_keeps_the_invariant():
+    for texts in random_cases(100, seed=7):
+        check_invariant(build(texts, boundary="unit"))
+
+
+def test_unknown_boundary_raises():
+    with pytest.raises(ValueError, match="boundary"):
+        ProgressiveAligner(boundary="x")
+    net = seeded("a")
+    with pytest.raises(ValueError, match="boundary"):
+        align(net.sources[0].tokens, net.slots, ZeroOne(), net, boundary="x")

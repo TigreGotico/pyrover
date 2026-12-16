@@ -1,0 +1,48 @@
+from __future__ import annotations
+
+from pyrover.align import ProgressiveAligner
+from pyrover.result import Result
+from pyrover.rover import ROVER
+from pyrover.voting import FrequencyVoter, MinRiskVoter
+
+
+class CrowdKitROVER(ROVER):
+    """The ROVER of Crowd-Kit, with optional source weights and a minimum-risk vote."""
+
+    def __init__(
+        self,
+        weights=None,
+        null_penalty: float = 1.0,
+        mbr: float = 0.0,
+        keep_empty: bool = False,
+        **rover_kwargs,
+    ):
+        if not 0 <= mbr <= 1:
+            raise ValueError(f"mbr must be in [0, 1], got {mbr}")
+        if mbr > 0:
+            voter = MinRiskVoter(mbr, null_penalty, tie_break=("score", "vote_weight", "length", "text"))
+        else:
+            voter = FrequencyVoter(null_penalty, tie_break=("score", "length", "text_desc"))
+        super().__init__(
+            voter=voter,
+            aligner=ProgressiveAligner(boundary="unit"),
+            weights=weights,
+            **rover_kwargs,
+        )
+        self.keep_empty = keep_empty
+
+    def vote(self, network) -> Result:
+        result = super().vote(network)
+        if self.keep_empty:
+            return _FullResult(result.decisions, result.network, result.detokenizer)
+        return result
+
+
+class _FullResult(Result):
+    """A result whose text holds the tokens of every decision, with "" for an empty one."""
+
+    __slots__ = ()
+
+    @property
+    def text(self) -> str:
+        return self.detokenizer([" ".join(str(t.value) for t in d.tokens) for d in self.decisions])

@@ -39,9 +39,16 @@ def _moves(i, j, tokens, slots, cost, net, best):
         yield "delete", 1, best[i][j - 1] + cost.delete(slots[j - 1], net)
 
 
-def align(tokens, slots, cost: Cost, net: Network, prefer=PREFER) -> list[Step]:
+BOUNDARIES = ("cumulative", "unit")
+
+
+def align(
+    tokens, slots, cost: Cost, net: Network, prefer=PREFER, boundary: str = "cumulative"
+) -> list[Step]:
     """Lowest-cost alignment of `tokens` against `slots` (contract 4.2). Costs must be pure functions:
     the backtrace recomputes them and compares totals with ==."""
+    if boundary not in BOUNDARIES:
+        raise ValueError(f"unknown boundary {boundary!r}; allowed: {', '.join(BOUNDARIES)}")
     unknown = [k for k in prefer if k not in PREFER]
     if unknown:
         raise ValueError(f"unknown move {unknown[0]!r} in prefer; allowed: {', '.join(PREFER)}")
@@ -51,12 +58,18 @@ def align(tokens, slots, cost: Cost, net: Network, prefer=PREFER) -> list[Step]:
     for i in range(n + 1):
         row = best[i]
         for j in range(m + 1):
-            if i or j:
+            if boundary == "unit" and (not i or not j):
+                row[j] = float(i + j)
+            elif i or j:
                 row[j] = min(total for _, _, total in _moves(i, j, tokens, slots, cost, net, best))
 
     steps = []
     i, j = n, m
     while i or j:
+        if boundary == "unit" and (not i or not j):
+            steps.append(Step((i, i), (j - 1, j)) if not i else Step((i - 1, i), (j, j)))
+            i, j = (i, j - 1) if not i else (i - 1, j)
+            continue
         found = list(_moves(i, j, tokens, slots, cost, net, best))
         choice = next(
             ((kind, k) for wanted in prefer for kind, k, total in found
@@ -86,7 +99,8 @@ def align(tokens, slots, cost: Cost, net: Network, prefer=PREFER) -> list[Step]:
 
 
 class ProgressiveAligner:
-    def __init__(self, cost: Cost | None = None, order="given", prefer=PREFER, key=None):
+    def __init__(self, cost: Cost | None = None, order="given", prefer=PREFER, key=None,
+                 boundary: str = "cumulative"):
         if order in ("canonical", "centroid"):
             raise NotImplementedError(f"order={order!r} is not available yet")
         if not (callable(order) or order in ("given", "weight")):
@@ -95,6 +109,9 @@ class ProgressiveAligner:
         self.order = order
         self.prefer = prefer
         self.key = key or default_key
+        if boundary not in BOUNDARIES:
+            raise ValueError(f"unknown boundary {boundary!r}; allowed: {', '.join(BOUNDARIES)}")
+        self.boundary = boundary
 
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network:
         net = Network(hypotheses, self.key)
@@ -102,7 +119,7 @@ class ProgressiveAligner:
             if k == 0:
                 net.seed(s)
             else:
-                steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer)
+                steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer, self.boundary)
                 net.merge(s, steps)
         return net
 

@@ -9,3 +9,4 @@
    - [SCTKROVER](algorithms/SCTKROVER.md): the SCTK `rover` methods.
    - [WeightedROVER](algorithms/WeightedROVER.md): frequency vote with source weights.
    - [MinRiskROVER](algorithms/MinRiskROVER.md): lowest expected edit distance.
+   - [CrowdKitROVER](algorithms/CrowdKitROVER.md): the ROVER of Crowd-Kit, with weights and minimum risk.

@@ -12,16 +12,16 @@ score(a)  = -risk(a)
 
 `d` is the character edit distance (insert, delete, substitute, cost 1) between `form(a)` and `form(b)`. `form(None)` is the empty string. With `mbr = 0`, the scores order the candidates as the frequency vote with the same `null_penalty` does.
 
-Ties go, in order, to the higher summed weight, the longer form, and the form that is first by code point.
+Ties go, in order, to the higher weight `w'` (the weight in the risk, with `null_penalty` on the null candidate), the longer form, and the form that is first by code point.
 
 ## Parameters
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `mbr` | 0.5 | Weight of the distance in the risk. |
+| `mbr` | 0.5 | Weight of the distance in the risk, from 0 to 1. Another value raises `ValueError`. |
 | `null_penalty` | 0.8 | Factor on the weight of the null candidate. |
 
-`MinRiskVoter` also takes `distance(form_a, form_b)` for another distance and `tie_break` (`"score"`, `"weight"`, `"order"`, `"length"`, `"text"`). Other keyword arguments of `MinRiskROVER` go to `ROVER`.
+`MinRiskVoter` also takes `distance(form_a, form_b)` for another distance and `tie_break` (`"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"`, `"text_desc"`). Other keyword arguments of `MinRiskROVER` go to `ROVER`.
 
 ## Example
 

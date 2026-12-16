@@ -1,0 +1,53 @@
+# CrowdKitROVER
+
+`CrowdKitROVER` reproduces the ROVER of Crowd-Kit and adds source weights and a minimum-risk vote. With the default parameters, it gives the same text as Crowd-Kit.
+
+## What differs from `ROVER`
+
+| Point | `ROVER` | `CrowdKitROVER` |
+| :--- | :--- | :--- |
+| Boundary | `cumulative` | `unit` |
+| Tie chain, `mbr = 0` | `score`, `weight`, `order` | `score`, `length`, `text_desc` |
+| Empty winners | not in the output | dropped, or kept with `keep_empty=True` |
+
+### Boundary rule
+
+The alignment table has one row for each token of the new source and one column for each slot. With `boundary="unit"`, row 0 holds `D[0][j] = j` and column 0 holds `D[i][0] = i`. This is true also when a slot holds the null candidate. In the cells inside the table, a pair costs 0 when the token is a candidate of the slot, else 1. A deletion costs 0 when the slot holds the null candidate, else 1. An insertion costs 1. Ties go to the pair, then the deletion, then the insertion.
+
+### Tie chains
+
+With `mbr = 0`, the winner of a slot has the largest source weight (the count with unit weights). Ties go to the longer word, then to the word that is last in code point order. The null candidate is the empty word. Its weight is multiplied by `null_penalty`.
+
+With `mbr > 0`, the vote is the minimum-risk vote of `MinRiskROVER`. Ties go to the higher weight, then the longer word, then the word that is first in code point order. The weight in this tie is the weight in the risk: `W * null_penalty` for the null candidate, `W` for a word. Two golden cases, a null of weight 2 against a word of weight 1 with `null_penalty` 0.5, fix this rule for both vote paths.
+
+### `keep_empty`
+
+Crowd-Kit drops the empty winners before it joins the words. With `keep_empty=False` (the default), `CrowdKitROVER` does the same. With `keep_empty=True`, the text joins the word of every slot, so it can hold double, leading or trailing spaces.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` (all 1) | One weight for each source. |
+| `null_penalty` | 1.0 | Factor on the weight of the null candidate. |
+| `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
+| `keep_empty` | `False` | Keep the empty winners in the text. |
+
+Other keyword arguments go to `ROVER`, except `voter` and `aligner`: `CrowdKitROVER` sets them. An `mbr` outside 0 to 1 raises `ValueError`.
+
+## Example
+
+```python
+from pyrover import CrowdKitROVER
+
+print(CrowdKitROVER()(["a b", "a", "a"]))                    # a
+print(repr(CrowdKitROVER(keep_empty=True)(["a b", "a", "a"])))  # 'a '
+print(CrowdKitROVER()(["ab", "c"]))                          # ab
+print(CrowdKitROVER()(["a", "b"]))                           # b
+```
+
+## Source
+
+Key `pavlichenko2021`. See [sources](../sources.md).
+
+Behaviour of the ROVER class of Crowd-Kit (Apache-2.0, Copyright 2020 Crowd-Kit team authors); pyrover's code is its own.

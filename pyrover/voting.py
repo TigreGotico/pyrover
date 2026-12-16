@@ -12,6 +12,11 @@ class Candidate:
     weight: float  # summed source weight
     sources: tuple[int, ...]  # supporters, in merge order
     score: float = 0.0
+    vote_weight: float | None = None  # the weight a tie counts; `weight` unless a voter sets it
+
+    def __post_init__(self):
+        if self.vote_weight is None:
+            self.vote_weight = self.weight
 
 
 def form(key: Hashable) -> str:
@@ -37,9 +42,11 @@ def rank(candidates: list[Candidate], tie_break: tuple[str, ...], net: Network) 
     keys = {
         "score": lambda c: -c.score,
         "weight": lambda c: -c.weight,
+        "vote_weight": lambda c: -c.vote_weight,
         "order": lambda c: position[c.sources[0]],
         "length": lambda c: -len(form(c.key)),
         "text": lambda c: form(c.key),
+        "text_desc": lambda c: [-ord(ch) for ch in form(c.key)] + [1],
     }
     chain = [*tie_break, *(k for k in ("order", "text") if k not in tie_break)]
     unknown = [k for k in chain if k not in keys]
@@ -151,7 +158,7 @@ def edit_distance(a: str, b: str) -> int:
 class MinRiskVoter(Voter):
     """The candidate with the lowest expected distance to the other candidates."""
 
-    tie_break = ("score", "weight", "length", "text")
+    tie_break = ("score", "vote_weight", "length", "text")
 
     def __init__(
         self,
@@ -161,12 +168,16 @@ class MinRiskVoter(Voter):
         tie_break=None,
     ):
         super().__init__(tie_break)
+        if not 0 <= mbr <= 1:
+            raise ValueError(f"mbr must be in [0, 1], got {mbr}")
         self.mbr = mbr
         self.null_penalty = null_penalty
         self.distance = distance or edit_distance
 
     def score(self, candidates, slot, net):
-        weight = [c.weight * (self.null_penalty if c.key is None else 1.0) for c in candidates]
+        for c in candidates:
+            c.vote_weight = c.weight * (self.null_penalty if c.key is None else 1.0)
+        weight = [c.vote_weight for c in candidates]
         forms = [form(c.key) for c in candidates]
         for a, c in enumerate(candidates):
             risk = sum(

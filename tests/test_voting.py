@@ -240,7 +240,15 @@ def test_property_decisions_on_simulated_cases():
 
 
 def test_min_risk_default_tie_chain():
-    assert MinRiskVoter().tie_break == ("score", "weight", "length", "text")
+    assert MinRiskVoter().tie_break == ("score", "vote_weight", "length", "text")
+
+
+def test_min_risk_tie_uses_the_penalised_null_weight():
+    # Slot 3: "nero" W 1, null W 2 -> w' 1. Both risks are 1 * (0.5 + 0.5 * 4) = 2.5, and w' ties at 1,
+    # so the longer form wins. With the raw weight 2 the null would win.
+    from pyrover import MinRiskROVER
+
+    assert MinRiskROVER(mbr=0.5, null_penalty=0.5).combine(["il gatto", "il gatto nero"], weights=[2, 1]).text == "il gatto nero"
 
 
 def test_confidence_voter_reads_no_confidence_at_alpha_one():
@@ -264,3 +272,25 @@ def test_cell_confidence_is_the_mean_of_its_tokens():
     )
     assert net.slots[0].cells[1] == (0, 1)
     assert abs(cell_conf(net, net.slots[0], 1, 0.0, None) - 0.4) < 1e-12
+
+
+def test_min_risk_scores_hand_built_candidates():
+    # w' = a 1, b 3, None 0.5 * 0.8 = 0.4; every distance is 1, so risk = sum of the other w'.
+    net = ProgressiveAligner().build([Hypothesis.of(t) for t in ["a", "b", "b", "b"]])
+    candidates = [Candidate("a", 1.0, (0,)), Candidate("b", 3.0, (1, 2, 3)), Candidate(None, 0.5, (0,))]
+    MinRiskVoter().score(candidates, net.slots[0], net)
+    assert [c.score for c in candidates] == pytest.approx([-3.4, -1.4, -4.0], abs=1e-12)
+
+
+def test_hand_built_candidate_vote_weight_defaults_to_weight():
+    net = ProgressiveAligner().build([Hypothesis.of(t) for t in ["a", "b", "b", "b"]])
+    candidates = [Candidate("a", 1.0, (0,)), Candidate("b", 3.0, (1, 2, 3))]
+    FrequencyVoter().score(candidates, net.slots[0], net)
+    assert [c.vote_weight for c in candidates] == [1.0, 3.0]
+    assert [c.key for c in rank(candidates, ("vote_weight",), net)] == ["b", "a"]
+
+
+@pytest.mark.parametrize("mbr", [-0.1, 1.5, float("nan")])
+def test_min_risk_voter_rejects_mbr_outside_zero_to_one(mbr):
+    with pytest.raises(ValueError, match="mbr"):
+        MinRiskVoter(mbr)

@@ -13,6 +13,7 @@ EXPECTED = {
     "SCTKROVER": "sctk_rover",
     "WeightedROVER": "original",
     "MinRiskROVER": "original",
+    "CrowdKitROVER": "pavlichenko2021",
 }
 
 

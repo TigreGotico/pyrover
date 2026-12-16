@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import random
+from pathlib import Path
 
 import pytest
 
@@ -94,3 +95,17 @@ def test_random_pairs_match_levenshtein():
         assert c.hits + c.substitutions + c.insertions == len(hyp)
         ops = alignment(ref, hyp)
         assert [o for o, _, _ in ops].count("hit") == c.hits
+
+
+def test_golden_jiwer_rows():
+    path = Path(__file__).parent / "data" / "golden_jiwer.tsv"
+    rows = [line.split("\t") for line in path.read_text().splitlines()[1:]]
+    *lines, total = rows
+    assert total[0] == "ALL"
+    summed = [0, 0, 0, 0]
+    for _, ref, hyp, *numbers in lines:
+        hits, subs, dels, ins = map(int, numbers[:4])
+        c = edit_counts(ref, hyp, lower=True)
+        assert counts(c) == (hits, subs, dels, ins)
+        summed = [s + x for s, x in zip(summed, counts(c))]
+    assert summed == list(map(int, total[3:7]))
