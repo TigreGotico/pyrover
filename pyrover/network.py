@@ -56,6 +56,10 @@ class Network:
         tokens = self.sources[source].tokens
         return tuple(tokens[i] for i in self.slots[slot].cells[source])
 
+    def values_of(self, source: int, indexes: tuple[int, ...]) -> tuple:
+        tokens = self.sources[source].tokens
+        return tuple(tokens[i].value for i in indexes)
+
     def weight(self, source: int) -> float:
         return self.sources[source].weight
 

@@ -65,6 +65,24 @@ result = ROVER().combine(["a b", "a b"])
 # every token has start None and end None, no flag
 ```
 
+## Segment bounds
+
+With `ROVER(segment_bounds=True)`, a run of untimed decisions that has one timed neighbour uses the segment span in place of the missing one. The span is the smallest `meta["start"]` and the largest `meta["end"]` of the sources whose `Hypothesis.meta` has both keys as finite numbers. A `bool` is not a number. The mode is off by default. When no source has the keys, nothing changes.
+
+```python
+from pyrover import Hypothesis
+
+meta = {"start": 0.0, "end": 3.0}
+src = Hypothesis((T("a"), T("b", 1.0, 2.0), T("c")), meta=meta)
+result = ROVER(segment_bounds=True).combine([src, src])
+# a: 0.0 to 1.0, c: 2.0 to 3.0, both flagged time_interpolated
+```
+
+- A run without an earlier neighbour takes the span start as the earlier end.
+- A run without a later neighbour takes the span end as the later start.
+- A run with neither neighbour keeps no times and gets no flag, because no source has times (rule 4). The span alone is not a time for a token.
+- The other parts of rule 3 hold. A gap with an earlier end after the later start leaves the times as they are.
+
 ## Rule 5: null decision
 
 A decision that votes for the null has no tokens and no times.

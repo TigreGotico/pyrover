@@ -287,10 +287,11 @@ class Result:
     tokens -> list[Token]       # non-null decisions, slot order
     values -> list              # token values
     text -> str                 # detokenizer(values)
+    gaps: list[tuple[int, int, int]]  # (source, first slot, last slot) of each member gap; empty by default
 ```
 
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.
-- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic.
+- Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`, `member_gap`, `single_support`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic.
 
 ### Output times
 
@@ -309,6 +310,8 @@ A token has times when it has `start` and `end`. A cell has times when it has at
 
 A part of a span from `start` to `end` in k parts has the boundaries `start + (end - start) * i / k` for `i` from 0 to k - 1. The last boundary is `end` exactly. Times are floats.
 
+**Segment bounds.** With `segment_bounds=True`, rules 3 and 4 change. The segment span is (the smallest `meta["start"]`, the largest `meta["end"]`) over the sources whose `Hypothesis.meta` has both keys as finite numbers (a `bool` is not a number). When no source has them, nothing changes. In this mode a run without an earlier neighbour takes the span start as the earlier end. A run without a later neighbour takes the span end as the later start. A run with neither neighbour keeps no times and has no flag: rule 4 holds, because the span is not a time of any token. The rest of rule 3 stays: equal parts for each decision, then for each token, flag `time_interpolated`, and no change when the earlier end is greater than the later start.
+
 The rules do not make the output starts non-decreasing. Rule 2 can copy the time of a cell that the alignment placed out of order with its neighbours, and sources with different clocks can give decreasing times through rule 1. A policy can check the order.
 
 ## 7. `ROVER` (`pyrover/rover.py`)
@@ -316,7 +319,8 @@ The rules do not make the output starts non-decreasing. Rule 2 can copy the time
 ```python
 class ROVER:
     def __init__(self, *, voter=None, aligner=None, policies=(), weights=None,
-                 tokenizer=str.split, detokenizer=" ".join, normalizer=None)
+                 tokenizer=str.split, detokenizer=" ".join, normalizer=None,
+                 gaps=None, segment_bounds=False)
     def align(self, hyps, weights=None) -> Network
     def prepare(self, sources) -> list[Hypothesis]
     def vote(self, network) -> Result
@@ -328,6 +332,7 @@ class ROVER:
 - `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
 - `prepare(sources)` is a hook that sees all sources after normalisation and before alignment. The default returns them unchanged; `SplitMergeROVER` uses it to join split words. The token indexes in `Decision.cells` and `Slot.cells` refer to `network.sources`, which are the prepared sources.
 - `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
+- `gaps` is a `MemberGaps` or `None`. See [Member gaps](gaps.md). `segment_bounds` is described in "Output times".
 - `detokenizer` gets the list of `str(value)` of the output tokens.
 - `catalogue()` in `pyrover/__init__.py` returns the name of every algorithm class with its source key in `docs/sources.md`.
 

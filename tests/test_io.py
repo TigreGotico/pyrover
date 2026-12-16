@@ -306,6 +306,30 @@ def test_cut_meta_is_a_copy():
     assert out.meta is not h.meta
 
 
+def test_cut_limits_the_segment_span_to_the_window():
+    letters = "abcdefgh"
+    long = Hypothesis(
+        tuple(Token(w, i * 1.0, i * 1.0 + 0.8) for i, w in enumerate(letters)),
+        source="A",
+        meta={"start": 0.0, "end": 8.0, "k": 1},
+    )
+    window = cut(long, 4.0, 8.0)
+    assert window.meta == {"start": 4.0, "end": 8.0, "k": 1}
+    assert long.meta == {"start": 0.0, "end": 8.0, "k": 1}
+    assert cut(long, -2.0, 10.0).meta == {"start": 0.0, "end": 8.0, "k": 1}
+    # The untimed source has "z" before "e"; the span of the window starts at 4.0, not at 0.0.
+    other = Hypothesis(tuple(Token(w) for w in "z e f g h".split()), source="B", weight=2.0)
+    result = ROVER(segment_bounds=True).combine([window, other])
+    assert [(t.value, t.start, t.end) for t in result.tokens][:2] == [("z", 4.0, 4.0), ("e", 4.0, 4.8)]
+
+
+def test_cut_leaves_a_meta_without_numeric_span_alone():
+    h = Hypothesis((Token("a", 0.0, 1.0),), meta={"start": "x", "end": float("nan")})
+    out = cut(h, 0.5, 2.0)
+    assert out.meta["start"] == "x"
+    assert out.meta["end"] != out.meta["end"]
+
+
 def test_hypothesis_meta_not_in_eq_or_hash():
     toks = (Token("a"),)
     a = Hypothesis(toks, meta={"x": 1})

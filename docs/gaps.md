@@ -1,0 +1,49 @@
+# Member gaps
+
+A source can be silent over a long part of the segment. Its null cells then vote for the null, and they can remove words that other sources have. With member gaps, a silent source does not vote in those slots. The option is off by default.
+
+```python
+from pyrover import CrowdKitROVER, MemberGaps
+
+sources = [
+    "il treno parte alle otto porta un ombrello perché pioverà la cena è pronta",
+    "il treno parte alle otto la cena è pronta",
+]
+weights = [1.0, 3.0]
+stock = CrowdKitROVER(mbr=0.5, null_penalty=0.8).combine(sources, weights)
+gapped = CrowdKitROVER(mbr=0.5, null_penalty=0.8, gaps=MemberGaps(5)).combine(sources, weights)
+print(stock.text)   # il treno parte alle otto la cena è pronta
+print(gapped.text)  # il treno parte alle otto porta un ombrello perché pioverà la cena è pronta
+print(gapped.gaps)  # [(1, 5, 9)]
+```
+
+## Rules
+
+`MemberGaps(min_len=5)` raises `ValueError` when `min_len` is not an int of at least 1. It has one method, `find(network)`. It returns `(source, first_slot, last_slot)` for each run of consecutive slots in which the cell of the source is null and the run has at least `min_len` slots. The list is sorted by source, then by first slot. Source numbers are the caller order. Slot numbers are the network order, and both ends are included.
+
+A source with no tokens is null in every slot. It is a gap when the network has at least `min_len` slots.
+
+In a gap slot:
+
+- The vote sees the slot without the cell of the silent source. The weights of the slot are summed again for the other sources, in first-support order. The network does not change.
+- The totals that the voters divide by stay the totals of the whole network. The silent source still counts in `agreement` and in the share of a candidate.
+- `Decision.cells` keeps the full cells.
+- The output times use the reduced slot. A silent source has no tokens there, so they do not change.
+- A silent source is no reference and no anchor in its gap slots. `Protect` adds no `critical_override` and does not switch there. `Abstain(outcome="keep_anchor")` keeps the vote there. See [Policies](policies.md).
+
+## Flags and result
+
+| Flag | Meaning |
+| :--- | :--- |
+| `member_gap` | A silent source did not vote in this slot. |
+| `single_support` | The winner of a `member_gap` slot has exactly one supporter after the removal. |
+
+`Result.gaps` holds the runs. It is an empty list when `gaps` is `None`.
+
+## When it helps and when it can hurt
+
+It helps when a source drops a whole phrase and the other sources agree on it. A heavy source that drops a phrase cannot then remove it with its null votes.
+
+It can hurt when the silence is right. A source that is silent over a long run can be the only one that is correct, for example when the other sources hallucinate text over noise. The gap then removes its only protection. A `single_support` winner is the weakest case: one source supports it and no other source confirms it. Check the flag before you trust the winner. The winner can be the null candidate.
+
+Use `min_len` larger than the longest silence that is normal for the sources.

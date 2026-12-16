@@ -35,7 +35,7 @@ class CrowdKitROVER(ROVER):
     def _decide(self, network) -> Result:
         result = super()._decide(network)
         if self.keep_empty:
-            return _FullResult(result.decisions, result.network, result.detokenizer)
+            return _FullResult(result.decisions, result.network, result.detokenizer, result.gaps)
         return result
 
 

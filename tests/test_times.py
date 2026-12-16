@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import csv
+import json
 import random
+from pathlib import Path
 
-from pyrover import ROVER, Token
+import pytest
+
+from pyrover import ROVER, CrowdKitROVER, Hypothesis, SplitMergeROVER, Token
 from pyrover.sim import Channel, simulate
 from helpers import SpanCost
 
@@ -255,3 +260,141 @@ def test_bounds_end_exactly_where_the_float_sum_does_not():
     start, end = 2.08, 8.78
     assert start + (end - start) * 5 / 5 != end  # the formula alone gives 8.780000000000001
     assert _bounds(start, end, 5)[-1] == end
+
+
+# Segment bounds (contract 6, rules 3 and 4 in this mode)
+
+WORD_ROWS = [
+    r
+    for r in csv.DictReader(
+        open(Path(__file__).parent / "data" / "wanted_cases.tsv", encoding="utf-8"), delimiter="\t"
+    )
+    if r["kind"] == "word-times"
+]
+# wt-07 holds a split and a merged form of one word: it needs the split/merge vote.
+SPLIT_MERGE = {"wt-07"}
+
+
+def span_hyps(row):
+    ms = json.loads(row["members"])
+    ends = [w["end"] for m in ms for w in m.get("words", [])]
+    meta = {"start": 0.0, "end": max(ends, default=1.0)}
+    out = []
+    for m in ms:
+        if "words" in m:
+            tokens = tuple(Token(w["word"], w["start"], w["end"]) for w in m["words"])
+        else:
+            tokens = tuple(Token(w) for w in m["text"].split())
+        out.append(Hypothesis(tokens, source=m["system"], weight=m["weight"], meta=meta))
+    return out
+
+
+@pytest.mark.parametrize("row", WORD_ROWS, ids=lambda r: r["id"])
+def test_word_time_rows(row):
+    engine = SplitMergeROVER if row["id"] in SPLIT_MERGE else CrowdKitROVER
+    result = engine(mbr=0.5, null_penalty=0.8, segment_bounds=True).combine(span_hyps(row))
+    assert result.text == row["wanted_output"]
+    flagged = [d for d in result.decisions for _ in d.tokens]
+    tokens = result.tokens
+    for item in row["wanted_flags"].split(";"):
+        if item.startswith("join:"):
+            continue  # the consumer's own flag name; pyrover flags a respelling as split_merge
+        if item == "no_times":
+            assert all(t.start is None and t.end is None for t in tokens)
+            assert not any("time_interpolated" in d.flags for d in result.decisions)
+            continue
+        assert item.startswith("time:")
+        i, rest = item[5:].split("=")
+        span, source = rest.split("@")
+        start, end = (float(x) for x in span.split("-"))
+        assert tokens[int(i)].start == pytest.approx(start, abs=1e-9)
+        assert tokens[int(i)].end == pytest.approx(end, abs=1e-9)
+        assert ("time_interpolated" in flagged[int(i)].flags) == (source == "interpolated")
+        assert ("time_borrowed" in flagged[int(i)].flags) == (source == "borrowed")
+
+
+def seg(tokens, start, end, weight=1.0):
+    return Hypothesis(tuple(tokens), weight=weight, meta={"start": start, "end": end})
+
+
+def test_bounds_run_at_the_start_uses_segment_start():
+    srcs = [seg([T("a"), T("b", 1.0, 2.0)], 0.0, 3.0)] * 2
+    r = ROVER(segment_bounds=True).combine(srcs)
+    assert times(r) == [("a", 0.0, 1.0), ("b", 1.0, 2.0)]
+    assert flags(r) == [["time_interpolated"], []]
+    assert times(ROVER().combine(srcs))[0] == ("a", None, None)
+
+
+def test_bounds_run_at_the_end_uses_segment_end():
+    srcs = [seg([T("a", 1.0, 2.0), T("b"), T("c")], 0.5, 4.0)] * 2
+    r = ROVER(segment_bounds=True).combine(srcs)
+    assert times(r) == [("a", 1.0, 2.0), ("b", 2.0, 3.0), ("c", 3.0, 4.0)]
+    assert flags(r) == [[], ["time_interpolated"], ["time_interpolated"]]
+
+
+def test_bounds_segment_is_min_start_and_max_end_of_sources_with_meta():
+    middle = [T("a"), T("b", 1.4, 1.6), T("c")]
+    srcs = [
+        seg(middle, 2.0, 3.0),
+        seg(middle, 1.0, 2.5),
+        Hypothesis(tuple(middle), meta={"start": "x", "end": 9.0}),
+        Hypothesis(tuple(middle)),
+    ]
+    r = ROVER(segment_bounds=True).combine(srcs)
+    assert times(r) == [("a", 1.0, 1.4), ("b", 1.4, 1.6), ("c", 1.6, 3.0)]
+    assert flags(r) == [["time_interpolated"], [], ["time_interpolated"]]
+
+
+def test_bounds_no_times_gives_no_times_and_no_flag():
+    # Rule 4 holds under segment bounds: the span alone is not a time for any token.
+    srcs = [seg([T("a"), T("b"), T("c")], 10.0, 13.0)] * 2
+    r = ROVER(segment_bounds=True).combine(srcs)
+    assert times(r) == [("a", None, None), ("b", None, None), ("c", None, None)]
+    assert flags(r) == [[], [], []]
+
+
+def test_bounds_multi_token_decision_splits_its_part():
+    a = T("a", 0.0, 1.0)
+    srcs = [seg([a, T("xy")], 0.0, 3.0), seg([a, T("x"), T("y")], 0.0, 3.0), seg([a, T("x"), T("y")], 0.0, 3.0)]
+    r = ROVER(aligner=_aligner(), segment_bounds=True).combine(srcs)
+    assert times(r) == [("a", 0.0, 1.0), ("x", 1.0, 2.0), ("y", 2.0, 3.0)]
+
+
+def test_bounds_reversed_gap_leaves_times_alone():
+    srcs = [seg([T("a", 3.0, 4.0), T("b")], 0.0, 3.5)] * 2
+    r = ROVER(segment_bounds=True).combine(srcs)
+    assert times(r) == [("a", 3.0, 4.0), ("b", None, None)]
+    assert flags(r) == [[], []]
+
+
+def test_bounds_without_meta_changes_nothing():
+    cases = [
+        [[T("a"), T("b", 1.0, 2.0)]] * 2,
+        [[T("a", 1.0, 2.0), T("b")]] * 2,
+        [[T("a"), T("b")]] * 2,
+    ]
+    for srcs in cases:
+        on = ROVER(segment_bounds=True).combine(srcs)
+        off = ROVER().combine(srcs)
+        assert times(on) == times(off)
+        assert flags(on) == flags(off)
+
+
+def test_bounds_ignore_nan_and_inf_in_meta_in_both_caller_orders():
+    nan_start = seg([T("a"), T("b", 1.0, 2.0)], float("nan"), 2.0)
+    inf_end = seg([T("a"), T("b", 1.0, 2.0)], 0.5, float("inf"))
+    good = seg([T("a"), T("b", 1.0, 2.0)], 0.25, 2.0)
+    want = [("a", 0.25, 1.0), ("b", 1.0, 2.0)]
+    for order in ("given", "canonical"):
+        for srcs in ([nan_start, inf_end, good], [good, inf_end, nan_start]):
+            assert times(ROVER(segment_bounds=True, order=order).combine(srcs)) == want
+    tail = [T("a", 0.0, 1.0), T("b")]
+    for srcs in ([seg(tail, 0.0, float("inf")), seg(tail, 0.0, 3.0)], [seg(tail, 0.0, 3.0), seg(tail, 0.0, float("inf"))]):
+        assert times(ROVER(segment_bounds=True).combine(srcs)) == [("a", 0.0, 1.0), ("b", 1.0, 3.0)]
+    only_bad = ROVER(segment_bounds=True).combine([nan_start, inf_end])
+    assert times(only_bad) == [("a", None, None), ("b", 1.0, 2.0)]
+
+
+def test_bounds_a_bool_is_not_a_time():
+    src = seg([T("a"), T("b", 1.0, 2.0)], True, 3.0)
+    assert times(ROVER(segment_bounds=True).combine([src, src])) == [("a", None, None), ("b", 1.0, 2.0)]

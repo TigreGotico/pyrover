@@ -26,6 +26,15 @@ def _source_index(network: Network, anchor: int | str) -> int:
     return found[0]
 
 
+def _silent_sources(result: Result) -> dict[int, set[int]]:
+    """Slot index -> the sources that are silent in it (the member gaps of the result)."""
+    silent: dict[int, set[int]] = {}
+    for source, first, last in result.gaps:
+        for j in range(first, last + 1):
+            silent.setdefault(j, set()).add(source)
+    return silent
+
+
 def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
     """Replace the decision by one mask token that spans the timed cells of its slot."""
     cells = [network.tokens(decision.index, s) for s in network.order]
@@ -74,7 +83,10 @@ def _protected(classes: Classes, key: Hashable) -> bool:
 
 
 class Abstain:
-    """Replace the vote of a contested slot by a mask, by nothing, or by the anchor's word."""
+    """Replace the vote of a contested slot by a mask, by nothing, or by the anchor's word.
+
+    With `keep_anchor`, a slot where the anchor is silent (a member gap) keeps the vote.
+    """
 
     def __init__(
         self,
@@ -96,6 +108,7 @@ class Abstain:
         network = result.network
         total = total_weight(network)
         anchor = _source_index(network, self.anchor) if self.outcome == "keep_anchor" else None
+        silent = _silent_sources(result)
         for decision in result.decisions:
             if len(decision.candidates) < 2 or "abstained" in decision.flags:
                 continue
@@ -107,6 +120,8 @@ class Abstain:
                 continue
             if self.outcome == "mask":
                 _mask_decision(decision, network, self.mask)
+                continue
+            if self.outcome == "keep_anchor" and anchor in silent.get(decision.index, ()):
                 continue
             cells = {s: network.tokens(decision.index, s) for s in network.order}
             decision.flags -= REPLACED_FLAGS
@@ -160,20 +175,20 @@ class Protect:
     def __call__(self, result: Result) -> None:
         network = result.network
         reference = self._reference(network)
+        silent = _silent_sources(result)
         for decision in result.decisions:
             if len(decision.candidates) < 2 or "abstained" in decision.flags:
                 continue
             if not any(_protected(self.classes, c.key) for c in decision.candidates):
                 continue
             decision.flags.add("critical_disagreement")
-            ref_key = None
-            if reference is not None:
-                ref_key = network.key(network.values(decision.index, reference))
-                if ref_key != decision.key and self.action != "keep_anchor":
-                    decision.flags.add("critical_override")
+            has_reference = reference is not None and reference not in silent.get(decision.index, ())
+            ref_key = network.key(network.values(decision.index, reference)) if has_reference else None
+            if has_reference and ref_key != decision.key and self.action != "keep_anchor":
+                decision.flags.add("critical_override")
             if self.action == "abstain":
                 _mask_decision(decision, network, self.mask)
-            elif self.action == "keep_anchor" and reference is not None and ref_key != decision.key:
+            elif self.action == "keep_anchor" and has_reference and ref_key != decision.key:
                 _switch(decision, next(c for c in decision.candidates if c.key == ref_key), network)
                 decision.flags.add("kept_anchor")
 

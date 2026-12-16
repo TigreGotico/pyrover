@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Callable, Sequence
 
 from pyrover.align import ProgressiveAligner
+from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
 from pyrover.tokens import Hypothesis
@@ -32,6 +34,8 @@ class ROVER:
         tokenizer: Callable[[str], Sequence] = str.split,
         detokenizer: Callable[[list[str]], str] = " ".join,
         normalizer: Callable | None = None,
+        gaps: MemberGaps | None = None,
+        segment_bounds: bool = False,
     ):
         self.voter = voter or FrequencyVoter()
         if aligner is not None and order != "given":
@@ -42,6 +46,8 @@ class ROVER:
         self.tokenizer = tokenizer
         self.detokenizer = detokenizer
         self.normalizer = normalizer
+        self.gaps = gaps
+        self.segment_bounds = segment_bounds
 
     def align(self, hyps, weights: Sequence[float] | None = None) -> Network:
         weights = weights if weights is not None else self.weights
@@ -65,7 +71,7 @@ class ROVER:
 
     def vote(self, network: Network) -> Result:
         result = self._decide(network)
-        self._interpolate(result.decisions)
+        self._interpolate(result.decisions, _segment_span(network) if self.segment_bounds else None)
         for policy in self.policies:
             policy(result)
         return result
@@ -73,8 +79,14 @@ class ROVER:
     def _decide(self, network: Network) -> Result:
         """The decisions of the vote, before the policies."""
         total = total_weight(network)
+        runs = self.gaps.find(network) if self.gaps else []
+        silent: dict[int, set[int]] = {}
+        for s, first, last in runs:
+            for j in range(first, last + 1):
+                silent.setdefault(j, set()).add(s)
         decisions = []
-        for j, slot in enumerate(network.slots):
+        for j, full in enumerate(network.slots):
+            slot = without(full, network, silent[j]) if j in silent else full
             candidates = build_candidates(slot, network)
             self.voter.score(candidates, slot, network)
             ranked = rank(candidates, self.voter.tie_break, network)
@@ -87,6 +99,10 @@ class ROVER:
                     flags.add("tie")
             if network.approximate:
                 flags.add("approximate")
+            if j in silent:
+                flags.add("member_gap")
+                if len(win.sources) == 1:
+                    flags.add("single_support")
             tokens, time_flag = self._output_tokens(win, slot, network)
             if time_flag:
                 flags.add(time_flag)
@@ -99,11 +115,11 @@ class ROVER:
                     margin=margin,
                     agreement=win.weight / total,
                     candidates=ranked,
-                    cells=dict(slot.cells),
+                    cells=dict(full.cells),
                     flags=flags,
                 )
             )
-        return Result(decisions, network, self.detokenizer)
+        return Result(decisions, network, self.detokenizer, runs)
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Result:
         return self.vote(self.align(hyps, weights))
@@ -117,12 +133,12 @@ class ROVER:
         if win.key is None:
             return (), None
         by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
-        cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order}
+        cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order if s in slot.cells}
         for s in by_weight:
             if _timed(cells[s]):
                 return cells[s], None
         donors = sorted(
-            (s for s in network.order if s not in win.sources and cells[s] and _timed(cells[s])),
+            (s for s in cells if s not in win.sources and cells[s] and _timed(cells[s])),
             key=lambda s: -network.weight(s),
         )
         if not donors:
@@ -131,8 +147,11 @@ class ROVER:
         return _retime(cells[by_weight[0]], donor[0].start, donor[-1].end), "time_borrowed"
 
     @staticmethod
-    def _interpolate(decisions):
-        """Rule 3: a run of untimed decisions shares the gap between its timed neighbours."""
+    def _interpolate(decisions, span):
+        """Rule 3: a run of untimed decisions shares the gap between its timed neighbours.
+
+        With a segment `span`, one missing neighbour is replaced by the span edge. A run with no
+        timed neighbour keeps no times."""
         with_tokens = [d for d in decisions if d.tokens]
         i = 0
         while i < len(with_tokens):
@@ -142,15 +161,32 @@ class ROVER:
             j = i
             while j < len(with_tokens) and not _timed(with_tokens[j].tokens):
                 j += 1
-            if 0 < i and j < len(with_tokens):
-                gap_start = with_tokens[i - 1].tokens[-1].end
-                gap_end = with_tokens[j].tokens[0].start
+            has_before, has_after = 0 < i, j < len(with_tokens)
+            if (has_before and has_after) or (span is not None and (has_before or has_after)):
+                gap_start = with_tokens[i - 1].tokens[-1].end if has_before else span[0]
+                gap_end = with_tokens[j].tokens[0].start if has_after else span[1]
                 if gap_start <= gap_end:
                     bounds = _bounds(gap_start, gap_end, j - i)
                     for d, (start, end) in zip(with_tokens[i:j], zip(bounds, bounds[1:])):
                         d.tokens = _retime(d.tokens, start, end)
                         d.flags.add("time_interpolated")
             i = j
+
+
+def _segment_span(network):
+    """(min start, max end) of the sources whose `meta` has numeric `start` and `end`; None when no source has them."""
+    spans = []
+    for h in network.sources:
+        meta = h.meta
+        if meta is not None and _is_number(meta.get("start")) and _is_number(meta.get("end")):
+            spans.append((meta["start"], meta["end"]))
+    if not spans:
+        return None
+    return min(s for s, _ in spans), max(e for _, e in spans)
+
+
+def _is_number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
 def _timed(tokens):

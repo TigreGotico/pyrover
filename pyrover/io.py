@@ -7,6 +7,7 @@ import math
 from collections.abc import Sequence
 from pathlib import Path
 
+from pyrover.rover import _is_number
 from pyrover.tokens import Hypothesis, Token
 
 Key = tuple[str, float]
@@ -123,7 +124,7 @@ def join_segments(segments: dict[Key, Hypothesis], name: str) -> Hypothesis:
 
 
 def cut(hypothesis: Hypothesis, start: float, end: float) -> Hypothesis:
-    """The tokens whose midpoint is in [start, end)."""
+    """The tokens whose midpoint is in [start, end). A numeric `meta` span is limited to the window."""
     kept = []
     for t in hypothesis.tokens:
         if t.start is None or t.end is None:
@@ -131,4 +132,9 @@ def cut(hypothesis: Hypothesis, start: float, end: float) -> Hypothesis:
         if start <= (t.start + t.end) / 2 < end:
             kept.append(t)
     meta = None if hypothesis.meta is None else dict(hypothesis.meta)
+    if meta is not None:
+        if _is_number(meta.get("start")):
+            meta["start"] = max(meta["start"], start)
+        if _is_number(meta.get("end")):
+            meta["end"] = min(meta["end"], end)
     return dataclasses.replace(hypothesis, tokens=tuple(kept), meta=meta)

@@ -28,6 +28,7 @@ class Result:
     decisions: list[Decision]
     network: Network
     detokenizer: Callable[[list[str]], str] = " ".join
+    gaps: list[tuple[int, int, int]] = field(default_factory=list)  # (source, first slot, last slot)
 
     @property
     def tokens(self) -> list[Token]:

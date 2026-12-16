@@ -31,7 +31,9 @@ def build_candidates(slot: Slot, net: Network) -> list[Candidate]:
     """One candidate per key of the slot, in first-support order."""
     supporters: dict[Hashable, list[int]] = {}
     for s in net.order:
-        key = net.key(tuple(net.sources[s].tokens[i].value for i in slot.cells[s]))
+        if s not in slot.cells:
+            continue
+        key = net.key(net.values_of(s, slot.cells[s]))
         supporters.setdefault(key, []).append(s)
     return [Candidate(key, weight, tuple(supporters[key])) for key, weight in slot.weights.items()]
 

@@ -14,6 +14,7 @@ from pyrover import (
     CrowdKitROVER,
     FrequencyVoter,
     Hypothesis,
+    MemberGaps,
     Protect,
     Span,
     SplitMergeROVER,
@@ -758,3 +759,52 @@ def test_protect_abstain_uses_its_mask():
     result = side(Protect(CLASSES, action="abstain", mask="[unk]"))
     assert result.text == "la porta [unk]"
     assert result.decisions[2].key == "[unk]"
+
+
+# A silent source in a gap slot is not a reference or an anchor there.
+
+def silent_reference_hyps():
+    # Source 0 is heaviest and silent over slots 1 to 6. Sources 1 and 2 split on slot 3: c against NOT.
+    return [
+        Hypothesis.of("x y", weight=3.0),
+        Hypothesis.of("x a b c d e f y", weight=1.0),
+        Hypothesis.of("x a b NOT d e f y", weight=1.0),
+    ]
+
+
+def disputed_slot(result):
+    [decision] = [d for d in result.decisions if "critical_disagreement" in d.flags]
+    assert decision.index == 3
+    return decision
+
+
+def test_protect_flag_with_a_silent_reference_does_not_override():
+    rover = ROVER(gaps=MemberGaps(5), policies=[Protect({"neg": {"NOT"}})])
+    result = rover.combine(silent_reference_hyps())
+    assert result.text == "x a b c d e f y"
+    assert disputed_slot(result).flags == {"critical_disagreement", "member_gap", "single_support", "tie"}
+
+
+def test_protect_keep_anchor_with_a_silent_reference_keeps_the_vote():
+    rover = ROVER(gaps=MemberGaps(5), policies=[Protect({"neg": {"NOT"}}, action="keep_anchor")])
+    result = rover.combine(silent_reference_hyps())
+    assert result.text == "x a b c d e f y"
+    assert disputed_slot(result).flags == {"critical_disagreement", "member_gap", "single_support", "tie"}
+
+
+def test_protect_abstain_with_a_silent_reference_still_masks():
+    rover = ROVER(gaps=MemberGaps(5), policies=[Protect({"neg": {"NOT"}}, action="abstain")])
+    result = rover.combine(silent_reference_hyps())
+    assert result.text == "x a b <?> d e f y"
+    assert disputed_slot(result).flags == {
+        "abstained", "critical_disagreement", "member_gap", "single_support", "tie",
+    }
+
+
+def test_abstain_keep_anchor_with_a_silent_anchor_keeps_the_vote():
+    rover = ROVER(gaps=MemberGaps(5), policies=[Abstain(outcome="keep_anchor", anchor=0)])
+    result = rover.combine(silent_reference_hyps())
+    assert result.text == "x a b c d e f y"
+    slot = result.decisions[3]
+    assert slot.flags == {"member_gap", "single_support", "tie"}
+    assert slot.weight == 1.0

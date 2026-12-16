@@ -74,7 +74,7 @@ Returns one `Hypothesis` for the recording `name`. The segments are in start ord
 
 ### `cut(hypothesis, start, end)`
 
-Returns the tokens whose midpoint `(token.start + token.end) / 2` is in `[start, end)`. The range is half-open: a token with its midpoint at `end` is out. A token without times raises `ValueError`. The result keeps `source`, `weight` and `meta`.
+Returns the tokens whose midpoint `(token.start + token.end) / 2` is in `[start, end)`. The range is half-open: a token with its midpoint at `end` is out. A token without times raises `ValueError`. The result keeps `source` and `weight`. It keeps `meta` as a copy, and a numeric `meta["start"]` or `meta["end"]` is limited to the window: the new start is the larger of the old start and `start`, and the new end is the smaller of the old end and `end`. A `meta` value that is not a finite number stays as it is.
 
 ## Example
 
