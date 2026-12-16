@@ -66,6 +66,8 @@ A result with no speech is `{"text": ""}` and has no `result` key. The reader sk
 
 The reader joins the results in file order. The start times must not decrease. If one does, the reader raises `ValueError` with the index of the word. A result with an `alternatives` key raises `ValueError`. Any other shape raises `ValueError` that names the keys it found.
 
+The reader checks each word in file order, and the first bad word raises `ValueError` with the path and the word index. The index counts the words of the whole file, across all results. A word is bad when it is not an object, when it has no `word`, `start` or `end` key, when `word` is not a string, or when a `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers. A missing `conf` gives `None`.
+
 ## Joins and cuts
 
 ### `join_segments(segments, name)`

@@ -336,3 +336,84 @@ def test_hypothesis_meta_not_in_eq_or_hash():
     b = Hypothesis(toks, meta={"y": 2})
     assert a == b
     assert hash(a) == hash(b)
+
+
+def test_vosk_conf_missing_is_none(tmp_path):
+    arr = {"words": [{"word": "a", "start": 0.0, "end": 0.1}]}
+    assert read_vosk(write(tmp_path, "nc.json", json.dumps(arr))).tokens == (Token("a", 0.0, 0.1, None),)
+
+
+@pytest.mark.parametrize("field", ["start", "end"])
+@pytest.mark.parametrize("bad", [None, "0.1", True])
+def test_vosk_time_wrong_type_names_word(tmp_path, field, bad):
+    bad_word = {"word": "b", "start": 0.5, "end": 0.9, "conf": 1.0}
+    bad_word[field] = bad
+    arr = {"words": words(("a", 0.0, 0.1, 1.0)) + [bad_word]}
+    with pytest.raises(ValueError, match=rf"bw\.json: word 1: {field} must be a finite number"):
+        read_vosk(write(tmp_path, "bw.json", json.dumps(arr)))
+
+
+@pytest.mark.parametrize("bad", [None, "0.9", True, float("nan"), float("inf")])
+def test_vosk_conf_wrong_type_names_word(tmp_path, bad):
+    bad_word = {"word": "b", "start": 0.5, "end": 0.9, "conf": bad}
+    arr = {"words": words(("a", 0.0, 0.1, 1.0)) + [bad_word]}
+    with pytest.raises(ValueError, match=r"cf\.json: word 1: conf must be a finite number"):
+        read_vosk(write(tmp_path, "cf.json", json.dumps(arr)))
+
+
+@pytest.mark.parametrize("key", ["word", "start", "end"])
+def test_vosk_missing_key_names_word(tmp_path, key):
+    bad_word = {"word": "b", "start": 0.5, "end": 0.9, "conf": 1.0}
+    del bad_word[key]
+    arr = {"words": words(("a", 0.0, 0.1, 1.0)) + [bad_word]}
+    with pytest.raises(ValueError, match=rf"mk\.json: word 1: .*'{key}'"):
+        read_vosk(write(tmp_path, "mk.json", json.dumps(arr)))
+
+
+@pytest.mark.parametrize("bad", ["a", 5, None])
+def test_vosk_word_not_object_names_word(tmp_path, bad):
+    arr = {"words": words(("a", 0.0, 0.1, 1.0)) + [bad]}
+    with pytest.raises(ValueError, match=r"no\.json: word 1: expected a JSON object"):
+        read_vosk(write(tmp_path, "no.json", json.dumps(arr)))
+
+
+@pytest.mark.parametrize("bad", [5, None])
+def test_vosk_shape_a_words_not_list(tmp_path, bad):
+    with pytest.raises(ValueError, match=r"wl\.json: 'words' must be a list"):
+        read_vosk(write(tmp_path, "wl.json", json.dumps({"words": bad})))
+
+
+def test_vosk_alternatives_names_item(tmp_path):
+    arr = [{"result": words(("a", 0.0, 0.1, 1.0))}, {"alternatives": [{"text": "a", "result": []}]}]
+    with pytest.raises(ValueError, match=r"alt\.json: item 1: the alternatives form of Vosk output is not supported"):
+        read_vosk(write(tmp_path, "alt.json", json.dumps(arr)))
+
+
+@pytest.mark.parametrize("field", ["start", "end", "conf"])
+def test_vosk_integer_too_big_for_a_float_names_word(tmp_path, field):
+    bad_word = {"word": "b", "start": 0.5, "end": 0.9, "conf": 1.0}
+    bad_word[field] = 10**400
+    arr = {"words": words(("a", 0.0, 0.1, 1.0)) + [bad_word]}
+    with pytest.raises(ValueError, match=rf"big\.json: word 1: {field} must be a finite number"):
+        read_vosk(write(tmp_path, "big.json", json.dumps(arr)))
+
+
+@pytest.mark.parametrize("bad", [None, 7, ["b"]])
+def test_vosk_word_must_be_a_string(tmp_path, bad):
+    arr = {"words": words(("a", 0.0, 0.1, 1.0)) + [{"word": bad, "start": 0.5, "end": 0.9}]}
+    with pytest.raises(ValueError, match=r"ws\.json: word 1: word must be a string"):
+        read_vosk(write(tmp_path, "ws.json", json.dumps(arr)))
+
+
+def test_vosk_reports_the_first_bad_word(tmp_path):
+    # word 2 starts before word 1; word 4 has a bad type. The error names word 2.
+    good = words(("a", 0.0, 0.1, 1.0), ("b", 0.5, 0.6, 1.0), ("c", 0.2, 0.3, 1.0), ("d", 0.7, 0.8, 1.0))
+    arr = {"words": good + [{"word": "e", "start": "x", "end": 0.9}]}
+    with pytest.raises(ValueError, match=r"first\.json: the start of word 2 is before the start of word 1"):
+        read_vosk(write(tmp_path, "first.json", json.dumps(arr)))
+
+
+def test_vosk_index_counts_across_the_results_of_a_file(tmp_path):
+    lines = [{"result": words(("a", 0.0, 0.1, 1.0), ("b", 0.2, 0.3, 1.0))}, {"result": [{"word": "c", "start": None, "end": 0.5}]}]
+    with pytest.raises(ValueError, match=r"jl\.json: word 2: start must be a finite number"):
+        read_vosk(write(tmp_path, "jl.json", "\n".join(json.dumps(l) for l in lines)))

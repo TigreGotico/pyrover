@@ -63,6 +63,26 @@ def union_segments(files: Sequence[dict[Key, Hypothesis]]) -> dict[Key, list[Hyp
     return {key: [f.get(key) or Hypothesis((), source=key[0]) for f in files] for key in keys}
 
 
+def _vosk_word(w, path, index: int, previous: Token | None) -> Token:
+    if not isinstance(w, dict):
+        raise ValueError(f"{path}: word {index}: expected a JSON object, found {type(w).__name__}")
+    missing = [k for k in ("word", "start", "end") if k not in w]
+    if missing:
+        raise ValueError(f"{path}: word {index}: missing the key {missing[0]!r}")
+    if not isinstance(w["word"], str):
+        raise ValueError(f"{path}: word {index}: word must be a string, found {w['word']!r}")
+    for field in ("start", "end"):
+        if not _is_number(w[field]):
+            raise ValueError(f"{path}: word {index}: {field} must be a finite number, found {w[field]!r}")
+    if "conf" in w and not _is_number(w["conf"]):
+        raise ValueError(f"{path}: word {index}: conf must be a finite number, found {w['conf']!r}")
+    if w["start"] > w["end"]:
+        raise ValueError(f"{path}: word {index} needs finite times with start <= end")
+    if previous is not None and w["start"] < previous.start:
+        raise ValueError(f"{path}: the start of word {index} is before the start of word {index - 1}")
+    return Token(w["word"], w["start"], w["end"], w.get("conf"))
+
+
 def read_vosk(path) -> Hypothesis:
     """Read the Vosk JSON of one recording: one object with `words`, or final results with `result`."""
     stem = Path(path).stem
@@ -74,6 +94,8 @@ def read_vosk(path) -> Hypothesis:
         data = [json.loads(line) for line in text.split("\n") if line.strip()]
     if isinstance(data, dict) and "words" in data:
         words = data["words"]
+        if not isinstance(words, list):
+            raise ValueError(f"{path}: 'words' must be a list, found {type(words).__name__}")
         source = str(data.get("uid", stem))
         meta = {k: data[k] for k in ("audio_s", "decode_s") if k in data} or None
     else:
@@ -86,7 +108,7 @@ def read_vosk(path) -> Hypothesis:
             if not isinstance(item, dict):
                 raise ValueError(f"{path}: item {index}: expected a Vosk result object, found {type(item).__name__}")
             if "alternatives" in item:
-                raise ValueError("the alternatives form of Vosk output is not supported")
+                raise ValueError(f"{path}: item {index}: the alternatives form of Vosk output is not supported")
             if "words" in item:
                 raise ValueError(
                     f"{path}: item {index}: shape A ('words') is one object per file; found it inside a list of results"
@@ -102,13 +124,10 @@ def read_vosk(path) -> Hypothesis:
             elif "text" not in item:
                 raise ValueError(f"{path}: item {index}: expected the key 'result' or 'text', found {sorted(item)}")
         source, meta = stem, None
-    tokens = tuple(Token(w["word"], w["start"], w["end"], w.get("conf")) for w in words)
-    for i, t in enumerate(tokens):
-        if not (math.isfinite(t.start) and math.isfinite(t.end) and t.start <= t.end):
-            raise ValueError(f"{path}: word {i} needs finite times with start <= end")
-        if i and t.start < tokens[i - 1].start:
-            raise ValueError(f"{path}: the start of word {i} is before the start of word {i - 1}")
-    return Hypothesis(tokens, source=source, meta=meta)
+    tokens = []
+    for i, w in enumerate(words):
+        tokens.append(_vosk_word(w, path, i, tokens[-1] if tokens else None))
+    return Hypothesis(tuple(tokens), source=source, meta=meta)
 
 
 def join_segments(segments: dict[Key, Hypothesis], name: str) -> Hypothesis:
