@@ -281,6 +281,49 @@ The candidates of a slot are ranked by the keys of `tie_break`, in order:
 
 The confidence of a non-null cell is the mean `conf` of its tokens. A token with `conf=None` takes the voter's `default_conf`. When `default_conf` is `None`, a missing confidence raises `ValueError`. The null cell takes the voter's `null_conf`.
 
+### 5.5 A custom voter
+
+A voter is a subclass of `Voter`. It has one required method and one optional attribute.
+
+- `score(candidates, slot, net)` sets `Candidate.score` on every candidate of the slot. A higher score is better. `ROVER` calls it once for each slot, with the candidates in first-support order, then ranks them with `tie_break`. It returns nothing.
+- `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it.
+- `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
+- A voter must not change `key`, `sources` or the network.
+
+The example doubles the weight of the words in a set before `MinRiskVoter` computes the risk. In slot 2, "cat" has weight 3 and "cot" has weight 2. The risk of "cat" is 4 x (0.5 + 0.5 x 1) = 4 and the risk of "cot" is 3 x 1 = 3, so the lower risk wins.
+
+```python
+from pyrover import ROVER, MinRiskVoter
+
+
+class Favour(MinRiskVoter):
+    """Minimum risk, with the weight of the words in `words` doubled."""
+
+    def __init__(self, words, **kwargs):
+        super().__init__(**kwargs)
+        self.words = set(words)
+
+    def vote_weight(self, candidate, slot, net):
+        weight = super().vote_weight(candidate, slot, net)
+        return 2 * weight if candidate.key in self.words else weight
+
+
+sources = ["the cat sat"] * 3 + ["the cot sat"] * 2
+print(ROVER(voter=MinRiskVoter())(sources))
+print(ROVER(voter=Favour({"cot"}))(sources))
+```
+
+Output:
+
+```text
+the cat sat
+the cot sat
+```
+
+**Classes that take `voter=`.** `ROVER`, `CrowdKitROVER`, `SplitMergeROVER` and `TimeROVER`. `CrowdKitROVER` and `SplitMergeROVER` build a voter from `mbr` and `null_penalty` when `voter` is `None`. With a `voter`, a value of `mbr` or `null_penalty` that is not the default raises `ValueError`: give them to the voter. The voter also brings its own `tie_break`, and the default tie chain of the class does not apply. `FrequencyVoter(tie_break=("score", "length", "text_desc"))` gives the default chain with `mbr` 0. `MinRiskVoter(mbr, null_penalty)` gives the default chain with `mbr` greater than 0.
+
+**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER` and `LVROVER` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote.
+
 ## 6. Result (`pyrover/result.py`)
 
 ```python

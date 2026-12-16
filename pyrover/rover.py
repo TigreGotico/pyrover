@@ -206,14 +206,21 @@ def _retime(tokens, start, end):
     )
 
 
+def _refuse_voter(engine, kwargs):
+    if "voter" in kwargs:
+        raise TypeError(f"{type(engine).__name__} sets its own voter; use ROVER(voter=...) for another voter")
+
+
 class AvgConfidenceROVER(ROVER):
     def __init__(self, alpha: float = 0.2, null_conf: float = 0.8, default_conf=None, **kwargs):
+        _refuse_voter(self, kwargs)
         voter = ConfidenceVoter("avg", alpha, null_conf, default_conf=default_conf)
         super().__init__(voter=voter, **kwargs)
 
 
 class MaxConfidenceROVER(ROVER):
     def __init__(self, alpha: float = 0.7, null_conf: float = 0.6, default_conf=None, **kwargs):
+        _refuse_voter(self, kwargs)
         voter = ConfidenceVoter("max", alpha, null_conf, default_conf=default_conf)
         super().__init__(voter=voter, **kwargs)
 
@@ -230,6 +237,7 @@ class SCTKROVER(ROVER):
         self, method: str = "avgconf", alpha: float = 1.0, null_conf: float = 0.0,
         default_conf=None, time_align: bool = False, **kwargs,
     ):
+        _refuse_voter(self, kwargs)
         if time_align:
             if kwargs.get("cost") is not None:
                 raise ValueError("give time_align or cost, not both")
@@ -250,9 +258,11 @@ class TimeROVER(ROVER):
 
 class WeightedROVER(ROVER):
     def __init__(self, weights: Sequence[float], null_penalty: float = 1.0, **kwargs):
+        _refuse_voter(self, kwargs)
         super().__init__(voter=FrequencyVoter(null_penalty), weights=weights, **kwargs)
 
 
 class MinRiskROVER(ROVER):
     def __init__(self, mbr: float = 0.5, null_penalty: float = 0.8, **kwargs):
+        _refuse_voter(self, kwargs)
         super().__init__(voter=MinRiskVoter(mbr, null_penalty), **kwargs)

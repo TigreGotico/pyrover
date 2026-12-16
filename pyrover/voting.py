@@ -85,10 +85,14 @@ class FrequencyVoter(Voter):
         super().__init__(tie_break)
         self.null_penalty = null_penalty
 
+    def vote_weight(self, candidate: Candidate, slot: Slot, net: Network) -> float:
+        """The weight that the candidate votes with. A subclass can change it."""
+        return candidate.weight * (self.null_penalty if candidate.key is None else 1.0)
+
     def score(self, candidates, slot, net):
         total = total_weight(net)
         for c in candidates:
-            c.vote_weight = c.weight * (self.null_penalty if c.key is None else 1.0)
+            c.vote_weight = self.vote_weight(c, slot, net)
             c.score = c.vote_weight / total
 
 
@@ -185,9 +189,13 @@ class MinRiskVoter(Voter):
         self.null_penalty = null_penalty
         self.distance = distance or edit_distance
 
+    def vote_weight(self, candidate: Candidate, slot: Slot, net: Network) -> float:
+        """The weight that the candidate votes with in the risk and the tie key. A subclass can change it."""
+        return candidate.weight * (self.null_penalty if candidate.key is None else 1.0)
+
     def score(self, candidates, slot, net):
         for c in candidates:
-            c.vote_weight = c.weight * (self.null_penalty if c.key is None else 1.0)
+            c.vote_weight = self.vote_weight(c, slot, net)
         weight = [c.vote_weight for c in candidates]
         forms = [form(c.key) for c in candidates]
         for a, c in enumerate(candidates):

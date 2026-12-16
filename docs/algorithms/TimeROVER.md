@@ -19,7 +19,7 @@ An insertion costs the duration of the token. A deletion costs the smallest dura
 | `mismatch` | 0.001 | Cost added when two words differ. The value of SCTK. |
 | `untimed` | `None` | For a token or slot without times: `None` raises `ValueError`, a number `s` makes each such move cost `s` times its `ZeroOne` cost. |
 
-Other keyword arguments (`voter`, `weights`, `order`, `policies`, `tokenizer`, `detokenizer`, `normalizer`) go to `ROVER`. Do not give `cost` or `aligner`: `TimeROVER` sets the cost, and the exact DP always runs, because `TimeCost` does not use anchors.
+Other keyword arguments (`voter` for another voter, see [the contract](../contract.md), section 5.5; `weights`, `order`, `policies`, `tokenizer`, `detokenizer`, `normalizer`) go to `ROVER`. Do not give `cost` or `aligner`: `TimeROVER` sets the cost, and the exact DP always runs, because `TimeCost` does not use anchors.
 
 ## When it helps
 

@@ -34,7 +34,7 @@ Crowd-Kit drops the empty winners before it joins the words. With `keep_empty=Fa
 | `keep_empty` | `False` | Keep the empty winners in the text. |
 | `cost` | `None` (`ZeroOne`) | The alignment cost, for example `CharCost()`. See [costs](../costs.md). |
 
-Other keyword arguments go to `ROVER`, except `voter` and `aligner`: `CrowdKitROVER` sets them. An `mbr` outside 0 to 1 raises `ValueError`.
+Other keyword arguments go to `ROVER`, except `aligner`, which `CrowdKitROVER` sets. `voter` replaces the voter that `mbr` and `null_penalty` build; with a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5). An `mbr` outside 0 to 1 raises `ValueError`.
 
 ## Example
 

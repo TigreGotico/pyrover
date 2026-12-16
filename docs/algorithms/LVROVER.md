@@ -31,7 +31,7 @@ A `Decision` holds the winner of the slot and, in `candidates`, every counted to
 | `lexicon` | `None` | A container or a function of one token value that returns a bool. |
 | `weights` | `None` (all 1) | One weight for each source. |
 
-Other keyword arguments (`tokenizer`, `detokenizer`, `normalizer`, `policies`, `segment_bounds`) go to `ROVER`. `LVROVER` sets `voter`, `aligner`, `order`, `cost` and `gaps` itself: `voter`, `order`, `cost` or `gaps` raise `ValueError("LVROVER sets its own <name>")`.
+Other keyword arguments (`tokenizer`, `detokenizer`, `normalizer`, `policies`, `segment_bounds`) go to `ROVER`. `LVROVER` sets `voter`, `aligner`, `order`, `cost` and `gaps` itself: `voter` raises `TypeError("LVROVER sets its own voter; use ROVER(voter=...) for another voter")`, and `order`, `cost` or `gaps` raise `ValueError("LVROVER sets its own <name>")`.
 
 `Result.dropped` holds the sources that the count vote dropped, in caller order. A policy can name a dropped source as `anchor`: it counts as silent in every slot ([policies](../policies.md)).
 

@@ -385,8 +385,6 @@ def flag_problems(result, wanted_flags):
                     continue
                 if kind == "critical_override":
                     ok = ok or reference_form(result, d) == word
-                elif kind == "scorer_blocked":
-                    ok = ok or any(form(c.key) == word and _protected(CLASSES, c.key) for c in d.candidates)
                 else:
                     ok = ok or form(d.candidates[0].key) == word
             if not ok:
@@ -409,6 +407,16 @@ def test_flag_mapper_accepts_and_rejects():
     assert flag_problems(result, "critical_disagreement;critical_override:1:destra") == [
         "critical_override:1:destra not found"
     ]
+
+
+@pytest.mark.parametrize("row", ROWS, ids=[r["id"] for r in ROWS])
+def test_wanted_abstain_row_with_protect_flags_the_critical_slots(row):
+    members = json.loads(row["members"])
+    rover = CrowdKitROVER(mbr=0.5, null_penalty=0.8, policies=[Protect(CLASSES), Abstain()])
+    result = rover.combine([m["text"] for m in members], weights=[m["weight"] for m in members])
+    assert result.text == row["wanted_output"]
+    wanted = "critical_disagreement" in row["wanted_flags"].split(";")
+    assert any("critical_disagreement" in d.flags for d in result.decisions) == wanted
 
 
 def test_wanted_file_has_critical_and_scorer_rows():

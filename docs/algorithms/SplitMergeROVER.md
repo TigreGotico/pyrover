@@ -67,7 +67,7 @@ Without the table, the forms "sopra tutto" and "soprattutto" share one slot, and
 | `max21` | 0.25 | The largest `c` of a 2:1 move. |
 | `convention` | `None` | A mapping from a form to its canonical form (Part 3). |
 
-Other keyword arguments go to `CrowdKitROVER`. The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.
+Other keyword arguments go to `CrowdKitROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build, and a non-default `mbr` or `null_penalty` with it raises `ValueError` (see [the contract](../contract.md), section 5.5). The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.
 
 ## Examples
 

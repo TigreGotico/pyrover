@@ -3,7 +3,7 @@ from __future__ import annotations
 from pyrover.align import ProgressiveAligner
 from pyrover.result import Result
 from pyrover.rover import ROVER
-from pyrover.voting import FrequencyVoter, MinRiskVoter
+from pyrover.voting import FrequencyVoter, MinRiskVoter, Voter
 
 
 class CrowdKitROVER(ROVER):
@@ -17,11 +17,15 @@ class CrowdKitROVER(ROVER):
         keep_empty: bool = False,
         order="given",
         cost=None,
+        voter: Voter | None = None,
         **rover_kwargs,
     ):
         if not 0 <= mbr <= 1:
             raise ValueError(f"mbr must be in [0, 1], got {mbr}")
-        if mbr > 0:
+        if voter is not None:
+            if mbr != 0.0 or null_penalty != 1.0:
+                raise ValueError("give mbr and null_penalty to the voter, or give no voter")
+        elif mbr > 0:
             voter = MinRiskVoter(mbr, null_penalty, tie_break=("score", "vote_weight", "length", "text"))
         else:
             voter = FrequencyVoter(null_penalty, tie_break=("score", "length", "text_desc"))
