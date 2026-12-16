@@ -1,0 +1,244 @@
+"""Confusion network combination: align confusion networks, add their posteriors, take the best word per bin."""
+from __future__ import annotations
+
+import dataclasses
+import math
+from collections.abc import Callable, Hashable, Mapping, Sequence
+from dataclasses import dataclass, field
+
+from pyrover.align import ProgressiveAligner
+from pyrover.costs import Cost
+from pyrover.network import Network, Slot
+from pyrover.rover import ROVER
+from pyrover.tokens import Hypothesis, Token, _is_number
+from pyrover.voting import Candidate, Voter, _add, build_candidates, total_weight
+
+SUM_TOLERANCE = 1e-6
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class Bin:
+    """The posteriors of the words of one position. The key `None` is the null word.
+
+    `entries` holds (value, posterior) pairs, largest posterior first, then by `repr` of the value, null last."""
+
+    entries: tuple[tuple[Hashable, float], ...]
+    start: float | None = None
+    end: float | None = None
+    _posterior: dict = field(compare=False, hash=False, repr=False)
+
+    def __init__(self, posteriors, start=None, end=None, *, normalize: bool = False):
+        pairs = list(posteriors.items() if isinstance(posteriors, Mapping) else posteriors)
+        if not pairs:
+            raise ValueError("a Bin needs at least one entry")
+        for value, p in pairs:
+            if not _is_number(p):
+                raise ValueError(f"the posterior of {value!r} must be a finite number, got {p!r}")
+            if p < 0:
+                raise ValueError(f"the posterior of {value!r} must not be negative, got {p!r}")
+        if len({value for value, _ in pairs}) < len(pairs):
+            raise ValueError("a value occurs twice in one Bin")
+        total = math.fsum(p for _, p in pairs)
+        if normalize:
+            if not total > 0:
+                raise ValueError("cannot normalize posteriors that sum to 0")
+            pairs = [(value, p / total) for value, p in pairs]
+        else:
+            if any(p > 1 for _, p in pairs):
+                raise ValueError("a posterior must be 1 or less")
+            if abs(total - 1) > SUM_TOLERANCE:
+                raise ValueError(f"the posteriors must sum to 1 within {SUM_TOLERANCE}, got {total}")
+        for name, x in (("start", start), ("end", end)):
+            if x is not None and not _is_number(x):
+                raise ValueError(f"Bin.{name} must be a finite number or None, got {x!r}")
+        if start is not None and end is not None and start > end:
+            raise ValueError(f"Bin.start {start!r} is after Bin.end {end!r}")
+        entries = tuple(sorted(((v, float(p)) for v, p in pairs), key=lambda e: (-e[1], e[0] is None, repr(e[0]))))
+        object.__setattr__(self, "entries", entries)
+        object.__setattr__(self, "start", start)
+        object.__setattr__(self, "end", end)
+        object.__setattr__(self, "_posterior", dict(entries))
+
+    def posterior(self, value: Hashable) -> float:
+        return self._posterior.get(value, 0.0)
+
+
+NULL_BIN = Bin({None: 1.0})
+
+
+@dataclass(frozen=True, slots=True)
+class ConfusionNetwork:
+    bins: tuple[Bin, ...]
+    source: str = ""
+    weight: float = 1.0
+
+    def __post_init__(self):
+        if not (_is_number(self.weight) and self.weight > 0):
+            raise ValueError(f"weight must be a finite number greater than 0, got {self.weight!r}")
+        if not all(isinstance(b, Bin) for b in self.bins):
+            raise TypeError("bins must be Bin objects: ConfusionNetwork.of takes mappings and pairs")
+
+    @classmethod
+    def of(cls, data, *, source: str = "", weight: float = 1.0, normalize: bool = False) -> ConfusionNetwork:
+        """`data` is a list of bins: each a `Bin`, a mapping or a list of (value, posterior) pairs."""
+        bins = tuple(b if isinstance(b, Bin) else Bin(b, normalize=normalize) for b in data)
+        return cls(bins, source, weight)
+
+    @classmethod
+    def from_hypothesis(cls, hypothesis: Hypothesis) -> ConfusionNetwork:
+        """One bin `{value: 1.0}` for each token, with the times of the token."""
+        bins = tuple(Bin({t.value: 1.0}, t.start, t.end) for t in hypothesis.tokens)
+        return cls(bins, hypothesis.source, hypothesis.weight)
+
+    def to_hypothesis(self) -> Hypothesis:
+        """The alignment input: the value of each token is the `Bin`."""
+        tokens = tuple(Token(b, b.start, b.end) for b in self.bins)
+        return Hypothesis(tokens, self.source, self.weight)
+
+
+def cell_bins(slot: Slot, net: Network) -> list[tuple[int, Bin]]:
+    """(source, bin) of every source in the slot, in merge order. An empty cell is the null bin."""
+    tokens = [(s, slot.cells[s]) for s in net.order if s in slot.cells]
+    return [(s, net.sources[s].tokens[cell[0]].value if cell else NULL_BIN) for s, cell in tokens]
+
+
+class BinCost(Cost):
+    """The cost of a bin against a slot: 1 minus the overlap of the bin with the weighted mean of the slot.
+
+    The overlap of two distributions is the sum over the words of the smaller posterior; the null word counts."""
+
+    anchors = False  # two equal bins cost more than 0 in a slot of other bins
+
+    def __init__(self):
+        self._memo = None  # (network, merge order, {id(slot): (slot, mean)}), valid until the next merge
+
+    def match(self, tokens, slot, net):
+        return self._row(tokens[0], (slot,), net)[0]
+
+    def split(self, token, slots, net):
+        return None
+
+    def insert(self, token, net):
+        return max(0.0, 1.0 - token.value.posterior(None))
+
+    def delete(self, slot, net):
+        return max(0.0, 1.0 - self._mean(slot, net).get(None, 0.0))
+
+    def pair_row(self, token, slots, net):
+        return self._row(token, slots, net)
+
+    def _row(self, token, slots, net):
+        entries = token.value.entries
+        row = []
+        for slot in slots:
+            get = self._mean(slot, net).get
+            overlap = 0.0
+            for value, p in entries:
+                q = get(value, 0.0)
+                overlap += p if p < q else q
+            row.append(max(0.0, 1.0 - overlap))
+        return row
+
+    def _mean(self, slot, net) -> dict:
+        memo = self._memo
+        if memo is None or memo[0] is not net or memo[1] != net.order:
+            memo = self._memo = (net, net.order, {})
+        found = memo[2]
+        entry = found.get(id(slot))
+        if entry is None:
+            bins = cell_bins(slot, net)
+            total = _add(net.weight(s) for s, _ in bins)
+            mean: dict = {}
+            for s, b in bins:
+                weight = net.weight(s)
+                for value, p in b.entries:
+                    mean[value] = mean.get(value, 0.0) + weight * p
+            entry = found[id(slot)] = (slot, {value: x / total for value, x in mean.items()})  # the slot stays alive: its id is not reused
+        return entry[1]
+
+
+class PosteriorVoter(Voter):
+    """The score of a word is its weighted posterior over all sources.
+
+    `rule="sum"`: the weighted sum of the posteriors, divided by the summed source weight.
+    `rule="max"`: the largest weighted posterior, divided by the summed source weight."""
+
+    def __init__(self, rule: str = "sum", tie_break=None):
+        super().__init__(tie_break)
+        if rule not in ("sum", "max"):
+            raise ValueError(f"rule must be 'sum' or 'max', got {rule!r}")
+        self.rule = rule
+
+    def score(self, candidates, slot, net):
+        total = total_weight(net)
+        bins = cell_bins(slot, net)
+        for c in candidates:
+            terms = [net.weight(s) * b.posterior(c.key) for s, b in bins]
+            c.score = (_add(terms) if self.rule == "sum" else max(terms)) / total
+
+
+class ConfusionNetworkCombination(ROVER):
+    """Combine confusion networks as Hoffmeister et al. 2006: align them, add the posteriors of each word, take the best.
+
+    A source is a `ConfusionNetwork`, a `Hypothesis` or text; the last two give one bin of one word per token."""
+
+    def __init__(
+        self,
+        *,
+        weights: Sequence[float] | None = None,
+        rule: str = "sum",
+        order="given",
+        tokenizer: Callable[[str], Sequence] = str.split,
+        detokenizer: Callable[[list[str]], str] = " ".join,
+    ):
+        super().__init__(
+            voter=PosteriorVoter(rule),
+            aligner=ProgressiveAligner(cost=BinCost(), order=order),
+            weights=weights,
+            tokenizer=tokenizer,
+            detokenizer=detokenizer,
+        )
+
+    def _sources(self, hyps, weights: Sequence[float] | None) -> list[Hypothesis]:
+        weights = weights if weights is not None else self.weights
+        hyps = list(hyps)
+        if weights is not None and len(weights) != len(hyps):
+            raise ValueError(f"{len(weights)} weights for {len(hyps)} sources")
+        sources = []
+        for i, h in enumerate(hyps):
+            if not isinstance(h, ConfusionNetwork):
+                h = ConfusionNetwork.from_hypothesis(Hypothesis.of(h, tokenizer=self.tokenizer))
+            if weights is not None:
+                h = dataclasses.replace(h, weight=weights[i])
+            sources.append(h.to_hypothesis())
+        return sources
+
+    def _candidates(self, slot, network) -> list[Candidate]:
+        """One candidate for each word with a posterior above 0 in any bin of the slot."""
+        supporters: dict[Hashable, list[int]] = {}
+        for s, b in cell_bins(slot, network):
+            for value, p in b.entries:
+                if p > 0:
+                    supporters.setdefault(value, []).append(s)
+        return [
+            Candidate(value, _add(network.weight(s) for s in sources), tuple(sources))
+            for value, sources in supporters.items()
+        ]
+
+    @staticmethod
+    def _output_tokens(win, slot, network):
+        """The winner with its score as confidence, timed as the bin of the supporter with the largest weighted posterior."""
+        if win.key is None:
+            return (), None, None
+        bins = dict(cell_bins(slot, network))
+        best = None
+        for s in win.sources:
+            b = bins[s]
+            if b.start is not None and b.end is not None:
+                weighted = network.weight(s) * b.posterior(win.key)
+                if best is None or weighted > best[0]:
+                    best = weighted, s, b
+        if best is None:
+            return (Token(win.key, conf=win.score),), None, None
+        _, source, b = best
+        return (Token(win.key, b.start, b.end, conf=win.score),), None, source

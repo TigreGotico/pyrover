@@ -10,6 +10,7 @@ from pyrover.network import Network
 from pyrover.result import Decision, Result
 from pyrover.tokens import Hypothesis, _is_number
 from pyrover.voting import (
+    Candidate,
     ConfidenceVoter,
     FrequencyVoter,
     MinRiskVoter,
@@ -92,7 +93,7 @@ class ROVER:
         decisions = []
         for j, full in enumerate(network.slots):
             slot = without(full, network, silent[j]) if j in silent else full
-            candidates = build_candidates(slot, network)
+            candidates = self._candidates(slot, network)
             self.voter.score(candidates, slot, network)
             ranked = rank(candidates, self.voter.tie_break, network)
             win = ranked[0]
@@ -126,6 +127,9 @@ class ROVER:
                 )
             )
         return Result(decisions, network, self.detokenizer, runs)
+
+    def _candidates(self, slot, network) -> list[Candidate]:
+        return build_candidates(slot, network)
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Result:
         return self.vote(self.align(hyps, weights))

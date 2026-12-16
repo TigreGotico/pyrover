@@ -17,6 +17,7 @@ EXPECTED = {
     "CrowdKitROVER": "pavlichenko2021",
     "SplitMergeROVER": "original",
     "LVROVER": "stuner2017",
+    "ConfusionNetworkCombination": "hoffmeister2006",
 }
 
 

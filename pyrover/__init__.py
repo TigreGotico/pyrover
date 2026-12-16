@@ -11,6 +11,7 @@ from pyrover.bootstrap import (
     paired_bootstrap,
     segment_counts,
 )
+from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombination, PosteriorVoter
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
@@ -66,11 +67,17 @@ def catalogue() -> dict[str, str]:
         "CrowdKitROVER": "pavlichenko2021",
         "SplitMergeROVER": "original",
         "LVROVER": "stuner2017",
+        "ConfusionNetworkCombination": "hoffmeister2006",
     }
 
 
 __all__ = [
     "Abstain",
+    "Bin",
+    "BinCost",
+    "ConfusionNetwork",
+    "ConfusionNetworkCombination",
+    "PosteriorVoter",
     "Blend",
     "Protect",
     "PREFER",
