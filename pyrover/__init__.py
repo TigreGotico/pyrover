@@ -7,6 +7,7 @@ from pyrover.costs import Cost, ZeroOne
 from pyrover.io import cut, join_segments, read_segments, read_vosk, union_segments
 from pyrover.metrics import EditCounts, edit_counts, wer
 from pyrover.network import Network, Slot, Span, default_key
+from pyrover.policies import Abstain
 from pyrover.result import Decision, Result
 from pyrover.rover import (
     ROVER,
@@ -45,6 +46,7 @@ def catalogue() -> dict[str, str]:
 
 
 __all__ = [
+    "Abstain",
     "PREFER",
     "ROVER",
     "SCTKROVER",

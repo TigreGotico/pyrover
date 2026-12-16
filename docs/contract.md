@@ -9,7 +9,7 @@ A combination has four stages:
 1. **Input.** The caller gives a list of sources. Each source becomes a `Hypothesis`.
 2. **Alignment.** An aligner merges the sources, one at a time, into a `Network` of slots.
 3. **Vote.** A voter scores the candidates of each slot. The tie chain ranks them.
-4. **Policies.** Each policy reads the `Result` and can change decisions in place. With `CrowdKitROVER(keep_empty=True)`, a policy gets the result type that keeps the empty slots in `text`.
+4. **Policies.** Each policy reads the `Result` and can change decisions in place. The policies are in `pyrover/policies.py` and are described in [Policies](policies.md). With `CrowdKitROVER(keep_empty=True)`, a policy gets the result type that keeps the empty slots in `text`.
 
 A named class, for example `ROVER` or `MinRiskROVER`, is a preset of the four stages. Every stage object is public, so a caller can build any combination.
 
@@ -231,7 +231,7 @@ class Candidate:
     weight: float              # summed source weight
     sources: tuple[int, ...]   # supporters, in merge order
     score: float = 0.0
-    vote_weight: float | None = None   # the weight a tie counts; `weight` unless a voter sets it
+    vote_weight: float | None = None   # support: `weight`, times the voter's `null_penalty` for null
 ```
 
 ### 5.2 `Voter`
@@ -253,7 +253,7 @@ The candidates of a slot are ranked by the keys of `tie_break`, in order:
 | :--- | :--- |
 | `score` | descending |
 | `weight` | descending |
-| `vote_weight` | descending: the weight that a tie counts. `MinRiskVoter` sets it to `weight` times `null_penalty` for the null candidate. For every other candidate, and with every other voter, it is `weight` |
+| `vote_weight` | descending: the support of the candidate. A voter with a `null_penalty` (`FrequencyVoter`, `MinRiskVoter`) sets it to `weight` times `null_penalty` for the null candidate. For every other candidate, and with every other voter, it is `weight` |
 | `order` | the position in merge order of the first supporter, ascending |
 | `length` | the length of `form(key)` descending |
 | `text` | `form(key)` ascending, by code point |
@@ -271,7 +271,7 @@ The confidence of a non-null cell is the mean `conf` of its tokens. A token with
 @dataclass(slots=True)
 class Decision:
     index: int                        # slot index
-    key: Hashable                     # winning key; None for null
+    key: Hashable                     # winning key; None for null; a policy can replace it
     tokens: tuple[Token, ...]         # output tokens of the slot; () for null
     score: float
     margin: float | None              # winner score minus runner-up score; None with one candidate

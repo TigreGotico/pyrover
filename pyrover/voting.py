@@ -12,7 +12,7 @@ class Candidate:
     weight: float  # summed source weight
     sources: tuple[int, ...]  # supporters, in merge order
     score: float = 0.0
-    vote_weight: float | None = None  # the weight a tie counts; `weight` unless a voter sets it
+    vote_weight: float | None = None  # support: `weight`, times the voter's `null_penalty` for null
 
     def __post_init__(self):
         if self.vote_weight is None:
@@ -78,7 +78,8 @@ class FrequencyVoter(Voter):
     def score(self, candidates, slot, net):
         total = total_weight(net)
         for c in candidates:
-            c.score = c.weight * (self.null_penalty if c.key is None else 1.0) / total
+            c.vote_weight = c.weight * (self.null_penalty if c.key is None else 1.0)
+            c.score = c.vote_weight / total
 
 
 def cell_conf(
