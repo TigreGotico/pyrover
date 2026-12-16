@@ -38,6 +38,7 @@ class Hypothesis:
     tokens: tuple[Token, ...]
     source: str = ""
     weight: float = 1.0
+    meta: dict | None = None   # excluded from eq and hash
 
     @classmethod
     def of(cls, data, *, source="", weight=None, tokenizer=str.split) -> Hypothesis
@@ -48,6 +49,8 @@ class Hypothesis:
 - a `Hypothesis`: returned as it is, or with `source` and `weight` replaced when the caller gives them;
 - a `str`: `tokenizer(data)`, each item made a `Token`;
 - any other iterable: each item that is a `Token` is kept, each other item becomes `Token(item)`.
+
+`meta` holds caller data, for example the time span of a segment. The engine never reads it. `Hypothesis.of` keeps the `meta` of a given `Hypothesis`.
 
 `weight=None` keeps the weight of a given `Hypothesis`, else 1.0. A weight must be finite and greater than 0, else `ValueError`.
 

@@ -4,7 +4,8 @@
 2. [Output times](times.md): the rules and flags for token times.
 3. [Sources](sources.md): the sources that the algorithm pages cite.
 4. [Performance](performance.md): speed and memory, and how to measure them.
-5. Algorithms:
+5. [Readers and joins](io.md): segment files, Vosk JSON, `union_segments`, `join_segments` and `cut`.
+6. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.

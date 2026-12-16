@@ -25,6 +25,7 @@ class Hypothesis:
     tokens: tuple[Token, ...]
     source: str = ""
     weight: float = 1.0
+    meta: dict | None = field(default=None, compare=False, hash=False)
 
     def __post_init__(self):
         if not (math.isfinite(self.weight) and self.weight > 0):

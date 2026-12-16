@@ -4,6 +4,7 @@ from __future__ import annotations
 from pyrover.align import PREFER, ProgressiveAligner, Step, align
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import Cost, ZeroOne
+from pyrover.io import cut, join_segments, read_segments, read_vosk, union_segments
 from pyrover.metrics import EditCounts, edit_counts, wer
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.result import Decision, Result
@@ -59,6 +60,11 @@ __all__ = [
     "Voter",
     "WeightedROVER",
     "build_candidates",
+    "cut",
+    "join_segments",
+    "read_segments",
+    "read_vosk",
+    "union_segments",
     "catalogue",
     "rank",
     "EditCounts",
