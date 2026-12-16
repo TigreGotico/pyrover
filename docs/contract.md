@@ -303,8 +303,11 @@ class Result:
     text -> str                 # detokenizer(values)
     gaps: list[tuple[int, int, int]]  # (source, first slot, last slot) of each member gap; empty by default
     dropped: tuple[Hypothesis, ...]   # prepared sources that the engine left out of the network; empty by default
+    span: tuple[int, int, float | None, float | None] | None  # (first slot, end slot, t0, t1) of a chunk; None by default
+    chunks(max_len, *, min_gap=0.0, measure="tokens") -> list[Result]
 ```
 
+- `Result.chunks` cuts the result into independent results at slots where every source agrees or is silent. `span` is set on a chunk only. The rules are in [Chunks](chunks.md).
 - `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER`, that is the caller order. `LVROVER` keeps only some sources, so its indexes count the kept sources.
 - `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine.
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.

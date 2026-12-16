@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Hashable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from numbers import Real
 from typing import Any
 
 from pyrover.network import Network
@@ -30,6 +32,7 @@ class Result:
     detokenizer: Callable[[list[str]], str] = " ".join
     gaps: list[tuple[int, int, int]] = field(default_factory=list)  # (source, first slot, last slot)
     dropped: tuple[Hypothesis, ...] = ()  # prepared sources that the engine left out of the network
+    span: tuple[int, int, float | None, float | None] | None = None  # (first slot, end slot, t0, t1) of a chunk
 
     @property
     def tokens(self) -> list[Token]:
@@ -42,3 +45,108 @@ class Result:
     @property
     def text(self) -> str:
         return self.detokenizer([str(v) for v in self.values])
+
+    def chunks(self, max_len: float, *, min_gap: float = 0.0, measure: str = "tokens") -> list[Result]:
+        """Cut the result into independent results at slots where every source agrees or is silent."""
+        _check_number("max_len", max_len, 0, strict=True)
+        _check_number("min_gap", min_gap, 0, strict=False)
+        if measure not in ("tokens", "seconds"):
+            raise ValueError(f"measure must be 'tokens' or 'seconds', got {measure!r}")
+        n = len(self.decisions)
+        if n == 0:
+            return []
+        low, high = [], []  # per decision: smallest start and largest end of its timed output tokens
+        for d in self.decisions:
+            timed = [t for t in d.tokens if t.start is not None and t.end is not None]
+            low.append(min(t.start for t in timed) if timed else None)
+            high.append(max(t.end for t in timed) if timed else None)
+        if measure == "seconds" and all(t is None for t in low):
+            raise ValueError("measure='seconds' needs at least one output token with times")
+        allowed = self._allowed_cuts(min_gap)
+        count = [0]  # count[b]: output tokens of decisions < b
+        for d in self.decisions:
+            count.append(count[-1] + len(d.tokens))
+        grown = [-1, 0, math.inf, -math.inf]  # start, end, smallest start, largest end of the chunk so far
+
+        def length(s: int, b: int) -> float:
+            if measure == "tokens":
+                return count[b] - count[s]
+            if grown[0] != s:  # the ends of one chunk only grow, so the bounds grow with them
+                grown[:] = [s, s, math.inf, -math.inf]
+            for d in range(grown[1], b):
+                if low[d] is not None:
+                    grown[2], grown[3] = min(grown[2], low[d]), max(grown[3], high[d])
+            grown[1] = b
+            return grown[3] - grown[2] if grown[2] < math.inf else 0.0
+
+        options = allowed + [n]  # ascending; the end of the result is always an allowed end
+        chunks = []
+        s, k = 0, 0  # options[k] is the smallest allowed end after s
+        while s < n:
+            if length(s, options[k]) <= max_len:
+                while k + 1 < len(options) and length(s, options[k + 1]) <= max_len:
+                    k += 1
+            chunks.append(self._chunk(s, options[k], low, high))
+            s = options[k]
+            k += 1
+        return chunks
+
+    def _allowed_cuts(self, min_gap: float) -> list[int]:
+        n = len(self.decisions)
+        single = [len(d.candidates) == 1 for d in self.decisions]
+        cuts = [b for b in range(1, n) if single[b - 1] and single[b]]
+        if min_gap <= 0:
+            return cuts
+        inf = math.inf
+        end_before = [-inf] * (n + 1)  # largest source end in slots < b
+        start_from = [inf] * (n + 1)  # smallest source start in slots >= b
+        sources = self.network.sources
+        for j, slot in enumerate(self.network.slots):
+            end_before[j + 1] = end_before[j]
+            for s, indexes in slot.cells.items():
+                for i in indexes:
+                    t = sources[s].tokens[i]
+                    if t.start is not None and t.end is not None:
+                        end_before[j + 1] = max(end_before[j + 1], t.end)
+        for j in range(n - 1, -1, -1):
+            start_from[j] = start_from[j + 1]
+            for s, indexes in self.network.slots[j].cells.items():
+                for i in indexes:
+                    t = sources[s].tokens[i]
+                    if t.start is not None and t.end is not None:
+                        start_from[j] = min(start_from[j], t.start)
+        return [b for b in cuts if end_before[b] > -inf and start_from[b] < inf and start_from[b] - end_before[b] >= min_gap]
+
+    def _chunk(self, s: int, b: int, low: list, high: list) -> Result:
+        parent = self.network
+        network = Network(parent.sources, parent.key)
+        network.order = parent.order
+        network.approximate = parent.approximate
+        network.dropped = parent.dropped
+        network.slots = parent.slots[s:b]
+        decisions = [
+            replace(
+                d,
+                index=d.index - s,
+                candidates=list(d.candidates),
+                cells=dict(d.cells),
+                flags=set(d.flags),
+            )
+            for d in self.decisions[s:b]
+        ]
+        gaps = [
+            (src, max(first, s) - s, min(last, b - 1) - s)
+            for src, first, last in self.gaps
+            if first < b and last >= s
+        ]
+        starts = [t for t in low[s:b] if t is not None]
+        ends = [t for t in high[s:b] if t is not None]
+        span = (s, b, min(starts), max(ends)) if starts else (s, b, None, None)
+        return type(self)(decisions, network, self.detokenizer, gaps, self.dropped, span)
+
+
+def _check_number(name: str, value: Any, low: float, *, strict: bool) -> None:
+    ok = isinstance(value, Real) and not isinstance(value, bool) and math.isfinite(value)
+    if not ok or (value <= low if strict else value < low):
+        bound = "greater than" if strict else "at least"
+        raise ValueError(f"{name} must be a finite number {bound} {low}, got {value!r}")

@@ -11,7 +11,8 @@
 9. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
 10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
 11. [Confidence intervals](evaluation.md): bootstrap intervals for the WER and the paired bootstrap for two systems.
-12. Algorithms:
+12. [Chunks](chunks.md): `Result.chunks` cuts a result into independent results at slots where the sources agree.
+13. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
