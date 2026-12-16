@@ -43,7 +43,7 @@ The times of a mask are the first start and the last end of the timed cells of t
 
 The decision keeps the cell of the anchor. It gets `weight = 0.0` and `key` set to the key of that cell (`None` for a null cell).
 
-The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join made from several tokens of the anchor becomes those tokens again. A cell of the anchor is timed when all its tokens, parts included, have times. The parts keep their own times. Without times, the parts count as one cell for rule 2.
+The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join made from several tokens of the anchor becomes those tokens again. A token that the `convention` table produced gives the words of its canonical form, and the decision gets the flag `convention`. A cell of the anchor is timed when all its tokens, parts included, have times. The parts keep their own times. Without times, the parts count as one cell for rule 2.
 
 1. The anchor cell has times: the tokens stay as they are.
 2. The anchor cell has tokens without times: the words take the span of the timed cell with the largest source weight (merge order breaks a tie), split in equal parts. The decision has the flag `time_borrowed`. When no cell has times, the tokens stay as they are.
@@ -51,7 +51,7 @@ The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join m
 
 A slot where the anchor is silent (a member gap, see [Member gaps](gaps.md)) keeps the vote. So does every slot when the anchor is a source that `LVROVER` dropped. The decision does not change and gets no flag, because the anchor did not vote there.
 
-The flags `time_borrowed`, `time_interpolated` and `split_merge` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
+The flags `time_borrowed`, `time_interpolated`, `split_merge` and `convention` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
 
 ## Protect
 
@@ -83,7 +83,7 @@ The flags describe the vote. The policy sets them before the action changes the 
 
 ### Output times after a switch
 
-A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate keep their own times when a supporter has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated` and `split_merge` of the old winner do not stay. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. See [times](times.md).
+A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate keep their own times when a supporter has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge` and `convention` of the old winner do not stay. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
 
 ## Blend
 

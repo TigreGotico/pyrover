@@ -61,7 +61,7 @@ Tie rule: the counts come from `alignment`, with the rule of that function.
 
 ## oracle_wer
 
-`oracle_wer(network, reference)` returns an `OracleResult(errors, ref, path)`. It takes a `Network` or a `Result`. `errors` is the lowest edit count of any path that takes one output form from each slot. The form of a cell is the tuple of its token values. A joined token of `SplitMergeROVER` counts as the words of its source. A null cell gives the empty form. `rate` is `errors / ref`, or `None` when `ref` is 0. `path` holds the chosen form of each slot: the value for a form of one token, a tuple for a form of more tokens, and `None` for the empty form.
+`oracle_wer(network, reference)` returns an `OracleResult(errors, ref, path)`. It takes a `Network` or a `Result`. `errors` is the lowest edit count of any path that takes one output form from each slot. The form of a cell is the tuple of its token values. A joined token of `SplitMergeROVER` counts as the words of its source. A token that the `convention` table produced counts as the words of its canonical form, so the bound holds for the output of a table. A null cell gives the empty form. `rate` is `errors / ref`, or `None` when `ref` is 0. `path` holds the chosen form of each slot: the value for a form of one token, a tuple for a form of more tokens, and `None` for the empty form.
 
 ```python
 from pyrover import Hypothesis, ROVER, oracle_wer

@@ -5,13 +5,13 @@ from collections.abc import Callable, Collection, Hashable, Mapping
 from pyrover.network import Network, Span
 from pyrover.result import Decision, Result
 from pyrover.rover import ROVER, _retime, _timed
-from pyrover.splitmerge import _Joined
+from pyrover.splitmerge import _Joined, _spell, is_tabled
 from pyrover.tokens import Token
 from pyrover.voting import Candidate, total_weight
 
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
-REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge"}
+REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]
 
 
@@ -52,8 +52,18 @@ def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
 
 
 def _own_words(tokens) -> tuple[Token, ...]:
-    """A joined token of the split/merge vote becomes the words that its source wrote."""
-    return tuple(p for t in tokens for p in (t.parts if isinstance(t, _Joined) else (t,)))
+    """A joined token becomes the words that its source wrote; a tabled token, the words of its canonical form."""
+    return tuple(
+        p
+        for t in tokens
+        for p in (
+            _spell(t, str(t.value).split(" "))
+            if is_tabled((t,))
+            else t.parts
+            if isinstance(t, _Joined)
+            else (t,)
+        )
+    )
 
 
 def _switch(decision: Decision, candidate: Candidate, network: Network) -> str | None:
@@ -67,6 +77,8 @@ def _switch(decision: Decision, candidate: Candidate, network: Network) -> str |
         own = _retime(own, tokens[0].start, tokens[-1].end)
     decision.tokens = own
     decision.flags -= REPLACED_FLAGS
+    if is_tabled(tokens):
+        decision.flags.add("convention")
     if time_flag:
         decision.flags.add(time_flag)
     return time_flag
@@ -144,6 +156,8 @@ class Abstain:
         decision.flags.add("kept_anchor")
         decision.key = network.key(tuple(t.value for t in cell))
         own = _own_words(cell)
+        if is_tabled(cell):
+            decision.flags.add("convention")
         decision.tokens = own
         if not own or _timed(own):
             return

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from pyrover.align import ProgressiveAligner
@@ -35,12 +35,30 @@ def distance(a: str, b: str) -> float:
 
 
 class JoinSplits:
-    """Join runs of 2 to `max_n` tokens of one source that another source wrote as one token."""
+    """Join runs of 2 to `max_n` tokens of one source that another source wrote as one token.
 
-    def __init__(self, max_n: int = 3):
+    `convention` maps a form to its canonical form. A run whose form is a key is joined whatever the
+    other sources wrote, and the joined value is the canonical form.
+    """
+
+    def __init__(self, max_n: int = 3, convention: Mapping[str, str] | None = None):
         if max_n < 2:
             raise ValueError(f"max_n must be 2 or more, got {max_n}")
         self.max_n = max_n
+        self.convention = dict(convention or {})
+        for form, canonical in sorted(self.convention.items(), key=lambda item: str(item[0])):
+            for word in (form, canonical):
+                if not isinstance(word, str):
+                    raise ValueError(f"convention holds {word!r}, which is not a string")
+                if not word or word != word.strip(" ") or "  " in word:
+                    raise ValueError(f"convention holds {word!r}: a form is not empty and has one space between words, none at the ends")
+            if len(form.split(" ")) > max_n:
+                raise ValueError(
+                    f"a key of {len(form.split(' '))} words is longer than the longest run that SplitMergeROVER joins ({max_n})"
+                )
+            if canonical in self.convention and self.convention[canonical] != canonical:
+                raise ValueError(f"convention must not chain: {form!r} -> {canonical!r} is a key")
+        self._canonical = set(self.convention.values())
 
     def join(self, hypotheses: Sequence[Hypothesis]) -> list[Hypothesis]:
         """The hypotheses with the joins applied. A joined token is a `_Joined`."""
@@ -53,13 +71,16 @@ class JoinSplits:
 
     @staticmethod
     def spellings(joined: Sequence[Hypothesis]) -> dict[str, str]:
-        """The spelling of each joined value, from the output of `join`."""
-        values = {str(t.value) for h in joined for t in h.tokens if _is_joined(t)}
+        """The spelling of each joined value, from the output of `join`.
+
+        A token that the table produced takes no part: the table writes its slot.
+        """
+        values = {str(t.value) for h in joined for t in h.tokens if _is_joined(t) and not t.tabled}
         forms: dict[str, dict[str, float]] = {v: {} for v in values}
         for hyp in joined:
             for t in hyp.tokens:
                 value = str(t.value)
-                if value in values:
+                if value in values and not (_is_joined(t) and t.tabled):
                     form = t.form if _is_joined(t) else value
                     forms[value][form] = forms[value].get(form, 0.0) + hyp.weight
         return {
@@ -72,14 +93,24 @@ class JoinSplits:
         while k < len(tokens):
             for n in range(self.max_n, 1, -1):
                 run = tokens[k : k + n]
-                value = "".join(str(t.value) for t in run)
-                if len(run) == n and value in others:
-                    form = " ".join(str(t.value) for t in run)
-                    out.append(_join_tokens(value, run, form))
-                    k += n
-                    break
+                if len(run) < n:
+                    continue
+                form = " ".join(str(t.value) for t in run)
+                if form in self.convention:
+                    out.append(_join_tokens(self.convention[form], run, form, tabled=True))
+                elif form in self._canonical:
+                    out.append(_join_tokens(form, run, form, tabled=True))
+                elif (value := "".join(str(t.value) for t in run)) in others:
+                    out.append(_join_tokens(self.convention.get(value, value), run, form, tabled=value in self.convention))
+                else:
+                    continue
+                k += n
+                break
             else:
-                out.append(tokens[k])
+                token = tokens[k]
+                if str(token.value) in self.convention:
+                    token = _join_tokens(self.convention[str(token.value)], (token,), str(token.value), tabled=True)
+                out.append(token)
                 k += 1
         return dataclasses.replace(hyp, tokens=tuple(out))
 
@@ -90,13 +121,14 @@ class _Joined(Token):
 
     form: str = ""
     parts: tuple[Token, ...] = ()
+    tabled: bool = False
 
 
 def _is_joined(token: Token) -> bool:
     return isinstance(token, _Joined)
 
 
-def _join_tokens(value: str, run: Sequence[Token], form: str) -> Token:
+def _join_tokens(value: str, run: Sequence[Token], form: str, tabled: bool = False) -> Token:
     timed = _timed(run)
     conf = None if any(t.conf is None for t in run) else sum(t.conf for t in run) / len(run)
     return _Joined(
@@ -106,6 +138,7 @@ def _join_tokens(value: str, run: Sequence[Token], form: str) -> Token:
         conf,
         form=form,
         parts=tuple(run),
+        tabled=tabled,
     )
 
 
@@ -153,12 +186,13 @@ class SplitMergeROVER(CrowdKitROVER):
         mbr: float = 0.0,
         align21: bool = False,
         max21: float = 0.25,
+        convention: Mapping[str, str] | None = None,
         **rover_kwargs,
     ):
         if align21 and rover_kwargs.get("cost") is not None:
             raise ValueError("the split/merge aligner has its own cost: give no cost with align21=True")
         super().__init__(weights, null_penalty, mbr, **rover_kwargs)
-        self.joiner = JoinSplits()
+        self.joiner = JoinSplits(convention=convention)
         if align21:
             self.aligner = ProgressiveAligner(cost=SplitMergeCost(max21), boundary="unit", order=self.aligner.order)
 
@@ -169,13 +203,29 @@ class SplitMergeROVER(CrowdKitROVER):
         result = super()._decide(network)
         spellings = self.joiner.spellings([network.sources[s] for s in network.order])
         for d in result.decisions:
-            spelling = spellings.get(d.key) if len(d.tokens) == 1 else None
-            if spelling is not None and spelling != d.key:
+            single = len(d.tokens) == 1
+            spelling = spellings.get(d.key) if single else None
+            if single and _supported_by_table(d, network):
+                # The value is the canonical form, whatever the weights; it can hold spaces.
+                words = d.key.split(" ")
+                d.tokens = _spell(d.tokens[0], words) if len(words) > 1 else (_plain(d.tokens[0]),)
+                d.flags.add("convention")
+            elif spelling is not None and spelling != d.key:
                 d.tokens = _spell(d.tokens[0], spelling.split(" "))
                 d.flags.add("split_merge")
             else:
                 d.tokens = tuple(_plain(t) for t in d.tokens)
         return result
+
+
+def _supported_by_table(decision, network: Network) -> bool:
+    """True when a source that supports the winning key wrote a token that the table produced."""
+    winner = next(c for c in decision.candidates if c.key == decision.key)
+    return any(is_tabled(network.tokens(decision.index, s)) for s in winner.sources)
+
+
+def is_tabled(tokens: Sequence[Token]) -> bool:
+    return any(isinstance(t, _Joined) and t.tabled for t in tokens)
 
 
 def _plain(token: Token) -> Token:

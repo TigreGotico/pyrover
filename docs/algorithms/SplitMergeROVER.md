@@ -30,6 +30,32 @@ With `align21=True`, the alignment cost changes. The normalised distance of two 
 
 The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this order. The cell of a 2:1 move holds two tokens. Its key is `Span((a, b))`, with the form "a b". It is a different candidate from "ab". Part 1 runs before Part 2.
 
+## Part 3: the convention table
+
+Sources can write one word in several ways that the vote does not see as one word, for example "sopra tutto" and "sopratutto". The option `convention` is a mapping from a form to its canonical form. A form is one token value, or several token values joined with one space (the form that Part 1 records). Example: `{"sopra tutto": "soprattutto", "sopratutto": "soprattutto"}`.
+
+1. Part 1 tries each run of 2 to `max_n` tokens. When the form of the run is a key of the table, or is a canonical form that has spaces, the run is joined, even when no other source wrote it as one token. The joined value is the canonical form. A run that is equal to a canonical form with spaces is joined and flagged as well, so a table `{"soprattutto": "sopra tutto"}` gives the decision the flag `convention` when all sources wrote "sopra tutto". A run that Part 1 joins because another source wrote its letters as one token is mapped too: when that one token is a key, the joined value is the canonical form.
+2. A single token whose value is a key becomes a joined token with the canonical form as its value. It keeps the times and the confidence of the token.
+3. A decision is written with the canonical form, whatever the weights of the forms, when a source that supports the winning value wrote a token that the table produced. The flag is set for each decision on its own: a decision where all sources wrote the canonical form themselves has no flag. When the canonical form has spaces, the decision gets one token for each word, with the rules of Part 1 for the times. The decision gets the flag `convention`, and not the flag `split_merge`.
+4. A form that is not in the table is not changed. With `convention=None`, the output is the same as without Part 3.
+
+A policy that changes a decision removes the flag `convention`. A switch to a token that the table produced, and `keep_anchor` on such a cell, write the canonical form and set the flag again.
+
+The table must not chain: a canonical form that is also a key with another value raises `ValueError`. An entry that maps a form to itself is allowed. A key or a value that is not a string, is empty, has a space at its start or end, or has two spaces in a row also raises `ValueError`. So does a key of more words than `max_n`, because no run of that length is ever tried. The class copies the mapping, so a change by the caller after construction has no effect.
+
+With a table, the output can hold a canonical form that no source wrote. This is the only case in which the output of `SplitMergeROVER` is not a form that a source produced.
+
+```python
+from pyrover import SplitMergeROVER
+
+table = {"sopra tutto": "soprattutto", "sopratutto": "soprattutto"}
+texts = ["mi piace sopra tutto", "mi piace soprattutto", "mi piace sopra tutto", "mi piace sopratutto"]
+print(SplitMergeROVER().combine(texts).text)  # mi piace sopra tutto
+print(SplitMergeROVER(convention=table).combine(texts).text)  # mi piace soprattutto
+```
+
+Without the table, the forms "sopra tutto" and "soprattutto" share one slot, and "sopra tutto" has the most weight. With the table, the three forms are one key, and the table decides the spelling.
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -39,8 +65,9 @@ The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this orde
 | `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
 | `align21` | `False` | Use the cost of Part 2. The split/merge aligner has its own cost, so `align21=True` with a `cost` argument raises `ValueError`. With `align21=False`, `cost` goes to `CrowdKitROVER`. |
 | `max21` | 0.25 | The largest `c` of a 2:1 move. |
+| `convention` | `None` | A mapping from a form to its canonical form (Part 3). |
 
-Other keyword arguments go to `CrowdKitROVER`. The stages are public: `JoinSplits(max_n=3).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.
+Other keyword arguments go to `CrowdKitROVER`. The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.
 
 ## Examples
 
@@ -71,7 +98,7 @@ No source writes "abcdf" as one token, so Part 1 does nothing. Without Part 2, t
 
 ## When it helps
 
-It joins "a b" into "ab" only when another source wrote "ab". It helps on data where sources disagree about word boundaries, for example compounds and clitics. It can hurt when another source wrote the concatenation of two real words as one word: it then joins two real words. Keep it off when the sources have no boundary disagreement. `align21` also can merge two words that are close in form to a word of another source, so keep `max21` low.
+It joins "a b" into "ab" only when another source wrote "ab", or when the convention table holds the form. It helps on data where sources disagree about word boundaries, for example compounds and clitics. It can hurt when another source wrote the concatenation of two real words as one word: it then joins two real words. Keep it off when the sources have no boundary disagreement. `align21` also can merge two words that are close in form to a word of another source, so keep `max21` low.
 
 ## Source
 
