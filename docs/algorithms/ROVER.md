@@ -18,6 +18,7 @@ With unit weights, `W(k) / W` is the share of sources that vote for `k`. The tie
 | :--- | :--- | :--- |
 | `voter` | `FrequencyVoter()` | The voter. `FrequencyVoter(null_penalty=1.0)` multiplies the score of `None` by `null_penalty`. |
 | `aligner` | `ProgressiveAligner()` | `ZeroOne` cost, merge order `"given"`. |
+| `order`, `cost` | `"given"`, `None` | Merge order and alignment cost, passed to the default aligner. Giving `aligner` together with `order` other than `"given"` or with `cost` raises `ValueError`. |
 | `policies` | `()` | Callables that change the `Result` in place. |
 | `weights` | `None` | One weight for each source. `combine(weights=...)` wins over this value. |
 | `tokenizer`, `detokenizer`, `normalizer` | `str.split`, `" ".join`, `None` | Text in, text out, and a hook that maps each token before alignment. |

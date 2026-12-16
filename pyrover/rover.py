@@ -5,6 +5,7 @@ import math
 from collections.abc import Callable, Sequence
 
 from pyrover.align import ProgressiveAligner
+from pyrover.costs import Cost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
@@ -29,6 +30,7 @@ class ROVER:
         voter: Voter | None = None,
         aligner: ProgressiveAligner | None = None,
         order="given",
+        cost: Cost | None = None,
         policies: Sequence[Callable[[Result], None]] = (),
         weights: Sequence[float] | None = None,
         tokenizer: Callable[[str], Sequence] = str.split,
@@ -38,9 +40,9 @@ class ROVER:
         segment_bounds: bool = False,
     ):
         self.voter = voter or FrequencyVoter()
-        if aligner is not None and order != "given":
-            raise ValueError("give order to the aligner, or give no aligner")
-        self.aligner = aligner or ProgressiveAligner(order=order)
+        if aligner is not None and (order != "given" or cost is not None):
+            raise ValueError("give order and cost to the aligner, or give no aligner")
+        self.aligner = aligner or ProgressiveAligner(cost=cost, order=order)
         self.policies = tuple(policies)
         self.weights = weights
         self.tokenizer = tokenizer

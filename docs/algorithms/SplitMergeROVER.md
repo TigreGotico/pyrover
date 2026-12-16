@@ -37,7 +37,7 @@ The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this orde
 | `weights` | `None` (all 1) | One weight for each source. |
 | `null_penalty` | 1.0 | Factor on the weight of the null candidate. |
 | `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
-| `align21` | `False` | Use the cost of Part 2. |
+| `align21` | `False` | Use the cost of Part 2. The split/merge aligner has its own cost, so `align21=True` with a `cost` argument raises `ValueError`. With `align21=False`, `cost` goes to `CrowdKitROVER`. |
 | `max21` | 0.25 | The largest `c` of a 2:1 move. |
 
 Other keyword arguments go to `CrowdKitROVER`. The stages are public: `JoinSplits(max_n=3).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.

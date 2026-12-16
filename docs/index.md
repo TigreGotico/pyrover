@@ -2,14 +2,15 @@
 
 1. [Architecture contract](contract.md): the data model, the stage protocols and the fixed rules.
 2. [Output times](times.md): the rules and flags for token times.
-3. [Policies](policies.md): `Abstain` replaces a contested slot.
-4. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
-5. [Sources](sources.md): the sources that the algorithm pages cite.
-6. [Performance](performance.md): speed and memory, and how to measure them.
-7. [Readers and joins](io.md): segment files, Vosk JSON, `union_segments`, `join_segments` and `cut`.
-8. [Source order](order.md): the merge orders and how they make the output independent of the caller order.
-9. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
-10. Algorithms:
+3. [Sources](sources.md): the sources that the algorithm pages cite.
+4. [Performance](performance.md): speed and memory, and how to measure them.
+5. [Source order](order.md): the merge orders and how they make the output independent of the caller order.
+6. [Alignment costs](costs.md): `ZeroOne`, `CharCost` and when each helps.
+7. [Policies](policies.md): `Abstain` replaces a contested slot.
+8. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
+9. [Readers and joins](io.md): segment files, Vosk JSON, `union_segments`, `join_segments` and `cut`.
+10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
+11. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.

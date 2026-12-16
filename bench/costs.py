@@ -1,0 +1,114 @@
+"""Effect of CharCost against ZeroOne. Run: python bench/costs.py"""
+from __future__ import annotations
+
+import json
+import random
+import string
+import time
+from pathlib import Path
+
+from speed import sources
+
+from pyrover import CharCost, CrowdKitROVER, ZeroOne, edit_counts
+from pyrover.sim import Channel, simulate
+
+GOLDEN = Path(__file__).parent.parent / "tests" / "data" / "golden_weighted_crowdkit.jsonl"
+CASES, SOURCES, LENGTH, VOCABULARY = 300, 5, 30, 500
+
+
+def rover(cost, **kwargs):
+    return CrowdKitROVER(mbr=0.5, null_penalty=0.8, cost=cost, **kwargs)
+
+
+def golden_changes():
+    rows = [json.loads(line) for line in GOLDEN.read_text().splitlines()]
+    changed = []
+    for row in rows:
+        members = row["members"]
+        kwargs = dict(
+            weights=[m["weight"] for m in members], keep_empty=True,
+            null_penalty=row["params"]["null_penalty"], mbr=row["params"]["mbr"],
+        )
+        texts = [m["text"] for m in members]
+        if CrowdKitROVER(cost=CharCost(), **kwargs).combine(texts).text != row["output"]:
+            changed.append(row["id"])
+    return len(rows), changed
+
+
+def words(rng):
+    """500 distinct random words of 3 to 8 letters: unlike each other."""
+    seen = set()
+    while len(seen) < VOCABULARY:
+        seen.add("".join(rng.choices(string.ascii_lowercase, k=rng.randint(3, 8))))
+    return sorted(seen)
+
+
+def close_variant(word, rng):
+    """One letter of `word` changed."""
+    i = rng.randrange(len(word))
+    return word[:i] + rng.choice([c for c in string.ascii_lowercase if c != word[i]]) + word[i + 1:]
+
+
+def close_sources(reference, rate, rng):
+    """Own generator: substitution makes a one-letter change, deletion and insertion are 5 % each."""
+    out = []
+    for _ in range(SOURCES):
+        items = []
+        for word in reference:
+            if rng.random() >= 0.05:
+                items.append(close_variant(word, rng) if rng.random() < rate else word)
+            if rng.random() < 0.05:
+                items.append(rng.choice(reference))
+        out.append(items)
+    return out
+
+
+def wer_table():
+    costs = {"ZeroOne": ZeroOne(), "CharCost": CharCost()}
+    rows = []
+    for variant in ("simulator", "close spellings"):
+        for rate in (0.10, 0.25):
+            scores = {name: [] for name in costs}
+            for seed in range(CASES):
+                rng = random.Random(f"{variant}:{rate}:{seed}")
+                vocabulary = words(rng)
+                reference = rng.choices(vocabulary, k=LENGTH)
+                if variant == "simulator":
+                    channels = [Channel(rate, 0.05, 0.05, "none")] * SOURCES
+                    texts = [items for items, _ in simulate(reference, channels, vocabulary, seed=seed)]
+                else:
+                    texts = close_sources(reference, rate, rng)
+                for name, cost in costs.items():
+                    out = rover(cost).combine([" ".join(t) for t in texts]).text.split()
+                    scores[name].append(edit_counts(reference, out).errors / LENGTH)
+            zero, char = scores["ZeroOne"], scores["CharCost"]
+            rows.append((variant, rate, sum(zero) / CASES, sum(char) / CASES,
+                         sum(c < z for z, c in zip(zero, char)), sum(z < c for z, c in zip(zero, char))))
+    return rows
+
+
+def combines_per_second(cost):
+    texts = [" ".join(s) for s in sources(5, 30, 20, 0.1, 1)]
+    done, start = 0, time.perf_counter()
+    while time.perf_counter() - start < 2.0:
+        rover(cost).combine(texts)
+        done += 1
+    return done / (time.perf_counter() - start)
+
+
+def seconds_long(cost):
+    texts = [" ".join(s) for s in sources(5, 2000, 300, 0.1, 2)]
+    start = time.perf_counter()
+    rover(cost).combine(texts)
+    return time.perf_counter() - start
+
+
+if __name__ == "__main__":
+    total, changed = golden_changes()
+    print(f"golden rows that change with CharCost: {len(changed)} of {total}: {changed}")
+    print("variant, error rate, mean WER ZeroOne, mean WER CharCost, CharCost better, ZeroOne better")
+    for row in wer_table():
+        print(f"{row[0]}, {row[1]:.2f}, {row[2]:.4f}, {row[3]:.4f}, {row[4]}, {row[5]} (of {CASES})", flush=True)
+    for name, cost in (("ZeroOne", ZeroOne()), ("CharCost", CharCost())):
+        print(f"{name}: {combines_per_second(cost):.0f} combines per second (5 x 30); "
+              f"{seconds_long(cost):.2f} s (5 x 2,000)", flush=True)

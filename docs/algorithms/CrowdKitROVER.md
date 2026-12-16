@@ -32,6 +32,7 @@ Crowd-Kit drops the empty winners before it joins the words. With `keep_empty=Fa
 | `null_penalty` | 1.0 | Factor on the weight of the null candidate. |
 | `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
 | `keep_empty` | `False` | Keep the empty winners in the text. |
+| `cost` | `None` (`ZeroOne`) | The alignment cost, for example `CharCost()`. See [costs](../costs.md). |
 
 Other keyword arguments go to `ROVER`, except `voter` and `aligner`: `CrowdKitROVER` sets them. An `mbr` outside 0 to 1 raises `ValueError`.
 

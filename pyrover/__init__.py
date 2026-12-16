@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pyrover.align import PREFER, ProgressiveAligner, Step, align
 from pyrover.compat import CrowdKitROVER
-from pyrover.costs import Cost, ZeroOne
+from pyrover.costs import CharCost, Cost, ZeroOne
 from pyrover.gaps import MemberGaps
 from pyrover.io import cut, join_segments, read_segments, read_vosk, union_segments
 from pyrover.metrics import (
@@ -64,6 +64,7 @@ __all__ = [
     "SCTKROVER",
     "AvgConfidenceROVER",
     "Candidate",
+    "CharCost",
     "ConfidenceVoter",
     "Cost",
     "CrowdKitROVER",

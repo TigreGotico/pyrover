@@ -155,6 +155,8 @@ class SplitMergeROVER(CrowdKitROVER):
         max21: float = 0.25,
         **rover_kwargs,
     ):
+        if align21 and rover_kwargs.get("cost") is not None:
+            raise ValueError("the split/merge aligner has its own cost: give no cost with align21=True")
         super().__init__(weights, null_penalty, mbr, **rover_kwargs)
         self.joiner = JoinSplits()
         if align21:

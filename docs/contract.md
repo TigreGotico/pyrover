@@ -139,6 +139,8 @@ class Cost:
 | `insert` | 1 |
 | `delete` | 0 when `None` is a key of `slot.weights`, else 1 |
 
+`CharCost(scale=2.0)` is an option with a graded 1:1 move. See [costs](costs.md).
+
 ## 4. Alignment (`pyrover/align.py`)
 
 ### 4.1 `Step`
@@ -318,7 +320,7 @@ The rules do not make the output starts non-decreasing. Rule 2 can copy the time
 
 ```python
 class ROVER:
-    def __init__(self, *, voter=None, aligner=None, policies=(), weights=None,
+    def __init__(self, *, voter=None, aligner=None, order="given", cost=None, policies=(), weights=None,
                  tokenizer=str.split, detokenizer=" ".join, normalizer=None,
                  gaps=None, segment_bounds=False)
     def align(self, hyps, weights=None) -> Network
@@ -329,6 +331,7 @@ class ROVER:
 ```
 
 - `hyps` is a sequence of anything that `Hypothesis.of` accepts.
+- `order` and `cost` go to the default aligner. Giving `aligner` together with `order` other than `"given"`, or with `cost`, raises `ValueError`.
 - `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
 - `prepare(sources)` is a hook that sees all sources after normalisation and before alignment. The default returns them unchanged; `SplitMergeROVER` uses it to join split words. The token indexes in `Decision.cells` and `Slot.cells` refer to `network.sources`, which are the prepared sources.
 - `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
