@@ -210,7 +210,17 @@ class ProgressiveAligner:
 
 The first source in merge order seeds the network. Each next source is aligned against the network with `align` and merged. This is the method of Fiscus 1997, section 2.1. `anchor` and `exact_cells` go to `align` (section 4.2).
 
-### 4.5 Merge order
+### 4.5 `PositionalAligner`
+
+```python
+class PositionalAligner:
+    def __init__(self, key=default_key)
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network
+```
+
+All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner` or a `PositionalAligner`.
+
+### 4.6 Merge order
 
 | `order` | Merge order |
 | :--- | :--- |
@@ -279,7 +289,7 @@ class Decision:
     margin: float | None              # winner score minus runner-up score; None with one candidate
     agreement: float                  # winner weight / summed weight of all sources
     candidates: list[Candidate]       # ranked, winner first
-    cells: dict[int, tuple[int, ...]] # caller source index -> token indexes
+    cells: dict[int, tuple[int, ...]] # index of network.sources -> token indexes
     flags: set[str]
     weight: float = 1.0               # training weight; policies can set 0
 
@@ -290,8 +300,11 @@ class Result:
     values -> list              # token values
     text -> str                 # detokenizer(values)
     gaps: list[tuple[int, int, int]]  # (source, first slot, last slot) of each member gap; empty by default
+    dropped: tuple[Hypothesis, ...]   # prepared sources that the engine left out of the network; empty by default
 ```
 
+- `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER`, that is the caller order. `LVROVER` keeps only some sources, so its indexes count the kept sources.
+- `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine.
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.
 - Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`, `member_gap`, `single_support`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic.
 

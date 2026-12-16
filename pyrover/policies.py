@@ -15,12 +15,16 @@ REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]
 
 
-def _source_index(network: Network, anchor: int | str) -> int:
+def _source_index(result: Result, anchor: int | str) -> int | None:
+    """Index into `network.sources`; None for a named source that the engine dropped (silent in every slot)."""
+    network = result.network
     if isinstance(anchor, int):
         if not 0 <= anchor < len(network.sources):
             raise ValueError(f"anchor {anchor} is not a source index")
         return anchor
     found = [i for i, h in enumerate(network.sources) if h.source == anchor]
+    if not found and any(h.source == anchor for h in result.dropped):
+        return None
     if len(found) != 1:
         raise ValueError(f"anchor {anchor!r} names {len(found)} sources, need exactly 1")
     return found[0]
@@ -107,7 +111,8 @@ class Abstain:
     def __call__(self, result: Result) -> None:
         network = result.network
         total = total_weight(network)
-        anchor = _source_index(network, self.anchor) if self.outcome == "keep_anchor" else None
+        keep = self.outcome == "keep_anchor"
+        anchor = _source_index(result, self.anchor) if keep else None
         silent = _silent_sources(result)
         for decision in result.decisions:
             if len(decision.candidates) < 2 or "abstained" in decision.flags:
@@ -121,7 +126,7 @@ class Abstain:
             if self.outcome == "mask":
                 _mask_decision(decision, network, self.mask)
                 continue
-            if self.outcome == "keep_anchor" and anchor in silent.get(decision.index, ()):
+            if keep and (anchor is None or anchor in silent.get(decision.index, ())):
                 continue
             cells = {s: network.tokens(decision.index, s) for s in network.order}
             decision.flags -= REPLACED_FLAGS
@@ -174,7 +179,7 @@ class Protect:
 
     def __call__(self, result: Result) -> None:
         network = result.network
-        reference = self._reference(network)
+        reference = self._reference(result)
         silent = _silent_sources(result)
         for decision in result.decisions:
             if len(decision.candidates) < 2 or "abstained" in decision.flags:
@@ -184,6 +189,9 @@ class Protect:
             decision.flags.add("critical_disagreement")
             has_reference = reference is not None and reference not in silent.get(decision.index, ())
             ref_key = network.key(network.values(decision.index, reference)) if has_reference else None
+            if has_reference and ref_key not in {c.key for c in decision.candidates}:
+                # LVROVER counts only the tokens on the path: the reference token can be off it
+                has_reference = False
             if has_reference and ref_key != decision.key and self.action != "keep_anchor":
                 decision.flags.add("critical_override")
             if self.action == "abstain":
@@ -192,10 +200,11 @@ class Protect:
                 _switch(decision, next(c for c in decision.candidates if c.key == ref_key), network)
                 decision.flags.add("kept_anchor")
 
-    def _reference(self, network: Network) -> int | None:
+    def _reference(self, result: Result) -> int | None:
         """The source of the reference cell; None when two sources share the top weight."""
         if self.anchor != "heaviest":
-            return _source_index(network, self.anchor)
+            return _source_index(result, self.anchor)
+        network = result.network
         top = max((network.weight(s) for s in network.order), default=None)
         heaviest = [s for s in network.order if network.weight(s) == top]
         return heaviest[0] if len(heaviest) == 1 else None

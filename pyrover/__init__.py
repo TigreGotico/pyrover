@@ -1,11 +1,12 @@
 """Sequence combination by alignment and voting."""
 from __future__ import annotations
 
-from pyrover.align import PREFER, ProgressiveAligner, Step, align
+from pyrover.align import PREFER, PositionalAligner, ProgressiveAligner, Step, align
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, ZeroOne
 from pyrover.gaps import MemberGaps
 from pyrover.io import cut, join_segments, read_segments, read_vosk, union_segments
+from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
     ClassCounts,
     EditCounts,
@@ -52,6 +53,7 @@ def catalogue() -> dict[str, str]:
         "MinRiskROVER": "original",
         "CrowdKitROVER": "pavlichenko2021",
         "SplitMergeROVER": "original",
+        "LVROVER": "stuner2017",
     }
 
 
@@ -69,6 +71,8 @@ __all__ = [
     "Cost",
     "CrowdKitROVER",
     "Decision",
+    "LVROVER",
+    "PositionalAligner",
     "FrequencyVoter",
     "MaxConfidenceROVER",
     "MemberGaps",

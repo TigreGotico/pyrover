@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from array import array
 from bisect import bisect_left
-from collections.abc import Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from itertools import product
 
@@ -426,3 +426,23 @@ class ProgressiveAligner:
         if sorted(order) != indexes:
             raise ValueError("order must return a permutation of the source indexes")
         return order
+
+
+class PositionalAligner:
+    """Align sources of equal token count: slot `j` holds token `j` of every source."""
+
+    def __init__(self, key: Callable[[tuple], Hashable] = default_key):
+        self.key = key
+
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network:
+        counts = {len(h.tokens) for h in hypotheses}
+        if len(counts) > 1:
+            raise ValueError(f"sources differ in token count: {sorted(counts)}")
+        net = Network(hypotheses, self.key)
+        width = counts.pop() if counts else 0
+        for s in range(len(hypotheses)):
+            if s == 0:
+                net.seed(0)
+            else:
+                net.merge(s, [Step((j, j + 1), (j, j + 1)) for j in range(width)])
+        return net

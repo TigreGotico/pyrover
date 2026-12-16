@@ -19,3 +19,4 @@
    - [MinRiskROVER](algorithms/MinRiskROVER.md): lowest expected edit distance.
    - [CrowdKitROVER](algorithms/CrowdKitROVER.md): the ROVER of Crowd-Kit, with weights and minimum risk.
    - [SplitMergeROVER](algorithms/SplitMergeROVER.md): the Crowd-Kit vote with a repair of split and merged words.
+   - [LVROVER](algorithms/LVROVER.md): token-count vote, positional alignment and a vote with a lexicon check.

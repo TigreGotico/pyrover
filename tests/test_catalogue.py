@@ -15,6 +15,7 @@ EXPECTED = {
     "MinRiskROVER": "original",
     "CrowdKitROVER": "pavlichenko2021",
     "SplitMergeROVER": "original",
+    "LVROVER": "stuner2017",
 }
 
 

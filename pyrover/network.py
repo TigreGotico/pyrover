@@ -48,6 +48,7 @@ class Network:
         self.slots: list[Slot] = []
         self.key = key
         self.approximate = False
+        self.dropped: tuple[Hypothesis, ...] = ()
 
     def values(self, slot: int, source: int) -> tuple:
         return tuple(t.value for t in self.tokens(slot, source))

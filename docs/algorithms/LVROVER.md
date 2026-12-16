@@ -1,0 +1,61 @@
+# LVROVER
+
+`LVROVER` is the LV-ROVER of Stuner, Chatelain and Paquet (2017). It combines many sources that have no language model. It first drops the sources that have a minority token count. It then aligns the rest by position and votes on each slot with a lexicon check.
+
+## Steps
+
+1. Token-count vote (Algorithm 1, p. 4). Count the tokens of each source. Add the weights of the sources for each count. Keep only the sources of the count with the largest sum. With all weights 1, this is the majority vote of the paper. The kept sources keep the order of the caller. The network holds only the kept sources, so `Decision.cells` index the kept sources.
+2. Positional alignment. All kept sources have the same count `W`. Slot `j` holds token `j` of each kept source. There is no dynamic programming. `PositionalAligner().build(hypotheses)` does this step and raises `ValueError` when the counts differ.
+3. Forward vote (Algorithm 2, p. 6). The set `next` starts as every token of slot 0. At slot `j`, a token counts only when it is in `next`. The counted tokens form two groups: tokens in the lexicon and tokens out of the lexicon. For each token, record its summed weight and the set of tokens that follow it (slot `j + 1`) in the sources that counted it. When the in-lexicon group is not empty, its heaviest token wins. Otherwise the heaviest out-of-lexicon token wins. `next` becomes the follower set of the winner.
+4. Backward vote. The same pass runs from the last slot to the first. The set holds the tokens that come before (slot `j - 1`).
+5. Choice of the pass. "The solution containing the highest number of lexicon verified words form both ways is selected" (p. 4). The output is the pass with more in-lexicon output tokens.
+
+## Rules that the paper leaves open
+
+| Rule | Choice of pyrover |
+| :--- | :--- |
+| Two token counts have the same summed weight | The smaller count wins. The paper takes `argMax` over an array indexed by the count, which returns the first maximum. |
+| Two tokens of a slot have the same summed weight | The token whose first supporting source comes first in the kept order wins. |
+| The two passes have the same number of in-lexicon tokens | The forward pass wins. |
+| Source weights | Each source adds its weight, in the count vote and in the token vote. The paper counts 1 for each source. |
+| A lexicon test | `lexicon` is a container (tested with `in` on the token value) or a function that returns a bool, or `None`. With `None`, no token is in the lexicon, so the two passes tie and the output is the forward pass. The engine never changes a token. A caller who wants case-insensitive matching passes a function. |
+
+## Decisions
+
+A `Decision` holds the winner of the slot and, in `candidates`, every counted token with its weight. The candidates are in vote order: in-lexicon tokens first, then by weight, then by first supporting source. `score` is the weight of the candidate divided by the weight of all kept sources, as in `ROVER`. `margin` is the score of the winner minus the score of the runner-up. It is negative when a lighter in-lexicon token wins against a heavier out-of-lexicon token. It is 0 for a tie. The flag `tie` is set when the runner-up has the same weight as the winner and both are in the lexicon or both are out of it. A slot that the lexicon decides can have margin 0 or less without `tie`, so `Abstain(min_margin=...)` can mask it. A source whose token is not in `next` is not a supporter, but it can lend its times to the winner (`time_borrowed`). The output times follow the rules in [times](../times.md).
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `lexicon` | `None` | A container or a function of one token value that returns a bool. |
+| `weights` | `None` (all 1) | One weight for each source. |
+
+Other keyword arguments (`tokenizer`, `detokenizer`, `normalizer`, `policies`, `segment_bounds`) go to `ROVER`. `LVROVER` sets `voter`, `aligner`, `order`, `cost` and `gaps` itself: `voter`, `order`, `cost` or `gaps` raise `ValueError("LVROVER sets its own <name>")`.
+
+`Result.dropped` holds the sources that the count vote dropped, in caller order. A policy can name a dropped source as `anchor`: it counts as silent in every slot ([policies](../policies.md)).
+
+## Example
+
+Seven sources. Four write "a" first and three write "e f c".
+
+```python
+from pyrover import LVROVER, ROVER
+
+sources = ["a b c", "a b c", "a g c", "a h c", "e f c", "e f c", "e f c"]
+print(ROVER()(sources))                       # a f c
+print(LVROVER()(sources))                     # a b c
+print(LVROVER({"e", "f", "c"})(sources))      # e f c
+```
+
+`ROVER` votes on each slot alone: in slot 1, "f" has 3 votes and "b" has 2, so it writes "a f c", a path that no source wrote. `LVROVER` without a lexicon: "a" has 4 votes in slot 0, so only the followers of "a" (b, g, h) count in slot 1, and "b" wins. With the lexicon, "e" is the only in-lexicon token of slot 0, so it wins with 3 votes against 4, and the path "e f c" follows.
+
+## When it helps
+
+It helps with many sources, few token-count errors and a lexicon that covers the language. The path rule removes mixed paths, and the lexicon rule prefers known words to a larger group of unknown words.
+
+It hurts when the token counts differ because of a split or a merged word: the count vote drops the source that has the other word boundary, and its evidence is lost. With few sources, the count vote drops a large part of the evidence. With three sources and three different counts, one source is left. A lexicon that misses real words makes the vote prefer a wrong in-lexicon word.
+
+## Source
+
+Key `stuner2017`: Stuner, Chatelain and Paquet 2017, section 3 (PDF pages 3 to 5), Algorithm 1 (p. 4) and Algorithm 2 (p. 6). See [sources](../sources.md).

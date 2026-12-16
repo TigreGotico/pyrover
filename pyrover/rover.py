@@ -4,7 +4,7 @@ import dataclasses
 import math
 from collections.abc import Callable, Sequence
 
-from pyrover.align import ProgressiveAligner
+from pyrover.align import PositionalAligner, ProgressiveAligner
 from pyrover.costs import Cost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
@@ -28,7 +28,7 @@ class ROVER:
         self,
         *,
         voter: Voter | None = None,
-        aligner: ProgressiveAligner | None = None,
+        aligner: ProgressiveAligner | PositionalAligner | None = None,
         order="given",
         cost: Cost | None = None,
         policies: Sequence[Callable[[Result], None]] = (),
@@ -52,6 +52,9 @@ class ROVER:
         self.segment_bounds = segment_bounds
 
     def align(self, hyps, weights: Sequence[float] | None = None) -> Network:
+        return self.aligner.build(self.prepare(self._sources(hyps, weights)))
+
+    def _sources(self, hyps, weights: Sequence[float] | None) -> list[Hypothesis]:
         weights = weights if weights is not None else self.weights
         hyps = list(hyps)
         if weights is not None and len(weights) != len(hyps):
@@ -65,7 +68,7 @@ class ROVER:
                 dataclasses.replace(h, tokens=tuple(self.normalizer(t) for t in h.tokens))
                 for h in sources
             ]
-        return self.aligner.build(self.prepare(sources))
+        return sources
 
     def prepare(self, sources: list[Hypothesis]) -> list[Hypothesis]:
         """Hook: sees all sources after normalisation, before alignment. The default changes nothing."""

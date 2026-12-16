@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pyrover.network import Network
-from pyrover.tokens import Token
+from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import Candidate
 
 
@@ -29,6 +29,7 @@ class Result:
     network: Network
     detokenizer: Callable[[list[str]], str] = " ".join
     gaps: list[tuple[int, int, int]] = field(default_factory=list)  # (source, first slot, last slot)
+    dropped: tuple[Hypothesis, ...] = ()  # prepared sources that the engine left out of the network
 
     @property
     def tokens(self) -> list[Token]:
