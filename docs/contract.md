@@ -284,8 +284,27 @@ class Result:
     text -> str                 # detokenizer(values)
 ```
 
-- `Decision.tokens` copies the tokens of one supporter of the winner: the supporter whose tokens of the cell all have `start` and `end`, by weight descending, then merge order. When no supporter has times, the first supporter by weight descending, then merge order.
+- `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.
 - Flag names: `tie`, `abstained`, `guarded`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `approximate`. `tie` is set when the winner and the runner-up have the same score. Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5. A decimal `null_penalty`, a decimal `alpha` or decimal confidences can miss a tie that holds in exact arithmetic.
+
+### Output times
+
+A token has times when it has `start` and `end`. A cell has times when it has at least one token and all its tokens have times. The best supporter of the winner is the supporter with the largest weight, then the earliest in merge order. `vote` runs the rules in two passes.
+
+**Pass 1** gives each slot rule 1 or rule 2. A slot that gets neither rule has the tokens of the best supporter of the winner, not changed, and no flag:
+
+1. A supporter of the winner has times. The output tokens are the tokens of the first such supporter, by weight descending, then merge order. They are not changed. No flag. A supporter without times never changes the output times in this case.
+2. No supporter of the winner has times, but another cell of the same slot has times. A null cell is not such a cell. The donor is the source of the timed cell with the largest weight, then the earliest in merge order. The output tokens are the tokens of the best supporter of the winner (value, `conf` and `meta` stay). Their times come from the donor cell: the span is [first `start`, last `end`] of that cell. With k output tokens, the span is split into k equal parts in order. Flag `time_borrowed`.
+
+**Pass 2** gives rule 3 to each slot that is still without times. It reads only the times from pass 1. An interpolated time is never the neighbour of another interpolation.
+
+3. No cell of the slot has times. The decisions that have output tokens are read in order. A null decision is skipped. A run of consecutive decisions without times has two neighbours: the nearest earlier decision with times, and the nearest later one. The gap is [`end` of the last token of the earlier neighbour, `start` of the first token of the later neighbour]. The gap is split into equal parts, one for each decision of the run, in order. Each part is then split into k equal parts for the k tokens of its decision. Flag `time_interpolated`. When the run has only one neighbour, or the earlier `end` is greater than the later `start`, the tokens keep the times that pass 1 gave them, and no flag is set. These times are `None` when no source token has them.
+4. No source of the network has times. The output tokens keep the times of their source tokens, which are `None` or only a `start` or an `end`. No flag. This follows from rule 3, which has no neighbour.
+5. A null decision has no tokens and no times.
+
+A part of a span from `start` to `end` in k parts has the boundaries `start + (end - start) * i / k` for `i` from 0 to k - 1. The last boundary is `end` exactly. Times are floats.
+
+The rules do not make the output starts non-decreasing. Rule 2 can copy the time of a cell that the alignment placed out of order with its neighbours, and sources with different clocks can give decreasing times through rule 1. A policy can check the order.
 
 ## 7. `ROVER` (`pyrover/rover.py`)
 

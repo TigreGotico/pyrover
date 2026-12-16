@@ -1,9 +1,10 @@
 # pyrover documentation
 
 1. [Architecture contract](contract.md): the data model, the stage protocols and the fixed rules.
-2. [Sources](sources.md): the sources that the algorithm pages cite.
-3. [Performance](performance.md): speed and memory, and how to measure them.
-4. Algorithms:
+2. [Output times](times.md): the rules and flags for token times.
+3. [Sources](sources.md): the sources that the algorithm pages cite.
+4. [Performance](performance.md): speed and memory, and how to measure them.
+5. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.

@@ -72,11 +72,14 @@ class ROVER:
                     flags.add("tie")
             if network.approximate:
                 flags.add("approximate")
+            tokens, time_flag = self._output_tokens(win, slot, network)
+            if time_flag:
+                flags.add(time_flag)
             decisions.append(
                 Decision(
                     index=j,
                     key=win.key,
-                    tokens=self._output_tokens(win, slot, network),
+                    tokens=tokens,
                     score=win.score,
                     margin=margin,
                     agreement=win.weight / total,
@@ -85,6 +88,7 @@ class ROVER:
                     flags=flags,
                 )
             )
+        self._interpolate(decisions)
         result = Result(decisions, network, self.detokenizer)
         for policy in self.policies:
             policy(result)
@@ -98,16 +102,61 @@ class ROVER:
 
     @staticmethod
     def _output_tokens(win, slot, network):
-        """Tokens of the best supporter: one with times first, then weight, then merge order."""
+        """Output tokens and time flag of one slot (contract 6, rules 1, 2 and 5)."""
         if win.key is None:
-            return ()
+            return (), None
         by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
-        tokens = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in by_weight}
-        timed = [
-            s for s in by_weight
-            if all(t.start is not None and t.end is not None for t in tokens[s])
-        ]
-        return tokens[(timed or by_weight)[0]]
+        cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order}
+        for s in by_weight:
+            if _timed(cells[s]):
+                return cells[s], None
+        donors = sorted(
+            (s for s in network.order if s not in win.sources and cells[s] and _timed(cells[s])),
+            key=lambda s: -network.weight(s),
+        )
+        if not donors:
+            return cells[by_weight[0]], None
+        donor = cells[donors[0]]
+        return _retime(cells[by_weight[0]], donor[0].start, donor[-1].end), "time_borrowed"
+
+    @staticmethod
+    def _interpolate(decisions):
+        """Rule 3: a run of untimed decisions shares the gap between its timed neighbours."""
+        with_tokens = [d for d in decisions if d.tokens]
+        i = 0
+        while i < len(with_tokens):
+            if _timed(with_tokens[i].tokens):
+                i += 1
+                continue
+            j = i
+            while j < len(with_tokens) and not _timed(with_tokens[j].tokens):
+                j += 1
+            if 0 < i and j < len(with_tokens):
+                gap_start = with_tokens[i - 1].tokens[-1].end
+                gap_end = with_tokens[j].tokens[0].start
+                if gap_start <= gap_end:
+                    bounds = _bounds(gap_start, gap_end, j - i)
+                    for d, (start, end) in zip(with_tokens[i:j], zip(bounds, bounds[1:])):
+                        d.tokens = _retime(d.tokens, start, end)
+                        d.flags.add("time_interpolated")
+            i = j
+
+
+def _timed(tokens):
+    return all(t.start is not None and t.end is not None for t in tokens)
+
+
+def _bounds(start, end, k):
+    """k + 1 boundaries of k equal parts; the last one is exactly `end`."""
+    return [start + (end - start) * i / k for i in range(k)] + [end]
+
+
+def _retime(tokens, start, end):
+    """The tokens with their times replaced by equal parts of [start, end]."""
+    bounds = _bounds(start, end, len(tokens))
+    return tuple(
+        dataclasses.replace(t, start=bounds[i], end=bounds[i + 1]) for i, t in enumerate(tokens)
+    )
 
 
 class AvgConfidenceROVER(ROVER):
