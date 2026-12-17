@@ -326,7 +326,7 @@ the cot sat
 
 **Classes that take `voter=`.** `ROVER`, `CrowdKitROVER`, `SplitMergeROVER` and `TimeROVER`. `CrowdKitROVER` and `SplitMergeROVER` build a voter from `mbr` and `null_penalty` when `voter` is `None`. With a `voter`, a value of `mbr` or `null_penalty` that is not the default raises `ValueError`: give them to the voter. The voter also brings its own `tie_break`, and the default tie chain of the class does not apply. `FrequencyVoter(tie_break=("score", "length", "text_desc"))` gives the default chain with `mbr` 0. `MinRiskVoter(mbr, null_penalty)` gives the default chain with `mbr` greater than 0. For `SplitMergeROVER(align21=True)`, the voter that gives the default output is `MinRiskVoter(mbr, null_penalty, join="")`.
 
-**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER` and `LVROVER` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote.
+**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `BayesROVER`, `DawidSkeneROVER` and `LVROVER` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote. `BayesROVER` and `DawidSkeneROVER` build a `ReliabilityVoter` from their accuracies, and they raise `TypeError` for `weights` too: "the accuracies are the weights".
 
 ## 6. Result (`pyrover/result.py`)
 

@@ -31,6 +31,7 @@ from pyrover.metrics import (
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Blend, Protect
+from pyrover.reliability import BayesROVER, DawidSkeneROVER, ReliabilityVoter
 from pyrover.result import Decision, Result
 from pyrover.rover import (
     ROVER,
@@ -82,6 +83,8 @@ def catalogue() -> dict[str, str]:
         "ConfusionNetworkCombination": "hoffmeister2006",
         "NBestROVER": "stolcke2000",
         "LMROVER": "schwenk2000",
+        "BayesROVER": "original",
+        "DawidSkeneROVER": "zhang2016",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -94,6 +97,9 @@ def catalogue() -> dict[str, str]:
 __all__ = [
     "Abstain",
     "ArpaLM",
+    "BayesROVER",
+    "DawidSkeneROVER",
+    "ReliabilityVoter",
     "Bin",
     "BinCost",
     "ConfusionNetwork",

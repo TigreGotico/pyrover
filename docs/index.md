@@ -26,6 +26,8 @@
    - [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md): alignment of confusion networks and a vote on the summed posteriors.
    - [NBestROVER](algorithms/NBestROVER.md): all hypotheses of N-best lists vote, with posterior weights.
    - [LMROVER](algorithms/LMROVER.md): an n-gram model chooses among the tied words, and the ARPA format.
+   - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
+   - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
 14. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.

@@ -20,6 +20,8 @@ EXPECTED = {
     "ConfusionNetworkCombination": "hoffmeister2006",
     "NBestROVER": "stolcke2000",
     "LMROVER": "schwenk2000",
+    "BayesROVER": "original",
+    "DawidSkeneROVER": "zhang2016",
     "MBRSelect": "xu2011",
     "ConfidenceSelect": "original",
     "MajoritySelect": "wang2022",
