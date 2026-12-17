@@ -242,7 +242,7 @@ class MaxConfidenceROVER(ROVER):
 class SCTKROVER(ROVER):
     METHODS = {
         "meth1": ("avg", "fixed"),
-        "avgconf": ("avg", "fixed"),
+        "avgconf": ("share", "fixed"),
         "maxconf": ("max", "fixed"),
         "maxconfa": ("max", "fraction"),
     }

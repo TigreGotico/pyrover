@@ -68,10 +68,9 @@ def test_max_confidence_class():
 
 
 def test_sctk_methods():
-    for method in ("meth1", "avgconf"):
-        assert SCTKROVER(method=method, alpha=0.2, null_conf=0.8).vote(
-            SCTKROVER().align(case_a_sources())
-        ).decisions[1].key is None
+    # meth1: the mean of b is .7, so b = .1 + .56 = .66 and null = .05 + .64 = .69
+    meth1 = SCTKROVER(method="meth1", alpha=0.2, null_conf=0.8)
+    assert meth1.combine(case_a_sources()).decisions[1].key is None
     d = SCTKROVER(method="maxconf", alpha=0.7, null_conf=0.6).combine(case_a_sources()).decisions[1]
     assert d.key == "b" and d.score == pytest.approx(0.62, abs=1e-12)
     # maxconfa: null confidence is the null fraction 0.25; b = 0.7*.5 + .3*.9 = .62

@@ -118,7 +118,10 @@ def cell_conf(
 
 
 class ConfidenceVoter(Voter):
-    """Fiscus 1997: Score(w) = alpha * N(w) / Ns + (1 - alpha) * C(w)."""
+    """Fiscus 1997: Score(w) = alpha * N(w) / Ns + (1 - alpha) * C(w).
+
+    C(w) is the mean ("avg") or the largest ("max") confidence of w. "share" is the `avgconf` of SCTK `rover`:
+    the confidence of w divided by the confidence of all cells of the slot, 0 when that sum is 0."""
 
     def __init__(
         self,
@@ -130,8 +133,8 @@ class ConfidenceVoter(Voter):
         tie_break=None,
     ):
         super().__init__(tie_break)
-        if mode not in ("avg", "max"):
-            raise ValueError(f"mode must be 'avg' or 'max', got {mode!r}")
+        if mode not in ("avg", "max", "share"):
+            raise ValueError(f"mode must be 'avg', 'max' or 'share', got {mode!r}")
         if null_conf_mode not in ("fixed", "fraction"):
             raise ValueError(f"null_conf_mode must be 'fixed' or 'fraction', got {null_conf_mode!r}")
         self.mode = mode
@@ -142,22 +145,23 @@ class ConfidenceVoter(Voter):
 
     def score(self, candidates, slot, net):
         total = total_weight(net)
-        for c in candidates:
-            share = c.weight / total
-            if self.alpha == 1.0:
-                conf = 0.0
-            elif c.key is None and self.null_conf_mode == "fraction":
-                conf = share
-            else:
-                confs = [
-                    cell_conf(net, slot, s, self.null_conf, self.default_conf)
-                    for s in c.sources
-                ]
-                if self.mode == "max":
-                    conf = max(confs)
-                else:
-                    conf = _add(net.weight(s) * x for s, x in zip(c.sources, confs)) / c.weight
-            c.score = self.alpha * share + (1 - self.alpha) * conf
+        confs = [0.0] * len(candidates) if self.alpha == 1.0 else [self._conf(c, slot, net, total) for c in candidates]
+        if self.mode == "share":
+            slot_conf = _add(confs)
+            confs = [x / slot_conf if slot_conf > 0 else 0.0 for x in confs]
+        for c, conf in zip(candidates, confs):
+            c.score = self.alpha * (c.weight / total) + (1 - self.alpha) * conf
+
+    def _conf(self, c, slot, net, total):
+        """The mean or the largest confidence of the candidate; its weighted sum in the mode "share"."""
+        if c.key is None and self.null_conf_mode == "fraction":
+            fraction = c.weight / total
+            return c.weight * fraction if self.mode == "share" else fraction
+        confs = [cell_conf(net, slot, s, self.null_conf, self.default_conf) for s in c.sources]
+        if self.mode == "max":
+            return max(confs)
+        weighted = _add(net.weight(s) * x for s, x in zip(c.sources, confs))
+        return weighted if self.mode == "share" else weighted / c.weight
 
 
 def edit_distance(a: str, b: str) -> int:
