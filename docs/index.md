@@ -12,7 +12,8 @@
 10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
 11. [Confidence intervals](evaluation.md): bootstrap intervals for the WER and the paired bootstrap for two systems.
 12. [Chunks](chunks.md): `Result.chunks` cuts a result into independent results at slots where the sources agree.
-13. Algorithms:
+13. [Benchmark](benchmark.md): the classes against the best single recogniser on six public speech sets.
+14. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
@@ -28,7 +29,7 @@
    - [LMROVER](algorithms/LMROVER.md): an n-gram model chooses among the tied words, and the ARPA format.
    - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
-14. Selection of a whole hypothesis: the output is one source, not a new word string.
+15. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
    - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.

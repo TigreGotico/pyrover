@@ -41,6 +41,12 @@ Each algorithm page cites a source by its key in this table. "Checked" means tha
 | `lee2002` | Lee, C., Grasso, C., Sharlow, M. 2002. Multiple sequence alignment using partial order graphs. Bioinformatics 18(3). | Partial order alignment | Not read |
 | `kheang2015` | Kheang, S., Katsurada, K., Iribe, Y. 2015. Model prioritization voting schemes for phoneme transition network-based grapheme-to-phoneme conversion. CIST 2015. | ROVER for G2P with model priority | Not read |
 | `bisani2004` | Bisani, M., Ney, H. 2004. Bootstrap estimates for confidence intervals in ASR performance evaluation. ICASSP 2004. | Eq. 1 to 7 and footnote 2 (PDF p. 1 to 2); eq. 8 and 9 (p. 3) | Checked |
+| `ardila2020` | Ardila, R. et al. 2020. Common Voice: a massively-multilingual speech corpus. arXiv 1912.06670. | The Common Voice set | Checked (title and authors) |
+| `conneau2022` | Conneau, A. et al. 2022. FLEURS: few-shot learning evaluation of universal representations of speech. arXiv 2205.12446. | The FLEURS set | Checked (title and authors) |
+| `gerz2021` | Gerz, D. et al. 2021. Multilingual and cross-lingual intent detection from spoken data. arXiv 2104.08524. | The MINDS-14 set | Checked (title and authors) |
+| `pratap2020` | Pratap, V. et al. 2020. MLS: a large-scale multilingual dataset for speech research. arXiv 2012.03411. | The MLS set | Checked (title and authors) |
+| `salesky2021` | Salesky, E. et al. 2021. The Multilingual TEDx corpus for speech recognition and translation. arXiv 2102.01757. | The mTEDx set | Checked (title and authors) |
+| `wang2021` | Wang, C. et al. 2021. VoxPopuli: a large-scale multilingual speech corpus for representation learning, semi-supervised learning and interpretation. arXiv 2101.00390. | The VoxPopuli set | Checked (title and authors) |
 | `original` | Original to pyrover. | — | — |
 
 The saved copies are in the maintainer's papers library. The library is not part of this repository.

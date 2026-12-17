@@ -1,0 +1,171 @@
+# Benchmark on public speech
+
+Six public Italian speech sets, 13 speech recognisers and ten classes of pyrover. The question: is a vote better than the best single recogniser?
+
+On all six sets, `ROVER()` has a lower word error rate (WER) than the best single system. On Common Voice, the WER is 3.19 % against 4.01 %.
+
+![WER of ROVER minus WER of the best single system on six sets, with 95 % intervals](img/benchmark.png)
+
+## Result
+
+| Set | Best single system | WER | Sources | `ROVER` WER | Difference, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | `parakeet-ultra` | 4.01 | 13 | 3.19 | -0.82 [-0.94, -0.70] |
+| FLEURS | `voxtral-mini-3b` | 2.12 | 5 | 1.53 | -0.59 [-0.85, -0.34] |
+| MINDS-14 | `rumble-2-flash` | 11.06 | 3 | 10.15 | -0.91 [-1.31, -0.52] |
+| MLS | `whisper-distil-it` | 10.26 | 9 | 8.97 | -1.29 [-1.95, -0.75] |
+| mTEDx | `whisper-large-v3` | 9.39 | 3 | 9.05 | -0.33 [-0.48, -0.11] |
+| VoxPopuli | `canary-1b-v2` | 16.30 | 3 | 15.43 | -0.87 [-1.51, -0.24] |
+
+WER in percent, differences in points, on the test part of each set. "Sources" is the number of systems that vote.
+
+**The main comparison is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. All other numbers on this page are exploratory.
+
+The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks. The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
+
+## Method
+
+1. The speakers of each set, or the units below, are put in the order of the SHA-256 of their name. The first half is the development part, and the rest is the test part. Common Voice and MLS name the speakers, so no speaker name is in both parts. The other sets give no speaker names here. Their unit is a session (VoxPopuli), a talk (mTEDx), a call (MINDS-14) or an utterance (FLEURS), and a speaker can be in both parts.
+2. The systems are ranked by their WER on the development part. "Best single system" is the first of that rank.
+3. Each class combines the first 3, 5, 7, 9, 11 or 13 systems of the rank, best first. The development part chooses the number. No other setting is tuned.
+4. The test part gives the numbers of this page, except where a table says "development part".
+5. The intervals come from 10,000 bootstrap samples of speakers, sessions, talks, calls or utterances. See [confidence intervals](evaluation.md).
+
+| Set | Dev groups | Dev utterances | Dev words | Test groups | Test utterances | Test words |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 1,903 | 7,591 | 74,368 | 1,904 | 7,564 | 74,573 |
+| FLEURS | 432 | 432 | 10,239 | 433 | 433 | 10,462 |
+| MINDS-14 | 339 | 344 | 7,264 | 339 | 352 | 6,600 |
+| MLS | 5 | 584 | 18,477 | 5 | 678 | 22,377 |
+| mTEDx | 4 | 504 | 9,383 | 4 | 488 | 8,993 |
+| VoxPopuli | 84 | 573 | 18,375 | 85 | 596 | 17,953 |
+
+References and outputs get the same cleaning. The library text2spoken writes numbers and dates as words. Then the text is in lower case and without punctuation, and number words such as "venti tre" are joined.
+
+The systems are 13 public models. The two `fastconformer` systems are the two decoders (CTC and RNN-T) of one model.
+
+| System | Model | Licence |
+| :--- | :--- | :--- |
+| `canary-1b-v2` | `nvidia/canary-1b-v2` | CC BY 4.0 |
+| `fastconformer-it-ctc` | `nvidia/stt_it_fastconformer_hybrid_large_pc` | CC BY 4.0 |
+| `fastconformer-it-rnnt` | `nvidia/stt_it_fastconformer_hybrid_large_pc` | CC BY 4.0 |
+| `parakeet-tdt-v3` | `nvidia/parakeet-tdt-0.6b-v3` | CC BY 4.0 |
+| `parakeet-ultra` | `moondream/parakeet-ultra` | CC BY 4.0 |
+| `qwen3-asr-0.6b` | `Qwen/Qwen3-ASR-0.6B` | Apache 2.0 |
+| `qwen3-asr-1.7b` | `Qwen/Qwen3-ASR-1.7B` | Apache 2.0 |
+| `rumble-2-flash` | `Reson8/Rumble-2-Flash` | Apache 2.0 |
+| `vosk-it-0.22` | `vosk-model-it-0.22` | Apache 2.0 |
+| `voxtral-mini-3b` | `mistralai/Voxtral-Mini-3B-2507` | Apache 2.0 |
+| `whisper-distil-it` | `bofenghuang/whisper-large-v3-distil-it-v0.2` | MIT |
+| `whisper-large-v3` | `openai/whisper-large-v3` | Apache 2.0 |
+| `whisper-large-v3-turbo` | `openai/whisper-large-v3-turbo` | MIT |
+
+The Vosk model is on the model page of alphacephei.com. All other models are on Hugging Face, and the licence is the one of the model card. Other systems had outputs too. They are left out because their origin or licence was not checked, because one repeats text without end, or because one is not public.
+
+## All classes
+
+Difference to the best single system, in WER points. Below 0 is better than the best single system.
+
+| Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ConfusionNetworkCombination` | -0.83 | -0.59 | -0.91 | -1.30 | -0.32 | -0.87 |
+| `CrowdKitROVER` | -0.71 | -0.64 | -0.98 | -1.35 | -0.49 | -0.50 |
+| `HybridSelect` | -0.82 | -0.59 | -0.91 | -1.29 | -0.33 | -0.87 |
+| `LVROVER` | -0.73 | -0.54 | +0.05 | -0.82 | -0.50 | +0.11 |
+| `MBRSelect` | -0.82 | -0.57 | -1.09 | -1.06 | -0.31 | -0.45 |
+| `MajoritySelect` | -0.73 | -0.50 | -0.36 | -0.11 | -0.33 | -0.12 |
+| `MinRiskROVER` | -0.71 | -0.60 | -0.95 | -1.26 | -0.29 | -0.65 |
+| `ROVER` | -0.82 | -0.59 | -0.91 | -1.29 | -0.33 | -0.87 |
+| `SplitMergeROVER` | -0.71 | -0.62 | -0.98 | -1.28 | -0.50 | -0.52 |
+| `WeightedROVER` | -0.81 | -0.57 | -0.91 | -1.27 | -0.33 | -0.87 |
+
+- This page does not test one class against another, so it gives no order of the classes.
+- `HybridSelect` is almost the same test as `ROVER`. It gives the vote when the mean agreement is at least 0.5, and its text differs from the text of `ROVER` in 12 utterances of Common Voice and in none of the other sets.
+- `ConfusionNetworkCombination` gets no posteriors here, so it is also close to `ROVER`. Its text differs in 74 of 10,111 utterances.
+- On MINDS-14 and VoxPopuli, `LVROVER` is not better than the best single system. It ran without a lexicon, and it uses only the sources that have the most common length.
+- On MINDS-14, MLS and VoxPopuli, `MajoritySelect` gains less than `ROVER`. It needs two equal whole texts.
+- The outputs have no confidences, so the confidence classes are not here.
+
+The intervals of each class are in `docs/data/public.json`.
+
+## More sources are not always better
+
+WER of `ROVER()` on the development part, by the number of systems. The systems join in the order of their WER.
+
+| Set | Best single | 3 | 5 | 7 | 9 | 11 | 13 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 3.95 | 3.77 | 3.49 | 3.29 | 3.29 | 3.30 | 3.24 |
+| FLEURS | 2.06 | 1.66 | 1.58 | 1.64 | 1.71 | 1.73 | 1.71 |
+| MINDS-14 | 10.94 | 10.30 | 10.88 | 10.99 | 11.01 | 11.04 | 10.60 |
+| MLS | 8.65 | 8.49 | 7.56 | 7.47 | 7.23 | 7.33 | 7.25 |
+| mTEDx | 6.64 | 6.22 | 6.31 | 6.28 | 6.30 | 6.45 | 6.39 |
+| VoxPopuli | 12.41 | 11.76 | 11.87 | 12.03 | 12.10 | 12.56 | 12.73 |
+
+On VoxPopuli, a vote of 11 or 13 systems is worse than the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems. Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`. Choose the number of sources on a development set.
+
+## Shared errors
+
+A vote removes errors that the sources do not share. Real systems share many errors. The table gives the median over the 78 pairs of systems.
+
+| Set | Same wrong output, % | Joint errors against chance |
+| :--- | ---: | ---: |
+| Common Voice 17 | 52 | 11.4 |
+| FLEURS | 58 | 14.0 |
+| MINDS-14 | 73 | 6.5 |
+| MLS | 61 | 5.3 |
+| mTEDx | 75 | 8.7 |
+| VoxPopuli | 74 | 6.2 |
+
+- "Same wrong output": both systems get a reference word wrong. The share of these words with the same wrong word, or with the word missing in both.
+- "Joint errors against chance": how many times more often both systems are wrong than two independent systems with the same error rates.
+
+## Order of the sources
+
+`ROVER()` aligns the sources one by one, so their order can change the output. The columns compare the best-first order with 10 random orders, and the same for `order="centroid"`. "Texts that change" is the share of the utterances whose text changes in at least one of the 10 orders.
+
+| Set | Best first | 10 random orders | Texts that change, % | `centroid` | Texts that change, % |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 3.19 | 3.20 to 3.23 | 5.1 | 3.18 | 0.0 |
+| FLEURS | 1.53 | 1.45 to 1.55 | 6.5 | 1.56 | 0.0 |
+| MINDS-14 | 10.15 | 10.02 to 10.17 | 13.9 | 10.06 | 0.0 |
+| MLS | 8.97 | 8.92 to 9.01 | 32.7 | 8.98 | 0.0 |
+| mTEDx | 9.05 | 9.02 to 9.12 | 9.0 | 8.98 | 0.0 |
+| VoxPopuli | 15.43 | 15.64 to 15.80 | 34.7 | 15.62 | 0.0 |
+
+The WER changes by 0.4 points at most, but the text changes in up to 35 % of the utterances. With `order="centroid"`, the text did not change in any of the orders. See [source order](order.md).
+
+## Bounds
+
+These choices look at the reference, so no real system can make them. They show how much a better choice can gain with the same sources.
+
+| Set | Sources | `ROVER` | Best source of each utterance | Best path of the network |
+| :--- | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 13 | 3.19 | 1.43 | 1.11 |
+| FLEURS | 5 | 1.53 | 0.83 | 0.67 |
+| MINDS-14 | 3 | 10.15 | 8.70 | 7.67 |
+| MLS | 9 | 8.97 | 6.42 | 3.56 |
+| mTEDx | 3 | 9.05 | 7.88 | 7.45 |
+| VoxPopuli | 3 | 15.43 | 13.59 | 12.32 |
+
+## Limits
+
+- The language is Italian and the domain is speech. Another language or another kind of source can behave differently.
+- The references have their own errors and conventions. In mTEDx, some references name the speaker in brackets. Each system gets these errors, so the differences are safer than the absolute numbers.
+- Some systems can have seen parts of these public sets in training. This was not checked.
+
+## Reproduce
+
+`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, and `--plot` draws the figure.
+
+## Sources
+
+| Set | Key |
+| :--- | :--- |
+| Common Voice 17, test | `ardila2020` |
+| FLEURS, test | `conneau2022` |
+| MINDS-14, the only split | `gerz2021` |
+| MLS, test | `pratap2020` |
+| mTEDx, test | `salesky2021` |
+| VoxPopuli, test | `wang2021` |
+
+See [sources](sources.md). The method of the intervals is `bisani2004`.
