@@ -129,6 +129,13 @@ def _is_joined(token: Token) -> bool:
     return isinstance(token, _Joined)
 
 
+def _unjoin(hyp: Hypothesis) -> Hypothesis:
+    """The source as it was before `JoinSplits.join`."""
+    if not any(_is_joined(t) for t in hyp.tokens):
+        return hyp
+    return dataclasses.replace(hyp, tokens=tuple(p for t in hyp.tokens for p in (t.parts if _is_joined(t) else (t,))))
+
+
 def _join_tokens(value: str, run: Sequence[Token], form: str, tabled: bool = False) -> Token:
     timed = _timed(run)
     conf = None if any(t.conf is None for t in run) else _add(t.conf for t in run) / len(run)

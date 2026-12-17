@@ -1,0 +1,39 @@
+# ConfidenceSelect
+
+`ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognizers give and does not compare the sources with each other.
+
+## Algorithm
+
+```
+score(W) = (sum of conf(t) over the tokens t of W / number of tokens of W) * weight(W)
+```
+
+A token without `conf` takes `default_conf`. A source with no tokens has the score 0.0. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `default_conf` | `None` | The confidence of a token without `conf`. With `None`, such a token raises `ValueError` that names the source. |
+| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+## Example
+
+```python
+from pyrover import ConfidenceSelect, Hypothesis, Token
+
+a = Hypothesis.of([Token("turn", conf=0.9), Token("on", conf=0.5)])
+b = Hypothesis.of([Token("turn", conf=0.8), Token("off", conf=0.8)])
+selection = ConfidenceSelect().combine([a, b])
+print(selection.text, selection.index, selection.scores)
+# turn off 1 (0.7, 0.8)
+```
+
+## Limits
+
+- A short source with one sure word beats a long source with some doubtful words. The score does not use the length.
+- The confidences of different recognizers can have different scales. Use the weights to correct for it.
+
+## Source
+
+Key `original`: original to pyrover. See [sources](../sources.md).

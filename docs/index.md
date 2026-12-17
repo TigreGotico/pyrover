@@ -25,3 +25,10 @@
    - [LVROVER](algorithms/LVROVER.md): token-count vote, positional alignment and a vote with a lexicon check.
    - [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md): alignment of confusion networks and a vote on the summed posteriors.
    - [NBestROVER](algorithms/NBestROVER.md): all hypotheses of N-best lists vote, with posterior weights.
+14. Selection of a whole hypothesis: the output is one source, not a new word string.
+   - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
+   - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
+   - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.
+   - [EmbeddingSelect](algorithms/EmbeddingSelect.md): the answer closest to the mean or to the other answers in an embedding space.
+   - [OracleSelect](algorithms/OracleSelect.md): the source with the fewest errors against a reference.
+   - [HybridSelect](algorithms/HybridSelect.md): the vote of a `ROVER` when the sources agree, else a choice.

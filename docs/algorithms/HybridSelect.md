@@ -1,0 +1,48 @@
+# HybridSelect
+
+`HybridSelect` uses the vote of a `ROVER` when the sources agree, and the choice of a `Select` when they do not. A vote can build a string that no source has. When the sources differ much, such a string can be wrong in all slots, and a whole source is safer.
+
+## Algorithm
+
+```
+agreement = mean of Decision.agreement over the slots of the vote   (1.0 when there are no slots)
+agreement >= min_agreement:  the output is the vote
+else:                        the output is select.combine(...)
+```
+
+The test is "at least": an agreement equal to `min_agreement` gives the vote.
+
+With the vote: `index` is `None`, `hypothesis` holds the tokens of the result, `score` is the agreement, `scores` is `()`, and `result` is the `Result`. With the choice: the `Selection` of `select`, with `result` set to the `Result` of the vote.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` raises `TypeError`, because its sources are bins. |
+| `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. |
+| `min_agreement` | 0.5 | From 0 to 1. Another value raises `ValueError`. |
+
+`combine(hyps, weights=None)` gives its input to `rover`. `select` gets the sources of that vote (`result.network.sources`), with their weights and normalized tokens. For `SplitMergeROVER`, these are the tokens before its joins, so the choice is a source as it was written. With `NBestROVER`, these are the hypotheses of all lists with their posterior weights. Weights or a normalizer that you give to `select` itself apply on top. `index` is an index into `sources`: a source that `rover` dropped is not there.
+
+## Example
+
+```python
+from pyrover import HybridSelect
+
+texts = ["a b c", "a x d", "e b d"]
+print(HybridSelect().combine(texts).text)
+print(HybridSelect(min_agreement=0.7).combine(texts).text)
+# a b d
+# a b c
+```
+
+The agreement of the three slots is 2/3 each. The vote "a b d" is in no source. With the threshold 0.7, `MBRSelect` has the three scores equal (-4/3), and the first source wins.
+
+## Limits
+
+- The mean agreement is one number for the whole text. A text with some sure slots and some split slots has the same mean as a text with equal slots.
+- The vote runs always, also when the choice is the output.
+
+## Source
+
+Key `original`: original to pyrover. See [sources](../sources.md).

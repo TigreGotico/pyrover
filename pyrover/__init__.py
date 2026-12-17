@@ -40,6 +40,16 @@ from pyrover.rover import (
     TimeROVER,
     WeightedROVER,
 )
+from pyrover.selection import (
+    ConfidenceSelect,
+    EmbeddingSelect,
+    HybridSelect,
+    MajoritySelect,
+    MBRSelect,
+    OracleSelect,
+    Select,
+    Selection,
+)
 from pyrover.settings import describe
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
 from pyrover.tokens import Hypothesis, Token
@@ -70,6 +80,12 @@ def catalogue() -> dict[str, str]:
         "LVROVER": "stuner2017",
         "ConfusionNetworkCombination": "hoffmeister2006",
         "NBestROVER": "stolcke2000",
+        "MBRSelect": "xu2011",
+        "ConfidenceSelect": "original",
+        "MajoritySelect": "wang2022",
+        "EmbeddingSelect": "li2019",
+        "OracleSelect": "original",
+        "HybridSelect": "original",
     }
 
 
@@ -87,6 +103,14 @@ __all__ = [
     "SCTKROVER",
     "AvgConfidenceROVER",
     "Candidate",
+    "ConfidenceSelect",
+    "EmbeddingSelect",
+    "HybridSelect",
+    "MajoritySelect",
+    "MBRSelect",
+    "OracleSelect",
+    "Select",
+    "Selection",
     "CharCost",
     "ConfidenceVoter",
     "Cost",

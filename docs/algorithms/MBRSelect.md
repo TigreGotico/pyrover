@@ -1,0 +1,50 @@
+# MBRSelect
+
+`MBRSelect` returns the source with the lowest expected edit distance to all sources. It is minimum Bayes risk decoding on an N-best list: the sources are the list, and the weights are the probabilities. It builds no network and changes no word.
+
+## Algorithm
+
+The paper (equation 3, p. 3): "The Bayes Risk with respect to the Levenshtein distance may be written as: R(W) = sum over W' of P(W'|X) L(W, W')". Equation 4: W* is the W with the lowest risk, "where the values of W and W' are generally constrained to a finite set covered by an N-best sentence list or a lattice."
+
+In plain text:
+
+```
+P(W')    = weight(W') / sum of all weights
+R(W)     = sum over all sources W' of P(W') * L(W, W')
+score(W) = -R(W)
+```
+
+`L` is the word edit distance (insert, delete, substitute, cost 1) between the token values. `L(W, W) = 0`. The source with the highest score is the output. Scores within 1e-12 of the highest are ties (above 1, within 1e-12 times the score), because the rounding of a sum depends on the order of the sources. Ties go to the higher weight, then to the first source in the order of the caller. A score that is not finite raises `ValueError`. These rules are the same for all `Select` classes.
+
+The sum is over the sources only. In Figure 1 of the paper (p. 4), "A B C" (0.4), "A D X" (0.3) and "A D Y" (0.3) have the expected word errors 1.2, 1.1 and 1.1. The string "A D C" is in no source and has 1.0. `MBRSelect` cannot return it, because the chosen set is the set of the sources. The `ROVER` classes can build such a string: `WeightedROVER` with the weights 4, 3, 3 gives "A D C".
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `distance` | `None` | `distance(values_a, values_b)` for another distance. It is called once for each ordered pair of different sources, with W first. It can be asymmetric. `None` uses the word edit distance, computed once for each pair. |
+| `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
+
+`combine` returns a `Selection`: `index` (the chosen source), `hypothesis`, `score`, `scores` (one for each source), `sources`, `text`, `tokens` and `values`. The chosen tokens are the tokens of the source after the `normalizer`, with their times and `meta`. Calling the object returns the text.
+
+## Example
+
+```python
+from pyrover import MBRSelect
+
+texts = ["a b c", "a d x", "a d y"]
+selection = MBRSelect().combine(texts, weights=[4, 3, 3])
+print(selection.text, selection.index, selection.scores)
+# a d x 1 (-1.2, -1.1, -1.1)
+```
+
+## Limits
+
+- The cost grows with the square of the number of sources, times the product of their lengths.
+- With a caller distance, the cost is one call for each ordered pair.
+- The output is always one of the sources.
+
+## Source
+
+Key `xu2011`: Xu et al. 2011, equations 3 and 4 (p. 3) and Figure 1 (p. 4). `goel2000` is the origin of the idea (hypothesis-level MBR); it is not read. See [sources](../sources.md).

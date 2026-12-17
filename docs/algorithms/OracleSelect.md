@@ -1,0 +1,35 @@
+# OracleSelect
+
+`OracleSelect` returns the source with the fewest word errors against a reference. It is a tool for evaluation: it gives the best result that any choice of one whole source can reach. It cannot run without a reference.
+
+## Algorithm
+
+```
+score(W) = -(number of word errors of W against the reference)
+```
+
+The word errors are the substitutions, deletions and insertions of `edit_counts` on the token values. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller.
+
+## Parameters
+
+`combine(hyps, reference, weights=None)` and `OracleSelect()(hyps, reference, weights=None)`. The reference is a text or an iterable of values. The constructor takes `weights`, `tokenizer`, `detokenizer` and `normalizer`, as `MBRSelect`; the normalizer and the tokenizer apply to the reference too.
+
+## Example
+
+```python
+from pyrover import OracleSelect
+
+texts = ["turn on the light", "turn of the light", "play jazz"]
+selection = OracleSelect().combine(texts, "turn on the light please")
+print(selection.text, selection.index, selection.scores)
+# turn on the light 0 (-1.0, -2.0, -5.0)
+```
+
+## Limits
+
+- It uses the reference, so it is not a combiner for use.
+- It is a bound for choice of a whole source only. `oracle_wer` of [metrics](../metrics.md) is the bound for a choice per word.
+
+## Source
+
+Key `original`: original to pyrover. See [sources](../sources.md).

@@ -19,6 +19,12 @@ EXPECTED = {
     "LVROVER": "stuner2017",
     "ConfusionNetworkCombination": "hoffmeister2006",
     "NBestROVER": "stolcke2000",
+    "MBRSelect": "xu2011",
+    "ConfidenceSelect": "original",
+    "MajoritySelect": "wang2022",
+    "EmbeddingSelect": "li2019",
+    "OracleSelect": "original",
+    "HybridSelect": "original",
 }
 
 
@@ -36,9 +42,9 @@ def test_catalogue_values_and_order():
     assert list(pyrover.catalogue()) == list(EXPECTED)
 
 
-def test_every_class_is_exported_and_a_rover():
+def test_every_class_is_exported_and_a_rover_or_a_select():
     for name in pyrover.catalogue():
-        assert issubclass(getattr(pyrover, name), pyrover.ROVER)
+        assert issubclass(getattr(pyrover, name), (pyrover.ROVER, pyrover.Select))
         assert name in pyrover.__all__
 
 
