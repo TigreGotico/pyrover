@@ -25,6 +25,7 @@
    - [LVROVER](algorithms/LVROVER.md): token-count vote, positional alignment and a vote with a lexicon check.
    - [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md): alignment of confusion networks and a vote on the summed posteriors.
    - [NBestROVER](algorithms/NBestROVER.md): all hypotheses of N-best lists vote, with posterior weights.
+   - [LMROVER](algorithms/LMROVER.md): an n-gram model chooses among the tied words, and the ARPA format.
 14. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.

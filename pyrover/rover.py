@@ -90,19 +90,26 @@ class ROVER:
         for s, first, last in runs:
             for j in range(first, last + 1):
                 silent.setdefault(j, set()).add(s)
-        decisions = []
+        slots, ranked_by_slot = [], []
         for j, full in enumerate(network.slots):
             slot = without(full, network, silent[j]) if j in silent else full
             candidates = self._candidates(slot, network)
             self.voter.score(candidates, slot, network)
-            ranked = rank(candidates, self.voter.tie_break, network)
-            win = ranked[0]
+            slots.append(slot)
+            ranked_by_slot.append(rank(candidates, self.voter.tie_break, network))
+        wins = self._choose(ranked_by_slot, network)
+        decisions = []
+        for j, full in enumerate(network.slots):
+            slot, ranked, win = slots[j], ranked_by_slot[j], wins[j]
             flags = set()
             margin = None
             if len(ranked) > 1:
-                margin = win.score - ranked[1].score
-                if margin == 0:
+                if ranked[0].score == ranked[1].score:
                     flags.add("tie")
+                rival = ranked[1] if win is ranked[0] else ranked[0]
+                margin = win.score - rival.score
+            if win is not ranked[0]:
+                flags.add("lm_choice")
             if network.approximate:
                 flags.add("approximate")
             if j in silent:
@@ -130,6 +137,10 @@ class ROVER:
 
     def _candidates(self, slot, network) -> list[Candidate]:
         return build_candidates(slot, network)
+
+    def _choose(self, ranked_by_slot: list[list[Candidate]], network: Network) -> list[Candidate]:
+        """Hook: the winner of each slot, from the ranked candidates of every slot. The default is the vote winner."""
+        return [ranked[0] for ranked in ranked_by_slot]
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Result:
         return self.vote(self.align(hyps, weights))

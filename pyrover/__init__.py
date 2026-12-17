@@ -16,6 +16,7 @@ from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
 from pyrover.io import cut, join_segments, read_ctm, read_segments, read_vosk, read_words, union_segments, write_ctm
+from pyrover.lm import LM, ArpaLM, LMROVER
 from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
     ClassCounts,
@@ -80,6 +81,7 @@ def catalogue() -> dict[str, str]:
         "LVROVER": "stuner2017",
         "ConfusionNetworkCombination": "hoffmeister2006",
         "NBestROVER": "stolcke2000",
+        "LMROVER": "schwenk2000",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -91,6 +93,7 @@ def catalogue() -> dict[str, str]:
 
 __all__ = [
     "Abstain",
+    "ArpaLM",
     "Bin",
     "BinCost",
     "ConfusionNetwork",
@@ -116,6 +119,8 @@ __all__ = [
     "Cost",
     "CrowdKitROVER",
     "Decision",
+    "LM",
+    "LMROVER",
     "LVROVER",
     "PositionalAligner",
     "FrequencyVoter",

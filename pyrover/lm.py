@@ -1,0 +1,198 @@
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable
+from typing import Protocol
+
+from pyrover.rover import ROVER
+from pyrover.tokens import _is_number
+from pyrover.voting import Candidate
+
+MODES = ("tie", "all", "search")
+
+
+class LM(Protocol):
+    """An n-gram language model."""
+
+    order: int  # the n of the n-gram
+    bos: str
+    eos: str
+
+    def logprob(self, context: tuple, value) -> float:
+        """log10 P(value | context), a finite number. The context holds the last `order - 1` values, fewer at the start, and begins with `bos`."""
+
+
+class ArpaLM:
+    """A back-off n-gram model in ARPA format, read into memory."""
+
+    def __init__(self, probs: dict, backoffs: dict, order: int, *, unk_logprob: float = -99.0):
+        self.order = order
+        self.bos = "<s>"
+        self.eos = "</s>"
+        self._probs = probs
+        self._backoffs = backoffs
+        self._unk = probs.get(("<unk>",), unk_logprob)
+        self.unk_logprob = unk_logprob
+
+    @classmethod
+    def read(cls, path, *, unk_logprob: float = -99.0) -> ArpaLM:
+        with open(path, encoding="utf-8") as f:
+            return cls.parse(f, unk_logprob=unk_logprob)
+
+    @classmethod
+    def parse(cls, lines: Iterable[str], *, unk_logprob: float = -99.0) -> ArpaLM:
+        counts: dict[int, int] = {}
+        found: dict[int, int] = {}
+        probs: dict[tuple, float] = {}
+        backoffs: dict[tuple, float] = {}
+        in_data = False
+        n = 0  # the n of the section being read; 0 before the first section
+        for number, line in enumerate(lines, 1):
+            fields = line.split()
+            if not fields:
+                continue
+            head = fields[0]
+            if head == "\\end\\":
+                break
+            if head == "\\data\\":
+                in_data = True
+            elif head.startswith("\\") and head.endswith("-grams:"):
+                n = _int(head[1:-7], number)
+                if n not in counts:
+                    raise ValueError(f"line {number}: {head} is not in the \\data\\ section")
+            elif n == 0:
+                if not (in_data and head == "ngram" and len(fields) == 2 and "=" in fields[1]):
+                    raise ValueError(f"line {number}: expected a \\data\\ header or a section, got {line.strip()!r}")
+                order, _, count = fields[1].partition("=")
+                counts[_int(order, number)] = _int(count, number)
+            else:
+                if len(fields) not in (n + 1, n + 2):
+                    raise ValueError(f"line {number}: {n}-gram needs {n + 1} or {n + 2} fields, got {len(fields)}")
+                words = tuple(fields[1 : n + 1])
+                probs[words] = _float(fields[0], number)
+                if len(fields) == n + 2:
+                    backoffs[words] = _float(fields[-1], number)
+                found[n] = found.get(n, 0) + 1
+        if not counts:
+            raise ValueError("no \\data\\ section with ngram counts")
+        for k, count in counts.items():
+            if found.get(k, 0) != count:
+                raise ValueError(f"the header says ngram {k}={count}, the file has {found.get(k, 0)} entries")
+        return cls(probs, backoffs, max(counts), unk_logprob=unk_logprob)
+
+    def logprob(self, context: tuple, value) -> float:
+        if ("<unk>",) in self._probs:
+            *context, value = (w if (w,) in self._probs else "<unk>" for w in (*context, value))
+        total = 0.0
+        for i in range(len(context) + 1):
+            history = tuple(context[i:])
+            listed = self._probs.get((*history, value))
+            if listed is not None:
+                return total + listed
+            if history:
+                total += self._backoffs.get(history, 0.0)
+        return total + self._unk
+
+
+def _int(text: str, number: int) -> int:
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"line {number}: {text!r} is not an integer") from None
+
+
+def _float(text: str, number: int) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        raise ValueError(f"line {number}: {text!r} is not a number") from None
+    if not math.isfinite(value):
+        raise ValueError(f"line {number}: {text!r} is not a finite number")
+    return value
+
+
+class LMROVER(ROVER):
+    """ROVER that chooses among the words of each slot with an n-gram model (Schwenk and Gauvain 2000).
+
+    Mode "tie": the words that tie in the vote are the options; the path with the best LM score wins.
+    Mode "all": every word of every slot is an option. Mode "search": every word is an option and
+    the score adds `lm_weight` times the LM score to the log vote score."""
+
+    def __init__(self, lm: LM, *, mode: str = "tie", null_penalty: float = 0.0, lm_weight: float = 1.0, beam: int | None = None, **rover_kwargs):
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {', '.join(MODES)}, got {mode!r}")
+        if not _is_number(null_penalty) or not _is_number(lm_weight):
+            raise ValueError("null_penalty and lm_weight must be finite numbers")
+        if beam is not None and (isinstance(beam, bool) or not isinstance(beam, int) or beam < 1):
+            raise ValueError(f"beam must be None or an integer of at least 1, got {beam!r}")
+        super().__init__(**rover_kwargs)
+        self.lm = lm
+        self.mode = mode
+        self.null_penalty = null_penalty
+        self.lm_weight = lm_weight
+        self.beam = beam
+
+    def _choose(self, ranked_by_slot, network) -> list[Candidate]:
+        options = [self._options(ranked) for ranked in ranked_by_slot]
+        if self.mode == "search" and any(c.score <= 0 for slot in options for c in slot):
+            raise ValueError('mode "search" needs a vote score above 0 for every candidate')
+        start = (self.lm.bos,)[: self.lm.order - 1]
+        live: dict[tuple, float] = {start: 0.0}
+        layers: list[dict[tuple, tuple]] = []  # state -> (score, previous state, candidate)
+        for slot in options:
+            # one state and one option: the LM term is the same for every later path
+            fixed = len(live) == 1 and len(slot) == 1
+            layer: dict[tuple, tuple] = {}
+            for state, base in live.items():
+                for candidate in slot:
+                    new_state, step = self._advance(state, candidate, not fixed)
+                    score = base + step
+                    if new_state not in layer or score > layer[new_state][0]:
+                        layer[new_state] = (score, state, candidate)
+            if self.beam is not None and len(layer) > self.beam:
+                kept = set(sorted(layer, key=lambda s: -layer[s][0])[: self.beam])
+                layer = {s: v for s, v in layer.items() if s in kept}
+            layers.append(layer)
+            live = {s: v[0] for s, v in layer.items()}
+        state = self._best_final(live)
+        wins = []
+        for layer in reversed(layers):
+            _, previous, candidate = layer[state]
+            wins.append(candidate)
+            state = previous
+        return wins[::-1]
+
+    def _options(self, ranked: list[Candidate]) -> list[Candidate]:
+        if self.mode == "tie":
+            return [c for c in ranked if c.score == ranked[0].score]
+        return ranked
+
+    def _advance(self, state: tuple, candidate: Candidate, scored: bool) -> tuple[tuple, float]:
+        """The state after the candidate and the score that it adds."""
+        key = candidate.key
+        values = () if key is None else key if isinstance(key, tuple) else (key,)
+        if not scored:
+            return self._extend(state, values), 0.0
+        lp = -self.null_penalty if key is None else 0.0
+        for value in values:
+            lp += self.lm.logprob(state, value)
+            state = self._extend(state, (value,))
+        if self.mode == "search":
+            return state, self.lm_weight * lp + math.log10(candidate.score)
+        return state, lp
+
+    def _extend(self, state: tuple, values: tuple) -> tuple:
+        for value in values:
+            state = (*state, value)[max(0, len(state) + 2 - self.lm.order):]
+        return state
+
+    def _best_final(self, live: dict[tuple, float]) -> tuple:
+        if len(live) == 1:
+            return next(iter(live))
+        best, best_score = None, -math.inf
+        for state, score in live.items():
+            eos = self.lm.logprob(state, self.lm.eos)
+            total = score + (self.lm_weight * eos if self.mode == "search" else eos)
+            if best is None or total > best_score:
+                best, best_score = state, total
+        return best

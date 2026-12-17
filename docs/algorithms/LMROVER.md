@@ -1,0 +1,130 @@
+# LMROVER
+
+`LMROVER` is ROVER with a language model, after Schwenk and Gauvain (2000), section 4. The vote runs as in `ROVER`. Where words tie, an n-gram model chooses the word sequence that the model finds most likely.
+
+## Algorithm
+
+The paper: "first the outputs of all recognizers are aligned and the most likely word is selected at each branch of the word transition network. If several words are equally frequent, all of them are kept. Second the language model of the LIMSI broadcast news system is used to select the word sequence among all alternatives that minimizes the perplexity."
+
+Against "the tendency to prefer short sentences", the paper adds: "a fixed penality was applied each time a null-arc was used during the optimization process." (The paper spells it "penality".)
+
+The search is a dynamic program (DP): "1) build the DP start node using the first two words in the WTN ... 2) repeat until end of the WTN: build DP-nodes as a combination of all words in the current WTN-node ... and all right words in the previous DP-node word pairs ...; evaluate the 3-gram LM models between all corresponding DP-nodes, retaining only the minimum in the case of multiple entering arcs ...; if the current WTN-node contains a null-arc, copy all previous DP-nodes and add the null-arc penality instead of evaluating a LM ... 3) backtrack to find the solution."
+
+Section 5 compares with the LM on the whole network: "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily". The paper counts the begin and end of the sentence: "(including begin and end of sentence)".
+
+## Steps in pyrover
+
+1. `ROVER` aligns the sources, scores the candidates of each slot and ranks them. The rank and the scores do not change.
+2. `LMROVER` replaces only the choice of the winner (the method `_choose`). Each slot gives a list of options (see "Modes").
+3. A search over the slots finds the best path of options (see "State and search"). The path gives the winner of each slot.
+4. A decision whose winner is not the first candidate of the vote has the flag `lm_choice`. `candidates` keeps the rank and the scores of the vote. `score` and `agreement` are those of the winner. `margin` is its score minus the score of the first candidate: 0 for a tied word, negative for a word that lost the vote. `tie` keeps its meaning: the vote had a tie. `Abstain` and the other policies remove `lm_choice` from a decision that they replace.
+
+## Modes
+
+| Mode | Options of a slot | Path score |
+| :--- | :--- | :--- |
+| `"tie"` (default) | The candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`. | LM score |
+| `"all"` | Every candidate of the slot. This is the comparison of section 5 of the paper. In the paper, it gives more word errors than an arbitrary choice among tied words. | LM score |
+| `"search"` | Every candidate of the slot. Original to pyrover. | `lm_weight` times the LM score, plus the sum of log10 of the vote score of each chosen candidate |
+
+A slot without a tie has one option in mode `"tie"`, so the vote winner stays. In mode `"search"`, a vote score of 0 or less raises `ValueError`, because the logarithm is not defined. `MinRiskVoter` gives scores of 0 or less, so use another voter in this mode.
+
+The LM score of a path is the sum of the log10 probabilities of the chosen values, plus the log10 probability of the end marker after the last value, minus `null_penalty` for each null that the path chooses.
+
+## State and search
+
+The values that the LM scores for a candidate are the key when it is not a tuple, and the elements of the key in order when it is a tuple (a `Span` key, for example). The null candidate scores no value: it keeps the state and adds `-null_penalty`.
+
+A state is the tuple of the last `lm.order - 1` output values. The start state is `(lm.bos,)`. The search is an exact Viterbi search over the states: for each state, it keeps the best path.
+
+- The states are visited in the order of their first insertion, and the options in the rank of the vote. A path replaces another path to the same state only when its score is strictly higher.
+- At the end, the state with the best final score wins. The first in insertion order wins on equal scores.
+- With `beam=k`, the search keeps only the `k` best states after each slot. `beam=1` is a greedy search.
+- A slot with one option and one live state needs no LM call: every later path has the same term.
+
+The null penalty is a value that the caller chooses. With a penalty of 0, a path that uses a null has fewer LM terms, so the model can prefer it. The paper uses a fixed penalty "to reduce the tendency to prefer short sentences".
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. |
+| `mode` | `"tie"` | `"tie"`, `"all"` or `"search"`. |
+| `null_penalty` | `0.0` | The amount that a chosen null subtracts from the path score. A finite number. |
+| `lm_weight` | `1.0` | The weight of the LM score in mode `"search"`. A finite number. |
+| `beam` | `None` | The number of states that the search keeps. `None` keeps all. An integer of at least 1. |
+
+`voter` is accepted: the LM works on any vote. The other keyword arguments go to `ROVER`. Any other value raises `ValueError`.
+
+## Example
+
+The two sources tie on the third word. The first source comes first, so `ROVER` takes its word.
+
+```python
+from pyrover import ROVER, ArpaLM, LMROVER
+
+ARPA = """\
+\\data\\
+ngram 1=7
+ngram 2=7
+
+\\1-grams:
+-99 <s> -0.3
+-1.0 </s>
+-1.0 I -0.3
+-1.1 want -0.3
+-1.4 to -0.3
+-1.4 do -0.3
+-1.2 go
+
+\\2-grams:
+-0.2 <s> I
+-0.2 I want
+-0.3 want to
+-1.2 want do
+-0.4 to go
+-1.5 do go
+-0.3 go </s>
+
+\\end\\
+"""
+lm = ArpaLM.parse(ARPA.splitlines())
+sources = ["I want do go", "I want to go"]
+print(ROVER()(sources))        # I want do go
+print(LMROVER(lm)(sources))    # I want to go
+```
+
+By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 = -1.4. "I want do go" has -0.2 - 0.2 - 1.2 - 1.5 - 0.3 = -3.4. The slot of "to" and "do" gets the flag `lm_choice`.
+
+## ARPA format
+
+`ArpaLM.read(path)` reads a file. `ArpaLM.parse(lines)` reads an iterable of text lines. The constructor keyword `unk_logprob` (default -99.0) is the value of a word that the model does not list.
+
+The format. The ARPA back-off format is a text format: "The ARPA backoff format was developed by Doug Paul at MIT Lincoln Labs". The header `\data\` lists "the number of N-grams of each length" as `ngram n=count`. Each section `\n-grams:` has one line for each n-gram: the log10 probability, the n words, and "optionally followed by the logarithm (base 10) of the backoff weight". The file ends with `\end\`.
+
+pyrover splits each line on any white space. The manual page ngram-format(5) names no separator character. It says: "There is no way to specify words with embedded whitespace."
+
+The back-off rule. The log10 probability of a word `w` after a history `h` is:
+
+- the listed value of `h w`, when the model lists it;
+- else the back-off weight of `h` plus the log10 probability of `w` after `h` without its first word. The weight is 0 when `h` is not listed. The SRILM manual page ngram-discount(7): "If the N-gram a_z has not been observed in the training data, we use the lower order distribution p(_z). If the context has never been observed (c(a_) = 0), we can use the lower order distribution directly (bow(a_) = 1)." The same page gives "the backoff weight is implicitly 1 (or 0, in log representation)" for an n-gram with no recorded weight.
+
+When the model lists `<unk>`, a word that is not in the unigrams counts as `<unk>`, as the scored word and in the history. Thus the n-grams and the back-off weight of `<unk>` apply. SRILM also maps such words to "the default <unk> tag" (manual page ngram(1), option `-map-unk`). When the model does not list `<unk>`, the word takes `unk_logprob` at the unigram level. The sources do not say what to do in that case. The value -99 is the dummy value that SRILM reads as log(0): "the designated dummy value (-99 in SRILM) is interpreted as log(0) when read back from file into memory." Using it for a word that is not listed is the choice of pyrover. A listed value of -99 stays -99.0, a finite number.
+
+The count check. `ArpaLM` compares the counts in `\data\` with the entries that it read. A difference raises `ValueError`, so a truncated file is found. SRILM does not do this: "The correctness of the N-gram counts n1, n2, ... in the header is not enforced by SRILM software when reading models (although a warning is printed when an inconsistency is encountered)."
+
+A malformed line, also one with a number that is not finite, raises `ValueError` with the line number. When an n-gram is listed twice, the last line counts. A file is read as UTF-8: for another encoding, give the lines to `ArpaLM.parse`.
+
+Keys: `srilm_ngram_format` for the format, `srilm_ngram_discount` for the back-off rule and `srilm_ngram` for the unknown word. See [sources](../sources.md).
+
+## Limits
+
+- An ARPA model is read into memory. A large model needs a lot of memory.
+- The values of the sources are compared with the words of the model as they are. There is no case folding. A word in another case counts as unknown.
+- The model must use the same tokens as the sources. With a tokenizer that splits words differently from the model, every word can be unknown.
+- The search runs once for each slot and each state. A state count of `V ** (order - 1)` is the worst case: use `beam` for a large model and a large network.
+- Mode `"search"` is original to pyrover. No source defines its weights.
+
+## Source
+
+Key `schwenk2000`: Schwenk and Gauvain 2000, sections 4 and 5 (PDF p. 3 to 5). Keys `srilm_ngram_format`, `srilm_ngram_discount` and `srilm_ngram` for the ARPA format. See [sources](../sources.md).
