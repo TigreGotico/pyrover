@@ -27,6 +27,7 @@ from pyrover.metrics import (
     oracle_wer,
     wer,
 )
+from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Blend, Protect
 from pyrover.result import Decision, Result
@@ -68,6 +69,7 @@ def catalogue() -> dict[str, str]:
         "SplitMergeROVER": "original",
         "LVROVER": "stuner2017",
         "ConfusionNetworkCombination": "hoffmeister2006",
+        "NBestROVER": "stolcke2000",
     }
 
 
@@ -97,6 +99,8 @@ __all__ = [
     "MemberGaps",
     "MinRiskROVER",
     "MinRiskVoter",
+    "NBestList",
+    "NBestROVER",
     "TimeCost",
     "TimeROVER",
     "Result",
