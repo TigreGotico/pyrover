@@ -25,6 +25,8 @@ from pyrover.voting import (
 class ROVER:
     """Align the sources into a network, vote slot by slot, then run the policies."""
 
+    choice_flag = "lm_choice"  # the flag of a decision whose winner `_choose` took from another place than the first
+
     def __init__(
         self,
         *,
@@ -109,7 +111,7 @@ class ROVER:
                 rival = ranked[1] if win is ranked[0] else ranked[0]
                 margin = win.score - rival.score
             if win is not ranked[0]:
-                flags.add("lm_choice")
+                flags.add(self.choice_flag)
             if network.approximate:
                 flags.add("approximate")
             if j in silent:

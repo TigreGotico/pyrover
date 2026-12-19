@@ -1,0 +1,225 @@
+# IROVER
+
+`IROVER` is a ROVER whose choice in each slot comes from a classifier. The classifier learns on items that have a reference. It reads features of each candidate: the vote, the confidences and the source that supports it. The method is iROVER of Hillard et al. (2007). pyrover adapts it, because pyrover has no lattices and no dependency.
+
+## Algorithm
+
+The paper (section 3.4, p. 67) gives the classes and the training data:
+
+> The target classes include one for each system and a null class (which is selected when none of the system outputs are chosen, i.e. a system insertion).
+
+> The training data begins with the multiple alignment of the hypothesis systems, which is then aligned to the reference words. The learning target for each slot is the set of systems which match the reference word, or the null class if no systems match the reference word. Only slots where there is disagreement between the systems' 1-best hypotheses are included in training and testing.
+
+The paper builds the features from lattices (section 3.3, p. 66) and trains Boostexter, a boosting classifier: "real Adaboost.MH with logistic loss".
+
+## What pyrover keeps
+
+- The ROVER alignment of the sources.
+- The alignment of the reference to the slots.
+- Training on the slots where the sources disagree.
+- One choice for each slot, made by a classifier.
+
+## What pyrover changes
+
+| The paper | pyrover |
+| :--- | :--- |
+| One class for each system, and a null class | A score for each candidate of a slot. One feature for each source says whether that source supports the candidate, so the model can learn which source to trust. |
+| Features from lattices: CN confidences, LM and acoustic scores, durations, top error words, character distances, cross-system confidences, min-fWER | Features from the network and the token confidences. Other features come from the `features` hook. |
+| Boostexter | `LogisticRegression` in pure Python. Any object with `fit` and `predict_proba` can replace it. |
+| The null class in every slot | The null candidate exists when a source has no word in the slot. The option `null_threshold` adds the null to other slots. It is off by default. |
+
+## Steps in pyrover
+
+### Training
+
+`fit(hyps_list, references)` takes one list of sources and one reference for each item.
+
+1. The engine aligns the sources with its aligner. The result is the network.
+2. The reference passes the normaliser and the tokenizer of the class. `align()` aligns it to the slots with the cost of the class. The network does not change.
+3. A reference word that the alignment puts against one slot is the reference form of that slot. A slot with no reference word has the null form. A reference word that has no slot (an insertion) gives no label. A slot that a split move shares with another slot gets no label.
+4. The vote of `ROVER()` ranks the candidates of each slot. A slot with 2 or more candidates is a disagreement slot, and only these slots train.
+5. Each candidate is one row. The label is 1 when the key of the candidate equals the key of the reference form, else 0. A slot where no candidate has the label 1 still trains, with all labels 0.
+6. `classifier.fit(rows, labels)` learns from all rows. The attribute `trained` holds `(rows, positives)`.
+
+`fit` returns the engine. A second `fit` replaces the first. Every item must have the same number of sources, else `ValueError` names the item. An empty list, another number of references than of items, or no disagreement slot in all items raises `ValueError`.
+
+### Features
+
+The features of a candidate are in this order. They have no knowledge of words or of a language.
+
+| # | Feature |
+| :--- | :--- |
+| 0 | Vote share: the summed weight of the supporters divided by the total weight of all sources |
+| 1 | Rank in the vote of the slot: 0 for the winner |
+| 2 | 1 when the candidate is the vote winner, else 0 |
+| 3 | 1 for the null candidate, else 0 |
+| 4 | Number of tokens of the form |
+| 5 | Number of supporters divided by the number of sources |
+| 6 | Mean confidence of the supporters that have one (a supporter with a token that has no confidence does not count) |
+| 7 | Highest confidence of a supporter |
+| 8 | 1 when a supporter has a confidence, else 0 |
+| 9 | Margin of the slot: the score of the first candidate minus the score of the second |
+| 10 | Number of candidates in the slot |
+| 11 and after | One feature for each source, in the order of the caller: 1 when that source supports the candidate |
+
+The confidence of a cell is the mean confidence of its tokens. A cell with a token that has no confidence, and a null cell, have no confidence. Without a confidence the features 6 and 7 are 0, and feature 8 is 0. The values of the `features` hook follow the indicators.
+
+### Decoding
+
+`IROVER` replaces only the choice of the winner (`_choose`), as `LMROVER` does.
+
+1. A slot with one candidate keeps it.
+2. In a slot with 2 or more candidates, the classifier scores each candidate. The candidate with the highest probability wins. Equal probabilities go to the vote rank.
+3. A decision whose winner is not the first candidate of the vote has the flag `classifier_choice`. `candidates`, `score` and the other values stay as the vote set them. `score` and `agreement` are those of the winner, and `margin` is negative when the first candidate has a higher score. `Abstain` and the other policies remove `classifier_choice` from a decision that they replace.
+
+`combine` before `fit` raises `RuntimeError("IROVER needs fit")`. A network with another number of sources than the fit raises `ValueError`.
+
+### The null option
+
+The paper has a null class in every slot. In pyrover the null is a candidate only where a source has no word in the slot. With `null_threshold=t`, a slot with 2 or more candidates and no null cell gets the null as the winner when every candidate has a probability below `t`. The decision has no tokens and the flag `classifier_choice`. The comparison is strict: a probability equal to `t` keeps the candidate. The default is `None` (off). The option is not measured on the simulated data of this page, so keep it off unless a development set shows a gain.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `classifier` | `None` | An object with `fit(rows, labels)` and `predict_proba(rows)`. `predict_proba` returns a float for each row, or a pair `[p0, p1]` as scikit-learn does: pyrover takes `p1`. With `None`, the class uses `LogisticRegression(l2)`. |
+| `features` | `None` | A function `features(candidate, slot_index, network)` that returns a sequence of floats. The values follow the default features. It must return the same number of values for every candidate. |
+| `l2` | 1.0 | The L2 penalty of the default classifier. A finite number above 0. |
+| `null_threshold` | `None` | A number from 0 to 1, or `None`. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. `tune.select(lambda **p: IROVER(**p), items, fit=True)` works: it fits the engine on each fold.
+
+### LogisticRegression
+
+`LogisticRegression(l2=1.0, max_iter=50, tol=1e-10)` has no dependency.
+
+- It standardises each feature with the mean and the standard deviation of the training rows. A feature with a standard deviation of 0 stays 0.
+- The loss is the summed log loss plus `l2 / 2` times the sum of the squared weights. The intercept has no penalty.
+- Newton's method (IRLS) fits the model. Each step solves a linear system with Gauss-Jordan elimination and partial pivoting. The result is the same on every run.
+- With one class only, the weights are 0 and the probability is `(k + 1) / (n + 2)` for `k` of `n` rows in the class.
+- `weights` are in the standardised space. `intercept`, `mean` and `scale` are attributes too.
+
+### Features that pyrover does not compute
+
+The paper has six classes of features. pyrover computes the first class of the paper, in the form of vote share, rank, agreement with the vote and the indicators of the sources, and the confidence of the tokens. It does not compute these classes:
+
+- confusion network confidence, slot entropy and the number of alternatives of the lattice;
+- LM and acoustic scores, and the frame-based confidences of the acoustic model alone and the language model alone;
+- durations: frame duration, frames per character, and the same value normalised over ten words;
+- the lists of the top error words of each system and of their context;
+- cross-system confidences and the min-fWER features.
+
+The hook can pass such values. `candidate.sources` holds the indexes of the supporters in the order of the caller. `network.tokens(slot_index, source)` returns the tokens of the cell with their times and confidences, and `candidate.key` is the key of the form. For example, the character length of the form and the duration of the first supporter:
+
+```python
+def hook(candidate, slot, network):
+    if candidate.key is None:
+        return [0.0, 0.0]
+    first = network.tokens(slot, candidate.sources[0])
+    duration = (first[-1].end - first[0].start) if first[0].start is not None else 0.0
+    return [len(str(candidate.key)), duration]
+```
+
+## Example
+
+The development set has 9 items with 3 sources. The third source is always right. The first two sources often agree on a wrong word. The test item has two sources that agree on `y` and one source that says `z`.
+
+```python
+from pyrover import ROVER, BayesROVER, IROVER
+
+dev = [["p", "p", "a"], ["q", "q", "b"], ["r", "r", "c"], ["d", "e", "e"], ["f", "f", "f"], ["g", "h", "g"],
+       ["i", "j", "j"], ["k", "k", "l"], ["m", "n", "m"]]
+references = ["a", "b", "c", "e", "f", "g", "j", "l", "m"]
+
+irover = IROVER().fit(dev, references)
+print(irover.trained)                       # Trained(rows=16, positives=8)
+print(ROVER()(["y", "y", "z"]))             # y
+print(irover(["y", "y", "z"]))              # z
+print(irover.combine(["y", "y", "z"]).decisions[0].flags)  # {'classifier_choice'}
+```
+
+The item "f f f" has no disagreement, so it does not train. The other 8 items each give 2 rows. `BayesROVER` fitted on the same items also gives `z`, because it counts one accuracy for each source.
+
+## Simulation
+
+The numbers come from `tests/test_irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples.
+
+**Informative confidence.** Sources with the substitution rates 0.12, 0.15, 0.18, 0.20 and 0.25. The confidence is `"informative"`.
+
+| System | WER (%) |
+| :--- | :--- |
+| `ROVER()` | 3.23 |
+| `IROVER` | 1.93 |
+
+The difference is -1.30 points, with the interval -1.63 to -0.97. The interval is below 0.
+
+`ROVER()` does not read the confidence. `MaxConfidenceROVER` reads it and needs no training: it has 2.23 %. Against it, the difference of `IROVER` is -0.30 points, with the interval -0.50 to -0.10. So `IROVER` uses the informative confidence better than the best fixed confidence rule.
+
+**Noise confidence, equal sources.** Five equal sources with the substitution rate 0.2 and the confidence `"noise"`. The test repeats this on 6 seeds, and it also trains and tests `IROVER` with the confidences removed.
+
+| Seed | `ROVER()` | `IROVER` | `IROVER`, no confidence |
+| :--- | :--- | :--- | :--- |
+| 21 | 4.93 | 3.87 | 3.70 |
+| 22 | 4.77 | 4.40 | 4.33 |
+| 23 | 4.33 | 3.20 | 3.10 |
+| 24 | 4.80 | 3.77 | 3.83 |
+| 25 | 4.20 | 3.60 | 3.53 |
+| 26 | 4.67 | 3.70 | 3.87 |
+
+`IROVER` is better than `ROVER()` in every seed, by 0.9 points on average. It does the same with no confidence: the mean difference between the two columns of `IROVER` is 0.03 points. So the gain does not come from the noise. It comes from the features of the vote. On seed 21 without confidence, `IROVER` changes 48 decisions of `ROVER()`, and the errors go from 148 to 111:
+
+| Slot in `ROVER()` | Votes | `ROVER()` gives | `IROVER` gives | Decisions |
+| :--- | :--- | :--- | :--- | ---: |
+| tie | 2 against 2 | null | a word | 25 |
+| tie | 2 against 2 | a word | another word | 16 |
+| no tie | 3 against 2 | null | a word | 5 |
+| tie | 1 against 1 | null | a word | 2 |
+
+43 of the 48 changes are ties, which `ROVER()` gives to the earliest supporter in merge order. `IROVER` learns a better rule for ties, mostly a word against the null. A null penalty chosen on the training part takes most of this gain with no classifier: see the baseline below. The test asserts that `IROVER` is better than `ROVER()` and that the confidence adds nothing.
+
+**Noise confidence, unequal sources.** Substitution rates 0.05, 0.15, 0.30, 0.40 and 0.50. The WER is 4.13 % for `IROVER` and 4.43 % for `ROVER()`. The difference is -0.30 points, with the interval -0.47 to -0.13. The confidence has no information, so the gain comes from the source indicators and the vote features.
+
+**Unequal sources, no confidence.** Substitution rates 0.05, 0.12, 0.20, 0.30 and 0.40, with `BayesROVER` fitted on the same training part. WER in percent:
+
+| Seed | `IROVER` | `ROVER()` | `BayesROVER` |
+| :--- | :--- | :--- | :--- |
+| 11 | 2.33 | 2.67 | 2.83 |
+| 12 | 2.00 | 2.37 | 2.33 |
+| 13 | 2.50 | 3.13 | 3.03 |
+| 14 | 2.53 | 3.13 | 3.07 |
+| 15 | 1.93 | 2.37 | 2.27 |
+
+`IROVER` has a lower WER than `ROVER()` and `BayesROVER` in each of the 5 seeds. These sources make independent errors.
+
+**Baseline with a null penalty.** Most of the gain without informative confidence comes from the null. `ROVER(voter=FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`. For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. WER in percent on the test part:
+
+| Sources | Seed | Chosen `p` | `ROVER`, null penalty `p` | `IROVER` |
+| :--- | ---: | ---: | ---: | ---: |
+| Equal, noise confidence | 21 | 0.6 | 3.67 | 3.87 |
+| Equal, noise confidence | 22 | 0.6 | 4.20 | 4.40 |
+| Equal, noise confidence | 23 | 0.6 | 3.60 | 3.20 |
+| Equal, noise confidence | 24 | 0.6 | 3.97 | 3.77 |
+| Equal, noise confidence | 25 | 0.6 | 3.63 | 3.60 |
+| Equal, noise confidence | 26 | 0.9 | 4.30 | 3.70 |
+| Unequal, no confidence | 11 | 0.6 | 2.07 | 2.33 |
+| Unequal, no confidence | 12 | 0.9 | 2.00 | 2.00 |
+| Unequal, no confidence | 13 | 0.6 | 2.50 | 2.50 |
+| Unequal, no confidence | 14 | 0.6 | 2.57 | 2.53 |
+| Unequal, no confidence | 15 | 0.6 | 1.90 | 1.93 |
+
+The means are 3.90 % against 3.76 % for the equal sources, and 2.21 % against 2.26 % for the unequal sources. Without informative confidence, `IROVER` and a chosen null penalty give about the same WER. Try the null penalty first: it has one parameter and no classifier.
+
+## Limits
+
+- It needs a reference for each training item.
+- The classifier can overfit when there are few disagreement slots. Use `tune.select(..., fit=True)` to see the WER on held-out groups.
+- The number of sources and their order must be the same at training and at decoding. The source indicators belong to the source at that index.
+- The default classifier is linear in the features. A non-linear classifier can be given through `classifier`.
+- The `null_threshold` option is not measured here.
+- `tune.select(..., fit=True)` chooses the parameters of each fold by the WER on the training part of that fold, so it can prefer a small `l2`. The held-out WER that it reports is not affected.
+- An alignment error counts as a wrong word of the sources.
+- With `TimeCost`, the reference needs times too.
+
+## Source
+
+Key `hillard2007`: Hillard et al. 2007, section 3.3 (p. 66) and section 3.4 (p. 67). See [sources](../sources.md). The candidate ranker, the logistic regression and the features of the network are original to pyrover.
