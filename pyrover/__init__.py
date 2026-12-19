@@ -11,6 +11,7 @@ from pyrover.bootstrap import (
     paired_bootstrap,
     segment_counts,
 )
+from pyrover.calibrate import Calibrate, HistogramBinning, PlattScaling, ece, nce, word_labels
 from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombination, PosteriorVoter
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
@@ -97,6 +98,12 @@ def catalogue() -> dict[str, str]:
 
 
 __all__ = [
+    "Calibrate",
+    "HistogramBinning",
+    "PlattScaling",
+    "ece",
+    "nce",
+    "word_labels",
     "Abstain",
     "ArpaLM",
     "BayesROVER",

@@ -15,7 +15,8 @@
 13. [Benchmark](benchmark.md): the classes against the best single recogniser on six public speech sets.
 14. [Shared errors](shared-errors.md): when a vote loses to the best single source on simulated sources that make the same errors.
 15. [Tune](tune.md): `tune.select` chooses the sources, their number and the parameters by cross-validation over groups.
-16. Algorithms:
+16. [Calibration](calibration.md): `Calibrate` maps the confidences of each source to probabilities; `nce` and `ece` measure them.
+17. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
@@ -32,7 +33,7 @@
    - [LMROVER](algorithms/LMROVER.md): an n-gram model chooses among the tied words, and the ARPA format.
    - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
-17. Selection of a whole hypothesis: the output is one source, not a new word string.
+18. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
    - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.

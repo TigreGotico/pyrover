@@ -39,6 +39,8 @@ print(AvgConfidenceROVER().combine(sources).text)  # a c
 
 In the middle slot, `b` scores 0.66, `x` scores 0.37 and the null cell scores 0.69, so the null cell wins.
 
+The vote reads `conf` as a probability. To calibrate the confidences of each source first, see [calibration](../calibration.md).
+
 ## Source
 
 Key `fiscus1997`, section 2.2.2: the trained values are `alpha = 0.2` and `null_conf = 0.8`. See [sources](../sources.md).

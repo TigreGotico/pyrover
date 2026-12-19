@@ -55,6 +55,8 @@ sources = [
 print(SCTKROVER(method="maxconfa", alpha=0.7).combine(sources).text)  # a b c
 ```
 
+The methods that use confidences read `conf` as a probability. To calibrate the confidences of each source first, see [calibration](../calibration.md).
+
 ## Source
 
 Key `sctk_rover`: the options `-m` (methods), `-a` (alpha, default 1.0) and `-c` (null confidence, default 0.0). See [sources](../sources.md).
