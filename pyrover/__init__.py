@@ -28,6 +28,7 @@ from pyrover.metrics import (
     oracle_wer,
     wer,
 )
+from pyrover.oracle import OracleROVER
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Blend, Protect
@@ -74,6 +75,7 @@ def catalogue() -> dict[str, str]:
         "AvgConfidenceROVER": "fiscus1997",
         "MaxConfidenceROVER": "fiscus1997",
         "SCTKROVER": "sctk_rover",
+        "OracleROVER": "sctk_rover",
         "TimeROVER": "sctk_time_distance",
         "WeightedROVER": "original",
         "MinRiskROVER": "original",
@@ -110,6 +112,7 @@ __all__ = [
     "PREFER",
     "ROVER",
     "SCTKROVER",
+    "OracleROVER",
     "AvgConfidenceROVER",
     "Candidate",
     "ConfidenceSelect",

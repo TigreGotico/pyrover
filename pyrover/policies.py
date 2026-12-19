@@ -157,26 +157,31 @@ class Abstain:
 
     @staticmethod
     def _keep_anchor(decision, anchor, cells, network) -> None:
-        cell = cells[anchor]
         decision.weight = 0.0
         decision.flags.add("kept_anchor")
-        decision.key = network.key(tuple(t.value for t in cell))
-        own = _own_words(cell)
-        if is_tabled(cell):
-            decision.flags.add("convention")
-        decision.tokens = own
-        decision.time_source = anchor if own and _timed(own) else None
-        if not own or _timed(own):
-            return
-        donors = sorted(
-            (s for s in network.order if cells[s] and _timed(cells[s])),
-            key=lambda s: -network.weight(s),
-        )
-        if donors:
-            donor = cells[donors[0]]
-            decision.tokens = _retime(own, donor[0].start, donor[-1].end)
-            decision.time_source = donors[0]
-            decision.flags.add("time_borrowed")
+        take_cell(decision, anchor, cells, network)
+
+
+def take_cell(decision, source, cells, network) -> None:
+    """Give the decision the own words of the cell of `source`, with its times, or borrowed times."""
+    cell = cells[source]
+    decision.key = network.key(tuple(t.value for t in cell))
+    own = _own_words(cell)
+    if is_tabled(cell):
+        decision.flags.add("convention")
+    decision.tokens = own
+    decision.time_source = source if own and _timed(own) else None
+    if not own or _timed(own):
+        return
+    donors = sorted(
+        (s for s in network.order if cells[s] and _timed(cells[s])),
+        key=lambda s: -network.weight(s),
+    )
+    if donors:
+        donor = cells[donors[0]]
+        decision.tokens = _retime(own, donor[0].start, donor[-1].end)
+        decision.time_source = donors[0]
+        decision.flags.add("time_borrowed")
 
 
 class Protect:

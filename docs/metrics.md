@@ -61,7 +61,7 @@ Tie rule: the counts come from `alignment`, with the rule of that function.
 
 ## oracle_wer
 
-`oracle_wer(network, reference)` returns an `OracleResult(errors, ref, path)`. It takes a `Network` or a `Result`. `errors` is the lowest edit count of any path that takes one output form from each slot. The form of a cell is the tuple of its token values. A joined token of `SplitMergeROVER` counts as the words of its source. A token that the `convention` table produced counts as the words of its canonical form, so the bound holds for the output of a table. A null cell gives the empty form. `rate` is `errors / ref`, or `None` when `ref` is 0. `path` holds the chosen form of each slot: the value for a form of one token, a tuple for a form of more tokens, and `None` for the empty form.
+`oracle_wer(network, reference)` returns an `OracleResult(errors, ref, path)`. It takes a `Network` or a `Result`. `errors` is the lowest edit count of any path that takes one output form from each slot. The form of a cell is the tuple of its token values. A joined token of `SplitMergeROVER` counts as the words of its source. A token that the `convention` table produced counts as the words of its canonical form, so the bound holds for the output of a table. A null cell gives the empty form. `rate` is `errors / ref`, or `None` when `ref` is 0. `path` holds the chosen form of each slot: the value for a form of one token, a tuple for a form of more tokens, and `None` for the empty form. When a token value is itself a tuple, a path entry of one token and of several tokens can look the same. `OracleROVER` gives the chosen tokens themselves.
 
 ```python
 from pyrover import Hypothesis, ROVER, oracle_wer
@@ -72,6 +72,8 @@ print(got.errors, got.path)  # 0 ('red', 'cat', 'jumps')
 ```
 
 The oracle is a lower bound for every output that takes one cell form per slot. That includes every voter and the policy switches (`Protect`, `Blend`, and `Abstain` with `keep_anchor`). Two outputs can go below it: `Abstain` with `outcome="null"`, which can delete a word in a slot that has no null cell, and the mask token of `Abstain` and `Protect`, which is not a form of any cell.
+
+[OracleROVER](algorithms/OracleROVER.md) returns the path as a `Result`, with the words and the times of the chosen cells.
 
 Tie rule: from the last slot backwards, the form that comes first in the first-support order of its slot wins. Inside one form, equal costs prefer the pair, then the insertion of a form token, then the deletion of a reference token. The choice inside a form also fixes the reference position where the earlier slot ends, before that slot is chosen. For example, if the last slot can either replace the one reference word or insert after it, the pair wins, so the earlier slots end with no reference word consumed and choose the empty form.
 

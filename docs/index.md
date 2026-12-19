@@ -20,6 +20,7 @@
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
    - [SCTKROVER](algorithms/SCTKROVER.md): the SCTK `rover` methods.
+   - [OracleROVER](algorithms/OracleROVER.md): the path with the fewest errors against a reference, as a result.
    - [TimeROVER](algorithms/TimeROVER.md): alignment by word times, as in `rover -T`.
    - [WeightedROVER](algorithms/WeightedROVER.md): frequency vote with source weights.
    - [MinRiskROVER](algorithms/MinRiskROVER.md): lowest expected edit distance.

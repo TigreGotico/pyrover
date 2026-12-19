@@ -240,15 +240,22 @@ def oracle_wer(
     """
     net = network.network if isinstance(network, Result) else network
     ref = _prepare(reference, tokenizer, lower)
+    errors, forms = _oracle_forms(net, ref, lower)
+    path = tuple(f[0] if len(f) == 1 else f or None for f in forms)
+    return OracleResult(errors, len(ref), path)
+
+
+def _oracle_forms(net: Network, ref: list, lower: bool = False) -> tuple[int, list[tuple]]:
+    """The oracle error count and the chosen form of each slot, as a tuple of token values."""
     n = len(ref)
     inf = math.inf
     best = [float(p) for p in range(n + 1)]  # best[p]: errors with p reference tokens consumed
     chosen: list[list[int]] = []  # chosen[slot][p]: index of the winning candidate
     origin: list[list[list[int]]] = []  # origin[slot][c][p]: reference position at which the candidate began
-    keys: list[list[Any]] = []
+    forms_of: list[list[tuple]] = []
     for j in range(len(net.slots)):
         cands = _forms(net, j)
-        keys.append([f[0] if len(f) == 1 else f or None for f in cands])
+        forms_of.append(cands)
         win = [0] * (n + 1)
         top = [inf] * (n + 1)
         starts = []
@@ -263,14 +270,14 @@ def oracle_wer(
         best = top
         chosen.append(win)
         origin.append(starts)
-    path: list[Any] = []
+    forms: list[tuple] = []
     p = n
     for j in range(len(net.slots) - 1, -1, -1):
         c = chosen[j][p]
-        path.append(keys[j][c])
+        forms.append(forms_of[j][c])
         p = origin[j][c][p]
-    path.reverse()
-    return OracleResult(int(best[n]), n, tuple(path))
+    forms.reverse()
+    return int(best[n]), forms
 
 
 def _forms(net: Network, j: int) -> list[tuple]:
