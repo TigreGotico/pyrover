@@ -21,8 +21,10 @@ from pathlib import Path
 
 from pyrover import (
     ROVER,
+    BayesROVER,
     ConfusionNetworkCombination,
     CrowdKitROVER,
+    DawidSkeneROVER,
     HybridSelect,
     LVROVER,
     MajoritySelect,
@@ -45,6 +47,7 @@ SYSTEMS = (
     "whisper-large-v3-turbo"
 ).split()
 KS = (3, 5, 7, 9, 11, 13)
+LABELS = (3, 10, 100)  # the values of `labels` that the development part chooses from
 B, ALPHA, SEED = 10000, 0.025, 0
 WEAK_GROUPS = 10  # fewer test groups than this: the interval is marked weak
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "public.json"
@@ -72,7 +75,14 @@ CLASSES = {
     "MajoritySelect": _plain(lambda w: MajoritySelect()),
     "HybridSelect": _plain(lambda w: HybridSelect()),
 }
+# name -> (class, fit on the items of the development part); w: {"accuracies": [...], "labels": n}
+LEARNED = {
+    "BayesROVER": (BayesROVER, lambda engine, items: engine.fit([it[1] for it in items], [it[2] for it in items])),
+    "DawidSkeneROVER": (DawidSkeneROVER, lambda engine, items: engine.fit([it[1] for it in items])),
+}
 EXTRA = {
+    "BayesROVER": _plain(lambda w: BayesROVER(**w)),
+    "DawidSkeneROVER": _plain(lambda w: DawidSkeneROVER(**w)),
     "ROVER-centroid": _plain(lambda w: ROVER(order="centroid")),
     "ROVER-oracle": lambda w: lambda srcs, ref: (None, oracle_wer(ROVER().combine(srcs).network, ref).errors),
     "OracleSelect": lambda w: lambda srcs, ref: (None, edit_counts(ref, _ORACLE(srcs, ref)).errors),
@@ -286,11 +296,32 @@ def run(path: Path, name: str, weights, items, jobs: int) -> dict[str, list]:
     return {it[0]: done[it[0]] for it in items}
 
 
+def fit(path: Path, name: str, labels: int, items) -> dict:
+    """The accuracies that a learned class finds on the items. Cached like `run`."""
+    digest = hashlib.sha256(json.dumps([name, labels, items]).encode()).hexdigest()[:12]
+    path = path.with_name(f"{path.stem}.{digest}.json")
+    if not path.exists():
+        make, learn = LEARNED[name]
+        engine = learn(make(labels=labels), items)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        found = {"accuracies": engine.accuracies}
+        if name == "DawidSkeneROVER":
+            found["converged"] = engine.converged
+        path.write_text(json.dumps(found))
+    return json.loads(path.read_text())
+
+
 def summarise(entries: dict[str, list]) -> tuple[int, int | None, dict[str, int]]:
     """Reference words, errors (None when any utterance raised), and the count of each error message."""
     errs = Counter(r[3] for r in entries.values() if r[3])
     n = sum(r[1] for r in entries.values())
     return n, (None if errs else sum(r[2] for r in entries.values())), dict(errs)
+
+
+def difference(sums, base_sums) -> dict:
+    """WER of `sums` minus WER of `base_sums` in points, with the paired interval over the groups."""
+    pi = paired_bootstrap(sums, base_sums, B=B, alpha=ALPHA, seed=SEED)
+    return {"delta": 100 * pi.delta, "delta_low": 100 * pi.low, "delta_high": 100 * pi.high, "poi": pi.poi}
 
 
 # ---------------------------------------------------------------- diagnostics
@@ -392,7 +423,29 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
     best_sums = group_sums({u: single[best][u] for u in test}, group, test_groups)
     best_wer = bootstrap_wer(best_sums, B=B, alpha=ALPHA, seed=SEED)
 
-    classes = {}
+    classes, rover_sums = {}, None
+
+    def score_on_test(cname, rec, k, w, dev_errors):
+        """Add the test results of one class at the setting that the development part chose."""
+        nonlocal rover_sums
+        entries = run(work / "runs" / name / f"{cname}.k{k}.test.jsonl", cname, w, items(test, k), jobs)
+        _, e, errs = summarise(entries)
+        rec.update(k=k, dev_wer=100 * dev_errors / dev_words, errors_on_test=errs)
+        classes[cname] = rec
+        if e is None:
+            print(f"  {cname}: k={k} raised: {errs}")
+            return
+        sums = group_sums({u: (r[1], r[2]) for u, r in entries.items()}, group, test_groups)
+        if cname == "ROVER":
+            rover_sums = sums
+        wi = bootstrap_wer(sums, B=B, alpha=ALPHA, seed=SEED)
+        rec.update(test_wer=100 * wi.wer, test_low=100 * wi.low, test_high=100 * wi.high, **difference(sums, best_sums))
+        if rover_sums is not None:
+            rec["against_rover"] = difference(sums, rover_sums)
+        print(f"  {cname}: k={k} dev {rec['dev_wer']:.2f} test {rec['test_wer']:.2f} "
+              f"[{rec['test_low']:.2f}, {rec['test_high']:.2f}] delta {rec['delta']:+.2f} "
+              f"[{rec['delta_low']:+.2f}, {rec['delta_high']:+.2f}] poi {rec['poi']:.4f}")
+
     for cname in CLASSES:
         dev_table, errors = {}, {}
         for k in ks:
@@ -409,21 +462,38 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
             print(f"  {cname}: raised on every k: {errors}")
             classes[cname] = rec
             continue
-        w = [devw[s] for s in order[:k]]
-        entries = run(work / "runs" / name / f"{cname}.k{k}.test.jsonl", cname, w, items(test, k), jobs)
-        n, e, errs = summarise(entries)
-        rec.update(k=k, dev_wer=100 * dev_table[k] / dev_words, errors_on_test=errs)
-        if e is not None:
-            sums = group_sums({u: (r[1], r[2]) for u, r in entries.items()}, group, test_groups)
-            wi = bootstrap_wer(sums, B=B, alpha=ALPHA, seed=SEED)
-            pi = paired_bootstrap(sums, best_sums, B=B, alpha=ALPHA, seed=SEED)
-            rec.update(test_wer=100 * wi.wer, test_low=100 * wi.low, test_high=100 * wi.high,
-                       delta=100 * pi.delta, delta_low=100 * pi.low, delta_high=100 * pi.high, poi=pi.poi)
-        classes[cname] = rec
-        print(f"  {cname}: k={k} dev {rec['dev_wer']:.2f} test "
-              + (f"{rec['test_wer']:.2f} [{rec['test_low']:.2f}, {rec['test_high']:.2f}] delta {rec['delta']:+.2f} "
-                 f"[{rec['delta_low']:+.2f}, {rec['delta_high']:+.2f}] poi {rec['poi']:.4f}"
-                 if e is not None else f"raised: {errs}"))
+        score_on_test(cname, rec, k, [devw[s] for s in order[:k]], dev_table[k])
+
+    for cname in LEARNED:
+        dev_table, fits, errors = {}, {}, {}
+        for k in ks:
+            for labels in LABELS:
+                stem = f"{cname}.k{k}.labels{labels}"
+                try:
+                    fits[k, labels] = fit(work / "runs" / name / f"{stem}.fit.json", cname, labels, items(dev, k))
+                except Exception as exc:
+                    dev_table[k, labels] = None
+                    errors[f"{k}/{labels}"] = {f"{type(exc).__name__}: {exc}": 1}
+                    continue
+                w = {"accuracies": fits[k, labels]["accuracies"], "labels": labels}
+                entries = run(work / "runs" / name / f"{stem}.dev.jsonl", cname, w, items(dev, k), jobs)
+                _, e, errs = summarise(entries)
+                dev_table[k, labels] = e
+                if errs:
+                    errors[f"{k}/{labels}"] = errs
+        rec = {"dev_wer_by_k": {str(kk): {str(n): None if dev_table[kk, n] is None else 100 * dev_table[kk, n] / dev_words
+                                          for n in LABELS} for kk in ks}}
+        if errors:
+            rec["errors_on_dev"] = errors
+        best_cell = choose_k(dev_table)
+        if best_cell is None:
+            print(f"  {cname}: raised on every k and labels: {errors}")
+            classes[cname] = rec
+            continue
+        k, labels = best_cell
+        rec.update(labels=labels, **fits[k, labels])
+        w = {"accuracies": rec["accuracies"], "labels": labels}
+        score_on_test(cname, rec, k, w, dev_table[k, labels])
 
     result = {
         "split": split, "left_out_empty_reference": left_out, "cleaning": clean_stats,

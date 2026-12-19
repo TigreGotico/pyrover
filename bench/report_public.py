@@ -33,6 +33,12 @@ def delta(c: dict) -> str:
     return f"{c['delta']:+.2f} [{c['delta_low']:+.2f}, {c['delta_high']:+.2f}]"
 
 
+def against_rover(d: dict) -> str:
+    """The difference; bold when the interval does not contain 0."""
+    text = f"{d['delta']:+.2f}"
+    return f"**{text}**" if d["delta_low"] > 0 or d["delta_high"] < 0 else text
+
+
 def tables(sets: dict) -> dict[str, str]:
     split, main, classes, sources, order, shared, bounds = [], [], [], [], [], [], []
     for s, name in NAMES.items():
@@ -50,11 +56,21 @@ def tables(sets: dict) -> dict[str, str]:
         bounds.append([name, str(b["k"]), f"{rover['test_wer']:.2f}", f"{b['oracle_select_wer']:.2f}", f"{b['rover_oracle_wer']:.2f}"])
     for c in next(iter(sets.values()))["classes"]:
         classes.append([f"`{c}`", *(f"{sets[s]['classes'][c]['delta']:+.2f}" for s in NAMES)])
+    rover_rows, learned = [], []
+    for c in next(iter(sets.values()))["classes"]:
+        if c != "ROVER":
+            rover_rows.append([f"`{c}`", *(against_rover(sets[s]["classes"][c]["against_rover"]) for s in NAMES)])
+    for s, name in NAMES.items():
+        for c in ("BayesROVER", "DawidSkeneROVER"):
+            x = sets[s]["classes"][c]
+            learned.append([name, f"`{c}`", str(x["k"]), str(x["labels"]), f"{x['test_wer']:.2f}", delta(x["against_rover"])])
     three = ["groups", "utterances", "words"]
     return {
         "split": table(["Set", *(f"Dev {x}" for x in three), *(f"Test {x}" for x in three)], split),
         "main": table(["Set", "Best single system", "WER", "Sources", "`ROVER` WER", "Difference, 95 % interval"], main),
         "classes": table(["Class", *NAMES.values()], classes),
+        "against_rover": table(["Class", *NAMES.values()], rover_rows),
+        "learned": table(["Set", "Class", "Sources", "`labels`", "WER", "Difference to `ROVER`, 95 % interval"], learned),
         "sources": table(["Set", "Best single", "3", "5", "7", "9", "11", "13"], sources),
         "order": table(["Set", "Best first", "10 random orders", "Texts that change, %", "`centroid`", "Texts that change, %"], order),
         "shared": table(["Set", "Same wrong output, %", "Joint errors against chance"], shared),

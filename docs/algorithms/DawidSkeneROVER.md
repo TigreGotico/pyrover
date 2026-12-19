@@ -82,6 +82,7 @@ print(rover(["y", "x", "z"]))                     # x
 
 ## Limits
 
+- On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. On two of the six sets (MLS and VoxPopuli) the interval is above 0.
 - The model assumes errors that are independent given the true label. See the first section.
 - With two sources, the model has two accuracies, but the data shows only how often the sources agree. Many pairs of accuracies fit equally well, and EM returns one of them. Use at least three sources.
 - EM finds a local maximum, not always the global one.

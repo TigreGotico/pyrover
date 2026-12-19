@@ -84,6 +84,7 @@ By hand: the first source has 7 hits in 10 slots, and (7 + 1) / (10 + 2) = 2/3. 
 
 ## Limits
 
+- On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. The accuracies of the sources that vote differ by less than 0.06 on each set.
 - The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence.
 - The sources must err independently of each other given the true label. See [DawidSkeneROVER](DawidSkeneROVER.md) for the effect of shared errors.
 - The development set must look like the data. The accuracies are counts on that set.

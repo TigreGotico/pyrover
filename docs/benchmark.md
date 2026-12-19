@@ -1,6 +1,6 @@
 # Benchmark on public speech
 
-Six public Italian speech sets, 13 speech recognisers and ten classes of pyrover. The question: is a vote better than the best single recogniser?
+Six public Italian speech sets, 13 speech recognisers and twelve classes of pyrover. The question: is a vote better than the best single recogniser?
 
 On all six sets, `ROVER()` has a lower word error rate (WER) than the best single system. On Common Voice, the WER is 3.19 % against 4.01 %.
 
@@ -68,8 +68,10 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 
 | Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `BayesROVER` | -0.81 | -0.57 | -0.91 | -1.27 | -0.33 | -0.87 |
 | `ConfusionNetworkCombination` | -0.83 | -0.59 | -0.91 | -1.30 | -0.32 | -0.87 |
 | `CrowdKitROVER` | -0.71 | -0.64 | -0.98 | -1.35 | -0.49 | -0.50 |
+| `DawidSkeneROVER` | -0.81 | -0.61 | -0.91 | -1.03 | -0.33 | -0.58 |
 | `HybridSelect` | -0.82 | -0.59 | -0.91 | -1.29 | -0.33 | -0.87 |
 | `LVROVER` | -0.73 | -0.54 | +0.05 | -0.82 | -0.50 | +0.11 |
 | `MBRSelect` | -0.82 | -0.57 | -1.09 | -1.06 | -0.31 | -0.45 |
@@ -79,7 +81,6 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 | `SplitMergeROVER` | -0.71 | -0.62 | -0.98 | -1.28 | -0.50 | -0.52 |
 | `WeightedROVER` | -0.81 | -0.57 | -0.91 | -1.27 | -0.33 | -0.87 |
 
-- This page does not test one class against another, so it gives no order of the classes.
 - `HybridSelect` is almost the same test as `ROVER`. It gives the vote when the mean agreement is at least 0.5, and its text differs from the text of `ROVER` in 12 utterances of Common Voice and in none of the other sets.
 - `ConfusionNetworkCombination` gets no posteriors here, so it is also close to `ROVER`. Its text differs in 74 of 10,111 utterances.
 - On MINDS-14 and VoxPopuli, `LVROVER` is not better than the best single system. It ran without a lexicon, and it uses only the sources that have the most common length.
@@ -87,6 +88,56 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 - The outputs have no confidences, so the confidence classes are not here.
 
 The intervals of each class are in `docs/data/public.json`.
+
+## Classes against `ROVER()`
+
+Difference to `ROVER()`, in WER points, on the test part. Each class has the number of sources that the development part chose for it. Below 0 is better than `ROVER()`. Bold: the 95 % interval does not contain 0.
+
+| Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `BayesROVER` | +0.01 | +0.02 | +0.00 | +0.01 | +0.00 | +0.00 |
+| `ConfusionNetworkCombination` | -0.01 | +0.00 | +0.00 | -0.01 | +0.01 | +0.00 |
+| `CrowdKitROVER` | **+0.11** | -0.05 | -0.08 | **-0.07** | **-0.16** | **+0.37** |
+| `DawidSkeneROVER` | +0.01 | -0.02 | +0.00 | **+0.25** | +0.00 | **+0.28** |
+| `HybridSelect` | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 |
+| `LVROVER` | **+0.09** | +0.05 | **+0.95** | **+0.46** | **-0.17** | **+0.97** |
+| `MBRSelect` | -0.00 | +0.02 | **-0.18** | **+0.23** | +0.02 | **+0.42** |
+| `MajoritySelect` | **+0.10** | +0.10 | **+0.55** | **+1.18** | +0.00 | **+0.75** |
+| `MinRiskROVER` | **+0.11** | -0.01 | -0.05 | **+0.03** | +0.04 | +0.22 |
+| `SplitMergeROVER` | **+0.11** | -0.03 | -0.08 | +0.01 | **-0.17** | **+0.35** |
+| `WeightedROVER` | +0.01 | +0.02 | +0.00 | +0.02 | +0.00 | +0.00 |
+
+These comparisons are exploratory. The table has 66 cells, so some cells can be bold by chance.
+
+- No class is better than `ROVER()` on all sets. On Common Voice, the largest set, no class has a bold value below 0.
+- `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` and `MBRSelect` have a bold value below 0 on one or two sets and a bold value above 0 on two or more others.
+
+## Accuracies learned for each source
+
+`BayesROVER` counts the accuracy of each source against the references of the development part. `DawidSkeneROVER` learns it from the outputs alone. `fit` sees the development part only. The development WER chooses the number of sources and `labels` (3, 10 or 100). These rules were fixed before the first score. The main comparison of this section is `BayesROVER` against `ROVER()` on Common Voice.
+
+| Set | Class | Sources | `labels` | WER | Difference to `ROVER`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | `BayesROVER` | 13 | 3 | 3.20 | +0.01 [-0.00, +0.02] |
+| Common Voice 17 | `DawidSkeneROVER` | 13 | 3 | 3.20 | +0.01 [-0.00, +0.03] |
+| FLEURS | `BayesROVER` | 5 | 3 | 1.55 | +0.02 [+0.00, +0.05] |
+| FLEURS | `DawidSkeneROVER` | 5 | 3 | 1.51 | -0.02 [-0.09, +0.05] |
+| MINDS-14 | `BayesROVER` | 3 | 3 | 10.15 | +0.00 [+0.00, +0.00] |
+| MINDS-14 | `DawidSkeneROVER` | 3 | 3 | 10.15 | +0.00 [+0.00, +0.00] |
+| MLS | `BayesROVER` | 9 | 3 | 8.99 | +0.01 [-0.02, +0.07] |
+| MLS | `DawidSkeneROVER` | 13 | 10 | 9.23 | +0.25 [+0.14, +0.42] |
+| mTEDx | `BayesROVER` | 3 | 3 | 9.05 | +0.00 [+0.00, +0.00] |
+| mTEDx | `DawidSkeneROVER` | 3 | 3 | 9.05 | +0.00 [+0.00, +0.00] |
+| VoxPopuli | `BayesROVER` | 3 | 3 | 15.43 | +0.00 [+0.00, +0.00] |
+| VoxPopuli | `DawidSkeneROVER` | 3 | 3 | 15.71 | +0.28 [+0.11, +0.48] |
+
+- No interval of either class is below 0. `DawidSkeneROVER` on FLEURS has a difference of -0.02, and its interval contains 0. `DawidSkeneROVER` is worse on MLS and on VoxPopuli.
+- Across all 13 systems the development WER spans widely: FLEURS 2.1 to 9.0, MINDS-14 10.9 to 23.8, MLS 8.6 to 18.3, VoxPopuli 12.4 to 28.3. But the word accuracies that `BayesROVER` learns for the sources that vote differ by less than 0.06 on each set. On Common Voice, all 13 systems vote, and their accuracies are 0.90 to 0.96. With such accuracies, two sources that agree always win against a third one. The accuracies decide only ties and close votes.
+- `ROVER()` gets the sources in the order of their development WER, and a tie goes to the first source. Thus it uses a part of the same knowledge.
+- On the development part, `BayesROVER` is within 0.05 points of `ROVER()` for each number of sources and each value of `labels`.
+- `DawidSkeneROVER` trusts sources that share their errors, and the section on shared errors shows that these systems do. This can explain its two losses, but this page does not test it.
+
+Use `ROVER()` with a chosen number of sources for systems like these. The learned classes are for sources whose accuracies differ much more. The accuracies of the voting sources in this benchmark differ by less than 0.06, so it does not test that case.
 
 ## More sources are not always better
 

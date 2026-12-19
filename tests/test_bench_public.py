@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from pyrover import DawidSkeneROVER
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -213,6 +215,33 @@ def test_every_choice_uses_the_development_part(tmp_path, monkeypatch):
         assert (c["dev_wer"], c["test_wer"]) == (0.0, 0.0)
         assert [c["delta"], c["delta_low"], c["delta_high"], c["poi"]] == pytest.approx([-20, -20, -20, 1])
     assert res["weak_intervals"]
+    # the accuracies count the development part: 9, 8 and 6 hits in 10 slots, add-one smoothing
+    bayes = res["classes"]["BayesROVER"]
+    assert bayes["accuracies"] == pytest.approx([10 / 12, 9 / 12, 7 / 12])
+    em = res["classes"]["DawidSkeneROVER"]
+    sources = [[texts[f"{g}_0_00"][1][s] for s in ("s1", "s2", "s3")] for g in sorted(dev)]
+    assert em["accuracies"] == pytest.approx(DawidSkeneROVER(labels=em["labels"]).fit(sources).accuracies)
+    assert bayes["labels"] == 3  # every value gives the same text, so the smallest one wins
+    for c in (bayes, em):
+        assert (c["k"], c["dev_wer"], c["test_wer"]) == (3, 0.0, 0.0)
+        assert c["against_rover"]["delta"] == 0.0
+
+
+def test_the_development_part_chooses_labels(tmp_path, monkeypatch):
+    # s1 is always right; s2 and s3 share an error in one word of four. Few labels: s1 wins that slot. Many: s2 and s3 win.
+    monkeypatch.setattr(public, "KS", (3,))
+    monkeypatch.setattr(public, "LABELS", (100, 2))
+    monkeypatch.setattr(public, "B", 50)
+    names = [f"u{i}" for i in range(20)]
+    texts = {u: ("a b c d", {"s1": "a b c d", "s2": "a b c x", "s3": "a b c x"}) for u in names}
+    make_set(tmp_path, "fleurs", texts, ["s1", "s2", "s3"])
+    res = public.run_set(tmp_path / "refs", tmp_path / "out", tmp_path / "work", "fleurs", 1, ["s1", "s2", "s3"], identity)
+    c = res["classes"]["BayesROVER"]
+    # 40 slots of the development part: 40, 30 and 30 hits
+    assert c["accuracies"] == pytest.approx([41 / 42, 31 / 42, 31 / 42])
+    assert c["dev_wer_by_k"] == {"3": {"100": 25.0, "2": 0.0}}
+    assert (c["labels"], c["test_wer"]) == (2, 0.0)
+    assert c["against_rover"]["delta"] == -25.0
 
 
 @pytest.mark.parametrize("utterances, weak", [(18, True), (20, False)])  # 9 and 10 groups in the test part
@@ -229,9 +258,210 @@ def test_weak_intervals_have_fewer_than_ten_test_groups(tmp_path, monkeypatch, u
 def test_the_protocol_constants():
     # alpha is cut on each side, so 0.025 gives a 95 % interval
     assert (public.KS, public.B, public.ALPHA, public.SEED) == ((3, 5, 7, 9, 11, 13), 10000, 0.025, 0)
+    assert public.LABELS == (3, 10, 100)
 
 
 def test_the_tables_of_the_docs_page_are_those_of_the_stored_numbers():
     page = (ROOT / "docs" / "benchmark.md").read_text()
     for name, text in report_public.tables(report_public.load()).items():
         assert text in page, name
+
+
+# ---------------------------------------------------------------- the choice of the learned classes
+
+
+class FakeLearned:
+    """Stands in for a learned class: the fit has fixed accuracies; the vote has a set number of errors."""
+
+    def __init__(self, labels):
+        self.labels = labels
+        self.accuracies = [0.5, 0.5, 0.5]
+        self.converged = True
+
+
+def patch_learned(monkeypatch, learn=lambda engine, items: engine, combine=None, errors=None):
+    """Both learned classes become FakeLearned. `errors[len(ref), k, labels]` words of the vote are wrong."""
+
+    def vote(w):
+        def f(srcs, ref):
+            n = errors[len(ref.split())][len(srcs), w["labels"]]
+            return " ".join(["x"] * n + ref.split()[n:]), None
+
+        return f
+
+    for name in public.LEARNED:
+        monkeypatch.setitem(public.LEARNED, name, (FakeLearned, learn))
+        monkeypatch.setitem(public.EXTRA, name, combine or (lambda w: vote(w)))
+
+
+def learned_set(tmp_path, monkeypatch, errors):
+    """Five systems that all give the reference. Development part: 2 utterances of 4 words. Test part: 3 of 6."""
+    monkeypatch.setattr(public, "KS", (3, 5))
+    monkeypatch.setattr(public, "LABELS", (3, 10))
+    monkeypatch.setattr(public, "B", 50)
+    systems = ["s1", "s2", "s3", "s4", "s5"]
+    dev, test = halves([f"{i}" for i in range(5)])
+    texts = {f"{g}_0_00": ("a b c d", {s: "a b c d" for s in systems}) for g in dev}
+    texts |= {f"{g}_0_00": ("e f g h i j", {s: "e f g h i j" for s in systems}) for g in test}
+    make_set(tmp_path, "mls", texts, systems)
+    patch_learned(monkeypatch, errors=errors)
+    return public.run_set(tmp_path / "refs", tmp_path / "out", tmp_path / "work", "mls", 1, systems, identity)
+
+
+TEST_ERRORS = {(3, 3): 1, (3, 10): 2, (5, 3): 0, (5, 10): 1}  # words wrong in a 6-word utterance
+
+
+def test_the_learned_choice_uses_the_development_part_and_breaks_ties_to_the_smaller_k(tmp_path, monkeypatch):
+    # Words wrong in a 4-word utterance of the development part, 2 utterances, 8 words:
+    #   (k, labels) = (3, 3): 2 each, 4 in all, 50 %; (3, 10): 1 each, 2 in all, 25 %; (5, 3): 25 %; (5, 10): 50 %.
+    # (3, 10) and (5, 3) tie at 2 errors: the smaller k wins, so (3, 10). With the test part (the cells 1, 2, 0 and 1
+    # words wrong in each of 3 utterances) the choice would be (5, 3), which has no error.
+    dev_errors = {(3, 3): 2, (3, 10): 1, (5, 3): 1, (5, 10): 2}
+    res = learned_set(tmp_path, monkeypatch, {4: dev_errors, 6: TEST_ERRORS})
+    assert res["split"] == {"dev": {"groups": 2, "utterances": 2, "words": 8}, "test": {"groups": 3, "utterances": 3, "words": 18}}
+    for name in public.LEARNED:
+        c = res["classes"][name]
+        assert c["dev_wer_by_k"] == {"3": {"3": 50.0, "10": 25.0}, "5": {"3": 25.0, "10": 50.0}}
+        assert (c["k"], c["labels"], c["dev_wer"]) == (3, 10, 25.0)
+        # test part at (3, 10): 2 wrong words in each of 3 utterances, 6 of 18
+        assert c["test_wer"] == pytest.approx(100 * 6 / 18)
+
+
+def test_the_learned_choice_of_four_equal_cells_is_the_smallest_k_then_the_smallest_labels(tmp_path, monkeypatch):
+    res = learned_set(tmp_path, monkeypatch, {4: {cell: 1 for cell in TEST_ERRORS}, 6: TEST_ERRORS})
+    for name in public.LEARNED:
+        c = res["classes"][name]
+        assert c["dev_wer_by_k"] == {"3": {"3": 25.0, "10": 25.0}, "5": {"3": 25.0, "10": 25.0}}
+        assert (c["k"], c["labels"], c["dev_wer"]) == (3, 3, 25.0)
+        assert c["test_wer"] == pytest.approx(100 * 3 / 18)  # 1 wrong word in each of 3 utterances
+
+
+def test_choose_k_with_pairs_of_k_and_labels():
+    assert public.choose_k({(3, 10): 2, (5, 3): 2, (3, 3): 4, (5, 10): 4}) == (3, 10)
+    assert public.choose_k({(5, 3): 1, (3, 10): 1, (3, 3): 1, (5, 10): 1}) == (3, 3)
+    assert public.choose_k({(3, 3): None, (5, 10): 7}) == (5, 10)
+
+
+# ---------------------------------------------------------------- the fit
+
+
+def em_by_hand(items, labels):
+    """One-coin EM of Zhang et al. 2016 (Eq. 14 and 15) on items of one word each: the accuracy of each source.
+
+    Start from the vote shares, M step first, clip to [1e-6, 1 - 1e-6], stop when the largest change is at most
+    1e-6 or after 100 rounds. A slot has max(labels, distinct words) labels; unused labels were given by nobody."""
+    m = len(items[0])
+    q = [{w: row.count(w) / m for w in set(row)} for row in items]
+    previous = None
+    for _ in range(100):
+        p = [min(max(sum(qj[row[i]] for row, qj in zip(items, q)) / len(items), 1e-6), 1 - 1e-6) for i in range(m)]
+        q = []
+        for row in items:
+            k = max(labels, len(set(row)))
+            weight = {}
+            for w in set(row):
+                weight[w] = 1.0
+                for i in range(m):
+                    weight[w] *= p[i] if row[i] == w else (1 - p[i]) / (k - 1)
+            nobody = 1.0
+            for i in range(m):
+                nobody *= (1 - p[i]) / (k - 1)
+            total = sum(weight.values()) + (k - len(set(row))) * nobody
+            q.append({w: x / total for w, x in weight.items()})
+        if previous is not None and max(abs(a - b) for a, b in zip(p, previous)) <= 1e-6:
+            break
+        previous = p
+    return p
+
+
+def test_the_fit_of_dawid_skene_uses_the_labels_of_the_search(tmp_path):
+    rows = [("x", "x", "x")] * 8 + [("x", "x", "y")] * 3 + [("x", "y", "x")] * 2 + [("y", "x", "x")] * 2 + [("x", "y", "z")] * 3
+    items = [(f"u{i}", list(row), "x", None) for i, row in enumerate(rows)]
+    by_labels = {n: em_by_hand(rows, n) for n in (3, 10)}
+    assert max(abs(a - b) for a, b in zip(*by_labels.values())) > 1e-3  # the two values of labels give other accuracies
+    for n, want in by_labels.items():
+        got = public.fit(tmp_path / f"d{n}.json", "DawidSkeneROVER", n, items)
+        assert got["accuracies"] == pytest.approx(want, abs=1e-9)
+        assert got["converged"] is True
+
+
+def test_the_fit_of_bayes_pairs_each_reference_with_its_sources(tmp_path):
+    # (hits + 1) / (slots + 2) with 6 slots in each source; hits of s1, s2, s3: 2 + 1 + 2, 1 + 2 + 0, 0 + 1 + 1
+    data = [("a b", ["a b", "a c", "x y"]), ("c d", ["c x", "c d", "x d"]), ("e f", ["e f", "x x", "e x"])]
+    items = [(f"u{i}", srcs, ref, None) for i, (ref, srcs) in enumerate(data)]
+    got = public.fit(tmp_path / "b.json", "BayesROVER", 10, items)
+    assert got == {"accuracies": pytest.approx([6 / 8, 4 / 8, 3 / 8])}
+
+
+# ---------------------------------------------------------------- the paired difference
+
+
+def test_the_difference_is_the_paired_interval_with_the_protocol_seed(monkeypatch):
+    from pyrover import paired_bootstrap
+
+    monkeypatch.setattr(public, "B", 200)
+    sums = [(10, 1), (10, 3), (10, 0), (10, 2), (10, 4)]
+    base = [(10, 2), (10, 2), (10, 2), (10, 2), (10, 1)]
+    got = public.difference(sums, base)
+    pi = paired_bootstrap(sums, base, B=200, alpha=0.025, seed=0)
+    assert got == {"delta": 100 * pi.delta, "delta_low": 100 * pi.low, "delta_high": 100 * pi.high, "poi": pi.poi}
+    assert got["delta"] == pytest.approx(100 * (10 - 9) / 50)  # 10 errors against 9 in 50 words
+    assert got["delta_low"] < got["delta_high"]
+    other = paired_bootstrap(sums, base, B=200, alpha=0.025, seed=1)
+    assert (100 * other.low, 100 * other.high) != (got["delta_low"], got["delta_high"])
+
+
+# ---------------------------------------------------------------- a learned class that raises
+
+
+def raising_set(tmp_path, monkeypatch, **patch):
+    monkeypatch.setattr(public, "KS", (3,))
+    monkeypatch.setattr(public, "LABELS", (3, 10))
+    monkeypatch.setattr(public, "B", 50)
+    systems = ["s1", "s2", "s3"]
+    make_set(tmp_path, "fleurs", {f"u{i}": ("a b", {s: "a b" for s in systems}) for i in range(6)}, systems)
+    patch_learned(monkeypatch, **patch)
+    return public.run_set(tmp_path / "refs", tmp_path / "out", tmp_path / "work", "fleurs", 1, systems, identity)
+
+
+def refuse_labels(labels):
+    def learn(engine, items):
+        if engine.labels in labels:
+            raise ValueError(f"labels {engine.labels}")
+        return engine
+
+    return learn
+
+
+def test_a_fit_that_raises_for_one_value_of_labels_is_recorded_and_the_other_value_wins(tmp_path, monkeypatch):
+    res = raising_set(tmp_path, monkeypatch, learn=refuse_labels({3}), errors={2: {(3, 10): 0}})
+    for name in public.LEARNED:
+        c = res["classes"][name]
+        assert c["dev_wer_by_k"] == {"3": {"3": None, "10": 0.0}}
+        assert c["errors_on_dev"] == {"3/3": {"ValueError: labels 3": 1}}
+        assert (c["k"], c["labels"], c["test_wer"]) == (3, 10, 0.0)
+
+
+def test_a_fit_that_raises_everywhere_leaves_a_record_without_a_choice(tmp_path, monkeypatch):
+    res = raising_set(tmp_path, monkeypatch, learn=refuse_labels({3, 10}))
+    for name in public.LEARNED:
+        assert res["classes"][name] == {
+            "dev_wer_by_k": {"3": {"3": None, "10": None}},
+            "errors_on_dev": {"3/3": {"ValueError: labels 3": 1}, "3/10": {"ValueError: labels 10": 1}},
+        }
+    assert res["classes"]["ROVER"]["test_wer"] == 0.0
+
+
+def test_a_vote_that_raises_is_recorded_for_each_utterance(tmp_path, monkeypatch):
+    def broken(w):
+        def f(srcs, ref):
+            raise RuntimeError("bad")
+
+        return f
+
+    res = raising_set(tmp_path, monkeypatch, combine=broken)
+    for name in public.LEARNED:  # 3 groups in the development part, one utterance each
+        assert res["classes"][name] == {
+            "dev_wer_by_k": {"3": {"3": None, "10": None}},
+            "errors_on_dev": {"3/3": {"RuntimeError: bad": 3}, "3/10": {"RuntimeError: bad": 3}},
+        }
