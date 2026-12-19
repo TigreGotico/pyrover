@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import hashlib
+import math
 import random
 
+import pytest
+
 from pyrover.metrics import EditCounts, edit_counts
-from pyrover.sim import Channel, corrupt, simulate
+from pyrover.sim import Channel, _position, corrupt, simulate
 
 N = 20000
 REFERENCE = list(range(N))  # unique items
@@ -95,3 +99,72 @@ def test_draw_order_is_fixed():
     [(items, confs)] = simulate(["p", "q", "r", "p"], [channel], vocabulary, seed=3)
     assert items == expected_items
     assert confs == expected_confs
+
+
+# Hashes of the output of the code before per-channel correlation existed (sha256 of repr, first 16 digits).
+FROZEN = {
+    (1, 0.0): "3b6533ff32dee4df", (1, 0.3): "ffd34a7fc7b8b82e", (1, 1.0): "44cc2715935712e5",
+    (2, 0.0): "ff1eaf46da1e4fd9", (2, 0.3): "436cdc0cee89b85a", (2, 1.0): "20a0d8f8df74bc47",
+    (3, 0.0): "83992461464cd8c8", (3, 0.3): "62ca0b029505889d", (3, 1.0): "4ac1dbc349be4b5a",
+}
+
+
+@pytest.mark.parametrize("seed, c", sorted(FROZEN))
+def test_a_float_correlation_keeps_the_frozen_output(seed, c):
+    ref = [f"w{i % 37}" for i in range(300)]
+    vocab = [f"w{i}" for i in range(60)]
+    channels = [Channel(), Channel(0.08, 0.02, 0.1, "noise"), Channel(0.2, 0.0, 0.0, "none")]
+    out = simulate(ref, channels, vocab, seed=seed, correlation=c)
+    assert hashlib.sha256(repr(out).encode()).hexdigest()[:16] == FROZEN[(seed, c)]
+    assert simulate(ref, channels, vocab, seed=seed, correlation=[c] * 3) == out
+
+
+def test_a_sequence_gives_each_channel_its_own_share():
+    # Replay: one master number per position; channel k takes the shared stream when it is below correlation[k].
+    ref = [f"w{i % 37}" for i in range(400)]
+    vocab = [f"w{i}" for i in range(60)]
+    channels = [Channel(), Channel(), Channel()]
+    out = simulate(ref, channels, vocab, seed=7, correlation=[0.0, 0.4, 1.0])
+    master = random.Random("7:master")
+    own = [random.Random(f"7:channel:{k}") for k in range(3)]
+    expected = [([], []) for _ in channels]
+    shared_used = 0
+    for pos, item in enumerate(ref):
+        u = master.random()
+        shared_used += u < 0.4
+        for k, limit in enumerate([0.0, 0.4, 1.0]):
+            rng = random.Random(f"7:shared:{pos}") if u < limit else own[k]
+            for value, conf in _position(item, channels[k], vocab, rng):
+                expected[k][0].append(value)
+                expected[k][1].append(conf)
+    assert out == expected
+    assert 100 < shared_used < 220  # the 0.4 channel really mixes both streams
+    # channel 2 has correlation 1: always the shared stream. Channel 0 never shares.
+    only_shared = simulate(ref, channels, vocab, seed=7, correlation=[1.0, 1.0, 1.0])
+    assert out[2] == only_shared[2]
+    assert out[0] == simulate(ref, channels, vocab, seed=7, correlation=0.0)[0]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [[0.1, 0.2], [0.1, 0.2, 0.3, 0.4], [0.1, -0.1, 0.2], [0.1, 1.1, 0.2], [0.1, math.nan, 0.2],
+     [0.1, math.inf, 0.2], 1.5, -0.5, math.nan],
+)
+def test_a_bad_correlation_is_refused(bad):
+    with pytest.raises(ValueError):
+        simulate(list("abc"), [Channel(), Channel(), Channel()], list("abcd"), seed=0, correlation=bad)
+
+
+def test_overlap_confidence_ranges():
+    items, confs = simulate(REFERENCE, [Channel(confidence="overlap")], VOCAB, seed=2)[0]
+    kept = [c for i, c in zip(items, confs) if i < N]
+    wrong = [c for i, c in zip(items, confs) if i >= N]
+    assert all(0.3 <= c <= 1.0 for c in kept) and all(0.0 <= c <= 0.7 for c in wrong)
+    assert abs(sum(kept) / len(kept) - 0.65) < 0.01  # mean of uniform(0.3, 1.0)
+    assert abs(sum(wrong) / len(wrong) - 0.35) < 0.02  # mean of uniform(0.0, 0.7)
+    assert min(kept) < 0.31 and max(wrong) > 0.69  # the ranges are used in full
+
+
+def test_an_unknown_confidence_kind_is_refused():
+    with pytest.raises(ValueError):
+        Channel(confidence="informativ")

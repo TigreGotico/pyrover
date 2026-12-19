@@ -1,6 +1,7 @@
 """Channel simulator: synthetic sources made from a reference."""
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -12,15 +13,28 @@ class Channel:
     substitution: float = 0.1
     deletion: float = 0.05
     insertion: float = 0.05
-    confidence: str = "informative"  # "informative", "noise" or "none"
+    confidence: str = "informative"
+    """Confidence of an item:
+    "informative": right in 0.6 to 1.0, wrong in 0.0 to 0.6, uniform;
+    "overlap": right in 0.3 to 1.0, wrong in 0.0 to 0.7, so the two ranges overlap;
+    "noise": 0.0 to 1.0, whatever the item; "none": no confidence."""
+
+    def __post_init__(self):
+        if self.confidence not in _RANGES:
+            raise ValueError(f"confidence must be one of {sorted(_RANGES)}, got {self.confidence!r}")
+
+
+_RANGES = {
+    "informative": ((0.6, 1.0), (0.0, 0.6)),  # (right, wrong)
+    "overlap": ((0.3, 1.0), (0.0, 0.7)),
+    "noise": ((0.0, 1.0), (0.0, 1.0)),
+    "none": None,
+}
 
 
 def _confidence(kind: str, good: bool, rng: random.Random) -> float | None:
-    if kind == "none":
-        return None
-    if kind == "noise":
-        return rng.uniform(0.0, 1.0)
-    return rng.uniform(0.6, 1.0) if good else rng.uniform(0.0, 0.6)
+    ranges = _RANGES[kind]
+    return None if ranges is None else rng.uniform(*ranges[0 if good else 1])
 
 
 def _position(
@@ -63,21 +77,32 @@ def simulate(
     vocabulary: Sequence,
     *,
     seed: int,
-    correlation: float = 0.0,
+    correlation: float | Sequence[float] = 0.0,
 ) -> list[tuple[list, list[float | None]]]:
     """One (items, confidences) pair per channel.
 
-    A master stream draws one number per position; below `correlation` every
-    channel uses the position's shared stream (so equal channels make equal
-    errors), else each channel uses its own persistent stream.
+    A master stream draws one number u per position. Channel k uses the
+    position's shared stream (so equal channels make equal errors) when
+    u < correlation[k], else its own persistent stream. `correlation` is one
+    number for all channels or one number for each channel, each finite and in
+    0 to 1, else ValueError.
     """
+    if isinstance(correlation, Sequence):
+        shares = list(correlation)
+        if len(shares) != len(channels):
+            raise ValueError(f"{len(shares)} correlations for {len(channels)} channels")
+    else:
+        shares = [correlation] * len(channels)
+    for c in shares:
+        if not 0 <= c <= 1:
+            raise ValueError(f"correlation must be a finite number in 0 to 1, got {c!r}")
     master = random.Random(f"{seed}:master")
     own = [random.Random(f"{seed}:channel:{k}") for k in range(len(channels))]
     results: list[tuple[list, list[float | None]]] = [([], []) for _ in channels]
     for pos, item in enumerate(reference):
-        shared = master.random() < correlation
+        u = master.random()
         for k, channel in enumerate(channels):
-            rng = random.Random(f"{seed}:shared:{pos}") if shared else own[k]
+            rng = random.Random(f"{seed}:shared:{pos}") if u < shares[k] else own[k]
             for value, conf in _position(item, channel, vocabulary, rng):
                 results[k][0].append(value)
                 results[k][1].append(conf)
