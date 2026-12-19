@@ -1,0 +1,96 @@
+# Choose sources by cross-validation
+
+`pyrover.tune` chooses which sources vote, how many of them vote and the parameters of the vote. It scores each choice on groups of items that the choice did not see. The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is.
+
+## Procedure
+
+1. The groups (speakers, recordings, sets) form the folds. By default each group is one fold. With `folds=n` the groups sort by the SHA-256 hex digest of `repr(group)`, and fold `i` holds the groups at positions `i`, `i + n`, ...
+2. For each fold, the other items are the training part. The sources rank by their summed errors on the training part. A tie goes to the lower source index.
+3. Each candidate is a subset of sources and one combination of parameters. `subsets="prefix"` has one subset for each size in `ks`: the best sources of the ranking. `subsets="all"` has every subset of each size.
+4. Each candidate gets its errors on the training part. The choice is the smallest by (errors, subset size, position of the parameters in the grid, subset as a sorted tuple of indices).
+5. The chosen subset votes with its sources in rank order, best first. The held-out part scores this vote.
+6. The same procedure on all items gives `final`.
+
+The errors are `edit_counts(reference, output).errors` on the token values: the `values` of the result, and the reference split on white space when it is a string. Tokens of any type work, for example integers. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
+
+## API
+
+```python
+tune.select(make, items, *, ks=None, grid=None, subsets="prefix", folds=None, fit=False)
+```
+
+| Argument | Meaning |
+| :--- | :--- |
+| `make` | `make(**params)` returns an object with `combine(hypotheses)`. The result is a string, split on white space, or has `values`. |
+| `items` | `tune.Item(sources, reference, group)`. `sources` has one entry per source, in the same order for all items. |
+| `ks` | The sizes to try. `None`: every size from 3 to the number of sources. An even size can win, because the best source wins the ties. |
+| `grid` | `{name: [values]}`. Every combination is tried, in the order of `itertools.product`. `None`: no parameters. |
+| `subsets` | `"prefix"` or `"all"`. |
+| `folds` | `None`: leave one group out. An integer of 2 or more: that number of folds. |
+| `fit` | `True`: call `obj.fit(train_sources, train_references)` on the training part before scoring. `train_sources[j]` holds the chosen sources of training item `j`, in vote order. A class whose `fit` takes no references, such as `DawidSkeneROVER`, needs a wrapper (see below). |
+
+`ValueError` is raised for no items, items with different numbers of sources, fewer than 2 groups, fewer groups than folds, a size below 2 or above the number of sources, `ks=None` with fewer than 3 sources, a grid parameter with no values, an unknown `subsets`, and `subsets="all"` with more than 12 sources.
+
+The fold of a group comes from `repr(group)`. Use groups whose `repr` is the same in each process, such as strings, numbers and tuples of them. The default `repr` of an object holds its memory address, so its fold can change from one run to the next.
+
+`select` returns a frozen `tune.Selection`:
+
+| Field | Meaning |
+| :--- | :--- |
+| `folds` | One `tune.Fold` for each fold: `held_out_groups`, `sources` (indices, best first), `params`, `train_errors`, `train_words`, `held_out_errors`, `held_out_words`. |
+| `held_out_wer` | Pooled held-out errors divided by pooled held-out words. |
+| `in_sample_wer` | The chosen configuration of each fold on its own training part, pooled. |
+| `best_single_held_out_wer` | The best source of each training part, scored on the held-out part, pooled. |
+| `final` | `tune.Final(sources, params, errors, words)`, chosen on all items. |
+
+The difference between `in_sample_wer` and `held_out_wer` is the optimism of the choice. `best_single_held_out_wer` is the baseline that the vote must beat.
+
+## Example
+
+```python
+from pyrover import ROVER, tune
+
+words = ["a b c d", "e f g h", "i j k l", "m n o p", "q r s t", "u v w x"]
+wrong = {0: {1: "X"}, 1: {1: "X", 2: "Y"}, 2: {2: "Y"}, 3: {3: "Z"}, 4: {1: "X", 2: "Y", 3: "Z"}}
+items = []
+for reference, group in zip(words, "AABBCC"):
+    sources = []
+    for source in range(5):
+        tokens = reference.split()
+        for position, token in wrong[source].items():
+            tokens[position] = token
+        sources.append(" ".join(tokens))
+    items.append(tune.Item(sources, reference, group))
+
+result = tune.select(lambda: ROVER(), items, ks=(3, 5), subsets="all")
+print(sorted(result.final.sources), result.held_out_wer, result.best_single_held_out_wer)
+assert sorted(result.final.sources) == [0, 2, 3]  # the vote of sources 0, 2 and 3 is exact
+assert result.held_out_wer == 0.0
+assert result.best_single_held_out_wer == 0.25  # the best single source has 1 error in 4 words
+```
+
+## A fit without references
+
+`DawidSkeneROVER.fit` takes only the sources. Give `select` a subclass that drops the references:
+
+```python
+from pyrover import DawidSkeneROVER
+
+
+class DawidSkeneTune(DawidSkeneROVER):
+    def fit(self, sources, references):
+        return super().fit(sources)
+
+
+tune.select(DawidSkeneTune, items, fit=True)
+```
+
+## Prefix or all
+
+`"prefix"` tries one subset for each size, so its cost is `len(ks)` votes for each parameter combination and item. It assumes that a good vote uses the good sources. `"all"` tries every subset of each size, so its cost grows with the binomial coefficient: 5 sources give 10 subsets of size 3, 12 sources give 220. It finds subsets that the ranking hides, for example sources that make different errors. It refuses more than 12 sources. Use `"prefix"` first.
+
+With `fit=True` the engine is built and fitted again for each candidate and fold, so nothing is reused between folds. Without `fit` the errors of a candidate on an item are computed once and shared by all folds.
+
+## Why the best source votes first
+
+The merge order decides ties (see [Source order](order.md)). The sources with the fewest training errors come first, so a tie goes to the source that is most likely right. The same order holds for every item.
