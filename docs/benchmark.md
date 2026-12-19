@@ -185,6 +185,8 @@ A vote removes errors that the sources do not share. Real systems share many err
 
 The WER changes by 0.4 points at most, but the text changes in up to 35 % of the utterances. With `order="centroid"`, the text did not change in any of the orders. See [source order](order.md).
 
+The order also decides the exact ties between candidates: see [ties](order.md#ties).
+
 ## Bounds
 
 These choices look at the reference, so no real system can make them. They show how much a better choice can gain with the same sources.
