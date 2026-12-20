@@ -39,6 +39,8 @@
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
    - [IROVER](algorithms/IROVER.md): a classifier, trained against references, chooses the candidate of each slot, and `LogisticRegression`.
    - [LabelROVER](algorithms/LabelROVER.md): weighted voting of label sequences that are already aligned, with the precision and recall of each source and tag, counted on a development set.
+   - [TagPairROVER](algorithms/TagPairROVER.md): stacked voting of label sequences: every pair of sources votes with the probability of each tag given the two tags, counted on a training set. The winner can be a tag that no source proposed.
+   - [WPDVROVER](algorithms/WPDVROVER.md): stacked voting with the probability of each tag given every subset of the source tags, weighted by the size of the subset.
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.

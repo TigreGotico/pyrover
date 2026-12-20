@@ -90,6 +90,7 @@ from pyrover.selection import (
 )
 from pyrover.settings import describe
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
+from pyrover.stacked import StackedROVER, StackedVoter, TagPairROVER, WPDVROVER
 from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import (
     Candidate,
@@ -126,6 +127,8 @@ def catalogue() -> dict[str, str]:
         "DawidSkeneROVER": "zhang2016",
         "IROVER": "hillard2007",
         "LabelROVER": "vanhalteren2001",
+        "TagPairROVER": "vanhalteren2001",
+        "WPDVROVER": "vanhalteren2001",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -229,6 +232,10 @@ __all__ = [
     "Slot",
     "SplitMergeCost",
     "SplitMergeROVER",
+    "StackedROVER",
+    "StackedVoter",
+    "TagPairROVER",
+    "WPDVROVER",
     "Span",
     "Step",
     "Token",

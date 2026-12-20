@@ -50,7 +50,7 @@ class Contest:
     wins: tuple[int, ...]  # per source: contested decisions where it supports the winner
     sole_wins: tuple[int, ...]  # per source: of those, the decisions where it is the only supporter
     names: tuple[str, ...]
-    unmatched: int  # contested decisions with no winner among the sources: a key that is no candidate key, or the flag "abstained"
+    unmatched: int  # contested decisions with no winner among the sources: a key that is no candidate key, the flag "abstained", or a winner that no source proposed
 
 
 def _values(data: Any, tokenizer: Callable[[str], list], lower: bool) -> list:
@@ -169,7 +169,7 @@ def contested(results: Sequence[Result]) -> Contest:
                 continue
             many += 1
             winner = None if "abstained" in d.flags else next((c for c in d.candidates if c.key == d.key), None)
-            if winner is None:
+            if winner is None or not winner.sources:
                 unmatched += 1
                 continue
             for s in winner.sources:

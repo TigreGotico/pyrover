@@ -51,7 +51,7 @@ The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join m
 
 A slot where the anchor is silent (a member gap, see [Member gaps](gaps.md)) keeps the vote. So does every slot when the anchor is a source that `LVROVER` dropped. The decision does not change and gets no flag, because the anchor did not vote there.
 
-The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `lm_choice` and `classifier_choice` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
+The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `lm_choice`, `classifier_choice` and `unproposed` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
 
 ## Protect
 
@@ -83,7 +83,7 @@ The flags describe the vote. The policy sets them before the action changes the 
 
 ### Output times after a switch
 
-A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate come from its output form, and keep their own times when a supporter of that form has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention` and `joined` of the old winner do not stay. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
+A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate come from its output form, and keep their own times when a supporter of that form has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined` and `unproposed` of the old winner do not stay. A switch to a candidate with no source (see [contract](contract.md)) sets `unproposed`. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
 
 ## Blend
 

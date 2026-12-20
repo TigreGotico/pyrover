@@ -105,7 +105,7 @@ The tagger errors go to the other tags without a bias, so the taggers differ in 
 
 - The sources must be aligned: one label for each token of each source. The class does not align sequences from different tokenisations.
 - The qualities need references. Without them, use [AgreementROVER](AgreementROVER.md) or [DawidSkeneROVER](DawidSkeneROVER.md), which have one accuracy for each source.
-- `TagPair` of van Halteren et al. (2001, Figure 2) is not built, because it can output a tag that no source proposed. Stacking is not built.
+- A vote that can output a tag that no source proposed is in [TagPairROVER](TagPairROVER.md) and [WPDVROVER](WPDVROVER.md).
 - A tag with few tokens in the development set has noisy counts. The fallback to the accuracy covers only a tag with no count.
 - The qualities must come from data like the data to combine. The paper counts them by cross-validation on the training set of the combiner (p. 203).
 - A tie goes to the most accurate source, not to a random tag as in the paper.

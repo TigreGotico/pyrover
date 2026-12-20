@@ -11,7 +11,7 @@ from pyrover.voting import Candidate, total_weight
 
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
-REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice"}
+REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice", "unproposed"}
 # a decision with one of these flags was settled by a policy, and no later policy changes it
 FINAL_FLAGS = {"abstained", "kept_anchor"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]
@@ -80,6 +80,8 @@ def _switch(decision: Decision, candidate: Candidate, network: Network) -> str |
     decision.tokens = own
     decision.time_source = time_source
     decision.flags -= REPLACED_FLAGS
+    if not candidate.sources:
+        decision.flags.add("unproposed")
     if is_tabled(tokens):
         decision.flags.add("convention")
     if time_flag:

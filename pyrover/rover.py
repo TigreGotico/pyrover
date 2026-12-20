@@ -8,7 +8,7 @@ from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
-from pyrover.tokens import Hypothesis, _is_number
+from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import (
     Candidate,
     ConfidenceVoter,
@@ -156,6 +156,12 @@ class ROVER:
         if win.key is None:
             return (), None, None
         cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order if s in slot.cells}
+        if not win.sources:  # a key that no source proposed: one token with the span of the timed cell of the largest weight
+            donors = sorted((s for s in cells if cells[s] and _timed(cells[s])), key=lambda s: -network.weight(s))
+            if not donors:
+                return (Token(win.key),), None, None
+            donor = cells[donors[0]]
+            return _retime((Token(win.key),), donor[0].start, donor[-1].end), "time_borrowed", donors[0]
         by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
         values = {s: tuple(t.value for t in cells[s]) for s in win.sources}
         forms: dict[tuple, list[int]] = {}

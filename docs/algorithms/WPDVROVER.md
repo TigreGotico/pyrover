@@ -1,0 +1,111 @@
+# WPDVROVER
+
+`WPDVROVER` combines label sequences that are already aligned, as [LabelROVER](LabelROVER.md) does. It is a stacked vote like [TagPairROVER](TagPairROVER.md), but it uses every subset of the source tags, not only the pairs. The probability of each tag comes from training data with references, and the winner can be a tag that no source proposed.
+
+The alignment is `PositionalAligner`. Sources with different token counts raise `ValueError`.
+
+## Algorithm
+
+Weighted Probability Distribution Voting, Figure 3 of van Halteren et al. (2001, PDF p. 6, journal p. 204). F_case is the set of feature-value pairs of the case, here {S_1 = v_1, ..., S_m = v_m}: the tag of each of the m sources. The probability of each class C_x is "a weighted sum over all possible subsets F_sub of F_case":
+
+P̂(C_x) = Σ_{F_sub ⊆ F_case} W_Fsub P(C_x | F_sub)
+
+The figure continues: "with the weight W_Fsub for an F_sub containing n elements equal to n!/W_norm, where W_norm is a normalizing constant so that Σ_{C_x} P̂(C_x) = 1". The text below the figure says that the original system "weights a combination of order n with a factor n!", and: "Its only parameter is a threshold for the number of times a combination must be observed in the training data". In the paper this parameter is always 5 (footnote 3, p. 204).
+
+`fit(items, references)` counts each subset of the source tags on the training tokens. P(C_x | F_sub) is the number of tokens with the reference C_x and the subset F_sub, divided by the number of tokens with F_sub. A subset is used only when it occurs at least `threshold` times. W_norm is the sum of n! over the subsets that are used, so the scores add up to 1. The score of a candidate is P(C_x), and a candidate is a tag with P(C_x) > 0.
+
+For 2 sources, a case has 4 subsets: the empty subset, each tag alone, and the pair. The weights are 1, 1, 1 and 2. For 3 sources, there are 8 subsets with the weights 1, 1, 1, 1, 2, 2, 2 and 6.
+
+### Choices of pyrover
+
+These parts are not in the paper:
+
+- "All possible subsets" includes the empty subset: n = 0, weight 0! = 1, and P(C_x | empty subset) is the share of C_x in the training references. The empty subset is always used, also when the training data has fewer tokens than `threshold`. Thus every token has a defined answer when no other subset reaches the threshold.
+- The ranking of ties and the flag `tie` are the same as in TagPairROVER. See [the tie rule](TagPairROVER.md#ties). The scores are sums of floats, so two scores that are equal in exact arithmetic can differ in the last bit. Then the flag `tie` and the tie chain do not apply. See the note on exact ties in [contract](../contract.md).
+- A tag that no source proposed can win. It has `sources=()` and `weight=0.0`, and the decision has the flag `unproposed`. The output token and its times follow [the rule of TagPairROVER](TagPairROVER.md#tags-that-no-source-proposed).
+- The class has no limit on the number of sources. See the cost below.
+
+### Cost
+
+A case with m sources has 2^m subsets. `fit` counts all of them for each training token, and a vote looks up all of them for each token. The time and the size of the table grow with 2^m. Four sources give 16 subsets, ten sources give 1024. The class sets no limit, so the caller decides.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `threshold` | 5 | The least number of training tokens that a subset needs. An integer of at least 1. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter and aligner, and it takes no `weights`, `order`, `cost` or `gaps`. `fit(items, references)` takes the same input as `TagPairROVER.fit` and returns the rover. `combine` before `fit` raises `ValueError("call fit() first")`.
+
+## Example
+
+Two taggers and one training sentence of eight tokens. The tags are invented. The vote is for the tags a and x.
+
+```python
+from pyrover import WPDVROVER
+
+reference = [["P", "P", "Q", "Q", "Q", "P", "Q", "P"]]
+items = [[["a", "a", "a", "a", "a", "b", "b", "b"], ["x", "x", "x", "y", "y", "x", "y", "y"]]]
+for threshold in (2, 4, 6):
+    rover = WPDVROVER(threshold=threshold).fit(items, reference)
+    result = rover.combine([["a"], ["x"]])
+    print(threshold, {c.key: round(c.score, 3) for c in result.decisions[0].candidates})
+```
+
+```text
+2 {'P': 0.597, 'Q': 0.403}
+4 {'P': 0.55, 'Q': 0.45}
+6 {'P': 0.5, 'Q': 0.5}
+```
+
+The four subsets of the case, with their counts in the training data:
+
+| Subset | n | n! | Tokens | P(P \| subset) | P(Q \| subset) |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| empty | 0 | 1 | 8 | 4/8 | 4/8 |
+| S_1 = a | 1 | 1 | 5 | 2/5 | 3/5 |
+| S_2 = x | 1 | 1 | 4 | 3/4 | 1/4 |
+| S_1 = a, S_2 = x | 2 | 2 | 3 | 2/3 | 1/3 |
+
+- Threshold 2: all four subsets are used. W_norm = 1 + 1 + 1 + 2 = 5. P(P) = (1/2 + 2/5 + 3/4 + 2 x 2/3) / 5 = 0.597.
+- Threshold 4: the pair has 3 tokens and is not used. W_norm = 3. P(P) = (1/2 + 2/5 + 3/4) / 3 = 0.55.
+- Threshold 6: only the empty subset has enough tokens. W_norm = 1, and the scores are the shares of P and Q in the references. The two scores are equal, no tagger proposed either tag, and both tags have 4 reference tokens, so `str(tag)` gives P.
+
+## Simulation
+
+The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token. The numbers are the error rate of the test set in percent.
+
+| Seed | Tagger 0 | Tagger 1 | Tagger 2 | `majority` | `precision_recall` | `TagPairROVER` | `WPDVROVER` |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 25.80 | 25.34 | 29.38 | 14.36 | 13.50 | 9.44 | 8.80 |
+| 1 | 26.30 | 26.20 | 29.00 | 15.40 | 12.80 | 9.28 | 9.26 |
+| 2 | 26.22 | 26.20 | 30.40 | 14.68 | 13.24 | 9.10 | 8.88 |
+| 3 | 26.50 | 26.04 | 30.00 | 14.92 | 12.54 | 8.92 | 8.90 |
+| 4 | 26.08 | 25.80 | 31.30 | 15.30 | 13.32 | 8.46 | 8.46 |
+| Mean | 26.18 | 25.92 | 30.02 | 14.93 | 13.08 | 9.04 | 8.86 |
+
+Paired bootstrap of the difference to `precision_recall` (B = 2000, alpha = 0.025, so a 95 % interval), in percentage points:
+
+| Seed | `TagPairROVER` minus `precision_recall` | `WPDVROVER` minus `precision_recall` |
+| ---: | ---: | ---: |
+| 0 | -4.06 [-4.72, -3.38] | -4.70 [-5.36, -4.08] |
+| 1 | -3.52 [-4.14, -2.90] | -3.54 [-4.14, -2.94] |
+| 2 | -4.14 [-4.86, -3.42] | -4.36 [-5.06, -3.62] |
+| 3 | -3.62 [-4.24, -3.02] | -3.64 [-4.30, -3.00] |
+| 4 | -4.86 [-5.54, -4.16] | -4.86 [-5.56, -4.18] |
+
+In every seed, `WPDVROVER` is at most 0.64 points below `TagPairROVER`, and it is equal in seed 4. The simulation does not test a case in which a subset of three tags carries information that no pair has.
+
+## Limits
+
+- The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
+- The sources must be aligned: one label for each token of each source.
+- The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [DawidSkeneROVER](DawidSkeneROVER.md).
+- The cost is 2^m subsets for each token, for m sources.
+- A subset with few training tokens has noisy probabilities. The threshold removes a subset with fewer tokens than `threshold`, and a subset with exactly `threshold` tokens is still noisy.
+- The training data must be like the data to combine.
+- Word and context features of the paper (the levels Tags+Word and Tags+Context) are not built. The class stacks the tags of the sources only. Later versions of WPDV, with more parameters and other weights, are not built (footnote 3).
+
+## Source
+
+Key `vanhalteren2001` in [sources](../sources.md): Figure 3, p. 204, the text below it, and footnote 3. The empty subset, the rule that it is always used, the tie ranking and the unlimited number of sources are choices of pyrover.

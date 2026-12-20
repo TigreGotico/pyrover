@@ -27,6 +27,8 @@ EXPECTED = {
     "DawidSkeneROVER": "zhang2016",
     "IROVER": "hillard2007",
     "LabelROVER": "vanhalteren2001",
+    "TagPairROVER": "vanhalteren2001",
+    "WPDVROVER": "vanhalteren2001",
     "MBRSelect": "xu2011",
     "ConfidenceSelect": "original",
     "MajoritySelect": "wang2022",

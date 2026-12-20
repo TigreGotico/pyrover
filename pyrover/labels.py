@@ -149,36 +149,50 @@ class LabelROVER(ROVER):
         Rec(i, t) = correct / reference(t), and Prec(i) is the share of all tokens that source i labels right.
         A tag that source i never proposed has no precision, and a tag that is never in a reference has no recall:
         both take Prec(i)."""
-        items = [list(hyps) for hyps in hyps_list]
-        references = list(references)
-        if not items:
-            raise ValueError("hyps_list is empty")
-        if len(references) != len(items):
-            raise ValueError(f"{len(references)} references for {len(items)} items")
-        m = len(items[0])
-        if m == 0:
-            raise ValueError("item 0 has no source")
+        m, rows = read_items(self, hyps_list, references)
         proposed = [Counter() for _ in range(m)]
         correct = [Counter() for _ in range(m)]
         reference = [Counter() for _ in range(m)]
         tokens = 0
-        for j, (hyps, ref) in enumerate(zip(items, references)):
-            if len(hyps) != m:
-                raise ValueError(f"item {j} has {len(hyps)} sources, item 0 has {m}")
-            truth = [t.value for t in self._sources([ref], None)[0].tokens]
-            for i, hyp in enumerate(self._sources(hyps, None)):
-                tags = [t.value for t in hyp.tokens]
-                if len(tags) != len(truth):
-                    raise ValueError(f"item {j}, source {i} has {len(tags)} tokens, the reference has {len(truth)}")
+        for sources, truth in rows:
+            for i, tags in enumerate(sources):
                 proposed[i].update(tags)
                 reference[i].update(truth)
                 correct[i].update(t for t, r in zip(tags, truth) if t == r)
             tokens += len(truth)
-        if tokens == 0:
-            raise ValueError("the references have no token")
         self.qualities = LabelQualities(
             tuple(sum(c.values()) / tokens for c in correct),
             tuple({t: correct[i][t] / n for t, n in proposed[i].items()} for i in range(m)),
             tuple({t: correct[i][t] / n for t, n in reference[i].items()} for i in range(m)),
         )
         return self
+
+
+def read_items(rover: ROVER, hyps_list, references):
+    """Check the items of a `fit` and read their tags, with the normalizer of the rover.
+
+    Returns the number of sources and, for each item, the tag lists of its sources and its reference tags."""
+    items = [list(hyps) for hyps in hyps_list]
+    references = list(references)
+    if not items:
+        raise ValueError("hyps_list is empty")
+    if len(references) != len(items):
+        raise ValueError(f"{len(references)} references for {len(items)} items")
+    m = len(items[0])
+    if m == 0:
+        raise ValueError("item 0 has no source")
+    rows = []
+    for j, (hyps, ref) in enumerate(zip(items, references)):
+        if len(hyps) != m:
+            raise ValueError(f"item {j} has {len(hyps)} sources, item 0 has {m}")
+        truth = [t.value for t in rover._sources([ref], None)[0].tokens]
+        sources = []
+        for i, hyp in enumerate(rover._sources(hyps, None)):
+            tags = [t.value for t in hyp.tokens]
+            if len(tags) != len(truth):
+                raise ValueError(f"item {j}, source {i} has {len(tags)} tokens, the reference has {len(truth)}")
+            sources.append(tags)
+        rows.append((sources, truth))
+    if not any(truth for _, truth in rows):
+        raise ValueError("the references have no token")
+    return m, rows
