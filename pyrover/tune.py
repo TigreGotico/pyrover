@@ -66,9 +66,12 @@ def _source_values(source) -> list:
     return [t.value for t in Hypothesis.of(source).tokens]
 
 
-def _combined_values(engine, sources) -> list:
+def _combined_values(engine, sources, words: bool) -> list:
+    """The output in the units of the reference: the words of the text for a text reference, else the token values."""
     out = engine.combine(sources)
-    return out.split() if isinstance(out, str) else list(out.values)
+    if isinstance(out, str):
+        return out.split()
+    return out.text.split() if words else list(out.values)
 
 
 def _check(items: Sequence[Item], ks, grid, subsets) -> tuple[int, tuple[int, ...]]:
@@ -117,7 +120,7 @@ class _Run:
         self.engines: dict = {}
 
     def _errors(self, engine, order, index) -> int:
-        out = _combined_values(engine, [self.items[index].sources[i] for i in order])
+        out = _combined_values(engine, [self.items[index].sources[i] for i in order], isinstance(self.items[index].reference, str))
         return edit_counts(self.references[index], out).errors
 
     def _engine(self, order, p, train):

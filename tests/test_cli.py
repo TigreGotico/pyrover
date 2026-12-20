@@ -12,7 +12,7 @@ import pyrover
 import pyrover.cli as cli
 from pyrover import tune
 from pyrover.cli import _fit_probe, _grid, _params, _parser, accepted_classes, fit_classes, main, _probe
-from pyrover.io import read_ctm, read_segments
+from pyrover.io import read_ctm, read_segments, write_ctm
 from pyrover.version import VERSION_STR
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "cli.md"
@@ -159,7 +159,8 @@ def test_unknown_class(abc, capsys):
 @pytest.mark.parametrize("name", ["IROVER", "BayesROVER", "WeightedROVER", "LMROVER", "AvgConfidenceROVER", "TimeROVER", "DOVER"])
 def test_class_that_needs_a_fit_or_an_argument(abc, capsys, name):
     err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", name))
-    assert f"class {name} needs a fit or an argument" in err
+    assert f"class {name} cannot combine text input: it needs a fit or an argument" in err
+    assert "output does not fit the format" not in err
 
 
 def test_missing_file(abc, capsys):
@@ -323,7 +324,9 @@ def test_diagnose_source_item_not_in_reference(tmp_path, capsys):
 
 def probe_ok(name, hyps):
     try:
-        getattr(pyrover, name)().combine(hyps)
+        result = getattr(pyrover, name)().combine(hyps)
+        if hyps is TIMED:
+            write_ctm(os.devnull, {("probe", "1"): result.tokens})
     except Exception:
         return False
     return True
@@ -336,9 +339,10 @@ TIMED = [
 ]
 TEXT_SET = {
     "ROVER", "SCTKROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
-    "ConfusionNetworkCombination", "LabelROVER", "MBRSelect", "MajoritySelect", "HybridSelect",
+    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "TwoLevelROVER", "MBRSelect", "MajoritySelect", "HybridSelect",
 }
-CTM_SET = TEXT_SET | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "ConfidenceSelect"}
+# CharROVER writes the space between two words as a token, which a CTM record cannot hold
+CTM_SET = (TEXT_SET - {"CharROVER"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "ConfidenceSelect"}
 
 
 @pytest.mark.parametrize("fmt, hyps, expected", [("text", PLAIN, TEXT_SET), ("segments", PLAIN, TEXT_SET), ("ctm", TIMED, CTM_SET)])
@@ -347,6 +351,16 @@ def test_accepted_classes_follow_the_rule(fmt, hyps, expected):
     assert accepted_classes(fmt) == rule
     # by hand: these classes build with no argument and need no fit
     assert set(rule) == expected
+
+
+def test_char_rover_is_refused_for_ctm_because_a_record_has_no_white_space(tmp_path, capsys):
+    reason = _probe(True)[1]["CharROVER"]
+    assert "white space" in reason and "' '" in reason
+    assert "CharROVER" in accepted_classes("text") and "CharROVER" in accepted_classes("segments")
+    write(tmp_path, a_ctm="m1 1 0.00 0.30 the 0.90\n", b_ctm="m1 1 0.00 0.30 the 0.80\n")
+    code, _, err = run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm", "--format", "ctm", "--class", "CharROVER")
+    assert code != 0 and "class CharROVER cannot combine ctm input" in err and ", or its output does not fit the format (" in err and "white space" in err
+    assert "TwoLevelROVER" in err.split("accepted classes for ctm:")[1]
 
 
 def test_classes_command(capsys):

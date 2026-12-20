@@ -1,0 +1,725 @@
+from __future__ import annotations
+
+import functools
+import itertools
+import os
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from pyrover import (
+    Abstain,
+    CharROVER,
+    ConfidenceVoter,
+    FrequencyVoter,
+    Hypothesis,
+    MemberGaps,
+    Network,
+    ProgressiveAligner,
+    ROVER,
+    Step,
+    Token,
+    TwoLevelROVER,
+    ZeroOne,
+    contested,
+)
+from pyrover.bootstrap import paired_bootstrap, segment_counts
+from pyrover.network import default_key
+from pyrover.policies import REPLACED_FLAGS
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def one_round_network(a: str, b: str, steps) -> Network:
+    """Two sources, merged by hand: source 0 seeds the slots, `steps` merges source 1."""
+    net = Network([Hypothesis.of(list(a)), Hypothesis.of(list(b))], default_key)
+    net.seed(0)
+    net.merge(1, steps)
+    return net
+
+
+# ---------------------------------------------------------------- Correia 2022: 23, 120, 153 give 123
+
+def test_correia_example_right_aligned_vote_gives_123_with_the_three_flags():
+    result = TwoLevelROVER(align="right").combine(["23", "120", "153"])
+    (d,) = result.decisions
+    # by hand: the word vote ties 1-1-1; right-aligned, the digits are (blank, 1, 1), (2, 2, 5), (3, 0, 3)
+    assert result.text == "123"
+    assert d.key == "123" and d.tokens == (Token("123"),)
+    assert d.flags == {"tie", "unproposed", "char_vote"}
+    assert [(c.key, c.weight, c.sources) for c in d.candidates] == [
+        ("23", 1.0, (0,)), ("120", 1.0, (1,)), ("153", 1.0, (2,)), ("123", 0.0, ()),
+    ]
+    assert d.agreement == 0.0 and d.score == 0.0
+    assert d.margin == pytest.approx(-1 / 3)
+
+
+def test_correia_example_with_two_engines_that_agree_needs_no_character_vote():
+    result = TwoLevelROVER(align="right").combine(["123", "120", "123"])
+    (d,) = result.decisions
+    assert result.text == "123"
+    assert d.flags == set()
+    assert d.candidates[0].weight == 2.0 and d.candidates[0].sources == (0, 2)
+
+
+def test_character_vote_borrows_the_times_of_the_heaviest_timed_cell_for_an_unproposed_word():
+    hyps = [
+        Hypothesis((Token("23", 0.0, 1.0),)),
+        Hypothesis((Token("120", 0.5, 1.5),)),
+        Hypothesis((Token("153", 1.0, 2.0),)),
+    ]
+    result = TwoLevelROVER(align="right").combine(hyps, [1.0, 1.0, 1.0])
+    (d,) = result.decisions
+    # equal weights: the first timed cell is the donor
+    assert d.tokens == (Token("123", 0.0, 1.0),)
+    assert d.time_source == 0 and d.flags == {"tie", "unproposed", "char_vote", "time_borrowed"}
+    heavy = TwoLevelROVER(align="right").combine(hyps, [1.0, 1.0, 1.0 + 1e-9])
+    assert heavy.decisions[0].key == "153"  # a weight above the others wins the word vote: no tie, no character vote
+
+
+# one voter wins each position differently in each alignment:
+# X = xab, Y = ab, Z = abz, equal weights, merge order X, Y, Z
+THREE = ["xab", "ab", "abz"]
+
+
+@pytest.mark.parametrize(
+    "align, expected, flags",
+    [
+        # right: (x, blank, a) tie -> x of X; (a, a, b) -> a; (b, b, z) -> b
+        ("right", "xab", {"tie", "char_vote"}),
+        # left: (x, a, a) -> a; (a, b, b) -> b; (b, blank, z) tie -> b of X
+        ("left", "abb", {"tie", "char_vote", "unproposed"}),
+        # aligned: x is in a slot of X alone, so blank wins 2-1; then a, b; z is in a slot of Z alone, so blank wins
+        ("aligned", "ab", {"tie", "char_vote"}),
+    ],
+)
+def test_the_three_alignments_of_the_character_vote_differ(align, expected, flags):
+    result = TwoLevelROVER(align=align).combine(THREE)
+    assert result.text == expected
+    assert result.decisions[0].flags == flags
+
+
+def test_left_alignment_gives_13_on_the_correia_numbers():
+    # by hand: (2, 1, 1) -> 1; (3, 2, 5) tie -> 3 of the first voter; (blank, 0, 3) tie -> blank of the first voter
+    assert TwoLevelROVER(align="left")(["23", "120", "153"]) == "13"
+
+
+def test_aligned_character_vote_gives_123_on_the_correia_numbers():
+    # by hand: "120" against "23": insert 1, pair 2-2, pair 0-3 (cost 2); "153" pairs 1-1, 5-2, 3-3 (cost 1)
+    assert TwoLevelROVER(align="aligned")(["23", "120", "153"]) == "123"
+
+
+def test_a_tie_in_a_column_goes_to_the_first_voter_in_merge_order():
+    # centroid: all words are 1 apart, so the order is canonical: "ab", "abz", "xab". Right-aligned, the first
+    # column is (blank, a, x): a 3-way tie, and blank is first.
+    for perm in itertools.permutations(THREE):
+        assert TwoLevelROVER(align="right", order="centroid")(list(perm)) == "ab"
+
+
+def test_a_source_weight_decides_the_column_before_the_first_voter():
+    # weights 1, 1, 3 on "23", "120", "153": the word vote has a winner (153), so no character vote
+    result = TwoLevelROVER(align="right").combine(["23", "120", "153"], [1, 1, 3])
+    assert result.text == "153" and result.decisions[0].flags == set()
+    # contested="no_majority": 3 of 5 is a majority, no character vote either
+    assert TwoLevelROVER(align="right", contested="no_majority").combine(["23", "120", "153"], [1, 1, 3]).decisions[0].flags == set()
+    # weights 1, 1, 2: the winner has 2 of 4, which is not above half. The digits vote with the weights:
+    # (blank 1, 1 1, 1 2) -> 1; (2 1, 2 1, 5 2) tie 2-2 -> 2, the digit of the first voter; (3 1, 0 1, 3 2) -> 3
+    heavy = TwoLevelROVER(align="right", contested="no_majority").combine(["23", "120", "153"], [1, 1, 2])
+    assert heavy.text == "123" and "char_vote" in heavy.decisions[0].flags
+
+
+def test_the_character_vote_counts_the_source_weights():
+    # "xa" has 2 (one source, weight 2), "yb" has 2 (two sources): the word vote ties.
+    # Weighted columns: (x 2, y 1, y 1) tie -> x of the first voter; (a 2, b 1, b 1) tie -> a. Unweighted, y and b win.
+    result = TwoLevelROVER(align="right").combine(["xa", "yb", "yb"], [2, 1, 1])
+    assert result.text == "xa" and result.decisions[0].flags == {"tie", "char_vote"}
+    assert TwoLevelROVER(align="right").combine(["xa", "yb", "yb"]).text == "yb"
+
+
+def test_no_majority_contests_a_plurality_that_is_not_above_half():
+    forms = ["pq", "pq", "rt", "ru", "rv"]
+    plain = TwoLevelROVER(align="right").combine(forms)
+    assert plain.text == "pq" and plain.decisions[0].flags == set()  # 2 of 5 wins with no tie
+    result = TwoLevelROVER(align="right", contested="no_majority").combine(forms)
+    # by hand: first column p 2, r 3 -> r; second column q 2, t 1, u 1, v 1 -> q
+    assert result.text == "rq"
+    assert result.decisions[0].flags == {"unproposed", "char_vote"}
+    assert result.decisions[0].margin == pytest.approx(0.0 - 2 / 5)
+
+
+def test_no_majority_does_not_contest_a_winner_above_half():
+    result = TwoLevelROVER(align="right", contested="no_majority").combine(["a", "a", "a", "b"])
+    assert result.decisions[0].flags == set()
+    # exactly half is not above half
+    half = TwoLevelROVER(align="right", contested="no_majority").combine(["a", "a", "b", "c"])
+    assert half.text == "a" and half.decisions[0].flags == {"char_vote"}
+    assert half.decisions[0].candidates[0].sources == (0, 1)
+    assert half.decisions[0].agreement == 0.5 and half.decisions[0].score == 0.5
+
+
+def test_an_empty_character_vote_is_the_null_candidate_when_a_source_proposed_it():
+    # two voters have no word, two have "a"; the tie goes to the first voter, whose cell is empty
+    result = TwoLevelROVER().combine([["a"], ["a"], [], []])
+    assert result.text == "a"  # the "a" voters come first: "a" wins the character vote
+    result = TwoLevelROVER().combine([[], [], ["a"], ["a"]])
+    (d,) = result.decisions
+    assert result.text == "" and d.key is None and d.tokens == ()
+    assert d.flags == {"tie", "char_vote"}
+
+
+def test_a_silent_source_does_not_vote_in_the_character_vote():
+    # the fifth source has no word and weight 5; with a member gap it does not vote, so the others decide:
+    # ab 2, cd 2 tie; (a, a, c, c) -> a, (b, b, d, d) -> b
+    rover = TwoLevelROVER(align="right", gaps=MemberGaps(1))
+    result = rover.combine([["ab"], ["ab"], ["cd"], ["cd"], []], [1, 1, 1, 1, 5])
+    assert result.text == "ab"
+    assert result.decisions[0].flags == {"tie", "member_gap", "char_vote"}
+
+
+class NoSubstitution(ZeroOne):
+    def match(self, tokens, slot, net):
+        return 0.0 if net.key((tokens[0].value,)) in slot.weights else None
+
+    def pair_row(self, token, slots, net):
+        return [self.match((token,), s, net) for s in slots]
+
+
+def test_a_character_vote_that_gives_nothing_is_a_null_decision_that_no_source_proposed():
+    # three one-character words that cannot pair: every column has 1 vote for a character and 2 for blank
+    rover = TwoLevelROVER(align="aligned")
+    rover._char_aligner = ProgressiveAligner(cost=NoSubstitution())
+    result = rover.combine(["a", "b", "c"])
+    (d,) = result.decisions
+    assert result.text == "" and d.key is None and d.tokens == ()
+    assert d.flags == {"tie", "char_vote", "unproposed"}
+    assert [(c.key, c.weight, c.sources) for c in d.candidates][-1] == (None, 0.0, ())
+
+
+def test_two_level_leaves_the_slots_with_a_winner_alone():
+    sources = ["the cat sat", "the cat sat", "a cat sad"]
+    assert TwoLevelROVER().combine(sources).values == ROVER().combine(sources).values == ["the", "cat", "sat"]
+    assert all("char_vote" not in d.flags for d in TwoLevelROVER().combine(sources).decisions)
+
+
+def test_two_level_takes_a_voter_and_the_other_arguments_of_rover():
+    voter = ConfidenceVoter("avg", 0.0, 0.0)
+    hyps = [Hypothesis((Token("ab", conf=0.9),)), Hypothesis((Token("ac", conf=0.2),)), Hypothesis((Token("ac", conf=0.3),))]
+    assert TwoLevelROVER(voter=voter)(hyps) == "ab"
+
+
+# ---------------------------------------------------------------- ISRI vote: the region vote
+
+def test_isri_null_wins_round_one_and_cuts_the_longer_voter():
+    # network: a | (*,*,D) | (*,*,E) | (B,C,F) | z. The region texts are "B", "C" and "DEF".
+    # round 0: B, C, D one vote each, tie, B is placed first. Round 1: blank, blank, E: blank wins 2-1, the region ends.
+    result = CharROVER(region="left").combine(["aBz", "aCz", "aDEFz"])
+    assert result.text == "aBz"
+    assert [d.key for d in result.decisions] == ["a", "B", None, "z"]
+    first, null = result.decisions[1], result.decisions[2]
+    assert first.flags == {"tie"} and first.cells == {0: (1,), 1: (1,), 2: (1,)}
+    assert [(c.key, c.weight, c.sources) for c in first.candidates] == [("B", 1.0, (0,)), ("C", 1.0, (1,)), ("D", 1.0, (2,))]
+    assert null.cells == {0: (), 1: (), 2: (2,)} and null.tokens == () and null.flags == set()
+    assert [(c.key, c.weight) for c in null.candidates] == [(None, 2.0), ("E", 1.0)]
+    # the characters after the stop round are in no slot
+    assert len(result.network.slots) == 4
+    assert [d.index for d in result.decisions] == [0, 1, 2, 3]
+    assert [s.weights for s in result.network.slots] == [
+        {"a": 3.0}, {"B": 1.0, "C": 1.0, "D": 1.0}, {None: 2.0, "E": 1.0}, {"z": 3.0},
+    ]
+    assert result.network.order == (0, 1, 2)
+
+
+def test_isri_source_weights_are_the_votes():
+    # weights 1, 1, 3: round 0 D 3 vs B 1, C 1; round 1 E 3 vs blank 2; round 2 F 3 vs blank 2; no round 3
+    result = CharROVER(region="left").combine(["aBz", "aCz", "aDEFz"], [1, 1, 3])
+    assert result.text == "aDEFz"
+    assert [d.key for d in result.decisions] == ["a", "D", "E", "F", "z"]
+
+
+def test_isri_a_tie_goes_to_the_candidate_placed_first_not_to_the_first_in_the_alphabet():
+    assert CharROVER(region="left")(["aXz", "aBz"]) == "aXz"
+    assert CharROVER(region="left")(["aBz", "aXz"]) == "aBz"
+    # the null candidate is placed by its voter too
+    assert CharROVER(region="left")(["aBz", "aBCz"]) == "aBz"
+    assert CharROVER(region="left")(["aBCz", "aBz"]) == "aBCz"
+
+
+def test_isri_tie_between_two_voters_marks_the_decision_and_the_runner_up_follows():
+    result = CharROVER(region="left").combine(["aXz", "aBz"])
+    d = result.decisions[1]
+    assert d.key == "X" and d.flags == {"tie"} and d.margin == 0.0
+
+
+def test_isri_the_vote_is_left_aligned_inside_the_region_and_can_differ_from_the_aligned_vote():
+    # network: a | (p,*,*) | (q,q,r) | z. Region texts: "pq", "q", "r".
+    # left: round 0 p, q, r tie -> p; round 1 q, blank, blank -> blank wins, the region ends: "apz".
+    # aligned: slot 1 has blank 2-1 and slot 2 has q 2-1: "aqz".
+    sources = ["apqz", "aqz", "arz"]
+    assert CharROVER(region="left")(sources) == "apz"
+    assert CharROVER()(sources) == "aqz"
+
+
+def test_isri_a_region_that_stops_does_not_stop_the_next_region():
+    # region 1: texts "B", "C", "DF": round 0 tie -> B, round 1 blank wins and the region ends.
+    # region 2: one slot (D, E, E): E has 2 votes.
+    result = CharROVER(region="left").combine(["aBcDz", "aCcEz", "aDFcEz"])
+    assert result.text == "aBcEz"
+    assert [d.key for d in result.decisions] == ["a", "B", None, "c", "E", "z"]
+
+
+def test_isri_two_regions_vote_alone():
+    result = CharROVER(region="left").combine(["aBcDz", "aXcDz", "aXcYz"])
+    assert result.text == "aXcDz"
+    assert len(result.decisions) == 5 and all(d.flags == set() for d in result.decisions)
+
+
+def test_isri_a_reject_character_gives_no_vote():
+    # slot (?, ?, X): without a reject character "?" has 2 votes; with it, X is the only vote
+    assert CharROVER(region="left")(["a?z", "a?z", "aXz"]) == "a?z"
+    result = CharROVER(region="left", reject="?").combine(["a?z", "a?z", "aXz"])
+    assert result.text == "aXz"
+    d = result.decisions[1]
+    assert [(c.key, c.sources) for c in d.candidates] == [("X", (2,))]
+    assert d.cells == {0: (1,), 1: (1,), 2: (1,)}  # the cells keep the characters that gave no vote
+
+
+def test_isri_a_reject_character_does_not_stop_the_null_candidate_from_winning():
+    # region texts "?" and "": the reject gives no vote, so blank has the only vote and the region ends
+    assert CharROVER(region="left", reject="?")(["a?z", "az"]) == "az"
+    # without a reject character the tie goes to "?", the first placed
+    assert CharROVER(region="left")(["a?z", "az"]) == "a?z"
+
+
+def test_isri_all_voters_reject_in_one_round_and_the_output_is_the_reject_character():
+    # slots: a | (blank, ?) | (?, blank) | z. The region texts are "?" and "?": both give the reject character in round 0
+    net = one_round_network(
+        "a?z", "a?z",
+        [Step((0, 1), (0, 1)), Step((1, 2), (1, 1)), Step((2, 2), (1, 2)), Step((2, 3), (2, 3))],
+    )
+    assert [net.values(j, 0) for j in range(4)] == [("a",), (), ("?",), ("z",)]
+    result = CharROVER(region="left", reject="?").vote(net)
+    assert result.text == "a?z"
+    d = result.decisions[1]
+    assert d.key == "?" and d.cells == {0: (1,), 1: (1,)}
+    assert [(c.key, c.weight, c.sources) for c in d.candidates] == [("?", 2.0, (0, 1))]
+    assert [x.key for x in result.decisions] == ["a", "?", "z"]
+
+
+def test_isri_one_voter_rejects_and_one_gives_a_character_in_the_same_round():
+    # region texts "?" and "X": the reject gives no vote, so X wins
+    net = one_round_network(
+        "a?z", "aXz",
+        [Step((0, 1), (0, 1)), Step((1, 2), (1, 2)), Step((2, 3), (2, 3))],
+    )
+    result = CharROVER(region="left", reject="?").vote(net)
+    assert result.text == "aXz"
+
+
+def test_isri_policies_see_the_round_network():
+    result = CharROVER(region="left", policies=[Abstain(outcome="keep_anchor", anchor=1)]).combine(["aXz", "aBz"])
+    # the tie is contested, and the anchor is source 1
+    assert result.text == "aBz"
+    assert result.decisions[1].flags == {"tie", "kept_anchor"}
+
+
+def test_isri_with_one_source_returns_the_source():
+    assert CharROVER(region="left")(["abc"]) == "abc"
+
+
+# ---------------------------------------------------------------- Wemhoener 2013: a word that no source has
+
+# The strings are ours: each source has one wrong character in a different place, so no source has the word.
+WONDER = ["it was wxnderful", "it was wonderfal", "it was wondertul"]
+
+
+def test_the_character_vote_gives_a_word_that_no_source_has():
+    assert not any(s == "it was wonderful" for s in WONDER)
+    # the word vote ties 1-1-1 on the third word and the first source wins
+    assert ROVER()(WONDER) == "it was wxnderful"
+    assert CharROVER()(WONDER) == "it was wonderful"
+    assert CharROVER(region="left")(WONDER) == "it was wonderful"
+    assert CharROVER(order="centroid")(WONDER) == "it was wonderful"
+
+
+def test_a_wrong_or_an_inserted_character_of_one_source_is_voted_out():
+    assert CharROVER()(["the", "the", "tbe"]) == "the"  # b meets h: h has 2 votes
+    assert CharROVER()(["the", "the", "tbhe"]) == "the"  # the inserted b meets blank: blank has 2 votes
+
+
+def test_character_output_that_no_source_proposed_is_made_of_proposed_characters():
+    result = CharROVER().combine(WONDER)
+    seen = set("".join(WONDER))
+    assert set(result.text) <= seen
+    assert all(c.sources for d in result.decisions for c in d.candidates if c.key == d.key)
+
+
+def test_hypotheses_given_as_character_lists_are_taken_as_they_are():
+    assert CharROVER()([list("abc"), list("abd"), list("abc")]) == "abc"
+
+
+# ---------------------------------------------------------------- Hieronymus 2009: the confidence of a word goes to its characters
+
+def test_a_word_hypothesis_becomes_characters_with_the_confidence_and_times_of_the_word():
+    h = Hypothesis((Token("ab", 1.0, 2.0, 0.9, meta="m"), Token("c", 2.5, 3.0, 0.5)), source="s", weight=2.0)
+    (source,) = CharROVER().align([h]).sources
+    assert source.source == "s" and source.weight == 2.0
+    assert source.tokens == (
+        Token("a", 1.0, 2.0, 0.9),
+        Token("b", 1.0, 2.0, 0.9),
+        Token(" ", 2.0, 2.0, 0.9),  # the space: the confidence of the word before it, its end as start and end
+        Token("c", 2.5, 3.0, 0.5),
+    )
+    assert all(t.meta is None for t in source.tokens)
+
+
+def test_word_conf_false_drops_the_confidences_and_keeps_the_times():
+    h = Hypothesis((Token("ab", 1.0, 2.0, 0.9), Token("c", 2.5, 3.0, 0.5)))
+    (source,) = CharROVER(word_conf=False).align([h]).sources
+    assert [t.conf for t in source.tokens] == [None] * 4
+    assert [(t.start, t.end) for t in source.tokens] == [(1.0, 2.0), (1.0, 2.0), (2.0, 2.0), (2.5, 3.0)]
+
+
+def test_words_without_times_give_characters_without_times():
+    (source,) = CharROVER().align([Hypothesis((Token("ab"), Token("c")))]).sources
+    assert [(t.value, t.start, t.end, t.conf) for t in source.tokens] == [
+        ("a", None, None, None), ("b", None, None, None), (" ", None, None, None), ("c", None, None, None),
+    ]
+
+
+def test_a_string_is_split_into_characters_and_a_word_list_is_exploded_too():
+    (source,) = CharROVER().align(["a b"]).sources
+    assert [t.value for t in source.tokens] == ["a", " ", "b"]
+    (source,) = CharROVER().align([Hypothesis.of(["a", "b"], source="x")]).sources
+    assert [t.value for t in source.tokens] == ["a", " ", "b"] and source.source == "x"
+
+
+def test_the_confidence_voter_votes_with_the_confidence_of_the_word_of_each_character():
+    # by hand, alpha 0.5, three sources: "b" has 1 of 3 votes and the confidence 0.9, "c" has 2 of 3 and the mean 0.25
+    #   b: 0.5 * 1/3 + 0.5 * 0.9 = 0.61666...   c: 0.5 * 2/3 + 0.5 * 0.25 = 0.45833...
+    hyps = [Hypothesis((Token("ab", conf=0.9),)), Hypothesis((Token("ac", conf=0.2),)), Hypothesis((Token("ac", conf=0.3),))]
+    result = CharROVER(voter=ConfidenceVoter("avg", 0.5, 0.0)).combine(hyps)
+    assert result.text == "ab"
+    d = result.decisions[1]
+    assert d.score == pytest.approx(0.5 / 3 + 0.45)
+    assert {c.key: c.score for c in d.candidates} == pytest.approx({"b": 0.5 / 3 + 0.45, "c": 1 / 3 + 0.125})
+    assert CharROVER(voter=ConfidenceVoter("avg", 1.0, 0.0)).combine(hyps).text == "ac"
+
+
+def test_the_space_between_two_words_votes_with_the_confidence_of_the_word_before_it():
+    # "ab c" against "abc", "abc": the space slot is (space, blank, blank). Alpha 0, null confidence 0.5.
+    # The space has the confidence 0.9 of "ab" and not the 0.1 of "c", so it beats 0.5.
+    hyps = [
+        Hypothesis((Token("ab", conf=0.9), Token("c", conf=0.1))),
+        Hypothesis((Token("abc", conf=0.2),)),
+        Hypothesis((Token("abc", conf=0.3),)),
+    ]
+    assert CharROVER(voter=ConfidenceVoter("avg", 0.0, 0.5)).combine(hyps).text == "ab c"
+    assert CharROVER().combine(hyps).text == "abc"  # by frequency, blank wins 2-1
+    # without word confidences the space has none: default 0.1 loses to 0.5
+    assert CharROVER(word_conf=False, voter=ConfidenceVoter("avg", 0.0, 0.5, default_conf=0.1)).combine(hyps).text == "abc"
+
+
+# ---------------------------------------------------------------- policies and diagnostics
+
+def test_abstain_keep_anchor_removes_char_vote_and_unproposed():
+    assert {"char_vote", "unproposed"} <= REPLACED_FLAGS
+    result = TwoLevelROVER(align="right", policies=[Abstain(outcome="keep_anchor", anchor=0)]).combine(["23", "120", "153"])
+    (d,) = result.decisions
+    assert result.text == "23"
+    assert d.flags == {"tie", "kept_anchor"}
+
+
+def test_abstain_null_removes_char_vote_too():
+    result = TwoLevelROVER(align="right", policies=[Abstain(outcome="null")]).combine(["23", "120", "153"])
+    assert result.text == "" and result.decisions[0].flags == {"tie", "abstained"}
+
+
+def test_diagnostics_counts_a_character_vote_win_as_unmatched():
+    result = TwoLevelROVER(align="right").combine(["23", "120", "153"])
+    c = contested([result])
+    assert (c.slots, c.contested, c.ties, c.unmatched, c.wins, c.sole_wins) == (1, 1, 1, 1, (0, 0, 0), (0, 0, 0))
+    # a character vote that picks a proposed word is matched
+    again = TwoLevelROVER(align="right", contested="no_majority").combine(["a", "a", "b", "c"])
+    c = contested([again])
+    assert (c.contested, c.unmatched, c.wins, c.sole_wins) == (1, 0, (1, 1, 0, 0), (0, 0, 0, 0))
+
+
+def test_to_dict_lists_the_new_candidate_without_supporters():
+    record = TwoLevelROVER(align="right").combine(["23", "120", "153"]).to_dict()
+    d = record["decisions"][0]
+    assert d["form"] == "123" and d["flags"] == ["char_vote", "tie", "unproposed"]
+    assert d["supporters"] == [] and d["candidates"][-1]["form"] == "123"
+
+
+# ---------------------------------------------------------------- determinism
+
+SCRIPT = """
+import random
+from pyrover import CharROVER, TwoLevelROVER
+
+rng = random.Random(3)
+for _ in range(40):
+    sources = [
+        " ".join("".join(rng.choice("abc") for _ in range(rng.randint(1, 4))) for _ in range(rng.randint(1, 3)))
+        for _ in range(rng.randint(2, 5))
+    ]
+    for rover in (CharROVER(), CharROVER(region="left", reject="a"), CharROVER(order="centroid"),
+                  TwoLevelROVER(), TwoLevelROVER(contested="no_majority", align="right"),
+                  TwoLevelROVER(contested="no_majority", align="left"), TwoLevelROVER(contested="no_majority")):
+        result = rover.combine(sources)
+        print(repr(result.text), [(d.key, d.score, d.margin, sorted(d.flags), [c.key for c in d.candidates]) for d in result.decisions])
+"""
+
+
+def run_script(hashseed):
+    env = {**os.environ, "PYTHONHASHSEED": str(hashseed), "PYTHONPATH": str(ROOT)}
+    return subprocess.run([sys.executable, "-c", SCRIPT], capture_output=True, text=True, check=True, env=env, cwd=ROOT).stdout
+
+
+def test_output_does_not_depend_on_the_hash_seed():
+    first = run_script(0)
+    assert first.count("\n") == 40 * 7
+    assert first == run_script(1)
+
+
+def test_centroid_order_makes_the_output_independent_of_the_source_order():
+    for perm in itertools.permutations(WONDER):
+        assert CharROVER(order="centroid")(list(perm)) == "it was wonderful"
+        assert CharROVER(order="centroid", region="left")(list(perm)) == "it was wonderful"
+
+
+# ---------------------------------------------------------------- errors
+
+def test_bad_arguments_raise():
+    with pytest.raises(ValueError, match="unknown region 'x'; allowed: aligned, left"):
+        CharROVER(region="x")
+    with pytest.raises(ValueError, match='reject needs region="left"'):
+        CharROVER(reject="?")
+    with pytest.raises(ValueError, match="reject must be one character or None"):
+        CharROVER(region="left", reject="ab")
+    with pytest.raises(ValueError, match="reject must be one character or None"):
+        CharROVER(region="left", reject=1)
+    with pytest.raises(ValueError, match="CharROVER sets its own tokenizer"):
+        CharROVER(tokenizer=str.split)
+    with pytest.raises(ValueError, match="CharROVER sets its own detokenizer"):
+        CharROVER(detokenizer=" ".join)
+    with pytest.raises(TypeError, match="CharROVER sets its own voter"):
+        CharROVER(region="left", voter=FrequencyVoter())
+    with pytest.raises(ValueError, match="takes no gaps"):
+        CharROVER(region="left", gaps=MemberGaps())
+    with pytest.raises(TypeError):
+        CharROVER("left")
+    with pytest.raises(ValueError, match="unknown contested 'x'; allowed: tie, no_majority"):
+        TwoLevelROVER(contested="x")
+    with pytest.raises(ValueError, match="unknown align 'x'; allowed: aligned, right, left"):
+        TwoLevelROVER(align="x")
+    with pytest.raises(TypeError):
+        TwoLevelROVER("tie")
+
+
+def test_char_rover_aligned_takes_a_voter_and_gaps():
+    assert CharROVER(voter=ConfidenceVoter("avg", 1.0), gaps=MemberGaps(3))(WONDER) == "it was wonderful"
+    assert CharROVER(region="aligned", reject=None, word_conf=False)(WONDER) == "it was wonderful"
+
+
+# ---------------------------------------------------------------- the simulation
+
+WORDS = (
+    "the quick brown river morning village garden window yellow silver mountain water bridge letter number paper "
+    "stone forest bottle candle pocket season travel winter summer market kitchen shadow thunder harvest blanket "
+    "journey whisper lantern compass meadow"
+).split()
+ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+SOURCES, LINES, WORDS_PER_LINE = 5, 150, 5
+B, ALPHA = 2000, 0.025
+
+
+def corrupt(word, rng, sub, dele, ins):
+    out = []
+    for ch in word:
+        r = rng.random()
+        if r < sub:
+            out.append(rng.choice(ALPHABET))
+        elif r >= sub + dele:
+            out.append(ch)
+        if rng.random() < ins:
+            out.append(rng.choice(ALPHABET))
+    return "".join(out) or word[0]
+
+
+def make_corpus(seed, shared):
+    """References and, for each line, the 5 source texts. Spaces are never changed, so each source has the words of the line.
+
+    "independent": every source corrupts each character alone (5 % substitution, 2 % deletion, 2 % insertion).
+    "shared": a quarter of the words get one wrong character that sources 0, 1 and 2 all write; then every source
+    adds its own light noise (3 %, 1 %, 1 %)."""
+    rng = random.Random(seed)
+    refs = [" ".join(rng.choice(WORDS) for _ in range(WORDS_PER_LINE)) for _ in range(LINES)]
+    lines = []
+    for ref in refs:
+        columns = [[] for _ in range(SOURCES)]
+        for word in ref.split():
+            seen = word
+            if shared and rng.random() < 0.25:
+                k = rng.randrange(len(word))
+                seen = word[:k] + rng.choice(ALPHABET) + word[k + 1 :]
+            for i in range(SOURCES):
+                if shared:
+                    columns[i].append(corrupt(seen if i < 3 else word, rng, 0.03, 0.01, 0.01))
+                else:
+                    columns[i].append(corrupt(word, rng, 0.05, 0.02, 0.02))
+        lines.append([" ".join(c) for c in columns])
+    return refs, lines
+
+
+def systems():
+    return {
+        "ROVER": ROVER(),
+        "CharROVER aligned": CharROVER(),
+        "CharROVER left": CharROVER(region="left"),
+        "TwoLevelROVER tie": TwoLevelROVER(),
+        "TwoLevelROVER no_majority": TwoLevelROVER(contested="no_majority"),
+    }
+
+
+@functools.lru_cache(maxsize=None)
+def simulate(regime, seed):
+    """Per system: the word counts and the character counts (reference length, errors) of each line, and the paired intervals against ROVER."""
+    refs, lines = make_corpus(seed, regime == "shared")
+    outputs = {f"source {i}": [row[i] for row in lines] for i in range(SOURCES)}
+    for name, rover in systems().items():
+        outputs[name] = [rover(row) for row in lines]
+    words = {n: segment_counts(refs, o) for n, o in outputs.items()}
+    chars = {n: segment_counts(refs, o, tokenizer=list) for n, o in outputs.items()}
+    table, names = {}, list(systems())
+    for n in outputs:
+        row = {"word": sum(e for _, e in words[n]) / sum(m for m, _ in words[n]),
+               "char": sum(e for _, e in chars[n]) / sum(m for m, _ in chars[n])}
+        if n in names and n != "ROVER":
+            row["word_vs_rover"] = paired_bootstrap(words[n], words["ROVER"], B=B, alpha=ALPHA, seed=seed)
+            row["char_vs_rover"] = paired_bootstrap(chars[n], chars["ROVER"], B=B, alpha=ALPHA, seed=seed)
+        table[n] = row
+    return table
+
+
+def report(regime):
+    lines = []
+    for seed in range(5):
+        for name, row in simulate(regime, seed).items():
+            extra = ""
+            if "word_vs_rover" in row:
+                w, c = row["word_vs_rover"], row["char_vs_rover"]
+                extra = (f"  dW {w.delta * 100:+.2f} [{w.low * 100:+.2f}, {w.high * 100:+.2f}]"
+                         f"  dC {c.delta * 100:+.2f} [{c.low * 100:+.2f}, {c.high * 100:+.2f}]")
+            lines.append(f"{regime} seed {seed} {name:27s} word {row['word'] * 100:5.2f} char {row['char'] * 100:5.2f}{extra}")
+    return "\n".join(lines)
+
+
+def test_simulation_independent_errors_character_voting_beats_the_word_vote_on_every_seed():
+    for seed in range(5):
+        table = simulate("independent", seed)
+        best_source = min(table[f"source {i}"]["word"] for i in range(SOURCES))
+        assert table["ROVER"]["word"] < best_source
+        for name in ("CharROVER aligned", "CharROVER left", "TwoLevelROVER tie", "TwoLevelROVER no_majority"):
+            row = table[name]
+            assert row["word_vs_rover"].high < 0, (seed, name, row["word_vs_rover"])
+            assert row["char_vs_rover"].high < 0, (seed, name, row["char_vs_rover"])
+            assert row["word"] < table["ROVER"]["word"] and row["char"] < table["ROVER"]["char"]
+
+
+def test_simulation_shared_errors_two_level_with_ties_still_beats_the_word_vote_on_every_seed():
+    # CharROVER is not asserted here: its word error is higher than that of ROVER on 3 of the 5 seeds
+    for seed in range(5):
+        row = simulate("shared", seed)["TwoLevelROVER tie"]
+        assert row["word_vs_rover"].high < 0, (seed, row["word_vs_rover"])
+        assert row["char_vs_rover"].high < 0, (seed, row["char_vs_rover"])
+
+
+def test_simulation_report(capsys):
+    text = report("independent") + "\n" + report("shared")
+    assert text.count("\n") == 2 * 5 * 10 - 1
+    print(text)
+
+
+# ---------------------------------------------------------------- the docs
+
+def blocks(page, kind):
+    return [part.split("```")[0] for part in page.split(f"```{kind}\n")[1:]]
+
+
+@pytest.mark.parametrize("name", ["CharROVER", "TwoLevelROVER"])
+def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(name, capsys):
+    page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text()
+    code, shown = blocks(page, "python"), blocks(page, "text")
+    assert len(code) == len(shown) >= 1
+    namespace = {}
+    for c, s in zip(code, shown):
+        exec(c, namespace)
+        assert capsys.readouterr().out == s
+
+
+def test_the_pages_are_in_the_index_the_sources_are_listed_and_the_flag_is_in_the_contract():
+    index = (ROOT / "docs" / "index.md").read_text()
+    assert "algorithms/CharROVER.md" in index and "algorithms/TwoLevelROVER.md" in index
+    sources = (ROOT / "docs" / "sources.md").read_text()
+    for key in ("rice1996", "isri_vote", "wemhoener2013", "hieronymus2009", "correia2022"):
+        assert f"| `{key}` |" in sources
+    for quote in (
+        "The input files are first aligned so that agreements and disagreements among the page readers are evident.",
+        "In fact, it is not necessary for a word to be correct in any of the sequences.",
+        "The confidence score of each word is assigned to each character it contains.",
+        "no single value wins the vote, so we can right-align the values and have the engines vote at the character level",
+    ):
+        assert quote in sources
+    assert "char_vote" in (ROOT / "docs" / "contract.md").read_text()
+
+
+# ---------------------------------------------------------------- tune compares in the units of the reference
+
+TUNE_REFERENCES = ["hello world", "foo bar", "the cat sat"]
+# each line: three sources with one wrong character each, in different places, so each column has a majority
+TUNE_SOURCES = [
+    ["hallo world", "hello wurld", "hello worlx"],
+    ["fxo bar", "foo bxr", "foo bat"],
+    ["txe cat sat", "the cxt sat", "the cat sbt"],
+]
+
+
+@pytest.mark.parametrize("make", [CharROVER, TwoLevelROVER, lambda: CharROVER(region="left")])
+def test_tune_scores_character_output_in_words_when_the_reference_is_a_string(make):
+    from pyrover import tune
+
+    items = [tune.Item(s, r, f"g{i}") for i, (s, r) in enumerate(zip(TUNE_SOURCES, TUNE_REFERENCES))]
+    result = tune.select(make, items, ks=(3,))
+    # by hand: every vote gives the reference line, so 0 errors in 2 + 2 + 3 = 7 words
+    assert (result.final.errors, result.final.words) == (0, 7)
+    assert result.in_sample_wer == 0.0 and result.held_out_wer == 0.0
+
+
+def test_tune_scores_a_token_list_reference_in_tokens():
+    from pyrover import tune
+
+    # the reference is a list of characters: the output is compared as characters
+    items = [tune.Item(["ab", "ab", "ax"], ["a", "b"], "g1"), tune.Item(["cd", "cd", "cx"], ["c", "d"], "g2")]
+    assert tune.select(CharROVER, items, ks=(3,)).final.errors == 0
+
+
+def test_cli_tune_scores_char_rover_in_words(tmp_path, capsys):
+    import pyrover.cli as cli
+
+    for i, name in enumerate("abc"):
+        (tmp_path / f"{name}.txt").write_text("".join(row[i] + "\n" for row in TUNE_SOURCES))
+    (tmp_path / "r.txt").write_text("".join(r + "\n" for r in TUNE_REFERENCES))
+    args = ["tune", *(str(tmp_path / f"{n}.txt") for n in "abc"), "--ref", str(tmp_path / "r.txt"), "--class", "CharROVER"]
+    code = cli.main(args)
+    out = capsys.readouterr().out
+    assert code == 0
+    assert [" ".join(l.split()) for l in out.splitlines() if l.startswith("in-sample")] == ["in-sample WER (%) 0.00"]
+
+
+def test_explode_takes_the_characters_of_a_word_value_that_is_not_a_string():
+    (source,) = CharROVER().align([Hypothesis((Token(12), Token("a")))]).sources
+    assert [t.value for t in source.tokens] == ["1", "2", " ", "a"]

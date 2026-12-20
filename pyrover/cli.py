@@ -44,13 +44,15 @@ def _probe_hyps(timed: bool) -> list:
 @functools.lru_cache(maxsize=None)
 def _probe(timed: bool) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     """Accepted classes (name -> source key), refused ones (name -> reason) and accepted ones that take no weights (name -> reason),
-    for plain text or for timed tokens with confidences."""
+    for plain text or for timed tokens with confidences. For timed tokens, the output must also be writable as a CTM."""
     hyps = _probe_hyps(timed)
     accepted, refused, unweighted = {}, {}, {}
     for name, source in pyrover.catalogue().items():
         try:
-            getattr(pyrover, name)().combine(hyps)
-        except Exception as e:  # any failure means that the class needs an argument, a fit, confidences or times
+            result = getattr(pyrover, name)().combine(hyps)
+            if timed:
+                write_ctm(os.devnull, {("probe", "1"): result.tokens})  # a CTM word has no white space
+        except Exception as e:  # the class needs an argument, a fit, confidences or times, or its output does not fit a CTM
             refused[name] = " ".join(str(e).split())
         else:
             accepted[name] = source
@@ -93,8 +95,10 @@ def _class(name: str, fmt: str):
     if name in accepted:
         return getattr(pyrover, name)()
     if name in refused:
+        output = ", or its output does not fit the format" if fmt == "ctm" else ""
         raise CliError(
-            f"class {name} needs a fit or an argument, or confidences or times in the input ({refused[name]}); "
+            f"class {name} cannot combine {fmt} input: it needs a fit or an argument, or confidences or times in the input"
+            f"{output} ({refused[name]}); "
             f"accepted classes for {fmt}: {', '.join(accepted)}"
         )
     raise CliError(f"unknown class {name}; accepted classes for {fmt}: {', '.join(accepted)}")
@@ -335,7 +339,8 @@ def _tune(args) -> str:
     grid = _grid(args.grid)
     loaded = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True)
     groups = _groups(args, [key for key, _ in loaded])
-    items = [tune.Item(hyps[1:], _values(hyps[0]), g) for (_, hyps), g in zip(loaded, groups)]
+    # a text reference: `tune` scores in words
+    items = [tune.Item(hyps[1:], " ".join(_values(hyps[0])), g) for (_, hyps), g in zip(loaded, groups)]
 
     given = ", ".join(args.grid or [])
 

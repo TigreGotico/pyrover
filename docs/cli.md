@@ -34,7 +34,7 @@ A key to name one item, for `inspect`, is the line number for `text`, `name@star
 
 `pyrover combine FILE FILE...` combines each item with a class, and writes the outputs in the format of the input. It writes to the standard output, or to `--output PATH`.
 
-- `--class` is the name of the class. The default is `ROVER`. `pyrover classes` lists the accepted names. A class is accepted when it builds with no argument and combines two short hypotheses with no `fit`. The test uses plain texts for `text` and `segments`, and tokens with times and confidences for `ctm`. A class that fails the test, such as `IROVER`, is an error. The message names the reason. See [classes](#classes) for the lists.
+- `--class` is the name of the class. The default is `ROVER`. `pyrover classes` lists the accepted names. A class is accepted when it builds with no argument and combines two short hypotheses with no `fit`. The test uses plain texts for `text` and `segments`, and tokens with times and confidences for `ctm`, where the output must also be writable as a CTM. A class that fails the test, such as `IROVER`, is an error. The message names the reason. See [classes](#classes) for the lists.
 - `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error.
 - `text`: one output line for each item, in order. A word is a part of the line between white space.
 - `segments`: `name`, `start`, `end` and the text, separated by tabs. A word is a part of the text between spaces. The start is the start of the key. The end is the largest end of the systems that have the key. An item with an empty output keeps its row, with an empty text.
@@ -313,12 +313,14 @@ SplitMergeROVER              original
 LVROVER                      stuner2017
 ConfusionNetworkCombination  hoffmeister2006
 LabelROVER                   vanhalteren2001
+CharROVER                    wemhoener2013
+TwoLevelROVER                correia2022
 MBRSelect                    xu2011
 MajoritySelect               wang2022
 HybridSelect                 original
 ```
 
-For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error.
+For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error. The list drops `CharROVER`: its output holds the space between two words as a token, and a CTM record cannot hold white space. A class is accepted for `ctm` only when its output can be written as a CTM.
 
 ```text
 $ pyrover classes --format ctm
@@ -333,6 +335,7 @@ SplitMergeROVER              original
 LVROVER                      stuner2017
 ConfusionNetworkCombination  hoffmeister2006
 LabelROVER                   vanhalteren2001
+TwoLevelROVER                correia2022
 MBRSelect                    xu2011
 ConfidenceSelect             original
 MajoritySelect               wang2022

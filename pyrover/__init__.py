@@ -12,6 +12,7 @@ from pyrover.bootstrap import (
     segment_counts,
 )
 from pyrover.calibrate import Calibrate, HistogramBinning, PlattScaling, carry, ece, nce, word_labels
+from pyrover.chars import CharROVER, TwoLevelROVER
 from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombination, PosteriorVoter
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
@@ -129,6 +130,8 @@ def catalogue() -> dict[str, str]:
         "LabelROVER": "vanhalteren2001",
         "TagPairROVER": "vanhalteren2001",
         "WPDVROVER": "vanhalteren2001",
+        "CharROVER": "wemhoener2013",
+        "TwoLevelROVER": "correia2022",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -236,6 +239,8 @@ __all__ = [
     "StackedVoter",
     "TagPairROVER",
     "WPDVROVER",
+    "CharROVER",
+    "TwoLevelROVER",
     "Span",
     "Step",
     "Token",

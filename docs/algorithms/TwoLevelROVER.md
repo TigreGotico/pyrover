@@ -1,0 +1,101 @@
+# TwoLevelROVER
+
+`TwoLevelROVER` votes on words first. In each slot that the word vote leaves open, the sources vote again, character by character. The winner can be a word that no source wrote.
+
+The procedure is a choice of pyrover. The nearest source is Correia and Luck (2022, section 3.2.1). The paper gives a worked example, not a formal algorithm. Three OCR engines read the number 123 as 23, 120 and 153. "Here, no single value wins the vote, so we can right-align the values and have the engines vote at the character level". The engines vote among blank, 1 and 1 for the first digit, among 2, 2 and 5 for the second, and among 3, 0 and 3 for the third. The result is 123, a number that no engine read.
+
+## Steps
+
+1. Word vote. `ROVER` runs with the given keyword arguments (voter, aligner, order, policies and the others).
+2. Test. A slot is contested when `contested` says so:
+   - `contested="tie"`: the winner has the flag `tie`. This is the case of Correia and Luck: "no single value wins the vote".
+   - `contested="no_majority"`: the summed weight of the winner is not above half of the summed weight of the sources that vote in the slot. This option is a choice of pyrover.
+3. Character vote, in each contested slot. The forms of the cells of the slot vote. A null cell is the empty string. Each position votes by the summed source weight. The null character (no character) is a candidate as any other. A position where the null character wins gives no character.
+4. Result. The string of step 3 becomes the key of the decision:
+   - When the string is the form of a candidate, that candidate wins, with its sources and flags.
+   - Otherwise the string is a new candidate with `sources=()` and `weight=0.0`. It goes at the end of `Decision.candidates`. The decision has the flag `unproposed`. The output token is `Token(string)`, with the times that the engine gives to a winner that no source proposed (see the contract, "unproposed").
+   - The empty string is the null decision.
+
+Each decision that step 3 decided has the flag `char_vote`, also when the character vote gives the word of the word vote. A policy that replaces the winner removes `char_vote` and `unproposed`. `Decision.score` is the score of the winner, 0.0 for a new candidate. `Decision.agreement` is the weight of the winner divided by the weight of all sources, 0.0 for a new candidate. `Decision.margin` is the score of the winner minus the score of the first other candidate.
+
+## Alignment of the characters
+
+| `align` | Rule |
+| :--- | :--- |
+| `"aligned"` (default) | `ProgressiveAligner` aligns the strings with `align()`, in merge order, with the cost `ZeroOne`. |
+| `"right"` | The strings are right-aligned and padded on the left with the null character. This is the choice of Correia and Luck. |
+| `"left"` | The strings are left-aligned and padded on the right with the null character. This is the way that the ISRI `vote` program votes inside a region (see [CharROVER](CharROVER.md)). |
+
+A tie between two characters in one position goes to the character of the first source in merge order. A tie with the null character goes to the null character when its source is first.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `contested` | `"tie"` | `"tie"` or `"no_majority"`. |
+| `align` | `"aligned"` | `"aligned"`, `"right"` or `"left"`. |
+
+The other keyword arguments go to `ROVER`. A value that is not allowed for `contested` or `align` raises `ValueError`. Both parameters are keyword-only.
+
+## Examples
+
+The three engines of Correia and Luck. The word vote ties, and the first source wins it. The right-aligned character vote gives 123. When two engines agree, the word vote decides:
+
+```python
+from pyrover import ROVER, TwoLevelROVER
+
+engines = ["23", "120", "153"]
+print(ROVER()(engines))
+print(TwoLevelROVER(align="right")(engines))
+print(TwoLevelROVER(align="right")(["123", "120", "123"]))
+```
+
+```text
+23
+123
+123
+```
+
+The three alignments can give three outputs. The sources are `xab`, `ab` and `abz`. Right-aligned, the first position holds the null character, `a` and `x`, a tie, and the first source writes `x`. Left-aligned, the first position gives `a`, the second gives `b`, and the third position (`b`, null, `z`) ties and the first source writes `b`. In the aligned network, `x` and `z` are in slots of one source each, and the null character wins both:
+
+```python
+for align in ("aligned", "right", "left"):
+    print(align, TwoLevelROVER(align=align)(["xab", "ab", "abz"]))
+```
+
+```text
+aligned ab
+right xab
+left abb
+```
+
+A word with 2 of 5 votes wins the word vote. It is not a majority. With `contested="no_majority"`, the characters vote. In the first position, `p` has 2 votes and `r` has 3. In the second position, `q` has 2 votes and the other three letters have one each:
+
+```python
+forms = ["pq", "pq", "rt", "ru", "rv"]
+print(TwoLevelROVER(align="right")(forms))
+print(TwoLevelROVER(align="right", contested="no_majority")(forms))
+```
+
+```text
+pq
+rq
+```
+
+## When it helps
+
+It helps when the sources fail in different positions of a word and the word vote has no winner, as with numbers. The words that the word vote decides stay as they are. `CharROVER` votes on every character, and a character that sources share can win slots that the word vote would keep right.
+
+The simulation in `tests/test_chars.py` is the one of [CharROVER](CharROVER.md). Mean word error and character error (in percent) over 5 seeds:
+
+| System | Independent: word | Independent: char | Shared: word | Shared: char |
+| :--- | ---: | ---: | ---: | ---: |
+| `ROVER` | 10.21 | 1.80 | 23.36 | 3.56 |
+| `TwoLevelROVER`, `contested="tie"` | 1.12 | 0.17 | 22.00 | 3.19 |
+| `TwoLevelROVER`, `contested="no_majority"` | 1.09 | 0.16 | 24.48 | 3.55 |
+
+A paired bootstrap against `ROVER` (B = 2000, two-sided 95 %) puts the interval of `contested="tie"` below 0 on every seed, in both settings and on both measures. The interval of `contested="no_majority"` is below 0 on every seed in "independent". In "shared" it is above 0 on 3 of 5 seeds for the word error. With 5 sources, `contested="no_majority"` sends many more slots to the character vote than `contested="tie"` does, and in "shared" the character vote keeps the shared wrong character.
+
+## Source
+
+Key `correia2022`: section 3.2.1 (journal pp. 16 and 17). `correia2022` right-aligns the values, and the ISRI program votes from the left. The step-by-step procedure here is pyrover's. See [sources](../sources.md).

@@ -41,6 +41,8 @@
    - [LabelROVER](algorithms/LabelROVER.md): weighted voting of label sequences that are already aligned, with the precision and recall of each source and tag, counted on a development set.
    - [TagPairROVER](algorithms/TagPairROVER.md): stacked voting of label sequences: every pair of sources votes with the probability of each tag given the two tags, counted on a training set. The winner can be a tag that no source proposed.
    - [WPDVROVER](algorithms/WPDVROVER.md): stacked voting with the probability of each tag given every subset of the source tags, weighted by the size of the subset.
+   - [CharROVER](algorithms/CharROVER.md): ROVER on characters, for OCR text, and the region vote of the ISRI `vote` program. The output word can be a word that no source wrote.
+   - [TwoLevelROVER](algorithms/TwoLevelROVER.md): a word vote, then a character vote in each slot that the word vote leaves open, as for the numbers of an OCR ensemble.
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.

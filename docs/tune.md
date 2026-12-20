@@ -11,7 +11,7 @@
 5. The chosen subset votes with its sources in rank order, best first. The held-out part scores this vote.
 6. The same procedure on all items gives `final`.
 
-The errors are `edit_counts(reference, output).errors` on the token values: the `values` of the result, and the reference split on white space when it is a string. Tokens of any type work, for example integers. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
+The errors are `edit_counts(reference, output).errors`. A string reference is split on white space and compared with the words of the `text` of the result, so a class that votes on characters, such as `CharROVER`, is scored in words. A reference that is a sequence is compared with the `values` of the result, so tokens of any type work, for example integers. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
 
 ## API
 
@@ -21,7 +21,7 @@ tune.select(make, items, *, ks=None, grid=None, subsets="prefix", folds=None, fi
 
 | Argument | Meaning |
 | :--- | :--- |
-| `make` | `make(**params)` returns an object with `combine(hypotheses)`. The result is a string, split on white space, or has `values`. |
+| `make` | `make(**params)` returns an object with `combine(hypotheses)`. The result is a string, split on white space, or has `values` and `text`. |
 | `items` | `tune.Item(sources, reference, group)`. `sources` has one entry per source, in the same order for all items. |
 | `ks` | The sizes to try. `None`: every size from 3 to the number of sources. An even size can win, because the best source wins the ties. |
 | `grid` | `{name: [values]}`. Every combination is tried, in the order of `itertools.product`. `None`: no parameters. |
