@@ -109,7 +109,8 @@ class Network:
     def tokens(self, slot, source) -> tuple[Token, ...]
     def weight(self, source) -> float
     def seed(self, source) -> None                # first source: one slot per token
-    def merge(self, source, steps) -> None        # later sources: apply an alignment
+    def merge(self, source, steps, at=None) -> None  # later sources: apply an alignment; joins `order` at the end, or at `at`
+    def remove(self, source) -> None              # drop a source and the slots that only it filled
     def pretty(self) -> str                        # one row per source, one column per slot
 ```
 
@@ -226,7 +227,7 @@ class PositionalAligner:
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
 ```
 
-All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner`, a `StarAligner` or a `PositionalAligner`.
+All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner`, a `StarAligner`, an `IterativeAligner` or a `PositionalAligner`.
 
 ### 4.5a `StarAligner`
 
@@ -237,6 +238,19 @@ class StarAligner:
 ```
 
 The centre seeds the network. Each other source is aligned to the centre alone and merged in caller order. A run of tokens that the centre lacks is aligned with the existing slots of its gap. A cost with `span` over 1 raises `ValueError`. See [StarROVER](algorithms/StarROVER.md).
+
+### 4.5b `IterativeAligner`
+
+```python
+class IterativeAligner:
+    def __init__(self, base=None, rounds=2, until="rounds", keep="always")
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network
+    cycles_run: int  # cycles of the last build
+```
+
+`base` is a `ProgressiveAligner` (the default) or a `StarAligner`; a `PositionalAligner` raises `ValueError`. The network of the base is the start. A cycle visits each source in `network.order` of the start: `Network.remove` drops it, `align` puts it against the remaining slots with the settings of the base, and `Network.merge(..., at=)` puts it back at its old position in `order`. After `remove` and `merge`, the invariant of section 2.6 holds. `approximate` of the start stays. A realignment can set `approximate` to True when the start network was exact (an anchored alignment). It never sets it back to False.
+
+`Network.merge(..., at=)` takes an `int` (not a bool) from 0 to `len(order)`: another `int` raises `ValueError`, and any other type raises `TypeError`. `Network.remove` of a source that is not in `order` raises `ValueError`. See [IterativeROVER](algorithms/IterativeROVER.md).
 
 ### 4.6 Merge order
 

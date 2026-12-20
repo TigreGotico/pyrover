@@ -338,7 +338,7 @@ TIMED = [
     pyrover.Hypothesis((pyrover.Token("the", 0.0, 0.3, 0.8), pyrover.Token("hat", 0.3, 0.6, 0.7))),
 ]
 TEXT_SET = {
-    "ROVER", "SCTKROVER", "StarROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
+    "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
     "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "TwoLevelROVER", "ConsensusMT", "MBRSelect", "MajoritySelect", "HybridSelect",
 }
 # CharROVER writes the space between two words as a token, which a CTM record cannot hold

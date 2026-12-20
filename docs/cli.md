@@ -309,6 +309,7 @@ $ pyrover classes
 ROVER                        fiscus1997
 SCTKROVER                    sctk_rover
 StarROVER                    shamir_lec05
+IterativeROVER               barton1987
 MinRiskROVER                 original
 CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original
@@ -333,6 +334,7 @@ MaxConfidenceROVER           fiscus1997
 SCTKROVER                    sctk_rover
 TimeROVER                    sctk_time_distance
 StarROVER                    shamir_lec05
+IterativeROVER               barton1987
 MinRiskROVER                 original
 CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original

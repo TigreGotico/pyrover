@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Sequence
 
-from pyrover.align import PositionalAligner, ProgressiveAligner, StarAligner
+from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner
 from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
@@ -31,7 +31,7 @@ class ROVER:
         self,
         *,
         voter: Voter | None = None,
-        aligner: ProgressiveAligner | PositionalAligner | StarAligner | None = None,
+        aligner: ProgressiveAligner | PositionalAligner | StarAligner | IterativeAligner | None = None,
         order="given",
         cost: Cost | None = None,
         policies: Sequence[Callable[[Result], None]] = (),
@@ -309,3 +309,16 @@ class StarROVER(ROVER):
             if name in kwargs:
                 raise TypeError(f"StarROVER chooses the merge order itself and takes no {name}")
         super().__init__(aligner=StarAligner(cost, anchor=anchor, exact_cells=exact_cells), **kwargs)
+
+
+class IterativeROVER(ROVER):
+    """`ROVER` on a refined network: each source is realigned with the others (`IterativeAligner`)."""
+
+    def __init__(self, *, base=None, rounds: int = 2, until: str = "rounds", keep: str = "always",
+                 order="given", cost: Cost | None = None, **kwargs):
+        if "aligner" in kwargs:
+            raise TypeError("IterativeROVER builds its aligner: give base, or ROVER(aligner=IterativeAligner(...))")
+        if base is not None and (order != "given" or cost is not None):
+            raise ValueError("give order and cost to the base aligner, or give no base")
+        base = base or ProgressiveAligner(cost=cost, order=order)
+        super().__init__(aligner=IterativeAligner(base, rounds, until, keep), **kwargs)

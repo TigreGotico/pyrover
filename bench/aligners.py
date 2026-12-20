@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import random
 
-from pyrover import ROVER, PositionalAligner, ProgressiveAligner, StarAligner, sum_of_pairs
+from pyrover import ROVER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, sum_of_pairs
 from pyrover.bootstrap import paired_bootstrap, segment_counts
 from pyrover.sim import Channel, corrupt
 
@@ -19,7 +19,12 @@ ALIGNERS = {
     "centroid": lambda: ProgressiveAligner(order="centroid"),
     "star": lambda: StarAligner(),
     "positional": lambda: PositionalAligner(),
+    "iterative": lambda: IterativeAligner(ProgressiveAligner()),
+    "iter_better": lambda: IterativeAligner(ProgressiveAligner(), keep="better"),
+    "iter_stable": lambda: IterativeAligner(ProgressiveAligner(), rounds=10, until="stable"),
+    "iter_centroid": lambda: IterativeAligner(ProgressiveAligner(order="centroid")),
 }
+ITERATIVE = ("iterative", "iter_better", "iter_stable", "iter_centroid")
 
 
 def simulate(seed: int, channel: Channel) -> tuple[list[list[str]], list[list[list[str]]]]:
@@ -76,25 +81,38 @@ def pooled(per_seed: list[dict]) -> dict:
     return out
 
 
+def against_centroid(per_seed: list[dict]) -> dict:
+    """One paired bootstrap over the items of all seeds, each aligner against `centroid`."""
+    counts = {name: [c for r in per_seed for c in r[name]["counts"]] for name in per_seed[0]}
+    out = {}
+    for name, c in counts.items():
+        pair = paired_bootstrap(c, counts["centroid"], B=B, alpha=ALPHA, seed=0)
+        out[name] = (pair.delta, pair.low, pair.high)
+    return out
+
+
 def report(title: str, channel: Channel, names) -> None:
     results = [rows(seed, channel, names) for seed in SEEDS]
     print(title)
-    print("seed  aligner     SP      sensitivity  WER      delta vs given  95% interval")
+    print("seed  aligner       SP      sensitivity  WER      delta vs given  95% interval")
     for seed, r in zip(SEEDS, results):
         for name in names:
             x = r[name]
-            print(f"{seed:<5} {name:<10} {x['sp']:7.2f}  {x['sensitivity']:.4f}      {x['wer']:.4f}   {x['delta']:+.4f}         "
+            print(f"{seed:<5} {name:<14} {x['sp']:7.2f}  {x['sensitivity']:.4f}      {x['wer']:.4f}   {x['delta']:+.4f}         "
                   f"[{x['low']:+.4f}, {x['high']:+.4f}]")
     print("mean over seeds")
     for name in names:
         xs = [r[name] for r in results]
-        print(f"      {name:<10} {sum(x['sp'] for x in xs) / 5:7.2f}  {sum(x['sensitivity'] for x in xs) / 5:.4f}      "
+        print(f"      {name:<14} {sum(x['sp'] for x in xs) / 5:7.2f}  {sum(x['sensitivity'] for x in xs) / 5:.4f}      "
               f"{sum(x['wer'] for x in xs) / 5:.4f}   {sum(x['delta'] for x in xs) / 5:+.4f}")
     print("pooled over the 5 seeds (1000 items): WER, delta vs given, interval")
     for name, (wer, delta, low, high) in pooled(results).items():
-        print(f"      {name:<10} {wer:.4f}   {delta:+.4f}  [{low:+.4f}, {high:+.4f}]")
+        print(f"      {name:<14} {wer:.4f}   {delta:+.4f}  [{low:+.4f}, {high:+.4f}]")
+    print("pooled over the 5 seeds: delta vs centroid, interval")
+    for name, (delta, low, high) in against_centroid(results).items():
+        print(f"      {name:<14} {delta:+.4f}  [{low:+.4f}, {high:+.4f}]")
 
 
 if __name__ == "__main__":
-    report("substitutions, deletions and insertions", CHANNEL, ("given", "centroid", "star"))
-    report("substitutions only (equal length)", SUBSTITUTIONS, ("given", "centroid", "star", "positional"))
+    report("substitutions, deletions and insertions", CHANNEL, ("given", "centroid", "star", *ITERATIVE))
+    report("substitutions only (equal length)", SUBSTITUTIONS, ("given", "centroid", "star", "positional", *ITERATIVE))

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from itertools import product
 
 from pyrover.costs import Cost, UntimedToken, ZeroOne
-from pyrover.metrics import edit_counts
-from pyrover.network import Network, Span, default_key
+from pyrover.metrics import edit_counts, sum_of_pairs
+from pyrover.network import Network, Slot, Span, default_key
 from pyrover.tokens import Hypothesis
 
 
@@ -520,3 +520,76 @@ class PositionalAligner:
             else:
                 net.merge(s, [Step((j, j + 1), (j, j + 1)) for j in range(width)])
         return net
+
+
+UNTILS = ("rounds", "stable")
+KEEPS = ("always", "better")
+
+
+def _layout(net: Network) -> tuple:
+    return tuple(tuple(slot.cells[s] for s in net.order) for slot in net.slots)
+
+
+def _copy(net: Network) -> Network:
+    other = Network(net.sources, net.key)
+    other.slots = [Slot(dict(slot.cells), dict(slot.weights)) for slot in net.slots]
+    other.order = net.order
+    other.approximate = net.approximate
+    return other
+
+
+class IterativeAligner:
+    """Refinement of the network of `base` (Barton and Sternberg 1987, p. 328). In one cycle, each source in
+    turn is removed, aligned again with the network of the other sources, and merged back. `rounds` cycles
+    run; with `until="stable"` the run also stops after a cycle that changes no cell. With `keep="better"` a
+    realignment stays only when it gives a strictly lower sum of pairs. `cycles_run` is the number of cycles
+    of the last `build`. The cost, `key`, `prefer`, `boundary`, `anchor` and `exact_cells` come from `base`."""
+
+    def __init__(self, base=None, rounds: int = 2, until: str = "rounds", keep: str = "always"):
+        base = ProgressiveAligner() if base is None else base
+        if isinstance(base, PositionalAligner):
+            raise ValueError("PositionalAligner has no cost to realign with: use ProgressiveAligner or StarAligner")
+        if not isinstance(base, (ProgressiveAligner, StarAligner)):
+            raise TypeError("base must be a ProgressiveAligner or a StarAligner")
+        if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 0:
+            raise ValueError("rounds must be an integer of 0 or more")
+        if until not in UNTILS:
+            raise ValueError(f"unknown until {until!r}; allowed: {', '.join(UNTILS)}")
+        if keep not in KEEPS:
+            raise ValueError(f"unknown keep {keep!r}; allowed: {', '.join(KEEPS)}")
+        self.base = base
+        self.rounds = rounds
+        self.until = until
+        self.keep = keep
+        self.cycles_run = 0
+
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network:
+        net = self.base.build(hypotheses)
+        order = net.order
+        self.cycles_run = 0
+        if len(order) < 2:
+            return net
+        for _ in range(self.rounds):
+            before = _layout(net)
+            for position, s in enumerate(order):
+                net = self._realign(net, s, position)
+            self.cycles_run += 1
+            if self.until == "stable" and _layout(net) == before:
+                break
+        return net
+
+    def _realign(self, net: Network, s: int, position: int) -> Network:
+        base = self.base
+        prefer, boundary = (base.prefer, base.boundary) if isinstance(base, ProgressiveAligner) else (PREFER, "cumulative")
+        work = _copy(net) if self.keep == "better" else net
+        work.remove(s)
+        try:
+            steps = align(work.sources[s].tokens, work.slots, base.cost, work, prefer, boundary,
+                          base.anchor, base.exact_cells)
+        except UntimedToken as error:
+            i, token = next((i, t) for i, t in enumerate(work.sources[s].tokens) if t.start is None or t.end is None)
+            raise ValueError(f"source {s}, token {i} ({token.value!r}) has no times") from error
+        work.merge(s, steps, position)
+        if self.keep == "better" and sum_of_pairs(work) >= sum_of_pairs(net):
+            return net
+        return work

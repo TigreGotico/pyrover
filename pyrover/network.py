@@ -69,7 +69,23 @@ class Network:
         self.order = (source,)
         self._reweigh()
 
-    def merge(self, source: int, steps) -> None:
+    def remove(self, source: int) -> None:
+        """Drop `source`, then every slot that no other source has a token in. `ValueError` if it is not in `order`."""
+        if source not in self.order:
+            raise ValueError(f"source {source!r} is not in the network")
+        self.order = tuple(s for s in self.order if s != source)
+        for slot in self.slots:
+            del slot.cells[source]
+        self.slots = [slot for slot in self.slots if any(slot.cells.values())]
+        self._reweigh()
+
+    def merge(self, source: int, steps, at: int | None = None) -> None:
+        """Merge `source` into the network. It joins `order` at the end, or at position `at`, an int from 0 to `len(order)`."""
+        if at is not None:
+            if isinstance(at, bool) or not isinstance(at, int):
+                raise TypeError("at must be an integer")
+            if not 0 <= at <= len(self.order):
+                raise ValueError(f"at must be from 0 to {len(self.order)}")
         new_slots = []
         for step in steps:
             first, last = step.slots
@@ -90,7 +106,7 @@ class Network:
                 cells[source] = items
                 new_slots.append(Slot(cells))
         self.slots = new_slots
-        self.order += (source,)
+        self.order = self.order + (source,) if at is None else self.order[:at] + (source,) + self.order[at:]
         self._reweigh()
 
     def pretty(self) -> str:
