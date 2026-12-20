@@ -296,3 +296,23 @@ class Calibrate:
             )
             out.append(dataclasses.replace(hyp, tokens=tokens))
         return out
+
+
+def carry(source, target, *, default: float | None = 0.0) -> Hypothesis:
+    """`target` with the `conf` of the equal aligned tokens of `source`; every other token gets `default`.
+
+    The alignment is `alignment` on the token values, `source` as the reference. A token keeps its value,
+    times and meta. The result has the source name and weight of `target` if it is a `Hypothesis`, else of `source`."""
+    if default is not None and not (_is_number(default) and 0 <= default <= 1):
+        raise ValueError(f"default must be None or a number in 0 to 1, got {default!r}")
+    src = Hypothesis.of(source)
+    tgt = Hypothesis.of(target)
+    if not isinstance(target, Hypothesis):
+        tgt = dataclasses.replace(tgt, source=src.source, weight=src.weight)
+    from_values = [t.value for t in src.tokens]
+    confs = [default] * len(tgt.tokens)
+    for i, j in alignment(from_values, [t.value for t in tgt.tokens]):
+        if i is not None and j is not None and from_values[i] == tgt.tokens[j].value:
+            confs[j] = src.tokens[i].conf
+    tokens = tuple(dataclasses.replace(t, conf=c) for t, c in zip(tgt.tokens, confs))
+    return dataclasses.replace(tgt, tokens=tokens)

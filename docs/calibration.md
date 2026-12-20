@@ -58,6 +58,30 @@ Isotonic regression is not built.
 - `apply(hyps)`: returns new hypotheses with the calibrated `conf`. A token without `conf` and a source without calibrator stay as they are. The number of sources must equal the number at fit, else `ValueError`.
 - `report`: for each source, `n`, `nce_before`, `nce_after`, `ece_before` and `ece_after`, or `None`. The numbers come from the data of `fit`, so they are in-sample.
 
+## Carry
+
+A decoder with a language model often gives no word confidences, while the plain output of the same model has them. `carry(source, target, *, default=0.0)` copies the confidences of `source` onto `target`.
+
+- `source` and `target` are anything that `Hypothesis.of` takes. `source` gives the confidences. A plain value has no confidence, so a carried token gets `None`.
+- `pyrover.alignment` aligns the token values, with `source` as the reference. A token of `target` that aligns to a token of `source` with an equal value takes its `conf`. Every other token of `target` gets `default`, a number in 0 to 1 or `None`. Any other `default` raises `ValueError`.
+- The tokens keep their value, start, end and meta. Only `conf` changes. The result has the source name and weight of `target` when `target` is a `Hypothesis`, else those of `source`.
+- `alignment` takes the path with the lowest cost, then the path with the most hits. Remaining ties go back from the end of both sequences, and prefer a pair, then a deletion, then an insertion. For `source` "a b" and `target` "b a", the path with one hit matches "a", so the "b" of `target` gets `default`. For `source` "a a" and `target` "a", the word of `target` aligns to the last "a" of `source`. For `source` "a" and `target` "a a", the last "a" of `target` aligns to it, and the first gets `default`.
+
+```python
+from pyrover import Hypothesis, Token, carry
+
+plain = Hypothesis((Token("red", conf=0.9), Token("fox", conf=0.6), Token("runs", conf=0.8)))
+lm = carry(plain, "red box runs far")
+print([(t.value, t.conf) for t in lm.tokens])
+# [('red', 0.9), ('box', 0.0), ('runs', 0.8), ('far', 0.0)]
+```
+
+`Calibrate` can then learn from the result: with histogram binning, equal values stay in one bin, so the words that the language model changed get one hit rate. Limits:
+
+- The default value is one shared bin. All changed words get the same calibrated value.
+- Only equal words carry. A changed word never takes the confidence of the word that it replaced. A word that is in both outputs can still get `default` when the alignment does not pair it: for `source` "a a b" and `target` "a b a", the "b" of `target` gets `default`.
+- The times of `target` are not changed.
+
 ## Example
 
 ```python
