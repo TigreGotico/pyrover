@@ -226,7 +226,17 @@ class PositionalAligner:
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
 ```
 
-All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner` or a `PositionalAligner`.
+All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner`, a `StarAligner` or a `PositionalAligner`.
+
+### 4.5a `StarAligner`
+
+```python
+class StarAligner:
+    def __init__(self, cost=None, key=None, anchor=0, exact_cells=4_000_000)
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network
+```
+
+The centre seeds the network. Each other source is aligned to the centre alone and merged in caller order. A run of tokens that the centre lacks is aligned with the existing slots of its gap. A cost with `span` over 1 raises `ValueError`. See [StarROVER](algorithms/StarROVER.md).
 
 ### 4.6 Merge order
 

@@ -14,6 +14,7 @@ EXPECTED = {
     "OracleROVER": "sctk_rover",
     "TimeROVER": "sctk_time_distance",
     "WeightedROVER": "original",
+    "StarROVER": "shamir_lec05",
     "MinRiskROVER": "original",
     "CrowdKitROVER": "pavlichenko2021",
     "SplitMergeROVER": "original",

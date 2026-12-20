@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Sequence
 
-from pyrover.align import PositionalAligner, ProgressiveAligner
+from pyrover.align import PositionalAligner, ProgressiveAligner, StarAligner
 from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
@@ -31,7 +31,7 @@ class ROVER:
         self,
         *,
         voter: Voter | None = None,
-        aligner: ProgressiveAligner | PositionalAligner | None = None,
+        aligner: ProgressiveAligner | PositionalAligner | StarAligner | None = None,
         order="given",
         cost: Cost | None = None,
         policies: Sequence[Callable[[Result], None]] = (),
@@ -299,3 +299,13 @@ class MinRiskROVER(ROVER):
     def __init__(self, mbr: float = 0.5, null_penalty: float = 0.8, **kwargs):
         _refuse_voter(self, kwargs)
         super().__init__(voter=MinRiskVoter(mbr, null_penalty), **kwargs)
+
+
+class StarROVER(ROVER):
+    """`ROVER` on a centre-star alignment: every source is aligned to the central source (`StarAligner`)."""
+
+    def __init__(self, *, cost: Cost | None = None, anchor: int | str = 0, exact_cells: int = 4_000_000, **kwargs):
+        for name in ("order", "aligner"):
+            if name in kwargs:
+                raise TypeError(f"StarROVER chooses the merge order itself and takes no {name}")
+        super().__init__(aligner=StarAligner(cost, anchor=anchor, exact_cells=exact_cells), **kwargs)

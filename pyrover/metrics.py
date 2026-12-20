@@ -40,6 +40,21 @@ class EditCounts:
         )
 
 
+def sum_of_pairs(net: Network) -> int:
+    """Sum-of-pairs score under unit cost: over all pairs of sources, the slots where the two keys differ.
+
+    A null key is a key, so a slot where both sources are null does not count."""
+    total = 0
+    for j in range(len(net.slots)):
+        counts: dict = {}
+        for s in net.order:
+            key = net.key(net.values(j, s))
+            counts[key] = counts.get(key, 0) + 1
+        k = len(net.order)
+        total += k * (k - 1) // 2 - sum(n * (n - 1) // 2 for n in counts.values())
+    return total
+
+
 def _prepare(seq: str | Sequence[Any], tokenizer: Callable[[str], list], lower: bool) -> list:
     items = tokenizer(seq) if isinstance(seq, str) else list(seq)
     if lower:

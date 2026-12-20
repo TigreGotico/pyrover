@@ -20,7 +20,8 @@
 17. [Diagnostics](diagnostics.md): `agreement`, `error_overlap` and `contested` tell why a combination helps or not.
 18. [Command line](cli.md): `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` work on files, with no Python code.
 19. [Robustness](robustness.md): the fuzz of the network invariants, its inputs, its invariants and its result.
-20. Algorithms:
+20. [Aligners](aligners.md): `given`, `centroid`, centre-star and positional alignment, compared on sum-of-pairs, order sensitivity and word error rate.
+21. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
@@ -28,6 +29,7 @@
    - [OracleROVER](algorithms/OracleROVER.md): the path with the fewest errors against a reference, as a result.
    - [TimeROVER](algorithms/TimeROVER.md): alignment by word times, as in `rover -T`.
    - [WeightedROVER](algorithms/WeightedROVER.md): frequency vote with source weights.
+   - [StarROVER](algorithms/StarROVER.md): the centre-star alignment: every source is aligned to the most central source.
    - [MinRiskROVER](algorithms/MinRiskROVER.md): lowest expected edit distance.
    - [CrowdKitROVER](algorithms/CrowdKitROVER.md): the ROVER of Crowd-Kit, with weights and minimum risk.
    - [SplitMergeROVER](algorithms/SplitMergeROVER.md): the Crowd-Kit vote with a repair of split and merged words.
@@ -51,14 +53,14 @@
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.
    - [DistanceCost](algorithms/DistanceCost.md): the alignment cost with a distance from the caller.
-21. Selection of a whole hypothesis: the output is one source, not a new word string.
+22. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
    - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.
    - [EmbeddingSelect](algorithms/EmbeddingSelect.md): the answer closest to the mean or to the other answers in an embedding space.
    - [OracleSelect](algorithms/OracleSelect.md): the source with the fewest errors against a reference.
    - [HybridSelect](algorithms/HybridSelect.md): the vote of a `ROVER` when the sources agree, else a choice.
-22. Domains: recipes for one kind of token.
+23. Domains: recipes for one kind of token.
    - [Grapheme-to-phoneme](domains/g2p.md): phone strings of several g2p systems, aligned with a phone distance.
    - [OCR](domains/ocr.md): characters as tokens, `CharROVER`, `TwoLevelROVER`, rank weights and `NaiveBayesROVER`, with a simulation of four engines.
    - [Language model samples](domains/llm.md): the vote over sampled outputs of a language model, with weights from token log probabilities.

@@ -32,6 +32,26 @@ Tie rule: the backtrace starts at the end of both sequences. Among the alignment
 
 Memory: up to 4 million table cells, the function keeps every row and backtraces from them. A pair of 1,990 by 1,990 tokens takes about 0.5 seconds and 159 MB of Python memory. Above 4 million cells, the function keeps one row in about sqrt(n) rows. The backtrace rebuilds one block of rows at a time. It reads the same cells as the full table, so the alignment and the tie rule do not change. The same pair of 1,990 tokens in this mode takes about 0.8 seconds and 7.5 MB. A pair of 3,000 by 3,000 tokens takes about 1.9 seconds and 14 MB.
 
+## sum_of_pairs
+
+`sum_of_pairs(network)` is the sum-of-pairs score of a network under unit cost. For each pair of sources, it counts the slots where the keys of the two cells differ, and it sums over all pairs. A null cell is a key, so a slot where both sources are null does not count. The keys come from the key function of the network.
+
+```python
+from pyrover import ROVER, sum_of_pairs
+
+network = ROVER().align(["a b c", "a x c", "a b"])
+print(network.pretty())
+print(sum_of_pairs(network))  # 4
+```
+
+```text
+a b c
+a x c
+a b *
+```
+
+The slot with `b`, `x` and `b` has 2 differing pairs. The last slot holds `c`, `c` and a null, and has 2 differing pairs. The first slot has none. The total is 4.
+
 ## class_counts
 
 `class_counts(reference, hypothesis, classes)` counts the errors of each class of tokens. `classes` maps a name to a collection of values or to a predicate. A predicate is tested by truthiness, so `re.compile(r"\d").fullmatch` works. A token counts in each class that holds it. The result maps each name to a `ClassCounts`.

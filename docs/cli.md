@@ -308,6 +308,7 @@ For `text` and `segments`:
 $ pyrover classes
 ROVER                        fiscus1997
 SCTKROVER                    sctk_rover
+StarROVER                    shamir_lec05
 MinRiskROVER                 original
 CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original
@@ -331,6 +332,7 @@ AvgConfidenceROVER           fiscus1997
 MaxConfidenceROVER           fiscus1997
 SCTKROVER                    sctk_rover
 TimeROVER                    sctk_time_distance
+StarROVER                    shamir_lec05
 MinRiskROVER                 original
 CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original

@@ -1,7 +1,7 @@
 """Sequence combination by alignment and voting."""
 from __future__ import annotations
 
-from pyrover.align import PREFER, PositionalAligner, ProgressiveAligner, Step, align
+from pyrover.align import PREFER, PositionalAligner, ProgressiveAligner, StarAligner, Step, align
 from pyrover.bootstrap import (
     PairedInterval,
     WERInterval,
@@ -56,6 +56,7 @@ from pyrover.metrics import (
     class_counts,
     edit_counts,
     oracle_wer,
+    sum_of_pairs,
     wer,
 )
 from pyrover.oracle import OracleROVER
@@ -79,6 +80,7 @@ from pyrover.rover import (
     AvgConfidenceROVER,
     MaxConfidenceROVER,
     MinRiskROVER,
+    StarROVER,
     TimeROVER,
     WeightedROVER,
 )
@@ -118,6 +120,7 @@ def catalogue() -> dict[str, str]:
         "OracleROVER": "sctk_rover",
         "TimeROVER": "sctk_time_distance",
         "WeightedROVER": "original",
+        "StarROVER": "shamir_lec05",
         "MinRiskROVER": "original",
         "CrowdKitROVER": "pavlichenko2021",
         "SplitMergeROVER": "original",
@@ -241,6 +244,9 @@ __all__ = [
     "JoinSplits",
     "Network",
     "ProgressiveAligner",
+    "StarAligner",
+    "StarROVER",
+    "sum_of_pairs",
     "Slot",
     "SplitMergeCost",
     "SplitMergeROVER",

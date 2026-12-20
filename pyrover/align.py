@@ -433,6 +433,75 @@ class ProgressiveAligner:
         return order
 
 
+class StarAligner:
+    """Centre-star alignment (Shamir 1999, after Gusfield 1997): the source with the lowest summed edit
+    distance to the others is the centre. Every other source is aligned to the centre alone, in caller
+    order, so the network keeps an optimal pairwise alignment of each source with the centre."""
+
+    def __init__(self, cost: Cost | None = None, key=None, anchor: int | str = 0, exact_cells: int = 4_000_000):
+        self.cost = cost or ZeroOne()
+        if self.cost.span != 1:
+            raise ValueError("StarAligner needs a cost with span 1: a merge or a split has no place in a star")
+        self.key = key or default_key
+        _check_anchor(anchor, exact_cells)
+        self.anchor = anchor
+        self.exact_cells = exact_cells
+
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network:
+        net = Network(hypotheses, self.key)
+        if not hypotheses:
+            return net
+        sums = _centroid_sums(net.sources)
+        centre = min(range(len(sums)), key=lambda i: (sums[i], *_canonical_key(i, net.sources)))
+        net.seed(centre)
+        alone = Network([net.sources[centre]], self.key)
+        alone.seed(0)
+        for s in range(len(hypotheses)):
+            if s != centre:
+                net.merge(s, self._steps(net, alone, centre, s))
+        return net
+
+    def _align(self, tokens, slots, net, s, source):
+        try:
+            return align(tokens, slots, self.cost, net, anchor=self.anchor, exact_cells=self.exact_cells)
+        except UntimedToken as error:
+            i, token = next((i, t) for i, t in enumerate(source.tokens) if t.start is None or t.end is None)
+            raise ValueError(f"source {s}, token {i} ({token.value!r}) has no times") from error
+
+    def _steps(self, net, alone, centre, s):
+        """Steps that merge source `s` into `net`: the alignment with the centre alone, then each run of
+        tokens that the centre lacks against the slots of its gap."""
+        tokens = net.sources[s].tokens
+        n = len(alone.slots)
+        partner = [None] * n  # centre token -> source token
+        extra = [[] for _ in range(n + 1)]  # gap -> source tokens that lie in it
+        steps = self._align(tokens, alone.slots, alone, s, net.sources[s])
+        net.approximate = net.approximate or alone.approximate
+        for step in steps:
+            (a, b), (c, d) = step.items, step.slots
+            if c == d:
+                extra[c].append(a)
+            elif a != b:
+                partner[c] = a
+        home = [j for j, slot in enumerate(net.slots) if slot.cells[centre]]
+        out = []
+        first = 0
+        for gap in range(n + 1):
+            last = home[gap] if gap < n else len(net.slots)
+            run = extra[gap]
+            if run:
+                a = run[0]
+                for step in self._align(tokens[a : run[-1] + 1], net.slots[first:last], net, s, net.sources[s]):
+                    out.append(Step((step.items[0] + a, step.items[1] + a), (step.slots[0] + first, step.slots[1] + first)))
+            else:
+                out += [Step((0, 0), (j, j + 1)) for j in range(first, last)]
+            if gap < n:
+                i = partner[gap]
+                out.append(Step((0, 0) if i is None else (i, i + 1), (last, last + 1)))
+            first = last + 1
+        return out
+
+
 class PositionalAligner:
     """Align sources of equal token count: slot `j` holds token `j` of every source."""
 
