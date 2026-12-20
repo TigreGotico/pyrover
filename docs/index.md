@@ -37,6 +37,7 @@
    - [ClassAwareROVER](algorithms/ClassAwareROVER.md): one accuracy for each source and class of word, counted on a development set, and the `ClassReliabilityVoter`.
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
    - [IROVER](algorithms/IROVER.md): a classifier, trained against references, chooses the candidate of each slot, and `LogisticRegression`.
+   - [LabelROVER](algorithms/LabelROVER.md): weighted voting of label sequences that are already aligned, with the precision and recall of each source and tag, counted on a development set.
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.

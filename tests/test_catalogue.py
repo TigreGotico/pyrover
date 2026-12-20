@@ -26,6 +26,7 @@ EXPECTED = {
     "ClassAwareROVER": "original",
     "DawidSkeneROVER": "zhang2016",
     "IROVER": "hillard2007",
+    "LabelROVER": "vanhalteren2001",
     "MBRSelect": "xu2011",
     "ConfidenceSelect": "original",
     "MajoritySelect": "wang2022",

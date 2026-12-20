@@ -43,6 +43,7 @@ from pyrover.io import (
     write_rttm,
 )
 from pyrover.irover import IROVER, LogisticRegression
+from pyrover.labels import LabelQualities, LabelROVER, LabelVoter
 from pyrover.lm import LM, ArpaLM, LMROVER
 from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
@@ -124,6 +125,7 @@ def catalogue() -> dict[str, str]:
         "ClassAwareROVER": "original",
         "DawidSkeneROVER": "zhang2016",
         "IROVER": "hillard2007",
+        "LabelROVER": "vanhalteren2001",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -158,6 +160,9 @@ __all__ = [
     "ClassReliabilityVoter",
     "DawidSkeneROVER",
     "IROVER",
+    "LabelQualities",
+    "LabelROVER",
+    "LabelVoter",
     "LogisticRegression",
     "ReliabilityVoter",
     "Bin",
