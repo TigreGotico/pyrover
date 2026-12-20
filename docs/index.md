@@ -32,6 +32,8 @@
    - [NBestROVER](algorithms/NBestROVER.md): all hypotheses of N-best lists vote, with posterior weights.
    - [LMROVER](algorithms/LMROVER.md): an n-gram model chooses among the tied words, and the ARPA format.
    - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
+   - [AgreementROVER](algorithms/AgreementROVER.md): accuracies counted against the consensus of the sources, without references, and the `ReliabilityVoter`.
+   - [ClassAwareROVER](algorithms/ClassAwareROVER.md): one accuracy for each source and class of word, counted on a development set, and the `ClassReliabilityVoter`.
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
    - [IROVER](algorithms/IROVER.md): a classifier, trained against references, chooses the candidate of each slot, and `LogisticRegression`.
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.

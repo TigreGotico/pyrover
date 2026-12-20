@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
+LEARNED = ("AgreementROVER", "BayesROVER", "ClassAwareROVER", "DawidSkeneROVER")
+
 NAMES = {
     "commonvoice": "Common Voice 17",
     "fleurs": "FLEURS",
@@ -61,16 +63,17 @@ def tables(sets: dict) -> dict[str, str]:
         if c != "ROVER":
             rover_rows.append([f"`{c}`", *(against_rover(sets[s]["classes"][c]["against_rover"]) for s in NAMES)])
     for s, name in NAMES.items():
-        for c in ("BayesROVER", "DawidSkeneROVER"):
+        for c in LEARNED:
             x = sets[s]["classes"][c]
-            learned.append([name, f"`{c}`", str(x["k"]), str(x["labels"]), f"{x['test_wer']:.2f}", delta(x["against_rover"])])
+            setting = f"`k` {x['shrinkage']}" if "shrinkage" in x else f"`labels` {x['labels']}"
+            learned.append([name, f"`{c}`", str(x["k"]), setting, f"{x['test_wer']:.2f}", delta(x["against_rover"])])
     three = ["groups", "utterances", "words"]
     return {
         "split": table(["Set", *(f"Dev {x}" for x in three), *(f"Test {x}" for x in three)], split),
         "main": table(["Set", "Best single system", "WER", "Sources", "`ROVER` WER", "Difference, 95 % interval"], main),
         "classes": table(["Class", *NAMES.values()], classes),
         "against_rover": table(["Class", *NAMES.values()], rover_rows),
-        "learned": table(["Set", "Class", "Sources", "`labels`", "WER", "Difference to `ROVER`, 95 % interval"], learned),
+        "learned": table(["Set", "Class", "Sources", "Setting", "WER", "Difference to `ROVER`, 95 % interval"], learned),
         "sources": table(["Set", "Best single", "3", "5", "7", "9", "11", "13"], sources),
         "order": table(["Set", "Best first", "10 random orders", "Texts that change, %", "`centroid`", "Texts that change, %"], order),
         "shared": table(["Set", "Same wrong output, %", "Joint errors against chance"], shared),

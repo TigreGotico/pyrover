@@ -93,12 +93,12 @@ def _values(key: Hashable) -> tuple:
     return tuple(key) if isinstance(key, Span) else (key,)
 
 
+def _member(members: "Collection | Callable[[object], bool]", value) -> bool:
+    return members(value) if callable(members) else value in members
+
+
 def _protected(classes: Classes, key: Hashable) -> bool:
-    return any(
-        members(value) if callable(members) else value in members
-        for members in classes.values()
-        for value in _values(key)
-    )
+    return any(_member(members, value) for members in classes.values() for value in _values(key))
 
 
 class Abstain:

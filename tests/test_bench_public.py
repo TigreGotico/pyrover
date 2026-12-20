@@ -280,7 +280,7 @@ class FakeLearned:
 
 
 def patch_learned(monkeypatch, learn=lambda engine, items: engine, combine=None, errors=None):
-    """Both learned classes become FakeLearned. `errors[len(ref), k, labels]` words of the vote are wrong."""
+    """Every learned class becomes FakeLearned. `errors[len(ref), k, labels]` words of the vote are wrong."""
 
     def vote(w):
         def f(srcs, ref):
@@ -289,6 +289,7 @@ def patch_learned(monkeypatch, learn=lambda engine, items: engine, combine=None,
 
         return f
 
+    monkeypatch.setattr(public, "GRID", {})  # every fake class chooses `labels`
     for name in public.LEARNED:
         monkeypatch.setitem(public.LEARNED, name, (FakeLearned, learn))
         monkeypatch.setitem(public.EXTRA, name, combine or (lambda w: vote(w)))
@@ -465,3 +466,38 @@ def test_a_vote_that_raises_is_recorded_for_each_utterance(tmp_path, monkeypatch
             "dev_wer_by_k": {"3": {"3": None, "10": None}},
             "errors_on_dev": {"3/3": {"RuntimeError: bad": 3}, "3/10": {"RuntimeError: bad": 3}},
         }
+
+
+# ---------------------------------------------------------------- the classes of words and the shrinkage
+
+
+def test_the_classes_of_a_speech_text(monkeypatch):
+    numbers = public.number_words()
+    assert {"zero", "tre", "venti", "ventuno", "cento", "mille", "milione", "miliardo"} <= numbers
+    assert "casa" not in numbers
+    classes = public.speech_classes()
+    assert list(classes) == ["number", "short"]
+    assert [classes["number"](w) for w in ("tre", "ventuno", "3", "casa", "e")] == [True, True, True, False, False]
+    assert [classes["short"](w) for w in ("e", "tre", "casa")] == [True, True, False]
+    rover = public.ClassAwareROVER(classes)
+    assert [rover.class_of(w) for w in ("tre", "e", "casa", "mille")] == ["number", "short", "other", "number"]
+
+
+def test_the_shrinkage_is_the_setting_of_the_class_aware_vote(tmp_path):
+    assert public.GRID == {"ClassAwareROVER": ("shrinkage", (1, 10, 100))}
+    items = [("u0", ["tre", "tre"], "tre", None), ("u1", ["casa", "cosa"], "casa", None), ("u2", ["e", "e"], "e", None)]
+    for k in (1, 100):
+        got = public.fit(tmp_path / f"c{k}.json", "ClassAwareROVER", k, items)
+        want = public.ClassAwareROVER(public.speech_classes(), k=k).fit([i[1] for i in items], [i[2] for i in items])
+        assert got["accuracies"] == [dict(a) for a in want.accuracies]
+    one = public.fit(tmp_path / "c1.json", "ClassAwareROVER", 1, items)["accuracies"]
+    many = public.fit(tmp_path / "c100.json", "ClassAwareROVER", 100, items)["accuracies"]
+    assert one != many
+    engine = public.EXTRA["ClassAwareROVER"]({"accuracies": one, "shrinkage": 1})
+    assert engine(["tre", "tre"], "tre") == ("tre", None)
+
+
+def test_agreement_is_fitted_without_references_and_reports_convergence(tmp_path):
+    items = [(f"u{i}", rows, "x", None) for i, rows in enumerate(([["a", "a", "a"]] * 1 + [["b", "b", "c"], ["d", "e", "d"], ["f", "f", "g"]]))]
+    got = public.fit(tmp_path / "a.json", "AgreementROVER", 10, items)
+    assert got["accuracies"] == pytest.approx([5 / 6, 4 / 6, 3 / 6]) and got["converged"] is True

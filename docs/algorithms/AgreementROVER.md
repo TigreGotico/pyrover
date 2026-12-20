@@ -1,0 +1,87 @@
+# AgreementROVER
+
+`AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies until the consensus stops changing.
+
+Original to pyrover. The class is a hard-consensus analogue of [DawidSkeneROVER](DawidSkeneROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by less than `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
+
+## Algorithm
+
+1. Round 0: the consensus of each item is the output of `ROVER(**rover_kwargs)` with equal weights. It has the aligner, the costs and the gaps of the class.
+2. For each source i, `slots_i` is the number of slots where the source has a cell, over all slots of all items, and `agree_i` is the number of those slots where the key of the source is the key of the consensus. The consensus is aligned with the sources as the reference of [BayesROVER](BayesROVER.md) is, so the counting is the same code. A source that a `MemberGaps` rule silences in a slot has no cell there.
+3. The accuracy is `(agree_i + 1) / (slots_i + 2)`. A source that equals the consensus everywhere gets (n + 1) / (n + 2), not 1.
+4. The class votes again with these accuracies (`ReliabilityVoter`). The output of each item is the new consensus.
+5. Steps 2 to 4 repeat until no consensus changes, or until `rounds` rounds have run.
+
+After `fit`, `rounds_run` is the number of rounds, and `converged` is `True` when the last vote changed no consensus. When it is `False`, the accuracies are those that the last round counted. The accuracies do not depend on the order of the items. They follow the sources in any order of the sources when the aligner gives the same cells. The counting uses no iteration over a set.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
+| `rounds` | 10 | The largest number of rounds. An integer of at least 1. |
+| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. See [BayesROVER](BayesROVER.md). |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`: "the accuracies are the weights". Every item must have the same number of sources, else `ValueError` names the index of the item.
+
+## Example
+
+Three sources, seven items. The first source agrees with the vote most often. With three labels, a source that is nearly always right wins against two weaker sources that agree.
+
+```python
+from pyrover import ROVER, AgreementROVER
+
+items = [["a", "a", "b"], ["c", "c", "d"], ["e", "e", "f"],
+         ["g", "h", "g"], ["i", "j", "i"], ["k", "l", "k"],
+         ["x", "y", "y"]]
+
+rover = AgreementROVER(labels=3).fit(items)
+print([round(p, 3) for p in rover.accuracies])   # [0.889, 0.444, 0.444]
+print(rover.rounds_run, rover.converged)         # 2 True
+print(ROVER()(["x", "y", "y"]))                  # y
+print(rover(["x", "y", "y"]))                    # x
+```
+
+By hand: round 0 votes y on the last item, so the first source agrees on 6 of 7 slots, and 7/9. The others agree on 4 of 7, and 5/9. With these accuracies, x has 7/9 * (2/9)^2 and y has (5/9)^2 * 1/9, so x wins, and round 2 counts 8/9, 4/9 and 4/9. The vote then keeps x.
+
+## Simulation
+
+Five sources with the accuracies 0.95, 0.85, 0.7, 0.7 and 0.6. Each deletes and inserts a word with 0.02. A reference has 20 words from a vocabulary of 500. Each seed has 100 development items for `fit` and 100 test items. WER in percent, pooled over 5 seeds (10 000 test words). The difference is the WER of the class minus the WER of `ROVER()`, in points, with the 95 % interval of the paired bootstrap (2000 samples).
+
+| Errors | `ROVER()` | `AgreementROVER` | Difference | `DawidSkeneROVER` | Difference |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| independent | 1.27 | 1.27 | +0.00 [+0.00, +0.00] | 1.27 | +0.00 [+0.00, +0.00] |
+| the four weak sources share errors, correlation 0.3 | 11.25 | 11.29 | +0.04 [-0.06, +0.14] | 11.39 | +0.14 [-0.01, +0.29] |
+| the same, correlation 0.5 | 17.93 | 18.16 | +0.23 [+0.08, +0.39] | 18.18 | +0.25 [+0.10, +0.40] |
+
+- With independent errors, the accuracies come out in the right order in 20 of 20 seeds. The vote does not change, because a majority of five sources is right in nearly every slot.
+- With shared errors, the weights move toward the majority. The source with 0.95 gets less weight than a weak source in each of the 5 seeds at a correlation of 0.5. See [shared errors](../shared-errors.md).
+- `AgreementROVER` and `DawidSkeneROVER` differ by less than 0.11 points in each row, and the interval of their difference contains 0.
+
+## Benchmark
+
+The protocol is in the [benchmark](../benchmark.md): the development part fits the class, the development WER chooses the number of sources and `labels`, and the test part scores. Difference to `ROVER()` in WER points, with the 95 % interval, on six public Italian speech sets:
+
+| Set | Sources | `labels` | Difference to `ROVER()` |
+| :--- | ---: | ---: | ---: |
+| Common Voice 17 | 13 | 3 | +0.01 [-0.00, +0.03] |
+| FLEURS | 5 | 3 | -0.02 [-0.09, +0.05] |
+| MINDS-14 | 3 | 3 | +0.00 [+0.00, +0.00] |
+| MLS | 13 | 10 | +0.25 [+0.14, +0.42] |
+| mTEDx | 3 | 3 | +0.00 [+0.00, +0.00] |
+| VoxPopuli | 3 | 3 | +0.00 [+0.00, +0.00] |
+
+No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes. The class has the WER of `DawidSkeneROVER` on five sets, and is better than it on VoxPopuli.
+
+## Limits
+
+- The consensus is the vote of the sources, so a source that agrees with the majority gets a high accuracy, whether the majority is right or not. Shared errors pull the weights toward the majority, as they do for [DawidSkeneROVER](DawidSkeneROVER.md). Use the class only with sources that err on their own.
+- With two sources, the consensus is one of the two, and the accuracies carry no information. Use at least three sources.
+- The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence. See [ClassAwareROVER](ClassAwareROVER.md).
+- The start is the equal-weight vote, so the result is fixed for the same data. Another start can give another result.
+- A source that deletes words gets a miss for each deleted word, because the null is a label. An alignment error counts as an error of the sources.
+- The policies `Abstain`, `Protect` and `Blend` count the sources. They do not read the posterior. The fit counts the sources against the vote before the policies, so a policy changes only the output.
+
+## Source
+
+Key `original`: the counting against the consensus and the repeated vote are original to pyrover. The vote is Eq. 14 of Zhang et al. (2016), key `zhang2016` in [sources](../sources.md), p. 14.

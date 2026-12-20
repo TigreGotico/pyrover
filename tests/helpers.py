@@ -3,6 +3,7 @@ from __future__ import annotations
 import random
 
 from pyrover import Hypothesis, ProgressiveAligner, Span, ZeroOne
+from pyrover.sim import Channel, simulate
 
 
 def hyps(texts, weights=None):
@@ -78,3 +79,38 @@ def lev(a, b):
             cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
         prev = cur
     return prev[-1]
+
+
+def make_items(accuracies, seed, items=60, length=20, correlation=0.0):
+    """Sources from `pyrover.sim`; each item has its own references and its own seed."""
+    vocabulary = [f"w{i}" for i in range(500)]
+    rng = random.Random(seed)
+    out = []
+    for j in range(items):
+        reference = [rng.choice(vocabulary) for _ in range(length)]
+        channels = [Channel(1 - p, 0.02, 0.02, "none") for p in accuracies]
+        made = simulate(reference, channels, vocabulary, seed=seed * 1000 + j, correlation=correlation)
+        out.append((reference, [" ".join(m[0]) for m in made]))
+    return out
+
+
+def class_items(accuracies, seed, items=100, length=20):
+    """Items of two kinds of word, digits ("0" to "99") and letters ("w0" to "w99"), one per position.
+
+    `accuracies[s]` is the pair (on digits, on letters) of source s. A wrong source gives another word of the
+    same kind. The sources have the length of the reference, so each position is one slot.
+    Returns (reference words, source texts) for each item."""
+    kinds = ([str(i) for i in range(100)], [f"w{i}" for i in range(100)])
+    rng = random.Random(seed)
+    out = []
+    for _ in range(items):
+        reference = [rng.choice(kinds[rng.randrange(2)]) for _ in range(length)]
+        texts = []
+        for p in accuracies:
+            words = []
+            for word in reference:
+                kind = 0 if word.isdigit() else 1
+                words.append(word if rng.random() < p[kind] else rng.choice([w for w in kinds[kind] if w != word]))
+            texts.append(" ".join(words))
+        out.append((reference, texts))
+    return out

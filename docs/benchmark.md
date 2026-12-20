@@ -68,7 +68,9 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 
 | Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `AgreementROVER` | -0.81 | -0.61 | -0.91 | -1.03 | -0.33 | -0.87 |
 | `BayesROVER` | -0.81 | -0.57 | -0.91 | -1.27 | -0.33 | -0.87 |
+| `ClassAwareROVER` | -0.76 | -0.57 | -1.06 | -1.22 | -0.34 | -0.77 |
 | `ConfusionNetworkCombination` | -0.83 | -0.59 | -0.91 | -1.30 | -0.32 | -0.87 |
 | `CrowdKitROVER` | -0.71 | -0.64 | -0.98 | -1.35 | -0.49 | -0.50 |
 | `DawidSkeneROVER` | -0.81 | -0.61 | -0.91 | -1.03 | -0.33 | -0.58 |
@@ -95,7 +97,9 @@ Difference to `ROVER()`, in WER points, on the test part. Each class has the num
 
 | Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `AgreementROVER` | +0.01 | -0.02 | +0.00 | **+0.25** | +0.00 | +0.00 |
 | `BayesROVER` | +0.01 | +0.02 | +0.00 | +0.01 | +0.00 | +0.00 |
+| `ClassAwareROVER` | **+0.06** | +0.02 | **-0.15** | **+0.06** | -0.01 | +0.10 |
 | `ConfusionNetworkCombination` | -0.01 | +0.00 | +0.00 | -0.01 | +0.01 | +0.00 |
 | `CrowdKitROVER` | **+0.11** | -0.05 | -0.08 | **-0.07** | **-0.16** | **+0.37** |
 | `DawidSkeneROVER` | +0.01 | -0.02 | +0.00 | **+0.25** | +0.00 | **+0.28** |
@@ -107,31 +111,44 @@ Difference to `ROVER()`, in WER points, on the test part. Each class has the num
 | `SplitMergeROVER` | **+0.11** | -0.03 | -0.08 | +0.01 | **-0.17** | **+0.35** |
 | `WeightedROVER` | +0.01 | +0.02 | +0.00 | +0.02 | +0.00 | +0.00 |
 
-These comparisons are exploratory. The table has 66 cells, so some cells can be bold by chance.
+These comparisons are exploratory. The table has 78 cells, so some cells can be bold by chance.
 
 - No class is better than `ROVER()` on all sets. On Common Voice, the largest set, no class has a bold value below 0.
 - `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` and `MBRSelect` have a bold value below 0 on one or two sets and a bold value above 0 on two or more others.
 
 ## Accuracies learned for each source
 
-`BayesROVER` counts the accuracy of each source against the references of the development part. `DawidSkeneROVER` learns it from the outputs alone. `fit` sees the development part only. The development WER chooses the number of sources and `labels` (3, 10 or 100). These rules were fixed before the first score. The main comparison of this section is `BayesROVER` against `ROVER()` on Common Voice.
+`BayesROVER` counts the accuracy of each source against the references of the development part. `DawidSkeneROVER` and `AgreementROVER` learn it from the outputs alone. `ClassAwareROVER` counts one accuracy for each source and class of word against the references. `fit` sees the development part only. The development WER chooses the number of sources and `labels` (3, 10 or 100), and for `ClassAwareROVER` the number of sources and the shrinkage `k` (1, 10 or 100), with `labels` at 10. The classes of words are `number` (a digit, or a word that `text2spoken` writes for an integer from 0 to 1000, for 10^6 or for 10^9), `short` (3 characters or fewer) and `other`, defined in `bench/public.py`. A word in both `number` and `short` is a `number`. These rules were fixed before the first score. The main comparison of this section is `BayesROVER` against `ROVER()` on Common Voice.
 
-| Set | Class | Sources | `labels` | WER | Difference to `ROVER`, 95 % interval |
+| Set | Class | Sources | Setting | WER | Difference to `ROVER`, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Common Voice 17 | `BayesROVER` | 13 | 3 | 3.20 | +0.01 [-0.00, +0.02] |
-| Common Voice 17 | `DawidSkeneROVER` | 13 | 3 | 3.20 | +0.01 [-0.00, +0.03] |
-| FLEURS | `BayesROVER` | 5 | 3 | 1.55 | +0.02 [+0.00, +0.05] |
-| FLEURS | `DawidSkeneROVER` | 5 | 3 | 1.51 | -0.02 [-0.09, +0.05] |
-| MINDS-14 | `BayesROVER` | 3 | 3 | 10.15 | +0.00 [+0.00, +0.00] |
-| MINDS-14 | `DawidSkeneROVER` | 3 | 3 | 10.15 | +0.00 [+0.00, +0.00] |
-| MLS | `BayesROVER` | 9 | 3 | 8.99 | +0.01 [-0.02, +0.07] |
-| MLS | `DawidSkeneROVER` | 13 | 10 | 9.23 | +0.25 [+0.14, +0.42] |
-| mTEDx | `BayesROVER` | 3 | 3 | 9.05 | +0.00 [+0.00, +0.00] |
-| mTEDx | `DawidSkeneROVER` | 3 | 3 | 9.05 | +0.00 [+0.00, +0.00] |
-| VoxPopuli | `BayesROVER` | 3 | 3 | 15.43 | +0.00 [+0.00, +0.00] |
-| VoxPopuli | `DawidSkeneROVER` | 3 | 3 | 15.71 | +0.28 [+0.11, +0.48] |
+| Common Voice 17 | `AgreementROVER` | 13 | `labels` 3 | 3.20 | +0.01 [-0.00, +0.03] |
+| Common Voice 17 | `BayesROVER` | 13 | `labels` 3 | 3.20 | +0.01 [-0.00, +0.02] |
+| Common Voice 17 | `ClassAwareROVER` | 13 | `k` 1 | 3.25 | +0.06 [+0.03, +0.09] |
+| Common Voice 17 | `DawidSkeneROVER` | 13 | `labels` 3 | 3.20 | +0.01 [-0.00, +0.03] |
+| FLEURS | `AgreementROVER` | 5 | `labels` 3 | 1.51 | -0.02 [-0.09, +0.05] |
+| FLEURS | `BayesROVER` | 5 | `labels` 3 | 1.55 | +0.02 [+0.00, +0.05] |
+| FLEURS | `ClassAwareROVER` | 3 | `k` 100 | 1.55 | +0.02 [-0.11, +0.15] |
+| FLEURS | `DawidSkeneROVER` | 5 | `labels` 3 | 1.51 | -0.02 [-0.09, +0.05] |
+| MINDS-14 | `AgreementROVER` | 3 | `labels` 3 | 10.15 | +0.00 [+0.00, +0.00] |
+| MINDS-14 | `BayesROVER` | 3 | `labels` 3 | 10.15 | +0.00 [+0.00, +0.00] |
+| MINDS-14 | `ClassAwareROVER` | 3 | `k` 1 | 10.00 | -0.15 [-0.29, -0.03] |
+| MINDS-14 | `DawidSkeneROVER` | 3 | `labels` 3 | 10.15 | +0.00 [+0.00, +0.00] |
+| MLS | `AgreementROVER` | 13 | `labels` 10 | 9.23 | +0.25 [+0.14, +0.42] |
+| MLS | `BayesROVER` | 9 | `labels` 3 | 8.99 | +0.01 [-0.02, +0.07] |
+| MLS | `ClassAwareROVER` | 9 | `k` 10 | 9.04 | +0.06 [+0.03, +0.10] |
+| MLS | `DawidSkeneROVER` | 13 | `labels` 10 | 9.23 | +0.25 [+0.14, +0.42] |
+| mTEDx | `AgreementROVER` | 3 | `labels` 3 | 9.05 | +0.00 [+0.00, +0.00] |
+| mTEDx | `BayesROVER` | 3 | `labels` 3 | 9.05 | +0.00 [+0.00, +0.00] |
+| mTEDx | `ClassAwareROVER` | 3 | `k` 1 | 9.04 | -0.01 [-0.05, +0.02] |
+| mTEDx | `DawidSkeneROVER` | 3 | `labels` 3 | 9.05 | +0.00 [+0.00, +0.00] |
+| VoxPopuli | `AgreementROVER` | 3 | `labels` 3 | 15.43 | +0.00 [+0.00, +0.00] |
+| VoxPopuli | `BayesROVER` | 3 | `labels` 3 | 15.43 | +0.00 [+0.00, +0.00] |
+| VoxPopuli | `ClassAwareROVER` | 3 | `k` 1 | 15.53 | +0.10 [-0.04, +0.25] |
+| VoxPopuli | `DawidSkeneROVER` | 3 | `labels` 3 | 15.71 | +0.28 [+0.11, +0.48] |
 
-- No interval of either class is below 0. `DawidSkeneROVER` on FLEURS has a difference of -0.02, and its interval contains 0. `DawidSkeneROVER` is worse on MLS and on VoxPopuli.
+- No interval of `BayesROVER`, `DawidSkeneROVER` or `AgreementROVER` is below 0. `AgreementROVER` and `DawidSkeneROVER` choose the same setting on all six sets, and have the same WER on five of them. On VoxPopuli, `AgreementROVER` has the WER of `ROVER()` and `DawidSkeneROVER` is worse (+0.28). On MLS both are worse (+0.25).
+- `ClassAwareROVER` has an interval below 0 on one set only, MINDS-14 (-0.15 [-0.29, -0.03]), and an interval above 0 on Common Voice 17 (+0.06) and on MLS (+0.06). The other three intervals contain 0. There is no gain on the largest set. On MINDS-14 the development part chose `k` 1, and the set has 3 sources that vote.
 - Across all 13 systems the development WER spans widely: FLEURS 2.1 to 9.0, MINDS-14 10.9 to 23.8, MLS 8.6 to 18.3, VoxPopuli 12.4 to 28.3. But the word accuracies that `BayesROVER` learns for the sources that vote differ by less than 0.06 on each set. On Common Voice, all 13 systems vote, and their accuracies are 0.90 to 0.96. With such accuracies, two sources that agree always win against a third one. The accuracies decide only ties and close votes.
 - `ROVER()` gets the sources in the order of their development WER, and a tie goes to the first source. Thus it uses a part of the same knowledge.
 - On the development part, `BayesROVER` is within 0.05 points of `ROVER()` for each number of sources and each value of `labels`.

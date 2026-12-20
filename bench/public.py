@@ -7,6 +7,7 @@ repeats no alignment.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import random
@@ -21,7 +22,9 @@ from pathlib import Path
 
 from pyrover import (
     ROVER,
+    AgreementROVER,
     BayesROVER,
+    ClassAwareROVER,
     ConfusionNetworkCombination,
     CrowdKitROVER,
     DawidSkeneROVER,
@@ -48,6 +51,9 @@ SYSTEMS = (
 ).split()
 KS = (3, 5, 7, 9, 11, 13)
 LABELS = (3, 10, 100)  # the values of `labels` that the development part chooses from
+SHRINKAGES = (1, 10, 100)  # the values of `k` of `ClassAwareROVER` that the development part chooses from
+# the setting that the development part chooses for a learned class: (name in the record, values)
+GRID = {"ClassAwareROVER": ("shrinkage", SHRINKAGES)}
 B, ALPHA, SEED = 10000, 0.025, 0
 WEAK_GROUPS = 10  # fewer test groups than this: the interval is marked weak
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "public.json"
@@ -75,12 +81,28 @@ CLASSES = {
     "MajoritySelect": _plain(lambda w: MajoritySelect()),
     "HybridSelect": _plain(lambda w: HybridSelect()),
 }
-# name -> (class, fit on the items of the development part); w: {"accuracies": [...], "labels": n}
+
+
+def _class_aware(w):
+    engine = ClassAwareROVER(speech_classes(), k=w["shrinkage"])
+    engine.accuracies = w["accuracies"]
+    return engine
+
+
+# name -> (class or factory of the setting, fit on the items of the development part)
+# w: {"accuracies": [...], "labels": n}, or {"accuracies": [...], "shrinkage": k} for the classes of GRID
 LEARNED = {
+    "AgreementROVER": (AgreementROVER, lambda engine, items: engine.fit([it[1] for it in items])),
+    "ClassAwareROVER": (
+        lambda shrinkage: ClassAwareROVER(speech_classes(), k=shrinkage),
+        lambda engine, items: engine.fit([it[1] for it in items], [it[2] for it in items]),
+    ),
     "BayesROVER": (BayesROVER, lambda engine, items: engine.fit([it[1] for it in items], [it[2] for it in items])),
     "DawidSkeneROVER": (DawidSkeneROVER, lambda engine, items: engine.fit([it[1] for it in items])),
 }
 EXTRA = {
+    "AgreementROVER": _plain(lambda w: AgreementROVER(**w)),
+    "ClassAwareROVER": _plain(_class_aware),
     "BayesROVER": _plain(lambda w: BayesROVER(**w)),
     "DawidSkeneROVER": _plain(lambda w: DawidSkeneROVER(**w)),
     "ROVER-centroid": _plain(lambda w: ROVER(order="centroid")),
@@ -135,6 +157,24 @@ def clean_one(text: str, normalizer=_text2spoken) -> tuple[str, bool]:
 
 def clean(text: str, normalizer=_text2spoken) -> str:
     return clean_one(text, normalizer)[0]
+
+
+@functools.cache
+def number_words(normalizer=_text2spoken) -> frozenset[str]:
+    """The words that the normaliser writes for the integers 0 to 1000 and for 10^6 and 10^9, cleaned as the texts are."""
+    words = set()
+    for n in (*range(1001), 10**6, 10**9):
+        words.update(clean(str(n), normalizer).split())
+    return frozenset(words)
+
+
+def speech_classes() -> dict:
+    """Classes of the words of a speech text: a digit or a number word, and a word of 3 characters or fewer."""
+    numbers = number_words()
+    return {
+        "number": lambda w: any(c.isdigit() for c in w) or w in numbers,
+        "short": lambda w: len(w) <= 3,
+    }
 
 
 def _clean_chunk(args):
@@ -296,16 +336,17 @@ def run(path: Path, name: str, weights, items, jobs: int) -> dict[str, list]:
     return {it[0]: done[it[0]] for it in items}
 
 
-def fit(path: Path, name: str, labels: int, items) -> dict:
-    """The accuracies that a learned class finds on the items. Cached like `run`."""
-    digest = hashlib.sha256(json.dumps([name, labels, items]).encode()).hexdigest()[:12]
+def fit(path: Path, name: str, value, items) -> dict:
+    """The accuracies that a learned class finds on the items, with `value` for its setting (`labels`, or the
+    one that GRID names). Cached like `run`."""
+    digest = hashlib.sha256(json.dumps([name, value, items]).encode()).hexdigest()[:12]
     path = path.with_name(f"{path.stem}.{digest}.json")
     if not path.exists():
         make, learn = LEARNED[name]
-        engine = learn(make(labels=labels), items)
+        engine = learn(make(**{GRID.get(name, ("labels",))[0]: value}), items)
         path.parent.mkdir(parents=True, exist_ok=True)
         found = {"accuracies": engine.accuracies}
-        if name == "DawidSkeneROVER":
+        if name in ("DawidSkeneROVER", "AgreementROVER"):
             found["converged"] = engine.converged
         path.write_text(json.dumps(found))
     return json.loads(path.read_text())
@@ -465,35 +506,36 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
         score_on_test(cname, rec, k, [devw[s] for s in order[:k]], dev_table[k])
 
     for cname in LEARNED:
+        axis, values = GRID.get(cname, ("labels", LABELS))
         dev_table, fits, errors = {}, {}, {}
         for k in ks:
-            for labels in LABELS:
-                stem = f"{cname}.k{k}.labels{labels}"
+            for value in values:
+                stem = f"{cname}.k{k}.{axis}{value}"
                 try:
-                    fits[k, labels] = fit(work / "runs" / name / f"{stem}.fit.json", cname, labels, items(dev, k))
+                    fits[k, value] = fit(work / "runs" / name / f"{stem}.fit.json", cname, value, items(dev, k))
                 except Exception as exc:
-                    dev_table[k, labels] = None
-                    errors[f"{k}/{labels}"] = {f"{type(exc).__name__}: {exc}": 1}
+                    dev_table[k, value] = None
+                    errors[f"{k}/{value}"] = {f"{type(exc).__name__}: {exc}": 1}
                     continue
-                w = {"accuracies": fits[k, labels]["accuracies"], "labels": labels}
+                w = {"accuracies": fits[k, value]["accuracies"], axis: value}
                 entries = run(work / "runs" / name / f"{stem}.dev.jsonl", cname, w, items(dev, k), jobs)
                 _, e, errs = summarise(entries)
-                dev_table[k, labels] = e
+                dev_table[k, value] = e
                 if errs:
-                    errors[f"{k}/{labels}"] = errs
+                    errors[f"{k}/{value}"] = errs
         rec = {"dev_wer_by_k": {str(kk): {str(n): None if dev_table[kk, n] is None else 100 * dev_table[kk, n] / dev_words
-                                          for n in LABELS} for kk in ks}}
+                                          for n in values} for kk in ks}}
         if errors:
             rec["errors_on_dev"] = errors
         best_cell = choose_k(dev_table)
         if best_cell is None:
-            print(f"  {cname}: raised on every k and labels: {errors}")
+            print(f"  {cname}: raised on every k and {axis}: {errors}")
             classes[cname] = rec
             continue
-        k, labels = best_cell
-        rec.update(labels=labels, **fits[k, labels])
-        w = {"accuracies": rec["accuracies"], "labels": labels}
-        score_on_test(cname, rec, k, w, dev_table[k, labels])
+        k, value = best_cell
+        rec.update({axis: value}, **fits[k, value])
+        w = {"accuracies": rec["accuracies"], axis: value}
+        score_on_test(cname, rec, k, w, dev_table[k, value])
 
     result = {
         "split": split, "left_out_empty_reference": left_out, "cleaning": clean_stats,

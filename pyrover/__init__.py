@@ -56,7 +56,14 @@ from pyrover.oracle import OracleROVER
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Blend, Protect
-from pyrover.reliability import BayesROVER, DawidSkeneROVER, ReliabilityVoter
+from pyrover.reliability import (
+    AgreementROVER,
+    BayesROVER,
+    ClassAwareROVER,
+    ClassReliabilityVoter,
+    DawidSkeneROVER,
+    ReliabilityVoter,
+)
 from pyrover.result import Decision, Result
 from pyrover.rover import (
     ROVER,
@@ -110,6 +117,8 @@ def catalogue() -> dict[str, str]:
         "NBestROVER": "stolcke2000",
         "LMROVER": "schwenk2000",
         "BayesROVER": "original",
+        "AgreementROVER": "original",
+        "ClassAwareROVER": "original",
         "DawidSkeneROVER": "zhang2016",
         "IROVER": "hillard2007",
         "MBRSelect": "xu2011",
@@ -131,8 +140,11 @@ __all__ = [
     "nce",
     "word_labels",
     "Abstain",
+    "AgreementROVER",
     "ArpaLM",
     "BayesROVER",
+    "ClassAwareROVER",
+    "ClassReliabilityVoter",
     "DawidSkeneROVER",
     "IROVER",
     "LogisticRegression",

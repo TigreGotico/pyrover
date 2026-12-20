@@ -22,6 +22,8 @@ EXPECTED = {
     "NBestROVER": "stolcke2000",
     "LMROVER": "schwenk2000",
     "BayesROVER": "original",
+    "AgreementROVER": "original",
+    "ClassAwareROVER": "original",
     "DawidSkeneROVER": "zhang2016",
     "IROVER": "hillard2007",
     "MBRSelect": "xu2011",
