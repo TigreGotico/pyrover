@@ -17,7 +17,7 @@
 15. [Tune](tune.md): `tune.select` chooses the sources, their number and the parameters by cross-validation over groups.
 16. [Calibration](calibration.md): `Calibrate` maps the confidences of each source to probabilities; `nce` and `ece` measure them.
 17. [Diagnostics](diagnostics.md): `agreement`, `error_overlap` and `contested` tell why a combination helps or not.
-18. [Command line](cli.md): `pyrover combine`, `score`, `inspect` and `diagnose` work on files, with no Python code.
+18. [Command line](cli.md): `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` work on files, with no Python code.
 19. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.

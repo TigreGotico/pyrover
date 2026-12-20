@@ -7,6 +7,7 @@ pyrover combine FILE FILE... [--class CLASS] [--weights W,W,...] [--names N,N,..
 pyrover score REF HYP [--format F] [--lower] [--per-item]
 pyrover inspect FILE FILE... --item KEY [--class CLASS] [--names N,N,...] [--format F]
 pyrover diagnose FILE FILE... [--ref REF] [--names N,N,...] [--format F]
+pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--grid NAME=V,V,...]...
 pyrover classes
 pyrover --version
 ```
@@ -203,6 +204,98 @@ b  c      5        2        1     0     0       2       1           -       0.00
 ```
 
 A dash stands for a ratio that has no value.
+
+## tune
+
+`pyrover tune FILE FILE... --ref REF` chooses which systems vote, how many of them vote and the parameters of the vote. It runs `tune.select` on the files. See [Tune](tune.md) for the procedure. The files are the systems. It needs 2 files or more. The reference sets the items, as for `diagnose --ref`: a system with an item that the reference does not have is an error, and a reference item that a system lacks is an empty output of that system.
+
+- `--groups FILE` gives one group label for each line of the reference. It applies to `text` only, and the number of lines must equal the number of reference lines. Other formats use the recording.
+- `--folds N` makes N folds of groups. The default is one fold for each group (leave one group out). `N` is 2 or more.
+- `--ks K,K,...` gives the numbers of systems to try. The default is every number from 3 up to the number of files, so a run with 2 files needs `--ks 2`. A number is from 2 to the number of files.
+- `--subsets prefix|all` tries the best systems of each size (`prefix`, the default), or every subset of each size (`all`, at most 12 systems).
+- `--grid NAME=V1,V2,...` gives the values of one parameter of the class. Repeat it for more parameters: every combination is tried. A value is read as JSON, so `0.5`, `3`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that is repeated, a name with no values and a name that the class does not take are errors. A value that makes the class fail, for example `gaps=x`, is an error that names the `--grid` values.
+- `--class` is the class to tune. The default is `ROVER`.
+
+Groups:
+
+| Format | Group of an item |
+| :--- | :--- |
+| `text` | the line, or the label of that line in `--groups`. Each label is one group. |
+| `segments` | the recording name: the part of the key before `@`. |
+| `ctm` | the waveform name. |
+
+A run with fewer than 2 groups is an error.
+
+Classes: the class is tuned when it is in the accepted list of `pyrover classes`, or when it builds with no argument, takes `fit(sources, references)`, and then combines two short hypotheses. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `TagPairROVER` and `WPDVROVER`. The last two need label files in which each item has the same number of labels in every system. Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+
+Output: a table with one row for each fold, then a table with the summary.
+
+| Column | Meaning |
+| :--- | :--- |
+| held-out groups | the groups of the fold, joined with commas and cut to 40 characters |
+| sources | the chosen systems, best first |
+| parameters | `name=value` pairs, or `-` for none |
+| train WER (%) | the WER of the choice on the training part |
+| held-out WER (%) | the WER of the choice on the held-out groups |
+
+The summary has the held-out WER, the in-sample WER, the held-out WER of the best single system, the final systems and the final parameters. All WER values are percentages with 2 decimals. A WER of `inf` prints as `inf`.
+
+Example: 3 systems, 4 lines, and 4 groups. On a line where the 3 systems all differ, `order=given` takes the word of the best system, and `order=centroid` takes the word that sorts first.
+
+```text
+# file: hyp1.txt
+y
+x
+z
+m
+```
+
+```text
+# file: hyp2.txt
+x
+z
+y
+n
+```
+
+```text
+# file: hyp3.txt
+z
+y
+x
+o
+```
+
+```text
+# file: ref.txt
+x
+x
+x
+n
+```
+
+```text
+# file: groups.txt
+g1
+g2
+g3
+g4
+```
+
+```text
+$ pyrover tune hyp1.txt hyp2.txt hyp3.txt --ref ref.txt --groups groups.txt --grid order=given,centroid
+held-out groups         sources      parameters  train WER (%)  held-out WER (%)
+g3               hyp2,hyp1,hyp3     order=given          33.33            100.00
+g4               hyp1,hyp2,hyp3  order=centroid           0.00            100.00
+g1               hyp1,hyp2,hyp3  order=centroid          33.33              0.00
+g2               hyp2,hyp3,hyp1     order=given          33.33            100.00
+
+held-out WER (%)                        75.00
+in-sample WER (%)                       25.00
+best single, held-out WER (%)          100.00
+final sources                  hyp2,hyp1,hyp3
+final parameters               order=centroid
+```
 
 ## classes
 

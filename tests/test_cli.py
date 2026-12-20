@@ -10,7 +10,8 @@ import pytest
 
 import pyrover
 import pyrover.cli as cli
-from pyrover.cli import _parser, accepted_classes, main, _probe
+from pyrover import tune
+from pyrover.cli import _fit_probe, _grid, _params, _parser, accepted_classes, fit_classes, main, _probe
 from pyrover.io import read_ctm, read_segments
 from pyrover.version import VERSION_STR
 
@@ -401,7 +402,7 @@ def test_doc_examples(tmp_path, capsys, monkeypatch):
             assert code == 0, first
             assert out == rest, first
             ran += 1
-    assert ran == 11
+    assert ran == 12
 
 
 # classes that need confidences or times
@@ -622,3 +623,422 @@ def test_weights_with_a_class_that_takes_none_is_one_line(tmp_path, capsys):
     write(tmp_path, a_txt="DT NN\n", b_txt="DT JJ\n")
     err = error_line(*run(capsys, "combine", tmp_path / "a.txt", tmp_path / "b.txt", "--class", "LabelROVER", "--weights", "1,2"))
     assert "class LabelROVER takes no --weights (" in err
+
+
+# tune
+
+@pytest.fixture
+def tri(tmp_path):
+    # one word on each line; the references of lines 1 to 4 are x, x, x, n
+    write(
+        tmp_path,
+        a_txt="y\nx\nz\nm\n",
+        b_txt="x\nz\ny\nn\n",
+        c_txt="z\ny\nx\no\n",
+        r_txt="x\nx\nx\nn\n",
+        g_txt="g1\ng2\ng3\ng4\n",
+    )
+    return tmp_path
+
+
+def tri_args(tri, *more):
+    return ["tune", tri / "a.txt", tri / "b.txt", tri / "c.txt", "--ref", tri / "r.txt", *more]
+
+
+def table_rows(out):
+    """The data rows of the fold table and the rows of the summary, as lists of cells."""
+    fold_part, summary_part = out.split("\n\n")
+    return [l.split() for l in fold_part.splitlines()[1:]], summary_part.splitlines()
+
+
+def test_tune_text_with_groups_and_a_grid(tri, capsys):
+    code, out, err = run(capsys, *tri_args(tri, "--groups", tri / "g.txt", "--grid", "order=given,centroid"))
+    assert (code, err) == (0, "")
+    assert out.splitlines()[0].split() == ["held-out", "groups", "sources", "parameters", "train", "WER", "(%)", "held-out", "WER", "(%)"]
+    # The fold order is the order of the SHA-256 digests of repr(group): 'g3' 4e31, 'g4' 5dc6, 'g1' 82ad, 'g2' 9685.
+    # Errors of the sources a, b, c on lines 1 to 4: (1,0,1), (0,1,1), (1,1,0), (1,0,1).
+    # With 3 different words in a slot, order=given takes the word of the best source; order=centroid takes the word
+    # that sorts first (every summed distance is 2): x on lines 1 to 3 (right) and m on line 4 (wrong, the reference is n).
+    # g3: train lines 1,2,4 give a 1+0+1=2, b 0+1+0=1, c 1+1+1=3: rank b,a,c. given: top b errs 0+1+0=1; centroid errs 0+0+1=1;
+    #     tie goes to the first parameter, given. Train 1/3 = 33.33. Held line 3: b says y, the reference is x: 1/1 = 100.00.
+    # g4: train lines 1,2,3: a 1+0+1=2, b 0+1+1=2, c 1+1+0=2: rank a,b,c. given: top a errs 1+0+1=2; centroid errs 0.
+    #     Train 0/3 = 0.00. Held line 4: centroid says m, the reference is n: 100.00.
+    # g1: train lines 2,3,4: a 0+1+1=2, b 1+1+0=2, c 1+0+1=2: rank a,b,c. given: a errs 0+1+1=2; centroid errs 0+0+1=1.
+    #     Train 1/3 = 33.33. Held line 1: centroid says x: 0.00.
+    # g2: train lines 1,3,4: a 1+1+1=3, b 0+1+0=1, c 1+0+1=2: rank b,c,a. given: b errs 0+1+0=1; centroid 0+0+1=1: given.
+    #     Train 33.33. Held line 2: b says z, the reference is x: 100.00.
+    rows, summary = table_rows(out)
+    assert rows == [
+        ["g3", "b,a,c", "order=given", "33.33", "100.00"],
+        ["g4", "a,b,c", "order=centroid", "0.00", "100.00"],
+        ["g1", "a,b,c", "order=centroid", "33.33", "0.00"],
+        ["g2", "b,c,a", "order=given", "33.33", "100.00"],
+    ]
+    # held-out: 0+1+1+1 = 3 errors of 4 words = 75.00; in-sample: (1+0+1+1) of 12 words = 25.00
+    # best single of each training part on its held-out line: g3 b 1, g4 a 1, g1 a 1, g2 b 1: 4 of 4 = 100.00
+    # final: totals a 3, b 2, c 3: rank b,a,c. given: b errs 0+1+1+0 = 2; centroid errs 1: centroid
+    assert [" ".join(l.split()) for l in summary] == [
+        "held-out WER (%) 75.00",
+        "in-sample WER (%) 25.00",
+        "best single, held-out WER (%) 100.00",
+        "final sources b,a,c",
+        "final parameters order=centroid",
+    ]
+    items = [tune.Item([s, t, u], r, g) for s, t, u, r, g in zip("yxzm", "xzyn", "zyxo", "xxxn", ["g1", "g2", "g3", "g4"])]
+    direct = tune.select(pyrover.ROVER, items, grid={"order": ["given", "centroid"]})
+    assert [(f.held_out_groups, f.sources, f.params) for f in direct.folds] == [
+        (("g3",), (1, 0, 2), {"order": "given"}),
+        (("g4",), (0, 1, 2), {"order": "centroid"}),
+        (("g1",), (0, 1, 2), {"order": "centroid"}),
+        (("g2",), (1, 2, 0), {"order": "given"}),
+    ]
+    assert (direct.held_out_wer, direct.in_sample_wer, direct.best_single_held_out_wer) == (0.75, 0.25, 1.0)
+    assert (direct.final.sources, direct.final.params) == ((1, 0, 2), {"order": "centroid"})
+
+
+def test_tune_names_the_sources_in_the_rows(tri, capsys):
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "g.txt", "--grid", "order=given,centroid", "--names", "p,q,r"))
+    rows, summary = table_rows(out)
+    # the rows of the case above, with a, b, c named p, q, r
+    assert [r[1] for r in rows] == ["q,p,r", "p,q,r", "p,q,r", "q,r,p"]
+    assert summary[3].split() == ["final", "sources", "q,p,r"]
+
+
+def test_tune_each_text_line_is_a_group_without_groups(tri, capsys):
+    code, out, _ = run(capsys, *tri_args(tri))
+    rows, summary = table_rows(out)
+    # digests of repr: 4 -> 4b22, 3 -> 4e07, 1 -> 6b86, 2 -> d473
+    assert [r[0] for r in rows] == ["4", "3", "1", "2"]
+    assert all(r[2] == "-" for r in rows)
+
+
+def test_tune_default_without_grid_has_no_parameters(tri, capsys):
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "g.txt"))
+    rows, summary = table_rows(out)
+    # ROVER() takes the word of the best source in a slot of 3 different words: the order=given choice of the first case.
+    # Train errors of given there: g3 1 of 3, g4 2 of 3, g1 2 of 3, g2 1 of 3; the held-out words are all wrong.
+    assert [r[1:] for r in rows] == [["b,a,c", "-", "33.33", "100.00"], ["a,b,c", "-", "66.67", "100.00"],
+                                     ["a,b,c", "-", "66.67", "100.00"], ["b,c,a", "-", "33.33", "100.00"]]
+    assert summary[4].split() == ["final", "parameters", "-"]
+
+
+def test_tune_segments_group_is_the_recording(tmp_path, capsys):
+    # ref: g 0.0 "e f"; k 0.0 "a b"; k 1.0 "c d". s1 errs on k 1.0 only; s2 errs on k 0.0 and g.
+    # Digests of repr: 'g' 4d12, 'k' a738: fold g first.
+    write(
+        tmp_path,
+        r_tsv="k\t0.0\t1.0\ta b\nk\t1.0\t2.0\tc d\ng\t0.0\t1.0\te f\n",
+        s1_tsv="k\t0.0\t1.0\ta b\nk\t1.0\t2.0\tc x\ng\t0.0\t1.0\te f\n",
+        s2_tsv="k\t0.0\t1.0\ta y\nk\t1.0\t2.0\tc d\ng\t0.0\t1.0\tz f\n",
+    )
+    code, out, err = run(capsys, "tune", tmp_path / "s1.tsv", tmp_path / "s2.tsv", "--ref", tmp_path / "r.tsv", "--format", "segments", "--ks", "2")
+    assert (code, err) == (0, "")
+    # hold g: train k: s1 0+1=1, s2 1+0=1: rank s1,s2; the vote takes s1 on a tie: 'a b' ok, 'c x' wrong: 1 of 4 = 25.00; held g: 'e f' ok 0.00
+    # hold k: train g: s1 0, s2 1: rank s1,s2; vote 'e f' ok: 0.00; held k: 'a b' ok, 'c x' wrong: 1 of 4 = 25.00
+    rows, summary = table_rows(out)
+    assert rows == [["g", "s1,s2", "-", "25.00", "0.00"], ["k", "s1,s2", "-", "0.00", "25.00"]]
+    # held-out 1 of 6 = 16.67; in-sample 1 of 6 = 16.67; best single s1 in both folds: 0 + 1 = 1 of 6 = 16.67
+    assert [l.split()[-1] for l in summary] == ["16.67", "16.67", "16.67", "s1,s2", "-"]
+
+
+def test_tune_ctm_group_is_the_waveform(tmp_path, capsys):
+    # ref: m1/1 a; m2/1 b; m2/2 c. s1 errs on m2/1; s2 errs on m1/1 and m2/2. Digests: 'm1' 0e22, 'm2' 2ed6: m1 first.
+    write(
+        tmp_path,
+        r_ctm="m1 1 0.00 0.30 a\nm2 1 0.00 0.30 b\nm2 2 0.00 0.30 c\n",
+        s1_ctm="m1 1 0.00 0.30 a\nm2 1 0.00 0.30 x\nm2 2 0.00 0.30 c\n",
+        s2_ctm="m1 1 0.00 0.30 y\nm2 1 0.00 0.30 b\nm2 2 0.00 0.30 z\n",
+    )
+    code, out, err = run(capsys, "tune", tmp_path / "s1.ctm", tmp_path / "s2.ctm", "--ref", tmp_path / "r.ctm", "--format", "ctm", "--ks", "2")
+    assert (code, err) == (0, "")
+    # hold m1: train m2: s1 1+0=1, s2 0+1=1: rank s1,s2; tie goes to s1: 'x' wrong, 'c' ok: 1 of 2 = 50.00; held m1: 'a' ok: 0.00
+    # hold m2: train m1: s1 0, s2 1: rank s1,s2; 'a' ok: 0.00; held m2: 'x' wrong, 'c' ok: 1 of 2 = 50.00
+    rows, summary = table_rows(out)
+    assert rows == [["m1", "s1,s2", "-", "50.00", "0.00"], ["m2", "s1,s2", "-", "0.00", "50.00"]]
+    # held-out 1 of 3 = 33.33; in-sample 1 of 3 = 33.33; best single s1: 0 + 1 = 1 of 3 = 33.33
+    assert [l.split()[-1] for l in summary] == ["33.33", "33.33", "33.33", "s1,s2", "-"]
+
+
+def test_tune_fitted_class_runs_on_every_fold(tmp_path, capsys):
+    # every source equals the reference, so any fitted vote is exact: 0.00 in every row, and ties go to the first source
+    for n in "abc":
+        write(tmp_path, **{f"{n}_txt": "the cat sat\nhello world\nsee you\nbye now\n"})
+    write(tmp_path, r_txt="the cat sat\nhello world\nsee you\nbye now\n", g_txt="u\nv\nw\nx\n")
+    code, out, err = run(
+        capsys, "tune", tmp_path / "a.txt", tmp_path / "b.txt", tmp_path / "c.txt", "--ref", tmp_path / "r.txt",
+        "--groups", tmp_path / "g.txt", "--class", "BayesROVER",
+    )
+    assert (code, err) == (0, "")
+    rows, summary = table_rows(out)
+    assert len(rows) == 4
+    assert sorted(r[0] for r in rows) == ["u", "v", "w", "x"]
+    assert all(r[1:] == ["a,b,c", "-", "0.00", "0.00"] for r in rows)
+    assert [l.split()[-1] for l in summary] == ["0.00", "0.00", "0.00", "a,b,c", "-"]
+
+
+def test_tune_empty_reference_error_rate_prints_inf(tmp_path, capsys):
+    # the reference lines are empty and a source says one word on line 1: a fold with 0 reference words and 1 error is inf
+    write(tmp_path, r_txt="\n\n\n", a_txt="w\n\n\n", b_txt="w\n\n\n", c_txt="\n\n\n")
+    code, out, _ = run(capsys, "tune", tmp_path / "a.txt", tmp_path / "b.txt", tmp_path / "c.txt", "--ref", tmp_path / "r.txt")
+    assert code == 0
+    # lines 1, 2, 3 are 3 groups with 0 words: the vote of a, b, c on line 1 is 'w' (2 of 3): 1 error on 0 words
+    rows, summary = table_rows(out)
+    by_group = {r[0]: r for r in rows}
+    assert by_group["1"][4] == "inf"
+    assert by_group["2"][4] == "0.00"
+    assert summary[0].split()[-1] == "inf"
+
+
+# tune: errors
+
+def tune_error(capsys, tri, *more, files=3):
+    names = ["a.txt", "b.txt", "c.txt"][:files]
+    return error_line(*run(capsys, "tune", *[tri / n for n in names], "--ref", tri / "r.txt", *more))
+
+
+def test_tune_one_file(tri, capsys):
+    assert "at least 2 files" in tune_error(capsys, tri, files=1)
+
+
+def test_tune_needs_a_reference(tri, capsys):
+    err = error_line(*run(capsys, "tune", tri / "a.txt", tri / "b.txt"))
+    assert "--ref" in err
+
+
+def test_tune_groups_with_the_wrong_line_count(tri, capsys):
+    write(tri, g3_txt="g1\ng2\ng3\n")
+    err = tune_error(capsys, tri, "--groups", tri / "g3.txt")
+    assert "--groups has 3 lines for 4 lines" in err
+
+
+def test_tune_groups_with_segments(tmp_path, capsys):
+    write(tmp_path, r_tsv="k\t0.0\t1.0\ta\n", s1_tsv="k\t0.0\t1.0\ta\n", s2_tsv="k\t0.0\t1.0\tb\n", g_txt="g\n")
+    err = error_line(*run(capsys, "tune", tmp_path / "s1.tsv", tmp_path / "s2.tsv", "--ref", tmp_path / "r.tsv", "--format", "segments", "--groups", tmp_path / "g.txt"))
+    assert "--groups applies to the text format only" in err
+
+
+@pytest.mark.parametrize("ks, message", [
+    ("2,x", "--ks must be integers separated by commas"),
+    ("", "--ks must be integers separated by commas"),
+    ("4", "every k must be from 2 to the number of sources (3)"),
+    ("1", "every k must be from 2 to the number of sources (3)"),
+])
+def test_tune_bad_ks(tri, capsys, ks, message):
+    assert message in tune_error(capsys, tri, "--groups", tri / "g.txt", "--ks", ks)
+
+
+def test_tune_two_files_need_ks(tri, capsys):
+    assert "no size to try for 2 sources: give ks" in tune_error(capsys, tri, "--groups", tri / "g.txt", files=2)
+    code, out, _ = run(capsys, "tune", tri / "a.txt", tri / "b.txt", "--ref", tri / "r.txt", "--groups", tri / "g.txt", "--ks", "2")
+    assert code == 0
+
+
+def test_tune_unknown_subsets(tri, capsys):
+    assert "--subsets" in tune_error(capsys, tri, "--subsets", "some")
+
+
+@pytest.mark.parametrize("grid, message", [
+    (["order"], "--grid must be NAME=V1,V2,..."),
+    (["=1,2"], "--grid must be NAME=V1,V2,..."),
+    (["order="], "--grid order has no values"),
+    (["order=given", "order=centroid"], "--grid order is given twice"),
+    (["nosuch=1,2"], "nosuch"),
+])
+def test_tune_bad_grid(tri, capsys, grid, message):
+    args = [x for g in grid for x in ("--grid", g)]
+    assert message in tune_error(capsys, tri, "--groups", tri / "g.txt", *args)
+
+
+def test_tune_unknown_parameter_is_the_error_of_the_class(tri, capsys):
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "nosuch=1,2")
+    assert "class ROVER does not take the parameters nosuch" in err
+
+
+def test_tune_a_bad_value_of_a_parameter_is_one_line(tri, capsys):
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--class", "MinRiskROVER", "--grid", "mbr=2")
+    assert "mbr must be in [0, 1]" in err
+
+
+@pytest.mark.parametrize("name, reason", [
+    ("DawidSkeneROVER", "cannot be tuned"),
+    ("WeightedROVER", "cannot be tuned"),
+    ("AvgConfidenceROVER", "confidences or times"),
+    ("OracleROVER", "cannot be tuned"),
+    ("NoSuchROVER", "unknown class NoSuchROVER"),
+])
+def test_tune_refused_class(tri, capsys, name, reason):
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--class", name)
+    assert reason in err
+    assert "BayesROVER" in err and "IROVER" in err
+
+
+def test_tune_one_group(tri, capsys):
+    write(tri, one_txt="g\ng\ng\ng\n")
+    assert "at least 2 groups are needed" in tune_error(capsys, tri, "--groups", tri / "one.txt")
+
+
+def test_tune_one_fold(tri, capsys):
+    assert "folds must be None or at least 2" in tune_error(capsys, tri, "--groups", tri / "g.txt", "--folds", "1")
+
+
+def test_tune_more_folds_than_groups(tri, capsys):
+    assert "4 groups are fewer than 5 folds" in tune_error(capsys, tri, "--groups", tri / "g.txt", "--folds", "5")
+
+
+def test_tune_folds_group_the_groups(tri, capsys):
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "g.txt", "--folds", "2"))
+    rows, _ = table_rows(out)
+    # sorted by digest: g3, g4, g1, g2; fold 0 holds positions 0 and 2 (g3, g1), fold 1 holds g4 and g2
+    assert [r[0] for r in rows] == ["g3,g1", "g4,g2"]
+
+
+def test_tune_unequal_lines_and_extra_items(tri, capsys, tmp_path):
+    write(tri, short_txt="x\nx\n")
+    err = error_line(*run(capsys, "tune", tri / "a.txt", tri / "short.txt", "--ref", tri / "r.txt"))
+    assert "unequal numbers of lines" in err
+    write(tri, r_tsv="k\t0.0\t1.0\ta\n", s1_tsv="k\t0.0\t1.0\ta\nk\t1.0\t2.0\tb\n", s2_tsv="k\t0.0\t1.0\ta\n")
+    err = error_line(*run(capsys, "tune", tri / "s1.tsv", tri / "s2.tsv", "--ref", tri / "r.tsv", "--format", "segments"))
+    assert "is not in the reference" in err
+
+
+def test_tune_names_count(tri, capsys):
+    assert "--names gives 2 names for 3 files" in tune_error(capsys, tri, "--groups", tri / "g.txt", "--names", "p,q")
+
+
+def test_tune_a_group_label_is_cut_at_40_characters(tri, capsys):
+    write(tri, long_txt="a" * 45 + "\ng2\ng3\ng4\n")
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "long.txt"))
+    labels = [r[0] for r in table_rows(out)[0]]
+    assert "a" * 37 + "..." in labels
+    assert all(len(l) <= 40 for l in labels)
+
+
+# tune: defaults, the grid and the classes
+
+def test_tune_parser_defaults():
+    args = main_args("tune", "a", "b", "--ref", "r")
+    assert (args.cls, args.format, args.subsets) == ("ROVER", "text", "prefix")
+    assert (args.groups, args.folds, args.ks, args.grid, args.names) == (None, None, None, None, None)
+    args = main_args("tune", "a", "b", "--ref", "r", "--grid", "x=1", "--grid", "y=2", "--folds", "3", "--subsets", "all")
+    assert (args.grid, args.folds, args.subsets) == (["x=1", "y=2"], 3, "all")
+
+
+def test_grid_values_are_json_or_plain_text():
+    assert _grid(["a=0.5,3,true,null,abc,\"q\"", "b=-1"]) == {"a": [0.5, 3, True, None, "abc", "q"], "b": [-1]}
+
+
+def test_parameters_print_as_pairs():
+    assert _params({}) == "-"
+    assert _params({"a": 0.5, "b": True, "c": None, "d": "x", "e": 3}) == "a=0.5,b=true,c=null,d=x,e=3"
+
+
+FIT_SET = {"BayesROVER", "IROVER", "TagPairROVER", "WPDVROVER"}
+
+
+def probe_fits(name, hyps):
+    train = [[pyrover.Hypothesis.of("the cat sat"), pyrover.Hypothesis.of("the cat sad")], [pyrover.Hypothesis.of("a b c"), pyrover.Hypothesis.of("a x c")]]
+    try:
+        getattr(pyrover, name)().fit(train, [["the", "cat", "sat"], ["a", "b", "c"]]).combine(hyps)
+    except Exception:
+        return False
+    return True
+
+
+@pytest.mark.parametrize("fmt, hyps", [("text", PLAIN), ("segments", PLAIN), ("ctm", TIMED)])
+def test_fit_classes_follow_the_rule(fmt, hyps):
+    rule = {name: source for name, source in pyrover.catalogue().items() if not probe_ok(name, hyps) and probe_fits(name, hyps)}
+    assert fit_classes(fmt) == rule
+    # by hand: BayesROVER, IROVER, TagPairROVER and WPDVROVER build with no argument and take fit(sources, references);
+    # the probe hypotheses have equal token counts, so the two stacked label classes fit and combine.
+    # LabelROVER also fits, but combines with no fit, so it is an accepted class.
+    # AgreementROVER and DawidSkeneROVER take no references; ClassAwareROVER needs classes.
+    assert set(rule) == FIT_SET
+    assert not set(rule) & set(accepted_classes(fmt))
+
+
+def test_fit_probe_is_cached():
+    assert _fit_probe(False) is _fit_probe(False)
+
+
+def test_docs_name_the_fit_classes():
+    text = DOC.read_text(encoding="utf-8")
+    assert all(name in text.split("## tune")[1].split("## classes")[0] for name in FIT_SET)
+    assert "tune.md" in text.split("## tune")[1].split("## classes")[0]
+
+
+def test_tune_a_group_label_of_40_characters_is_kept(tri, capsys):
+    write(tri, long_txt="a" * 40 + "\n" + "b" * 41 + "\ng3\ng4\n")
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "long.txt"))
+    labels = [r[0] for r in table_rows(out)[0]]
+    assert "a" * 40 in labels
+    assert "b" * 37 + "..." in labels
+
+
+def test_tune_subsets_all_tries_every_subset(tri, capsys):
+    # --ks 2: a pair votes with its better-ranked source on a tie, so its errors are the errors of that source.
+    # Fold g2: train lines 1, 3, 4, rank b, c, a (b errs 1, c 2, a 3). prefix: the pair b,c with 1 error.
+    # all: the pairs {a,b} and {b,c} both have 1 error and the same size, and the sorted tuple (0, 1) of {a,b} is the smaller.
+    # The held line 2 gives b's word z for the reference x: 100.00. The train WER is 1 of 3 = 33.33.
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "g.txt", "--ks", "2"))
+    assert [r for r in table_rows(out)[0] if r[0] == "g2"] == [["g2", "b,c", "-", "33.33", "100.00"]]
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "g.txt", "--ks", "2", "--subsets", "all"))
+    assert [r for r in table_rows(out)[0] if r[0] == "g2"] == [["g2", "b,a", "-", "33.33", "100.00"]]
+
+
+def test_tune_group_file_with_crlf(tri, capsys):
+    (tri / "g.txt").write_bytes(b"g1\r\ng2\r\ng3\r\ng4\r\n")
+    code, out, _ = run(capsys, *tri_args(tri, "--groups", tri / "g.txt"))
+    assert code == 0 and "\r" not in out
+    assert [l.split()[0] for l in out.split("\n\n")[0].splitlines()[1:]] == ["g3", "g4", "g1", "g2"]
+
+
+# tune: a grid value that the class builds with but cannot run with
+
+def test_tune_grid_value_that_fails_in_combine_is_one_line(tri, capsys):
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "gaps=x")
+    assert "class ROVER failed with the --grid values gaps=x" in err
+
+
+def test_tune_error_in_combine_without_a_grid_is_a_traceback(tri, monkeypatch):
+    class Broken:
+        def combine(self, hyps):
+            raise TypeError("broken combine")
+
+    monkeypatch.setattr(pyrover, "ROVER", Broken)
+    with pytest.raises(TypeError, match="broken combine"):
+        main(["tune", str(tri / "a.txt"), str(tri / "b.txt"), str(tri / "c.txt"), "--ref", str(tri / "r.txt"), "--groups", str(tri / "g.txt")])
+
+
+def test_tune_type_error_in_init_of_a_known_name_says_refused(tri, capsys):
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "policies=1")
+    assert "class ROVER refused the --grid values policies=1" in err
+    assert "does not take" not in err
+
+
+def test_tune_unknown_name_says_does_not_take(tri, capsys):
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "nosuch=1")
+    assert "does not take the parameters nosuch" in err and "refused" not in err
+
+
+def test_tune_groups_file_with_more_lines_than_the_reference(tri, capsys):
+    write(tri, g5_txt="g1\ng2\ng3\ng4\ng5\n")
+    assert "--groups has 5 lines for 4 lines" in tune_error(capsys, tri, "--groups", tri / "g5.txt")
+
+
+def test_tune_grid_value_keeps_the_equal_sign(tri, capsys):
+    assert "unknown order 'a=b'" in tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "order=a=b")
+
+
+def test_tune_attribute_error_with_a_grid_is_one_line_and_without_it_propagates(tri, capsys, monkeypatch):
+    class Broken:
+        def __init__(self, x=0):
+            pass
+
+        def combine(self, hyps):
+            raise AttributeError("no attribute 'tokens'")
+
+    monkeypatch.setattr(pyrover, "ROVER", Broken)
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "x=1,2")
+    assert "class ROVER failed with the --grid values x=1,2: no attribute 'tokens'" in err
+    with pytest.raises(AttributeError):
+        main(["tune", str(tri / "a.txt"), str(tri / "b.txt"), str(tri / "c.txt"), "--ref", str(tri / "r.txt"), "--groups", str(tri / "g.txt")])

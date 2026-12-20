@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import functools
+import json
 import math
 import os
 import sys
@@ -11,6 +12,7 @@ import tempfile
 from pathlib import Path
 
 import pyrover
+from pyrover import tune
 from pyrover.diagnostics import agreement, error_overlap
 from pyrover.io import read_ctm, read_segments, write_ctm
 from pyrover.metrics import EditCounts, edit_counts
@@ -33,14 +35,17 @@ class _Parser(argparse.ArgumentParser):
         raise SystemExit(2)
 
 
+def _probe_hyps(timed: bool) -> list:
+    if timed:
+        return [Hypothesis((Token("the", 0.0, 0.3, 0.9), Token("cat", 0.3, 0.6, 0.9))), Hypothesis((Token("the", 0.0, 0.3, 0.8), Token("hat", 0.3, 0.6, 0.7)))]
+    return ["the cat sat", "the cat sad"]
+
+
 @functools.lru_cache(maxsize=None)
 def _probe(timed: bool) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     """Accepted classes (name -> source key), refused ones (name -> reason) and accepted ones that take no weights (name -> reason),
     for plain text or for timed tokens with confidences."""
-    if timed:
-        hyps = [Hypothesis((Token("the", 0.0, 0.3, 0.9), Token("cat", 0.3, 0.6, 0.9))), Hypothesis((Token("the", 0.0, 0.3, 0.8), Token("hat", 0.3, 0.6, 0.7)))]
-    else:
-        hyps = ["the cat sat", "the cat sad"]
+    hyps = _probe_hyps(timed)
     accepted, refused, unweighted = {}, {}, {}
     for name, source in pyrover.catalogue().items():
         try:
@@ -54,6 +59,28 @@ def _probe(timed: bool) -> tuple[dict[str, str], dict[str, str], dict[str, str]]
             except Exception as e:
                 unweighted[name] = " ".join(str(e).split())
     return accepted, refused, unweighted
+
+
+@functools.lru_cache(maxsize=None)
+def _fit_probe(timed: bool) -> dict[str, str]:
+    """Classes that `_probe` refuses and that build with no argument, take `fit(sources, references)` and then combine the probe inputs: name -> source key."""
+    train = [[Hypothesis.of("the cat sat"), Hypothesis.of("the cat sad")], [Hypothesis.of("a b c"), Hypothesis.of("a x c")]]
+    references = [["the", "cat", "sat"], ["a", "b", "c"]]
+    fitted = {}
+    for name, source in pyrover.catalogue().items():
+        if name in _probe(timed)[0]:
+            continue
+        try:
+            getattr(pyrover, name)().fit(train, references).combine(_probe_hyps(timed))
+        except Exception:  # any failure means that the class needs an argument or has another fit
+            continue
+        fitted[name] = source
+    return fitted
+
+
+def fit_classes(fmt: str = "text") -> dict[str, str]:
+    """Class name -> source key, for each class that `tune` fits on the training part: no argument, `fit(sources, references)`."""
+    return _fit_probe(fmt == "ctm")
 
 
 def accepted_classes(fmt: str = "text") -> dict[str, str]:
@@ -73,13 +100,17 @@ def _class(name: str, fmt: str):
     raise CliError(f"unknown class {name}; accepted classes for {fmt}: {', '.join(accepted)}")
 
 
+def _lines(path: str) -> list[str]:
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        lines = f.read().split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    return lines
+
+
 def _read(path: str, fmt: str) -> dict:
     if fmt == "text":
-        with open(path, encoding="utf-8-sig", newline="") as f:
-            lines = f.read().split("\n")
-        if lines[-1] == "":
-            lines.pop()
-        return {i: Hypothesis.of(line) for i, line in enumerate(lines, 1)}
+        return {i: Hypothesis.of(line) for i, line in enumerate(_lines(path), 1)}
     return read_segments(path) if fmt == "segments" else read_ctm(path)
 
 
@@ -223,6 +254,121 @@ def _diagnose(args) -> str:
     return out
 
 
+def _tune_class(name: str, fmt: str):
+    """`(class, fit)`: an accepted class runs with no fit, a class of `fit_classes` is fitted on the training part."""
+    accepted, refused, _ = _probe(fmt == "ctm")
+    if name in accepted:
+        return getattr(pyrover, name), False
+    if name in fit_classes(fmt):
+        return getattr(pyrover, name), True
+    allowed = ", ".join(list(accepted) + list(fit_classes(fmt)))
+    if name in refused:
+        raise CliError(
+            f"class {name} cannot be tuned: it needs an argument or confidences or times in the input, or it has no fit(sources, references) "
+            f"({refused[name]}); classes for {fmt}: {allowed}"
+        )
+    raise CliError(f"unknown class {name}; classes for {fmt}: {allowed}")
+
+
+def _ks(text: str | None) -> list[int] | None:
+    if text is None:
+        return None
+    try:
+        return [int(k) for k in text.split(",")]
+    except ValueError:
+        raise CliError(f"--ks must be integers separated by commas, got {text!r}") from None
+
+
+def _json_or_text(value: str):
+    try:
+        return json.loads(value)
+    except ValueError:
+        return value
+
+
+def _grid(specs: list[str] | None) -> dict[str, list]:
+    grid: dict[str, list] = {}
+    for spec in specs or []:
+        name, eq, values = spec.partition("=")
+        if not eq or not name:
+            raise CliError(f"--grid must be NAME=V1,V2,..., got {spec!r}")
+        if not values:
+            raise CliError(f"--grid {name} has no values")
+        if name in grid:
+            raise CliError(f"--grid {name} is given twice")
+        grid[name] = [_json_or_text(v) for v in values.split(",")]
+    return grid
+
+
+def _groups(args, keys: list) -> list:
+    """The group of each item: the line number, the label of `--groups`, or the recording name."""
+    if args.format != "text":
+        if args.groups:
+            raise CliError("--groups applies to the text format only: the groups of segments and ctm are the recording names")
+        return [key[0] for key in keys]
+    if not args.groups:
+        return keys
+    labels = [line.strip() for line in _lines(args.groups)]
+    if len(labels) != len(keys):
+        raise CliError(f"--groups has {len(labels)} lines for {len(keys)} lines of {args.ref}")
+    return labels
+
+
+def _cut(text: str, width: int = 40) -> str:
+    return text if len(text) <= width else text[: width - 3] + "..."
+
+
+def _params(params: dict) -> str:
+    return ",".join(f"{k}={v if isinstance(v, str) else json.dumps(v)}" for k, v in params.items()) or "-"
+
+
+def _percent(x: float) -> str:
+    return f"{x * 100:.2f}"  # inf prints as inf
+
+
+def _tune(args) -> str:
+    if len(args.files) < 2:
+        raise CliError("tune needs at least 2 files")
+    cls, fit = _tune_class(args.cls, args.format)
+    names = _names(args, args.files)
+    ks = _ks(args.ks)
+    grid = _grid(args.grid)
+    loaded = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True)
+    groups = _groups(args, [key for key, _ in loaded])
+    items = [tune.Item(hyps[1:], _values(hyps[0]), g) for (_, hyps), g in zip(loaded, groups)]
+
+    given = ", ".join(args.grid or [])
+
+    def make(**params):
+        try:
+            return cls(**params)
+        except TypeError as e:
+            if "unexpected keyword argument" in str(e):
+                raise CliError(f"class {args.cls} does not take the parameters {', '.join(params)} ({e})") from None
+            raise CliError(f"class {args.cls} refused the --grid values {given}: {e}") from None
+
+    try:
+        result = tune.select(make, items, ks=ks, grid=grid, subsets=args.subsets, folds=args.folds, fit=fit)
+    except (TypeError, AttributeError) as e:
+        if not grid:  # with no --grid the error is a defect of pyrover
+            raise
+        raise CliError(f"class {args.cls} failed with the --grid values {given}: {e}") from None
+    rows = [["held-out groups", "sources", "parameters", "train WER (%)", "held-out WER (%)"]]
+    for f in result.folds:
+        rows.append([
+            _cut(",".join(str(g) for g in f.held_out_groups)), ",".join(names[i] for i in f.sources), _params(f.params),
+            _percent(tune._ratio(f.train_errors, f.train_words)), _percent(tune._ratio(f.held_out_errors, f.held_out_words)),
+        ])
+    summary = [
+        ["held-out WER (%)", _percent(result.held_out_wer)],
+        ["in-sample WER (%)", _percent(result.in_sample_wer)],
+        ["best single, held-out WER (%)", _percent(result.best_single_held_out_wer)],
+        ["final sources", ",".join(names[i] for i in result.final.sources)],
+        ["final parameters", _params(result.final.params)],
+    ]
+    return _table(rows) + "\n\n" + _table(summary) + "\n"
+
+
 def _classes(args) -> str:
     classes = accepted_classes(args.format)
     width = max(map(len, classes))
@@ -279,6 +425,22 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--ref", metavar="REF", help="a reference file in the same format")
     p.add_argument("--names", help="names of the systems, separated by commas")
     p.set_defaults(run=_diagnose)
+
+    p = sub.add_parser("tune", help="choose the sources, their number and the parameters of a vote by cross-validation", epilog=format_help)
+    common(p)
+    p.add_argument("--ref", required=True, metavar="REF", help="the reference file in the same format; it sets the items")
+    p.add_argument(
+        "--class", dest="cls", default="ROVER", metavar="CLASS",
+        help=f"class of pyrover.catalogue() that needs no argument (default ROVER). Run with no fit: {', '.join(accepted_classes('text'))}. "
+        f"Fitted on the training part: {', '.join(fit_classes('text'))}",
+    )
+    p.add_argument("--names", help="names of the systems, separated by commas (default the file stems)")
+    p.add_argument("--groups", metavar="FILE", help="text only: one group label for each line of the reference (default each line is a group)")
+    p.add_argument("--folds", type=int, help="the number of folds (default one fold for each group)")
+    p.add_argument("--ks", help="the numbers of sources to try, separated by commas (default 3 up to the number of files)")
+    p.add_argument("--subsets", choices=("prefix", "all"), default="prefix", help="prefix: the best sources; all: every subset (default prefix)")
+    p.add_argument("--grid", action="append", metavar="NAME=V1,V2,...", help="values of one parameter of the class, read as JSON or as plain text; repeat for more parameters")
+    p.set_defaults(run=_tune)
 
     p = sub.add_parser("classes", help="the class names that combine accepts, with their source keys")
     p.add_argument("--format", choices=FORMATS, default="text", help="file format (default text); ctm accepts the classes that need confidences or times")
