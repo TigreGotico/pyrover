@@ -38,6 +38,7 @@
    - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
    - [AgreementROVER](algorithms/AgreementROVER.md): accuracies counted against the consensus of the sources, without references, and the `ReliabilityVoter`.
    - [ClassAwareROVER](algorithms/ClassAwareROVER.md): one accuracy for each source and class of word, counted on a development set, and the `ClassReliabilityVoter`.
+   - [NaiveBayesROVER](algorithms/NaiveBayesROVER.md): the vote of Boschetti et al. for OCR: the key with the highest product of the probabilities P(key of each source | key), counted on items with a reference, and the prior.
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
    - [IROVER](algorithms/IROVER.md): a classifier, trained against references, chooses the candidate of each slot, and `LogisticRegression`.
    - [LabelROVER](algorithms/LabelROVER.md): weighted voting of label sequences that are already aligned, with the precision and recall of each source and tag, counted on a development set.
@@ -59,4 +60,5 @@
    - [HybridSelect](algorithms/HybridSelect.md): the vote of a `ROVER` when the sources agree, else a choice.
 22. Domains: recipes for one kind of token.
    - [Grapheme-to-phoneme](domains/g2p.md): phone strings of several g2p systems, aligned with a phone distance.
+   - [OCR](domains/ocr.md): characters as tokens, `CharROVER`, `TwoLevelROVER`, rank weights and `NaiveBayesROVER`, with a simulation of four engines.
    - [Language model samples](domains/llm.md): the vote over sampled outputs of a language model, with weights from token log probabilities.

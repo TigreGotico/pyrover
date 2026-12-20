@@ -116,48 +116,8 @@ class ClassReliabilityVoter(Voter):
             candidates[i].score = q[number]
 
 
-class _ReliabilityROVER(ROVER):
-    """A ROVER whose voter is a `ReliabilityVoter` and whose accuracies come from `fit` or from the caller."""
-
-    def __init__(self, accuracies, labels, rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
-        if "weights" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no weights: the accuracies are the weights")
-        super().__init__(**rover_kwargs)
-        self.voter = None
-        self.labels = labels
-        self.accuracies = accuracies
-
-    @property
-    def labels(self) -> int:
-        return self.__dict__["labels"]  # under its public name, so that `describe` lists it
-
-    @labels.setter
-    def labels(self, value) -> None:
-        _check_labels(value)
-        self.__dict__["labels"] = value
-        self.accuracies = self.accuracies
-
-    @property
-    def accuracies(self) -> tuple[float, ...] | None:
-        return None if self.voter is None else self.voter.accuracies
-
-    @accuracies.setter
-    def accuracies(self, value) -> None:
-        self.voter = None if value is None else self._voter(value)
-
-    def _voter(self, accuracies) -> Voter:
-        return ReliabilityVoter(accuracies, self.labels)
-
-    def align(self, hyps, weights=None):
-        if weights is not None:
-            raise TypeError(f"{type(self).__name__} takes no weights: the accuracies are the weights")
-        return super().align(hyps)
-
-    def vote(self, network):
-        if self.voter is None:
-            raise ValueError("call fit() first or give accuracies")
-        return super().vote(network)
+class _Fitted:
+    """The counting of a fit class: the items and the slots of the sources aligned with a reference."""
 
     @staticmethod
     def _items(hyps_list) -> list[list]:
@@ -199,6 +159,50 @@ class _ReliabilityROVER(ROVER):
             {s: net.key(net.values_of(s, cell)) for s, cell in slot.cells.items() if (s, j) not in silent}
             for j, slot in enumerate(net.slots)
         ]
+
+
+class _ReliabilityROVER(_Fitted, ROVER):
+    """A ROVER whose voter is a `ReliabilityVoter` and whose accuracies come from `fit` or from the caller."""
+
+    def __init__(self, accuracies, labels, rover_kwargs):
+        _refuse_voter(self, rover_kwargs)
+        if "weights" in rover_kwargs:
+            raise TypeError(f"{type(self).__name__} takes no weights: the accuracies are the weights")
+        super().__init__(**rover_kwargs)
+        self.voter = None
+        self.labels = labels
+        self.accuracies = accuracies
+
+    @property
+    def labels(self) -> int:
+        return self.__dict__["labels"]  # under its public name, so that `describe` lists it
+
+    @labels.setter
+    def labels(self, value) -> None:
+        _check_labels(value)
+        self.__dict__["labels"] = value
+        self.accuracies = self.accuracies
+
+    @property
+    def accuracies(self) -> tuple[float, ...] | None:
+        return None if self.voter is None else self.voter.accuracies
+
+    @accuracies.setter
+    def accuracies(self, value) -> None:
+        self.voter = None if value is None else self._voter(value)
+
+    def _voter(self, accuracies) -> Voter:
+        return ReliabilityVoter(accuracies, self.labels)
+
+    def align(self, hyps, weights=None):
+        if weights is not None:
+            raise TypeError(f"{type(self).__name__} takes no weights: the accuracies are the weights")
+        return super().align(hyps)
+
+    def vote(self, network):
+        if self.voter is None:
+            raise ValueError("call fit() first or give accuracies")
+        return super().vote(network)
 
 
 class BayesROVER(_ReliabilityROVER):

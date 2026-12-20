@@ -59,6 +59,7 @@ from pyrover.metrics import (
     wer,
 )
 from pyrover.oracle import OracleROVER
+from pyrover.naive_bayes import NaiveBayesROVER, NaiveBayesVoter
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.mt import TER, ConsensusMT, Shift, ter
 from pyrover.network import Network, Slot, Span, default_key
@@ -127,6 +128,7 @@ def catalogue() -> dict[str, str]:
         "BayesROVER": "original",
         "AgreementROVER": "original",
         "ClassAwareROVER": "original",
+        "NaiveBayesROVER": "boschetti2009",
         "DawidSkeneROVER": "zhang2016",
         "IROVER": "hillard2007",
         "LabelROVER": "vanhalteren2001",
@@ -167,6 +169,8 @@ __all__ = [
     "BayesROVER",
     "ClassAwareROVER",
     "ClassReliabilityVoter",
+    "NaiveBayesROVER",
+    "NaiveBayesVoter",
     "DawidSkeneROVER",
     "IROVER",
     "LabelQualities",

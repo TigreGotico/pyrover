@@ -1,0 +1,211 @@
+# OCR
+
+An OCR engine turns an image of text into a string. Several engines make different errors on the same line. This page shows how to combine their strings with pyrover. The page has one recipe for each case, and a simulation with invented data.
+
+pyrover reads no hOCR or ALTO file. The caller gives each engine output as a string or as a list of tokens.
+
+## Characters as tokens
+
+A character vote needs one token for each character. Two settings make that for any class:
+
+```python
+from pyrover import ROVER
+
+rover = ROVER(tokenizer=list, detokenizer="".join)
+```
+
+The space is a character like any other. A source that is a list of tokens needs no tokenizer. The engine aligns the strings character by character, then votes in each slot. The winner of a slot can be a character that is not in the word of any engine, so the output word can be a word that no engine wrote.
+
+A word with a confidence gives that confidence to each of its characters in `CharROVER`. See [CharROVER](../algorithms/CharROVER.md).
+
+## CharROVER
+
+`CharROVER` sets the tokenizer and the detokenizer itself.
+
+- `CharROVER(region="aligned")` is `ROVER` on characters. Any voter works.
+- `CharROVER(region="left")` is the region vote of the ISRI `vote` program. Inside a region of disagreement, the sources vote round by round from the left.
+
+```python
+from pyrover import CharROVER
+
+lines = ["the 1ong road", "the long r0ad", "the long road"]
+print(CharROVER()(lines))                  # the long road
+print(CharROVER(region="left")(lines))     # the long road
+```
+
+## TwoLevelROVER
+
+`TwoLevelROVER` votes on words first. In each slot where the word vote ends in a tie (the default `contested`), the characters of the words vote. Use it when the engines mostly agree on the words and err in a few characters, as for the numbers in a table. See [TwoLevelROVER](../algorithms/TwoLevelROVER.md).
+
+```python
+from pyrover import TwoLevelROVER
+
+print(TwoLevelROVER()(["the 1ong road", "the long r0ad", "the long road"]))   # the long road
+```
+
+## Rank weights
+
+Preiss (2022) ranks the engines on a validation set. In the word vote called WeightedWordVote, "the predictions of the best performing base learner are then weighted with k points, those of the second best performing base learner with k-1 and so on until the prediction of the worst base learner is weighted with only 1" (section 4.3.3, printed pp. 15 and 16). The weights of all equal predictions add up, and the highest sum wins.
+
+In pyrover, the same rule is `weights`. Rank the engines on the validation lines, put them in that order, and give the weights k, k - 1, ..., 1:
+
+```python
+from pyrover import ROVER
+
+engines = ["x", "y", "x", "y", "y"]       # engine 0 is the best on the validation lines
+k = len(engines)
+plain = ROVER(tokenizer=list, detokenizer="".join)
+ranked = ROVER(tokenizer=list, detokenizer="".join, weights=[k - i for i in range(k)])
+print(plain(engines))    # y
+print(ranked(engines))   # x
+```
+
+The weights of x are 5 + 3 = 8, and those of y are 4 + 2 + 1 = 7. The thesis applies the rule to the whole prediction and, as WeightedCharVote, to each character after the predictions are padded with spaces to the same length. In pyrover the engine aligns the strings, so no padding is needed. The simulation below does not measure this recipe.
+
+## NaiveBayesROVER
+
+With lines that have a ground truth, `NaiveBayesROVER` counts how each engine confuses each character, and votes with these counts. The class is the method of Boschetti et al. (2009), for single characters. It needs one training line for each item, from the same engines in the same order as the lines to combine.
+
+```python
+from pyrover import NaiveBayesROVER
+
+rover = NaiveBayesROVER(tokenizer=list, detokenizer="".join)
+rover.fit(train_lines, train_truth)        # train_lines[j] holds the outputs of all engines for line j
+print(rover(["the 1ong road", "the long r0ad", "the long road"]))
+```
+
+The default `smoothing=1` is a choice of pyrover, for the reason in the simulation below. With `smoothing=0`, the rule of the paper, a pair of characters that the training never held makes every score `-inf`, and the best engine decides. See [NaiveBayesROVER](../algorithms/NaiveBayesROVER.md) for the model, its unseen-event rules and its limits.
+
+## Simulation
+
+`bench/ocr.py` builds invented lines and four invented engines, in two settings, `independent` and `shared`. Every rate below is a choice of the script. The script does not use OCR data, and it does not tune a rate to a result.
+
+- **Lines.** 400 lines for each seed. Each line has 5 to 8 words of 3 to 7 characters. A character is a digit (0 or 1) with the chance 0.05, else a letter. The first 200 lines are the training part, and the last 200 lines are the test part.
+- **Engines.** Four engines. Each engine has a map of confusions, for example l to 1, and the chance 0.30 that the confusion fires on a character that is in its map. A character is deleted with the deletion rate of the engine (0.005, 0.005, 0.010 and 0.010). Otherwise, a confusion of the map fires with the chance 0.30, or else the character is replaced by a random character of the alphabet with the substitution rate (0.010, 0.020, 0.020 and 0.030). After each character, the engine inserts a random character with the insertion rate, which equals its deletion rate. A space is never confused or replaced, but it can be deleted.
+- **Shared confusions.** The maps are: engine 0: l to 1, 1 to l, e to c. Engine 1: o to 0, 0 to o, u to v. Engine 2: e to c, n to h, l to 1. Engine 3: u to v, m to n, o to 0. Two engines share each of the confusions l to 1, e to c, u to v and o to 0, so two engines can agree on a wrong character.
+- **Setting `independent`.** The engines err independently of each other, given the true character. This is the model of `NaiveBayesROVER`, so the setting favours it. The engines have the same confusion in their maps (see above), but each draws its own random number.
+- **Setting `shared`.** The same lines and engines, but engines 0 and 2 make the confusion l to 1 on the same characters. One random number for each character of the line decides it for both engines, at the same chance 0.30. The other confusions and the random errors stay independent. This breaks the independence of the class. A separate random stream draws the shared numbers, so the setting `independent` is the same with or without this setting.
+- **Methods.** The best single engine on the training lines (always engine 0), `ROVER` on characters, `CharROVER` with `region="aligned"` and `region="left"`, `TwoLevelROVER` on words, `BayesROVER` on characters, and `NaiveBayesROVER` on characters with `smoothing` 0 and 1 (in the tables, `NaiveBayesROVER 0` and `NaiveBayesROVER 1`). `BayesROVER` and `NaiveBayesROVER` are fitted on the 200 training lines. The class `ROVER` is the baseline of the paired bootstrap.
+- **Measure.** Character error rate on the 200 test lines: the edit distance on characters, summed over the lines, divided by the number of reference characters. The paired bootstrap against `ROVER` uses B = 2,000 and a two-sided 95 % interval (`pyrover.bootstrap`), with the seed of the run as bootstrap seed. Delta is the rate of the method minus the rate of `ROVER`, so a negative delta is better. `poi` is the share of bootstrap samples with a negative delta.
+
+Run `python bench/ocr.py`. The run takes about 20 seconds. The output is the same for any `PYTHONHASHSEED`.
+
+### Result
+
+Mean over the 5 seeds (0 to 4). Each cell is the mean CER, the mean delta against `ROVER` in brackets, then the number of seeds where the interval is below 0 and where it is above 0.
+
+| Method | CER independent (delta vs ROVER; seeds below / above 0) | CER shared (same) |
+| :--- | :--- | :--- |
+| best engine | 0.0412 (+0.0346); 0 / 5 | 0.0423 (+0.0298); 0 / 5 |
+| ROVER | 0.0066 (+0.0000); 0 / 0 | 0.0125 (+0.0000); 0 / 0 |
+| CharROVER aligned | 0.0066 (+0.0000); 0 / 0 | 0.0125 (+0.0000); 0 / 0 |
+| CharROVER left | 0.0068 (+0.0001); 0 / 0 | 0.0124 (-0.0001); 0 / 0 |
+| TwoLevelROVER | 0.0080 (+0.0014); 0 / 1 | 0.0136 (+0.0011); 0 / 0 |
+| BayesROVER | 0.0067 (+0.0000); 0 / 0 | 0.0124 (-0.0001); 0 / 0 |
+| NaiveBayesROVER 0 | 0.0142 (+0.0075); 0 / 5 | 0.0159 (+0.0034); 0 / 1 |
+| NaiveBayesROVER 1 | 0.0007 (-0.0060); 5 / 0 | 0.0006 (-0.0119); 5 / 0 |
+
+Per seed:
+
+| Setting | Seed | Method | CER | Delta vs ROVER | 95 % interval | poi |
+| :--- | ---: | :--- | ---: | ---: | :--- | ---: |
+| independent | 0 | best engine (E0) | 0.0426 | +0.0361 | [+0.0317, +0.0404] | 0.000 |
+| independent | 0 | ROVER | 0.0065 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 0 | CharROVER aligned | 0.0065 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 0 | CharROVER left | 0.0061 | -0.0004 | [-0.0011, +0.0001] | 0.881 |
+| independent | 0 | TwoLevelROVER | 0.0060 | -0.0005 | [-0.0025, +0.0022] | 0.690 |
+| independent | 0 | BayesROVER | 0.0064 | -0.0001 | [-0.0004, +0.0000] | 0.652 |
+| independent | 0 | NaiveBayesROVER 0 | 0.0148 | +0.0083 | [+0.0051, +0.0112] | 0.000 |
+| independent | 0 | NaiveBayesROVER 1 | 0.0005 | -0.0060 | [-0.0078, -0.0042] | 1.000 |
+| independent | 1 | best engine (E0) | 0.0403 | +0.0348 | [+0.0310, +0.0387] | 0.000 |
+| independent | 1 | ROVER | 0.0054 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 1 | CharROVER aligned | 0.0054 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 1 | CharROVER left | 0.0061 | +0.0007 | [-0.0001, +0.0016] | 0.043 |
+| independent | 1 | TwoLevelROVER | 0.0061 | +0.0007 | [-0.0010, +0.0025] | 0.200 |
+| independent | 1 | BayesROVER | 0.0057 | +0.0003 | [+0.0000, +0.0007] | 0.000 |
+| independent | 1 | NaiveBayesROVER 0 | 0.0154 | +0.0100 | [+0.0071, +0.0129] | 0.000 |
+| independent | 1 | NaiveBayesROVER 1 | 0.0004 | -0.0050 | [-0.0067, -0.0035] | 1.000 |
+| independent | 2 | best engine (E0) | 0.0413 | +0.0346 | [+0.0304, +0.0388] | 0.000 |
+| independent | 2 | ROVER | 0.0066 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 2 | CharROVER aligned | 0.0066 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 2 | CharROVER left | 0.0073 | +0.0007 | [-0.0001, +0.0015] | 0.036 |
+| independent | 2 | TwoLevelROVER | 0.0113 | +0.0047 | [+0.0013, +0.0087] | 0.002 |
+| independent | 2 | BayesROVER | 0.0066 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 2 | NaiveBayesROVER 0 | 0.0128 | +0.0061 | [+0.0032, +0.0091] | 0.000 |
+| independent | 2 | NaiveBayesROVER 1 | 0.0012 | -0.0055 | [-0.0071, -0.0039] | 1.000 |
+| independent | 3 | best engine (E0) | 0.0420 | +0.0346 | [+0.0307, +0.0385] | 0.000 |
+| independent | 3 | ROVER | 0.0073 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 3 | CharROVER aligned | 0.0073 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 3 | CharROVER left | 0.0072 | -0.0001 | [-0.0008, +0.0005] | 0.574 |
+| independent | 3 | TwoLevelROVER | 0.0077 | +0.0004 | [-0.0017, +0.0028] | 0.342 |
+| independent | 3 | BayesROVER | 0.0073 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 3 | NaiveBayesROVER 0 | 0.0117 | +0.0043 | [+0.0014, +0.0073] | 0.002 |
+| independent | 3 | NaiveBayesROVER 1 | 0.0009 | -0.0064 | [-0.0084, -0.0045] | 1.000 |
+| independent | 4 | best engine (E0) | 0.0400 | +0.0327 | [+0.0289, +0.0367] | 0.000 |
+| independent | 4 | ROVER | 0.0073 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 4 | CharROVER aligned | 0.0073 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 4 | CharROVER left | 0.0072 | -0.0001 | [-0.0007, +0.0004] | 0.587 |
+| independent | 4 | TwoLevelROVER | 0.0090 | +0.0017 | [-0.0009, +0.0051] | 0.113 |
+| independent | 4 | BayesROVER | 0.0073 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| independent | 4 | NaiveBayesROVER 0 | 0.0162 | +0.0089 | [+0.0057, +0.0123] | 0.000 |
+| independent | 4 | NaiveBayesROVER 1 | 0.0004 | -0.0069 | [-0.0089, -0.0052] | 1.000 |
+| shared | 0 | best engine (E0) | 0.0410 | +0.0288 | [+0.0251, +0.0323] | 0.000 |
+| shared | 0 | ROVER | 0.0123 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 0 | CharROVER aligned | 0.0123 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 0 | CharROVER left | 0.0121 | -0.0001 | [-0.0007, +0.0004] | 0.578 |
+| shared | 0 | TwoLevelROVER | 0.0144 | +0.0021 | [-0.0012, +0.0063] | 0.119 |
+| shared | 0 | BayesROVER | 0.0123 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 0 | NaiveBayesROVER 0 | 0.0160 | +0.0037 | [+0.0000, +0.0075] | 0.024 |
+| shared | 0 | NaiveBayesROVER 1 | 0.0003 | -0.0120 | [-0.0146, -0.0095] | 1.000 |
+| shared | 1 | best engine (E0) | 0.0429 | +0.0294 | [+0.0257, +0.0331] | 0.000 |
+| shared | 1 | ROVER | 0.0135 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 1 | CharROVER aligned | 0.0135 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 1 | CharROVER left | 0.0135 | +0.0000 | [-0.0010, +0.0011] | 0.428 |
+| shared | 1 | TwoLevelROVER | 0.0145 | +0.0011 | [-0.0011, +0.0037] | 0.172 |
+| shared | 1 | BayesROVER | 0.0135 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 1 | NaiveBayesROVER 0 | 0.0165 | +0.0030 | [-0.0008, +0.0068] | 0.050 |
+| shared | 1 | NaiveBayesROVER 1 | 0.0004 | -0.0131 | [-0.0156, -0.0106] | 1.000 |
+| shared | 2 | best engine (E0) | 0.0423 | +0.0302 | [+0.0264, +0.0342] | 0.000 |
+| shared | 2 | ROVER | 0.0121 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 2 | CharROVER aligned | 0.0121 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 2 | CharROVER left | 0.0124 | +0.0003 | [-0.0005, +0.0011] | 0.221 |
+| shared | 2 | TwoLevelROVER | 0.0139 | +0.0018 | [-0.0009, +0.0053] | 0.110 |
+| shared | 2 | BayesROVER | 0.0121 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 2 | NaiveBayesROVER 0 | 0.0154 | +0.0033 | [-0.0006, +0.0068] | 0.042 |
+| shared | 2 | NaiveBayesROVER 1 | 0.0008 | -0.0113 | [-0.0139, -0.0089] | 1.000 |
+| shared | 3 | best engine (E0) | 0.0424 | +0.0290 | [+0.0252, +0.0326] | 0.000 |
+| shared | 3 | ROVER | 0.0134 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 3 | CharROVER aligned | 0.0134 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 3 | CharROVER left | 0.0132 | -0.0001 | [-0.0007, +0.0004] | 0.594 |
+| shared | 3 | TwoLevelROVER | 0.0127 | -0.0007 | [-0.0027, +0.0016] | 0.721 |
+| shared | 3 | BayesROVER | 0.0131 | -0.0003 | [-0.0008, +0.0003] | 0.770 |
+| shared | 3 | NaiveBayesROVER 0 | 0.0142 | +0.0008 | [-0.0027, +0.0040] | 0.315 |
+| shared | 3 | NaiveBayesROVER 1 | 0.0009 | -0.0125 | [-0.0148, -0.0100] | 1.000 |
+| shared | 4 | best engine (E0) | 0.0429 | +0.0318 | [+0.0280, +0.0355] | 0.000 |
+| shared | 4 | ROVER | 0.0111 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 4 | CharROVER aligned | 0.0111 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 4 | CharROVER left | 0.0107 | -0.0004 | [-0.0012, +0.0003] | 0.839 |
+| shared | 4 | TwoLevelROVER | 0.0124 | +0.0013 | [-0.0009, +0.0041] | 0.135 |
+| shared | 4 | BayesROVER | 0.0111 | +0.0000 | [+0.0000, +0.0000] | 0.000 |
+| shared | 4 | NaiveBayesROVER 0 | 0.0175 | +0.0064 | [+0.0029, +0.0102] | 0.000 |
+| shared | 4 | NaiveBayesROVER 1 | 0.0007 | -0.0105 | [-0.0127, -0.0084] | 1.000 |
+
+### Reading the table
+
+- `NaiveBayesROVER` with `smoothing=1` has the lowest rate in all 5 seeds of both settings, and the interval of its delta is below 0 in all 10 runs. Independent: mean 0.0007 against 0.0066 for `ROVER`. Shared: mean 0.0006 against 0.0125.
+- The shared confusion raises the rate of `ROVER` from 0.0066 to 0.0125, because two engines agree on a wrong character more often. The class does not lose from it: the table counts how often engines 0 and 2 write 1 where the truth is l, so it learns the shared confusion from the training lines. The independence warning is about a shared error that the training lines do not show. For example, a new font that two engines misread in the same new way has no pattern in the training data, and the product counts the two engines as two pieces of evidence. This simulation does not test that case.
+- `NaiveBayesROVER` with `smoothing=0` does worse than `ROVER` in all 5 seeds of the setting `independent` (interval above 0 in all 5, mean 0.0142). In the setting `shared` it is worse in 5 seeds by the mean (0.0159 against 0.0125), and the interval is above 0 in seed 4 only. The random substitutions give pairs that the 200 training lines never held. A slot with such a pair has every score at `-inf`, and the best engine decides. This is why the default is `smoothing=1`.
+- `CharROVER` with `region="aligned"` gives the same output as `ROVER` on characters, because it is the same pipeline.
+- `CharROVER` with `region="left"`, `TwoLevelROVER` and `BayesROVER` do not differ from `ROVER` in a reliable way. Their means differ from `ROVER` by 0.0001 to 0.0014 in both settings. The only interval of these three that excludes 0 is that of `TwoLevelROVER` in seed 2 of the setting `independent`, above 0 (worse than `ROVER`).
+- Every combination has a lower mean rate than the best single engine (0.0412 and 0.0423).
+
+## Limits
+
+- The simulation has four engines (two settings), one alphabet, one mix of confusions and one error model. It shows that a table of confusions can help when the engines have stable confusions. It does not show how much a real engine set gains.
+- A table of confusions needs training lines with a ground truth, from the same engines and the same kind of text. A new font or a new engine needs a new fit.
+- All methods here vote on single characters. The method of Boschetti et al. also counts n-grams of 2 to 4 characters. `NaiveBayesROVER` does not.
+- A line that the engines cut in different places, or a layout error, is outside these classes.
+
+## Sources
+
+Key `boschetti2009`: Boschetti et al. (2009), the naive Bayes vote. Key `preiss2022`: Preiss (2022), the rank weights. Key `wemhoener2013`, `rice1996`, `isri_vote` and `correia2022`: the character vote, the region vote and the two-level vote, in [CharROVER](../algorithms/CharROVER.md) and [TwoLevelROVER](../algorithms/TwoLevelROVER.md). See [sources](../sources.md).
