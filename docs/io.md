@@ -1,6 +1,6 @@
 # Readers and joins
 
-`pyrover.io` reads the output of recognisers, writes CTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
+`pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
 
 ## Segment files
 
@@ -200,3 +200,68 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 ### `write_rttm(path, items, *, decimals=3, channel="1")`
 
 `items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference. A name with white space, or an interval that rounds to no duration, raises `ValueError`.
+
+## hOCR and ALTO
+
+`read_hocr` and `read_alto` read the text of an OCR file, not a path. They give one `Hypothesis` for each line or for each page. A token is a word. The token `value` is the word and `conf` is the confidence of the engine, scaled to 0 to 1, or `None` when the file has none. The `meta` of a token is a dict with `bbox` and the indexes `page` and `line`, both from 0. The `meta` of a `Hypothesis` is `{"page": p, "line": n}` for a line and `{"page": p}` for a page. The `source` is empty: give it with `Hypothesis.of(h, source="engine A")`.
+
+Sources: hOCR 1.2, <https://kba.github.io/hocr-spec/1.2/>, and ALTO 4.4, <https://www.loc.gov/standards/alto/v4/alto-4-4.xsd>. Keys `hocr_1_2` and `alto_4_4` in [sources](sources.md). Not an algorithm: the readers only move data into `Token`.
+
+`unit="line"` is the default. `unit="page"` gives one `Hypothesis` for each page, with the words of all its lines in document order. Each token keeps its own `line`. A `unit` that is not `"line"` or `"page"` raises `ValueError`.
+
+### `read_hocr(text, unit="line")`
+
+```python
+from pyrover import read_hocr
+
+text = """<div class='ocr_page'>
+  <span class='ocr_line' title='bbox 10 10 130 40'>
+    <span class='ocrx_word' title='bbox 10 10 60 40; x_wconf 96'>The</span>
+    <span class='ocrx_word' title='bbox 70 10 130 40; x_wconf 71'>quick</span>
+  </span>
+</div>"""
+line = read_hocr(text)[0]
+print([(t.value, t.conf, t.meta["bbox"]) for t in line.tokens])
+# [('The', 0.96, (10, 10, 60, 40)), ('quick', 0.71, (70, 10, 130, 40))]
+```
+
+The reader uses `html.parser` of the standard library, so it accepts XHTML and loose HTML. That parser makes no safety claim for untrusted input, and the reader adds no limit: bound the size of an untrusted file.
+
+- An hOCR element has exactly one class name that starts with `ocr_` or `ocrx_` (section 2.2.1). An element with two such names is not an hOCR element for the reader.
+- A line is an element with the class `ocr_line`, `ocrx_line`, `ocr_header`, `ocr_footer`, `ocr_caption` or `ocr_textfloat`. A word is an element with the class `ocrx_word`. A page is an element with the class `ocr_page`. A file with no `ocr_page` is one page. Lines or words before the first `ocr_page` form an extra page, page 0, and the first `ocr_page` is then page 1. An `ocr_page` closes every open line: the words after it belong to the new page.
+- The text of a word is all the text inside its element, nested elements included, with white space at both ends removed. Character references are decoded, and the text of a `<![CDATA[...]]>` section is word text. The body of a `<script>` or `<style>` element inside a word is also word text. A word with empty text gives no token.
+- A line with no words is an empty `Hypothesis` and keeps its index. A line that holds other lines, and has no word of its own, is no line.
+- A word outside every line is its own line, in document order. With `unit="line"` it gives one `Hypothesis` with one token.
+- The `title` follows section 2.4: properties are separated by `;`, a key and its value by white space, and a double-quoted string can hold `;`. An unclosed quote raises `ValueError`.
+- `bbox` is four non-negative integers (section 4.2). A malformed `bbox`, or a `bbox` or `x_wconf` that appears twice in one title, raises `ValueError`. A word with no `bbox` has `meta["bbox"]` equal to `None`.
+- `conf` is `x_wconf / 100`. Section 4.21 sets no range for `x_wconf`. pyrover refuses a value outside 0 to 100, and a value that is not a number, with a `ValueError` that names the word and the value.
+
+### `read_alto(text, unit="line", hyphen="keep")`
+
+```python
+from pyrover import read_alto
+
+text = """<alto xmlns="http://www.loc.gov/standards/alto/ns-v4#">
+  <Description><MeasurementUnit>pixel</MeasurementUnit></Description>
+  <Layout><Page><PrintSpace><TextBlock><TextLine>
+    <String CONTENT="inter-" SUBS_TYPE="HypPart1" SUBS_CONTENT="international"
+            HPOS="10" VPOS="10" WIDTH="60" HEIGHT="30" WC="0.9"/>
+  </TextLine><TextLine>
+    <String CONTENT="national" SUBS_TYPE="HypPart2" SUBS_CONTENT="international" WC="0.8"/>
+  </TextLine></TextBlock></PrintSpace></Page></Layout>
+</alto>"""
+print([t.value for h in read_alto(text) for t in h.tokens])                   # ['inter-', 'national']
+print([t.value for h in read_alto(text, hyphen="join") for t in h.tokens])    # ['international']
+```
+
+The reader uses `xml.etree.ElementTree`.
+
+- The root is `alto` in the namespace of v2, v3 or v4 (`http://www.loc.gov/standards/alto/ns-v2#`, `ns-v3#`, `ns-v4#`), or in no namespace. Any other root, and text that is not well-formed XML, raises `ValueError`.
+- A line is a `TextLine`, found at any depth of a `Page`. A word is a `String`. `SP` and `HYP` give no token. A `String` with no `CONTENT` raises `ValueError`. A `String` with empty `CONTENT` gives no token. A line with no token is an empty `Hypothesis` and keeps its index.
+- `conf` is `WC`, which is 0 (unsure) to 1 (sure). A `WC` outside 0 to 1, or not a number, raises `ValueError` that names the word and the value. `CC` is not read.
+- `meta["bbox"]` is `(HPOS, VPOS, HPOS + WIDTH, VPOS + HEIGHT)` as floats, and `None` when one of the four is missing. The sum is exact in decimals, so `0.1 + 0.2` gives `0.3`. A value that is not a number raises `ValueError`. `meta["unit"]` is the `MeasurementUnit` of the `Description` (`pixel`, `mm10` or `inch1200`), or `None`. pyrover does not convert units.
+- `SUBS_CONTENT` is the complete word of a hyphenated pair, and a position can be negative: ALTO positions are `xsd:float`, so `HPOS="-5"` is accepted and gives a negative box value.
+- `hyphen="keep"` gives each part of a hyphenated word as written.
+- `hyphen="join"`: a `String` with `SUBS_TYPE="HypPart1"` gives one token with the value of its `SUBS_CONTENT`, in the line of part 1. The `String` with `SUBS_TYPE="HypPart2"` that is the next `String` to give a token after part 1, also on another page, gives no token. A `String` with empty `CONTENT` between the two parts does not count, and a `String` that gives a token between them cancels the drop. The joined token keeps the `conf`, `bbox` and `unit` of part 1, and it exists also when the `CONTENT` of part 1 is empty. A `HypPart1` with no `SUBS_CONTENT`, or with an empty one, raises `ValueError`. A `HypPart2` with no `HypPart1` before it stays as written. `Abbreviation` strings stay as written in both modes. Any other `hyphen` raises `ValueError`.
+
+Safety of the XML parser. `read_alto` uses `xml.etree.ElementTree`, which parses with Expat. The Python documentation (<https://docs.python.org/3/library/xml.html>, section "XML security") says: "Expat versions lower than 2.7.2 may be vulnerable to the "billion laughs", "quadratic blowup" and "large tokens" vulnerabilities, or to disproportional use of dynamic memory." It also says: "Python may be vulnerable if it uses such older versions of Expat. Check `pyexpat.EXPAT_VERSION`." and "By default, Expat itself does not access local files or create network connections." The reader adds no limit on the size of the text or on the depth of the elements. Do not read an ALTO file from an untrusted source without your own limit on its size.

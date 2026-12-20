@@ -2,7 +2,7 @@
 
 An OCR engine turns an image of text into a string. Several engines make different errors on the same line. This page shows how to combine their strings with pyrover. The page has one recipe for each case, and a simulation with invented data.
 
-pyrover reads no hOCR or ALTO file. The caller gives each engine output as a string or as a list of tokens.
+`read_hocr` and `read_alto` read the files of an engine (see [Reading OCR files](#reading-ocr-files)). The caller can also give each engine output as a string or as a list of tokens.
 
 ## Characters as tokens
 
@@ -75,6 +75,22 @@ print(rover(["the 1ong road", "the long r0ad", "the long road"]))
 ```
 
 The default `smoothing=1` is a choice of pyrover, for the reason in the simulation below. With `smoothing=0`, the rule of the paper, a pair of characters that the training never held makes every score `-inf`, and the best engine decides. See [NaiveBayesROVER](../algorithms/NaiveBayesROVER.md) for the model, its unseen-event rules and its limits.
+
+## Reading OCR files
+
+`read_hocr` and `read_alto` turn the text of an hOCR or an ALTO file into `Hypothesis` objects, one for each line or for each page. See [Readers and joins](../io.md). Each word keeps its confidence and its box.
+
+```python
+from pyrover import CharROVER, read_hocr
+
+a, b = read_hocr(text_of_engine_a), read_hocr(text_of_engine_b)
+if len(a) == len(b):
+    lines = [CharROVER()([" ".join(t.value for t in x.tokens), " ".join(t.value for t in y.tokens)]) for x, y in zip(a, b)]
+```
+
+- Pair the lines of two engines by index only when both give the same number of lines. Engines cut lines in different places, and one extra or missing line moves every pair after it.
+- When the numbers differ, read both with `unit="page"` and combine the pages with a character or word vote. The alignment then finds the words that the engines share, and no line cut is assumed.
+- The engines can give the confidence of a word on different scales. Calibrate the confidences, or use a vote that ignores them.
 
 ## Simulation
 

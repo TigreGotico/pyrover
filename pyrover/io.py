@@ -1,12 +1,15 @@
-"""Readers for segment files, Vosk JSON, CTM and RTTM, writers for CTM and RTTM, and time-based joins and cuts."""
+"""Readers for segment files, Vosk JSON, CTM, RTTM, hOCR and ALTO, writers for CTM and RTTM, and time-based joins and cuts."""
 from __future__ import annotations
 
 import dataclasses
 import json
 import math
 import os
+import re
+import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal, DecimalException
+from html.parser import HTMLParser
 from pathlib import Path
 
 from pyrover.intervals import Interval, Labelling
@@ -354,3 +357,246 @@ def write_rttm(path, items: Mapping[str, Labelling | Iterable[Interval]], *, dec
             )
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.writelines(line + "\n" for line in lines)
+
+
+_NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+
+
+def _finite(text: str | None) -> float | None:
+    """The float of a decimal number in ASCII, or None."""
+    if text is None or not _NUMBER.fullmatch(text):
+        return None
+    x = float(text)
+    return x if math.isfinite(x) else None
+
+
+def _check_unit(unit: str) -> None:
+    if unit not in ("line", "page"):
+        raise ValueError(f"unit must be 'line' or 'page', got {unit!r}")
+
+
+def _hypotheses(pages: list[list[list[Token]]], unit: str) -> list[Hypothesis]:
+    if unit == "page":
+        return [Hypothesis(tuple(t for line in lines for t in line), meta={"page": p}) for p, lines in enumerate(pages)]
+    return [
+        Hypothesis(tuple(line), meta={"page": p, "line": n})
+        for p, lines in enumerate(pages)
+        for n, line in enumerate(lines)
+    ]
+
+
+_HOCR_LINES = frozenset({"ocr_line", "ocrx_line", "ocr_header", "ocr_footer", "ocr_caption", "ocr_textfloat"})
+_HTML_VOID = frozenset(
+    {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+)
+
+
+def _hocr_properties(title: str) -> dict[str, str]:
+    """Split a title into properties as in hOCR 1.2 section 2.4: `;` between properties, white space after the key."""
+    parts, current, quoted = [], [], False
+    for ch in title:
+        if ch == '"':
+            quoted = not quoted
+        if ch == ";" and not quoted:
+            parts.append("".join(current))
+            current = []
+        else:
+            current.append(ch)
+    if quoted:
+        raise ValueError(f"hOCR title has an unclosed double quote: {title!r}")
+    parts.append("".join(current))
+    properties: dict[str, str] = {}
+    for part in parts:
+        fields = part.split(None, 1)
+        if not fields:
+            continue
+        key, value = fields[0], fields[1].strip() if len(fields) == 2 else ""
+        if key in ("bbox", "x_wconf") and key in properties:
+            raise ValueError(f"hOCR title repeats {key}: {title!r}")
+        properties[key] = value
+    return properties
+
+
+class _HocrParser(HTMLParser):
+    """Collects pages of lines of `(value, conf, bbox)` rows."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.pages: list[list[list[tuple]]] = []
+        self.line_marks: list[list[bool]] = []  # per page, per line: the line holds another line
+        self.stack: list[tuple[str, str | None, tuple | None]] = []
+        self.open_lines: list[tuple[list, int]] = []
+        self.word: tuple[str, list[str]] | None = None
+
+    def _page(self) -> int:
+        if not self.pages:
+            self.pages.append([])
+            self.line_marks.append([])
+        return len(self.pages) - 1
+
+    def _new_line(self) -> tuple[list, int]:
+        page = self._page()
+        row: list = []
+        self.pages[page].append(row)
+        self.line_marks[page].append(False)
+        return row, len(self.pages[page]) - 1
+
+    def handle_starttag(self, tag, attrs):
+        if tag in _HTML_VOID:
+            return
+        kind = None
+        if self.word is None:
+            classes = [c for c in (dict(attrs).get("class") or "").split() if c.startswith(("ocr_", "ocrx_"))]
+            if len(classes) == 1:
+                name = classes[0]
+                kind = "page" if name == "ocr_page" else "line" if name in _HOCR_LINES else "word" if name == "ocrx_word" else None
+        line = None
+        if kind == "page":
+            self.pages.append([])
+            self.line_marks.append([])
+            self.open_lines = []
+        elif kind == "line":
+            if self.open_lines:
+                index = self.open_lines[-1][1]
+                self.line_marks[len(self.pages) - 1][index] = True
+            line = self._new_line()
+            self.open_lines.append(line)
+        elif kind == "word":
+            self.word = (dict(attrs).get("title") or "", [])
+        self.stack.append((tag, kind, line))
+
+    def handle_endtag(self, tag):
+        for depth in range(len(self.stack) - 1, -1, -1):
+            if self.stack[depth][0] == tag:
+                while len(self.stack) > depth:
+                    self._close(*self.stack.pop()[1:])
+                return
+
+    def _close(self, kind, line):
+        if kind == "word":
+            self._finish_word()
+        elif kind == "line":
+            self.open_lines = [o for o in self.open_lines if o is not line]
+
+    def handle_data(self, data):
+        if self.word is not None:
+            self.word[1].append(data)
+
+    def unknown_decl(self, data):
+        if self.word is not None and data.startswith("CDATA["):
+            self.word[1].append(data[6:])
+
+    def _finish_word(self):
+        title, parts = self.word
+        self.word = None
+        text = "".join(parts).strip()
+        if not text:
+            return
+        properties = _hocr_properties(title)
+        bbox = None
+        if "bbox" in properties:
+            fields = properties["bbox"].split()
+            if len(fields) != 4 or not all(f.isascii() and f.isdigit() for f in fields):
+                raise ValueError(f"hOCR word {text!r}: bbox must be 4 non-negative integers, got {properties['bbox']!r}")
+            bbox = tuple(int(f) for f in fields)
+        conf = None
+        if "x_wconf" in properties:
+            value = _finite(properties["x_wconf"])
+            if value is None or not 0 <= value <= 100:
+                raise ValueError(f"hOCR word {text!r}: x_wconf must be a number from 0 to 100, got {properties['x_wconf']!r}")
+            conf = value / 100
+        row = self.open_lines[-1][0] if self.open_lines else self._new_line()[0]
+        row.append((text, conf, bbox))
+
+    def finish(self) -> list[list[list[Token]]]:
+        self.close()
+        while self.stack:
+            self._close(*self.stack.pop()[1:])
+        pages = []
+        for p, (lines, marks) in enumerate(zip(self.pages, self.line_marks)):
+            kept = [row for row, holds_line in zip(lines, marks) if row or not holds_line]
+            pages.append(
+                [
+                    [Token(v, conf=c, meta={"bbox": b, "page": p, "line": n}) for v, c, b in row]
+                    for n, row in enumerate(kept)
+                ]
+            )
+        return pages
+
+
+def read_hocr(text: str, unit: str = "line") -> list[Hypothesis]:
+    """Read hOCR 1.2 text into one `Hypothesis` for each line (`unit="line"`) or page (`unit="page"`).
+
+    A token is an `ocrx_word` with its `x_wconf / 100` and `meta` `{"bbox", "page", "line"}`."""
+    _check_unit(unit)
+    parser = _HocrParser()
+    parser.feed(text)
+    return _hypotheses(parser.finish(), unit)
+
+
+_ALTO_NAMESPACES = tuple(f"http://www.loc.gov/standards/alto/ns-v{v}#" for v in (2, 3, 4))
+
+
+def read_alto(text: str, unit: str = "line", hyphen: str = "keep") -> list[Hypothesis]:
+    """Read ALTO v2, v3 or v4 text into one `Hypothesis` for each line (`unit="line"`) or page (`unit="page"`).
+
+    A token is a `String` with its `WC` and `meta` `{"bbox", "unit", "page", "line"}`. With `hyphen="join"`,
+    a `HypPart1` string gives its `SUBS_CONTENT` and the next `HypPart2` string gives no token."""
+    _check_unit(unit)
+    if hyphen not in ("keep", "join"):
+        raise ValueError(f"hyphen must be 'keep' or 'join', got {hyphen!r}")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as error:
+        raise ValueError(f"invalid ALTO XML: {error}") from None
+    namespace, _, local = root.tag[1:].rpartition("}") if root.tag.startswith("{") else ("", "", root.tag)
+    if local != "alto" or (namespace and namespace not in _ALTO_NAMESPACES):
+        raise ValueError(f"the root of an ALTO file is alto in the namespace v2, v3 or v4 or in none, got {root.tag!r}")
+    prefix = f"{{{namespace}}}" if namespace else ""
+    unit_element = root.find(f"{prefix}Description/{prefix}MeasurementUnit")
+    measurement = (unit_element.text or "").strip() or None if unit_element is not None else None
+    pages: list[list[list[Token]]] = []
+    pending_part2 = False
+    for p, page in enumerate(root.iter(f"{prefix}Page")):
+        lines = []
+        for n, line in enumerate(page.iter(f"{prefix}TextLine")):
+            row = []
+            for string in line.findall(f"{prefix}String"):
+                value = string.get("CONTENT")
+                if value is None:
+                    raise ValueError("ALTO String has no CONTENT")
+                subs = string.get("SUBS_TYPE")
+                if hyphen == "join":
+                    if subs == "HypPart2" and pending_part2:
+                        pending_part2 = False
+                        continue
+                    if subs == "HypPart1":
+                        value = string.get("SUBS_CONTENT")
+                        if not value:
+                            raise ValueError(f"ALTO String {string.get('CONTENT')!r} is a HypPart1 with no SUBS_CONTENT")
+                if not value.strip():
+                    continue
+                pending_part2 = subs == "HypPart1"
+                row.append(_alto_token(string, value, measurement, p, n))
+            lines.append(row)
+        pages.append(lines)
+    return _hypotheses(pages, unit)
+
+
+def _alto_token(string, value: str, measurement: str | None, page: int, line: int) -> Token:
+    conf = None
+    if string.get("WC") is not None:
+        conf = _finite(string.get("WC"))
+        if conf is None or not 0 <= conf <= 1:
+            raise ValueError(f"ALTO String {value!r}: WC must be a number from 0 to 1, got {string.get('WC')!r}")
+    numbers = {}
+    for name in ("HPOS", "VPOS", "WIDTH", "HEIGHT"):
+        raw = string.get(name)
+        if raw is not None and _finite(raw) is None:
+            raise ValueError(f"ALTO String {value!r}: {name} must be a number, got {raw!r}")
+        numbers[name] = raw
+    bbox = None
+    if all(v is not None for v in numbers.values()):
+        left, top = Decimal(numbers["HPOS"]), Decimal(numbers["VPOS"])
+        bbox = (float(left), float(top), float(left + Decimal(numbers["WIDTH"])), float(top + Decimal(numbers["HEIGHT"])))
+    return Token(value, conf=conf, meta={"bbox": bbox, "unit": measurement, "page": page, "line": line})
