@@ -45,6 +45,7 @@ from pyrover.io import (
 )
 from pyrover.irover import IROVER, LogisticRegression
 from pyrover.labels import LabelQualities, LabelROVER, LabelVoter
+from pyrover.llm import sample_weights
 from pyrover.lm import LM, ArpaLM, LMROVER
 from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
@@ -227,6 +228,7 @@ __all__ = [
     "read_words",
     "union_segments",
     "catalogue",
+    "sample_weights",
     "rank",
     "ClassCounts",
     "EditCounts",

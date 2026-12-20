@@ -135,11 +135,16 @@ class ConfidenceSelect(Select):
 
 
 class MajoritySelect(Select):
-    """The answer with the most summed weight (wang2022). `key` maps a source to the answer."""
+    """The answer with the most summed weight (wang2022). `key` maps a source to the answer.
 
-    def __init__(self, key: Callable[[Hypothesis], Hashable | None] | None = None, **kwargs):
+    `aggregate="mean"` is the weighted average of wang2022: the summed weight of the answer divided by the number of sources with that answer."""
+
+    def __init__(self, key: Callable[[Hypothesis], Hashable | None] | None = None, aggregate: str = "sum", **kwargs):
+        if aggregate not in ("sum", "mean"):
+            raise ValueError(f"aggregate must be 'sum' or 'mean', got {aggregate!r}")
         super().__init__(**kwargs)
         self.key = key or (lambda h: tuple(t.value for t in h.tokens))
+        self.aggregate = aggregate
 
     def scores(self, sources):
         total = _add(h.weight for h in sources)
@@ -148,7 +153,7 @@ class MajoritySelect(Select):
         for k, h in zip(keys, sources):
             if k is not None:
                 groups.setdefault(k, []).append(h.weight)
-        share = {k: _add(ws) / total for k, ws in groups.items()}
+        share = {k: _add(ws) / (total if self.aggregate == "sum" else len(ws)) for k, ws in groups.items()}
         return [None if k is None else share[k] for k in keys]
 
 

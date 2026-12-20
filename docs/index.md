@@ -59,3 +59,4 @@
    - [HybridSelect](algorithms/HybridSelect.md): the vote of a `ROVER` when the sources agree, else a choice.
 22. Domains: recipes for one kind of token.
    - [Grapheme-to-phoneme](domains/g2p.md): phone strings of several g2p systems, aligned with a phone distance.
+   - [Language model samples](domains/llm.md): the vote over sampled outputs of a language model, with weights from token log probabilities.

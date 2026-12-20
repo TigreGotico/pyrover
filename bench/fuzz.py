@@ -180,6 +180,7 @@ def generate_spec(rng, vocab, nsrc):
     if r < 0.40:
         return rng.choice([
             ("kw", "CharROVER", (("region", "left"),)),
+            ("kw", "MajoritySelect", (("aggregate", "mean"),)),
             ("kw", "TwoLevelROVER", (("align", rng.choice(["aligned", "right", "left"])), ("contested", rng.choice(["tie", "no_majority"])))),
         ])
     if r < 0.45 and nsrc > 0:
