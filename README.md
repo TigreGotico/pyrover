@@ -13,6 +13,15 @@ ROVER()(["the cat sat", "the cat sad", "a cat sat"])
 # 'the cat sat'
 ```
 
+From files, with no Python code:
+
+```bash
+pyrover combine a.txt b.txt c.txt
+pyrover score ref.txt hyp.txt
+```
+
+See [docs/cli.md](docs/cli.md) for all commands.
+
 The documentation starts at [docs/index.md](docs/index.md).
 
 ## Licence

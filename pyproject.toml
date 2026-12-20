@@ -22,6 +22,9 @@ classifiers = [
 ]
 keywords = ["rover", "system-combination", "asr", "ocr", "ensemble", "consensus", "alignment", "voting"]
 
+[project.scripts]
+pyrover = "pyrover.cli:main"
+
 [project.optional-dependencies]
 test = ["pytest>=7"]
 
