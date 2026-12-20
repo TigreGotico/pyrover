@@ -45,13 +45,13 @@ The sources vote and tie in the order of `order`. A common label is the string `
 - `order`: the indexes of the sources in voting order.
 - `weights`: the final weight of each source, in caller order.
 
-`interval_error(reference, hypothesis)` gives `IntervalErrors(missed, false_alarm, confusion, reference_time, rate)`. `missed` is time with a reference label and no hypothesis label. `false_alarm` is the reverse. `confusion` is time where both have a label and the labels differ under the best injective map. There is no collar. `rate` is the sum of the three divided by `reference_time`, or `None` when `reference_time` is 0.
+`interval_error(reference, hypothesis)` gives `IntervalErrors(missed, false_alarm, confusion, reference_time, rate)`. `missed` is time with a reference label and no hypothesis label. `false_alarm` is the reverse. `confusion` is time where both have a label and the labels differ under the best injective map. By default there is no collar. `reference_time` is the reference speaker time: with overlap, a stretch with two reference labels counts twice. `rate` is the sum of the three divided by `reference_time`, or `None` when `reference_time` is 0.
 
-The rule is the diarization error of the NIST plan (key `nist_rt09_plan`, section 6.1, PDF p. 4): the sum over the segments of dur * (max(N_Ref, N_Sys) - N_Correct), over the sum of dur * N_Ref, with segments cut at every change point. The plan computes "an optimum one-to-one mapping of reference speaker IDs to system output speaker IDs", which maximises the time that is attributed to both a reference label and its mapped label. With one label at a time in each source, N is 0 or 1, and the rule equals (missed + false alarm + confusion) over the reference time. `md-eval.pl` (key `nist_md_eval`, lines 2407 to 2409) computes the same sum over its evaluated time.
+The rule is the diarization error of the NIST plan (key `nist_rt09_plan`, section 6.1, PDF p. 4): the sum over the segments of dur * (max(N_Ref, N_Sys) - N_Correct), over the sum of dur * N_Ref, with segments cut at every change point. The plan computes "an optimum one-to-one mapping of reference speaker IDs to system output speaker IDs", which maximises the time that is attributed to both a reference label and its mapped label. With one label at a time in each source, N is 0 or 1, and the rule equals (missed + false alarm + confusion) over the reference time. With overlap, a segment adds dur * max(N_Ref - N_Sys, 0) to the missed time, dur * max(N_Sys - N_Ref, 0) to the false alarm and dur * (min(N_Ref, N_Sys) - N_Correct) to the confusion. N_Correct is the number of reference labels in the segment whose mapped label is active. Both sides can be a `Labelling(overlap=True)`, or a plain list of intervals, which counts as one. `md-eval.pl` (key `nist_md_eval`, lines 2407 to 2409) computes the same sum over its evaluated time.
 
 The evaluated time is different. `interval_error` scores all time of the two labellings, so hypothesis time before the first or after the last reference interval counts as false alarm. Without a UEM file, `md-eval.pl` scores only the span from the first to the last reference interval (line 626 and `uem_from_rttm`, line 2245). To get the result of `md-eval.pl`, cut the hypothesis to that span first. With the same evaluated time, the two give the same error, except when two maps have the same overlap and a collar is used: then the tie can choose a different map. The map `map_speakers` is at line 2455.
 
-With `collar` above 0, time within the collar of each boundary of a reference interval is not scored. The map is computed on all time first, as `md-eval.pl` does (lines 1907 to 1913), and the zones come after. The default collar is 0, the default of `md-eval.pl` (line 185). The plan uses 0.25 s (option `-c` of `md-eval.pl`).
+With `collar` above 0, time within the collar of each boundary of a reference interval is not scored. The boundaries are those of the intervals as the caller gives them, so two touching intervals of one label keep the boundary between them, as in `md-eval.pl`. A `Labelling(overlap=True)` joins such intervals, so their common boundary has no zone. The map is computed on all time first, as `md-eval.pl` does (lines 1907 to 1913), and the zones come after. The default collar is 0, the default of `md-eval.pl` (line 185). The plan uses 0.25 s (option `-c` of `md-eval.pl`).
 
 ## Example
 
@@ -89,7 +89,7 @@ The simulation has independent noise in each source. With sources that share err
 
 ## Limits
 
-- The intervals of one source must not overlap. Overlapping labels need DOVER-Lap, which pyrover does not have.
+- The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. Overlapping labels need [DOVERLap](DOVERLap.md).
 - The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). The global mapping would be exponential in the number of sources.
 - A tie goes to the first source in the order.
 

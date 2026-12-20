@@ -18,11 +18,13 @@ from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
 from pyrover.intervals import (
     DOVER,
+    DOVERLap,
     Interval,
     IntervalErrors,
     IntervalResult,
     IntervalVote,
     Labelling,
+    OverlapRegionVote,
     RegionVote,
     interval_error,
     regions,
@@ -129,6 +131,7 @@ def catalogue() -> dict[str, str]:
         "HybridSelect": "original",
         "IntervalVote": "original",
         "DOVER": "stolcke2019",
+        "DOVERLap": "raj2021",
     }
 
 
@@ -233,11 +236,13 @@ __all__ = [
     "write_ctm",
     "wer",
     "DOVER",
+    "DOVERLap",
     "Interval",
     "IntervalErrors",
     "IntervalResult",
     "IntervalVote",
     "Labelling",
+    "OverlapRegionVote",
     "RegionVote",
     "interval_error",
     "read_rttm",

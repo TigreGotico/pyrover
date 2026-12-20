@@ -8,3 +8,11 @@ CrowdKitROVER follows the behaviour of the ROVER class of Crowd-Kit
 License, Version 2.0 (Apache-2.0), with the copyright line
 "Copyright 2020 Crowd-Kit team authors". SplitMergeROVER builds on
 CrowdKitROVER. The code of pyrover is its own.
+
+DOVER-Lap
+
+DOVERLap follows the label mapping and the voting of the reference code of
+DOVER-Lap (https://github.com/desh2608/dover-lap), which is licensed under
+the MIT License, with the copyright line "Copyright (c) 2020 Desh Raj". The
+options overlap="iou" and tie="keep" give the behaviour of that code. The
+code of pyrover is its own.

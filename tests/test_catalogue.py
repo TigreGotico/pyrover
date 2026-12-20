@@ -34,6 +34,7 @@ EXPECTED = {
     "HybridSelect": "original",
     "IntervalVote": "original",
     "DOVER": "stolcke2019",
+    "DOVERLap": "raj2021",
 }
 
 
@@ -53,7 +54,7 @@ def test_catalogue_values_and_order():
 
 def test_every_class_is_exported_and_a_rover_a_select_or_an_interval_vote():
     for name in pyrover.catalogue():
-        assert issubclass(getattr(pyrover, name), (pyrover.ROVER, pyrover.Select, pyrover.IntervalVote, pyrover.DOVER))
+        assert issubclass(getattr(pyrover, name), (pyrover.ROVER, pyrover.Select, pyrover.IntervalVote, pyrover.DOVER, pyrover.DOVERLap))
         assert name in pyrover.__all__
 
 

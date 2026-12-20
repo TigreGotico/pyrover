@@ -1,7 +1,8 @@
-"""Voting on labelled intervals of a continuous axis: `IntervalVote` and `DOVER` (Stolcke and Yoshioka 2019)."""
+"""Voting on labelled intervals of a continuous axis: `IntervalVote`, `DOVER` (Stolcke and Yoshioka 2019) and `DOVERLap` (Raj et al. 2021)."""
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import math
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass
@@ -34,30 +35,62 @@ def _check_weight(weight, what: str) -> None:
         raise ValueError(f"{what} must be a finite number greater than 0, got {weight!r}")
 
 
+def _merge_by_label(intervals: Iterable[Interval]) -> list[Interval]:
+    """Join touching intervals of one label; raise `ValueError` when two of one label overlap."""
+    by_label: dict[Hashable, list[Interval]] = {}
+    for iv in intervals:
+        by_label.setdefault(iv.label, []).append(iv)
+    merged: list[Interval] = []
+    for items in by_label.values():
+        items.sort(key=lambda i: (i.start, i.end))
+        current = items[0]
+        for nxt in items[1:]:
+            if nxt.start < current.end:
+                raise ValueError(f"intervals of one label overlap inside one source: {current} and {nxt}")
+            if nxt.start == current.end:
+                current = Interval(current.start, nxt.end, current.label)
+            else:
+                merged.append(current)
+                current = nxt
+        merged.append(current)
+    return merged
+
+
 @dataclass(frozen=True, slots=True)
 class Labelling:
-    """One source: intervals that do not overlap, sorted by start."""
+    """One source: intervals sorted by start.
+
+    By default the intervals do not overlap. With `overlap=True` intervals of different labels may overlap, and
+    touching intervals of one label are joined; two intervals of one label must not overlap.
+    """
 
     intervals: tuple[Interval, ...]
     source: str = ""
     weight: float = 1.0
+    overlap: bool = False
 
     def __post_init__(self):
         _check_weight(self.weight, "Labelling.weight")
-        ordered = tuple(sorted(self.intervals, key=lambda i: (i.start, i.end)))
-        for a, b in zip(ordered, ordered[1:]):
-            if b.start < a.end:
-                raise ValueError(f"intervals overlap inside one source: {a} and {b}")
+        if self.overlap:
+            ordered = tuple(sorted(_merge_by_label(self.intervals), key=lambda i: (i.start, i.end)))
+        else:
+            ordered = tuple(sorted(self.intervals, key=lambda i: (i.start, i.end)))
+            for a, b in zip(ordered, ordered[1:]):
+                if b.start < a.end:
+                    raise ValueError(f"intervals overlap inside one source: {a} and {b}")
         object.__setattr__(self, "intervals", ordered)
 
     @classmethod
-    def of(cls, data, *, source: str | None = None, weight: float | None = None) -> Labelling:
+    def of(
+        cls, data, *, source: str | None = None, weight: float | None = None, overlap: bool | None = None
+    ) -> Labelling:
         """A `Labelling`, or an iterable of `Interval` or `(start, end, label)` tuples."""
         if isinstance(data, Labelling):
-            changes = {k: v for k, v in (("source", source), ("weight", weight)) if v is not None}
+            given = (("source", source), ("weight", weight), ("overlap", overlap))
+            changes = {k: v for k, v in given if v is not None}
             return dataclasses.replace(data, **changes) if changes else data
         items = tuple(x if isinstance(x, Interval) else Interval(*x) for x in data)
-        return cls(items, source or "", 1.0 if weight is None else weight)
+        return cls(items, source or "", 1.0 if weight is None else weight, bool(overlap))
 
 
 def regions(labellings: Iterable[Labelling]) -> list[tuple[float, float]]:
@@ -164,7 +197,7 @@ class IntervalErrors:
 
 
 def _rate(errors: float, reference_time: float) -> float | None:
-    """Errors over the scored reference time (NIST RT-09 plan, section 6.1, for one label at a time)."""
+    """Errors over the scored reference speaker time (NIST RT-09 plan, section 6.1)."""
     return errors / reference_time if reference_time else None
 
 
@@ -180,43 +213,89 @@ def _no_score_zones(reference: Sequence[Interval], collar: float) -> list[tuple[
     return [(lo, hi) for lo, hi in merged]
 
 
-def _clip(intervals: Sequence[Interval], zones: Sequence[tuple[float, float]]) -> list[Interval]:
-    """The parts of the intervals outside the zones."""
+Segment = tuple[float, float, tuple[int, ...], tuple[int, ...]]  # start, end, reference labels, hypothesis labels
+
+
+def _segments(reference: Sequence[Interval], hypothesis: Sequence[Interval]) -> list[Segment]:
+    """The stretches between change points of either side that have a label, with the active labels as indexes into `_labels`."""
+    events = []
+    for side, items in enumerate((reference, hypothesis)):
+        index = {label: k for k, label in enumerate(_labels(items))}
+        for iv in items:
+            events += [(iv.start, side, index[iv.label], 1), (iv.end, side, index[iv.label], -1)]
+    events.sort(key=lambda e: e[0])
+    active: tuple[dict[int, int], dict[int, int]] = ({}, {})
+    out: list[Segment] = []
+    i = 0
+    while i < len(events):
+        now = events[i][0]
+        while i < len(events) and events[i][0] == now:
+            _, side, label, step = events[i]
+            count = active[side].get(label, 0) + step
+            if count:
+                active[side][label] = count
+            else:
+                del active[side][label]
+            i += 1
+        if i < len(events) and (active[0] or active[1]):
+            out.append((now, events[i][0], tuple(sorted(active[0])), tuple(sorted(active[1]))))
+    return out
+
+
+def _clip(segments: Sequence[Segment], zones: Sequence[tuple[float, float]]) -> list[Segment]:
+    """The parts of the segments outside the zones."""
     out, j = [], 0
-    for iv in intervals:
-        while j < len(zones) and zones[j][1] <= iv.start:
+    for lo, hi, ref, hyp in segments:
+        while j < len(zones) and zones[j][1] <= lo:
             j += 1
-        cursor, k = iv.start, j
-        while k < len(zones) and zones[k][0] < iv.end:
+        cursor, k = lo, j
+        while k < len(zones) and zones[k][0] < hi:
             if zones[k][0] > cursor:
-                out.append(Interval(cursor, zones[k][0], iv.label))
+                out.append((cursor, zones[k][0], ref, hyp))
             cursor = max(cursor, zones[k][1])
             k += 1
-        if cursor < iv.end:
-            out.append(Interval(cursor, iv.end, iv.label))
+        if cursor < hi:
+            out.append((cursor, hi, ref, hyp))
     return out
 
 
 def interval_error(reference, hypothesis, *, collar: float = 0.0) -> IntervalErrors:
     """Missed, false alarm and confusion time of `hypothesis` under the best injective map of its labels.
 
-    The map is computed on all time. With `collar` above 0, time within +-collar of each boundary of a reference
-    interval is then not scored, as `md-eval` does with its option `-c`.
+    Both sides may have overlap (`Labelling(overlap=True)`; a plain list of intervals counts as one). Time is
+    cut into segments at every change point. A segment of length d with N_ref reference labels, N_sys hypothesis
+    labels and N_correct reference labels whose mapped label is active adds d * max(N_ref - N_sys, 0) to the missed
+    time, d * max(N_sys - N_ref, 0) to the false alarm, d * (min(N_ref, N_sys) - N_correct) to the confusion and
+    d * N_ref to the reference time. The map gives the most time on which a reference label and its mapped label
+    are both active. It is computed on all time. With `collar` above 0, time within +-collar of each boundary of a
+    reference interval as the caller gives it is then not scored, as `md-eval` does with its option `-c`. Touching
+    intervals of one label keep the boundary between them, except in a `Labelling(overlap=True)`, which joins them.
     """
     if not _is_number(collar) or collar < 0:
         raise ValueError(f"collar must be a finite number of 0 or more, got {collar!r}")
-    ref, hyp = Labelling.of(reference), Labelling.of(hypothesis)
-    best = _best_map(ref.intervals, hyp.intervals)
-    if collar > 0:
-        zones = _no_score_zones(ref.intervals, collar)
-        ref_items, hyp_items = _clip(ref.intervals, zones), _clip(hyp.intervals, zones)
-        common = _overlaps(ref_items, hyp_items)
-        overlap, matched = sum(common.values()), sum(common.get((r, h), 0) for r, h, _ in best.pairs)
+    if isinstance(reference, Labelling):
+        given = reference.intervals
     else:
-        ref_items, hyp_items, overlap, matched = ref.intervals, hyp.intervals, best.overlap, best.matched
-    ref_time = sum(i.end - i.start for i in ref_items)
-    hyp_time = sum(i.end - i.start for i in hyp_items)
-    missed, false_alarm, confusion = ref_time - overlap, hyp_time - overlap, overlap - matched
+        given = tuple(x if isinstance(x, Interval) else Interval(*x) for x in reference)
+    ref, hyp = Labelling.of(given, overlap=True), Labelling.of(hypothesis, overlap=True)
+    segments = _segments(ref.intervals, hyp.intervals)
+    joint = [[0.0] * len(_labels(hyp.intervals)) for _ in _labels(ref.intervals)]
+    for lo, hi, ref_active, hyp_active in segments:
+        for r in ref_active:
+            for h in hyp_active:
+                joint[r][h] += hi - lo
+    partner = dict(max_assignment(joint))
+    if collar > 0:
+        segments = _clip(segments, _no_score_zones(given, collar))
+    missed = false_alarm = confusion = ref_time = 0
+    for lo, hi, ref_active, hyp_active in segments:
+        n_ref, n_sys = len(ref_active), len(hyp_active)
+        correct = sum(partner.get(r) in hyp_active for r in ref_active)
+        d = hi - lo
+        missed += d * max(n_ref - n_sys, 0)
+        false_alarm += d * max(n_sys - n_ref, 0)
+        confusion += d * (min(n_ref, n_sys) - correct)
+        ref_time += d * n_ref
     return IntervalErrors(missed, false_alarm, confusion, ref_time, _rate(missed + false_alarm + confusion, ref_time))
 
 
@@ -232,9 +311,21 @@ class RegionVote:
 
 
 @dataclass(frozen=True, slots=True)
+class OverlapRegionVote:
+    """One region of `DOVERLap`: the weighted tally of each common label and the labels that it keeps."""
+
+    start: float
+    end: float
+    tally: tuple[tuple[Hashable, float], ...]  # (label, summed weight), in order of first support
+    count: int  # the number of speakers: the weighted mean of the counts of the sources, rounded
+    labels: tuple[Hashable, ...]  # the labels that have output in the region, in the order of the common labels
+    tie: bool  # labels with the tally of the last place do not all fit
+
+
+@dataclass(frozen=True, slots=True)
 class IntervalResult:
     intervals: tuple[Interval, ...]
-    regions: tuple[RegionVote, ...]
+    regions: tuple[RegionVote | OverlapRegionVote, ...]
     mapping: tuple[dict, ...] = ()  # DOVER: for each source in caller order, its label -> the common label
     order: tuple[int, ...] = ()  # the order in which the sources vote and tie (indexes into the caller list)
     weights: tuple[float, ...] = ()  # the weight of each source, in caller order
@@ -288,6 +379,13 @@ def _check_speech(speech: str) -> None:
         raise ValueError(f"speech must be one of {SPEECH_RULES}, got {speech!r}")
 
 
+def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelling]:
+    sources = [Labelling.of(x) for x in labellings]
+    if any(s.overlap for s in sources):
+        raise ValueError(f"{who} needs sources with no overlap; use DOVERLap for Labelling(overlap=True)")
+    return sources
+
+
 def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | None) -> list[float]:
     """The weight of each labelling times the weight the caller gives it."""
     if weights is None:
@@ -314,7 +412,7 @@ class IntervalVote:
         self.weights, self.speech, self.tie = weights, speech, tie
 
     def combine(self, labellings: Iterable[Any]) -> IntervalResult:
-        sources = [Labelling.of(x) for x in labellings]
+        sources = _single_speaker_sources(labellings, "IntervalVote")
         weights = _source_weights(sources, self.weights)
         intervals, votes = _vote(sources, weights, self.speech)
         return IntervalResult(tuple(intervals), tuple(votes), (), tuple(range(len(sources))), tuple(weights))
@@ -354,7 +452,7 @@ class DOVER:
         self.weights, self.order, self.rank_weights, self.speech = weights, order, rank_weights, speech
 
     def combine(self, labellings: Iterable[Any]) -> IntervalResult:
-        sources = [Labelling.of(x) for x in labellings]
+        sources = _single_speaker_sources(labellings, "DOVER")
         for s in sources:
             labels = _labels(s.intervals)
             if len({str(x) for x in labels}) != len(labels):
@@ -398,3 +496,253 @@ def _map_labels(sources: Sequence[Labelling], order: Sequence[int]) -> tuple[lis
         mapping[s] = {label: chosen.get(label, f"{s}:{label}") for label in _labels(items)}
         relabelled[s] = [Interval(i.start, i.end, mapping[s][i.label]) for i in items]
     return mapping, relabelled
+
+
+OVERLAP_RULES = ("sum", "iou")
+TIE_RULES = ("split", "keep")
+RANK_RULES = ("paper", "centroid")
+
+
+def _label_spans(items: Iterable[Interval]) -> dict[Hashable, list[tuple[float, float]]]:
+    """The sorted, disjoint spans of each label, in order of first appearance."""
+    out: dict[Hashable, list[tuple[float, float]]] = {}
+    for iv in items:
+        out.setdefault(iv.label, []).append((iv.start, iv.end))
+    return out
+
+
+def _common_time(a: Sequence[tuple[float, float]], b: Sequence[tuple[float, float]]) -> float:
+    """Common duration of two sorted lists of disjoint spans."""
+    total, i, j = 0.0, 0, 0
+    while i < len(a) and j < len(b):
+        total += max(min(a[i][1], b[j][1]) - max(a[i][0], b[j][0]), 0.0)
+        if a[i][1] <= b[j][1]:
+            i += 1
+        else:
+            j += 1
+    return total
+
+
+def _relative_overlaps(a: Labelling, b: Labelling, rule: str) -> list[list[float]]:
+    """M_ij for each label i of `a` (rows) and j of `b` (columns), labels in order of first appearance.
+
+    `rule="sum"`: common time over the sum of the speaking times of i and j (Raj et al. 2021, text of Figure 3).
+    `rule="iou"`: common time over the time with i or j (`compute_spk_overlap` of the reference code).
+    """
+    spans_b = _label_spans(b.intervals).values()
+    time_b = [sum(e - s for s, e in ys) for ys in spans_b]
+    rows = []
+    for xs in _label_spans(a.intervals).values():
+        time_a = sum(e - s for s, e in xs)
+        row = []
+        for ys, tb in zip(spans_b, time_b):
+            common = _common_time(xs, ys)
+            row.append(common / (time_a + tb - (common if rule == "iou" else 0.0)))
+        rows.append(row)
+    return rows
+
+
+def _tuple_costs(pairs: dict[tuple[int, int], list[list[float]]], sizes: Sequence[int]) -> list[tuple[float, tuple[int, ...]]]:
+    """Equation 3: the cost of each tuple, minus the sum of M over its pairs, in lexicographic order of the tuples.
+
+    `pairs[k, l]` is the matrix of source k against source l (k < l). The pairs are added in the order (0, 1),
+    (0, 2), ..., (1, 2), ...
+    """
+    terms = sorted(pairs)
+    out = []
+    for t in itertools.product(*(range(n) for n in sizes)):
+        cost = 0.0
+        for k, l in terms:
+            cost += pairs[k, l][t[k]][t[l]]
+        out.append((-cost, t))
+    return out
+
+
+def _contradicts(matching: Sequence[tuple[int, ...]], t: tuple[int, ...]) -> bool:
+    """True when some tuple of the matching has the same label as `t` in the same source."""
+    return any(t[i] == m[i] for m in matching for i in range(len(t)))
+
+
+def _greedy_matching(costs: Sequence[tuple[float, tuple[int, ...]]], sizes: Sequence[int]) -> list[tuple[int, ...]]:
+    """Algorithm 1: rounds of a greedy maximal matching on the tuples sorted by cost, until every label is in a tuple.
+
+    A round looks at the tuples that hold at least one label that is not yet in the matching. It adds a tuple when
+    no tuple of this round has the same label in the same source. Labels of earlier rounds may come again.
+    Equal costs keep the order of `costs`.
+    """
+    tuples = [t for _, t in sorted(costs, key=lambda c: c[0])]
+    remaining = [set(range(n)) for n in sizes]
+    matching: list[tuple[int, ...]] = []
+    while any(remaining):
+        taken: list[tuple[int, ...]] = []
+        for t in tuples:
+            if any(label in left for label, left in zip(t, remaining)) and not _contradicts(taken, t):
+                taken.append(t)
+                if len(taken) == min(sizes):
+                    break
+        for t in taken:
+            for left, label in zip(remaining, t):
+                left.discard(label)
+        matching += taken
+    return matching
+
+
+def _active_labels(source: Labelling, regs: Sequence[tuple[float, float]]) -> list[tuple]:
+    """The labels of `source` that are active in each region."""
+    out, live, i, items = [], [], 0, source.intervals
+    for start, _ in regs:
+        while i < len(items) and items[i].start <= start:
+            live.append(items[i])
+            i += 1
+        live = [iv for iv in live if iv.end > start]
+        out.append(tuple(iv.label for iv in live))
+    return out
+
+
+def _share_places(tally, count: int, order: dict) -> tuple[list, list, int]:
+    """The labels that fill `count` places by tally: those above the last place, the tied ones and the free places."""
+    boundary = sorted((t for _, t in tally), reverse=True)[count - 1]
+    clear = [label for label, t in tally if t > boundary]
+    tied = sorted((label for label, t in tally if t == boundary), key=order.__getitem__)
+    return clear, tied, count - len(clear)
+
+
+def _vote_overlap(
+    sources: Sequence[Labelling], weights: Sequence[float], tie: str, labels: Sequence[Hashable]
+) -> tuple[list[Interval], list[OverlapRegionVote]]:
+    """Section 2.4: in each region the top n labels by tally, n being the weighted mean count of the sources, rounded.
+
+    `weights` add up to 1. `labels` is the order of the common labels. `tie="keep"` keeps every label with the
+    tally of the last place. `tie="split"` fills the free places r of m tied labels by cutting the region into m
+    equal sub-regions; sub-region j goes to the tied labels j, j + 1, ..., j + r - 1 (modulo m).
+    """
+    order = {label: k for k, label in enumerate(labels)}
+    regs = regions(sources)
+    columns = [_active_labels(s, regs) for s in sources]
+    spans: dict[Hashable, list[list[float]]] = {}
+    votes: list[OverlapRegionVote] = []
+    for r, (start, end) in enumerate(regs):
+        by_label: dict[Hashable, list[float]] = {}
+        for column, w in zip(columns, weights):
+            for label in column[r]:
+                by_label.setdefault(label, []).append(w)
+        tally = tuple((label, math.fsum(ws)) for label, ws in by_label.items())
+        count = round(math.fsum(w * len(column[r]) for column, w in zip(columns, weights)))
+        pieces: list[tuple[float, float, Hashable]] = []
+        unresolved = False
+        if count > 0:
+            clear, tied, free = _share_places(tally, count, order)
+            pieces += [(start, end, label) for label in clear]
+            if tie == "keep" or free == len(tied):
+                pieces += [(start, end, label) for label in tied]
+                unresolved = free < len(tied)
+            else:
+                unresolved = True
+                m = len(tied)
+                edges = [start + (end - start) * j / m for j in range(m)] + [end]
+                for j in range(m):
+                    pieces += [(edges[j], edges[j + 1], tied[(j + q) % m]) for q in range(free)]
+        for lo, hi, label in pieces:
+            runs = spans.setdefault(label, [])
+            if runs and runs[-1][1] == lo:
+                runs[-1][1] = hi
+            else:
+                runs.append([lo, hi])
+        kept = sorted({label for _, _, label in pieces}, key=order.__getitem__)
+        votes.append(OverlapRegionVote(start, end, tally, count, tuple(kept), unresolved))
+    intervals = [Interval(lo, hi, label) for label, runs in spans.items() for lo, hi in runs]
+    intervals.sort(key=lambda i: (i.start, i.end, order[i.label]))
+    return intervals, votes
+
+
+class DOVERLap:
+    """DOVER-Lap: map the labels of all sources to a common space at once, then vote with several speakers a region.
+
+    The mapping is Algorithm 1 of Raj et al. (2021) on the cost tensor of all sources. It builds the tensor of
+    all tuples of one label from each source, so its size is the product of the label counts and `max_tuples`
+    limits it. The vote keeps in each region the n labels with the highest tally, n being the weighted mean of
+    the label counts of the sources, rounded half to even.
+
+    `overlap` is the form of M_ij: `"sum"` (paper) or `"iou"` (reference code). `tie` is the rule for tied labels at
+    the last place: `"split"` (paper) or `"keep"` (reference code). `rank` is the order of the sources for the
+    weight `1 / rank ** 0.1`: `"paper"` ranks by increasing total relative overlap with the other sources, so
+    the source with the least overlap has rank 1; `"centroid"` ranks by decreasing total, as DOVER ranks.
+    The weights are normalised, multiplied by the weights of the caller, and normalised again. A common label is
+    the string `"{source index}:{label}"` of its member from the source of the lowest index.
+    """
+
+    def __init__(
+        self,
+        *,
+        weights: Sequence[float] | None = None,
+        overlap: str = "sum",
+        tie: str = "split",
+        rank: str = "paper",
+        max_tuples: int = 1_000_000,
+    ):
+        for name, value, allowed in (("overlap", overlap, OVERLAP_RULES), ("tie", tie, TIE_RULES), ("rank", rank, RANK_RULES)):
+            if value not in allowed:
+                raise ValueError(f"{name} must be one of {allowed}, got {value!r}")
+        if not isinstance(max_tuples, int) or isinstance(max_tuples, bool) or max_tuples < 1:
+            raise ValueError(f"max_tuples must be an integer of 1 or more, got {max_tuples!r}")
+        self.weights, self.overlap, self.tie, self.rank, self.max_tuples = weights, overlap, tie, rank, max_tuples
+
+    def combine(self, labellings: Iterable[Any]) -> IntervalResult:
+        sources = [Labelling.of(x, overlap=True) for x in labellings]
+        if not sources:
+            return IntervalResult((), (), (), (), ())
+        names = [_labels(s.intervals) for s in sources]
+        for labels in names:
+            if len({str(x) for x in labels}) != len(labels):
+                raise ValueError(f"two labels of one source have the same string: {labels}")
+        base = _source_weights(sources, self.weights)
+        matching, group, totals = self._match(sources, names)
+        order = sorted(range(len(sources)), key=totals.__getitem__ if self.rank == "paper" else lambda s: -totals[s])
+        rank_weights = [0.0] * len(sources)
+        for rank, s in enumerate(order, 1):
+            rank_weights[s] = rank**-RANK_EXPONENT
+        weights = _normalised([b * w for b, w in zip(base, _normalised(rank_weights))])
+        common: dict[int, str] = {}
+        for s, labels in enumerate(names):
+            for label in labels:
+                common.setdefault(group[s][label], f"{s}:{label}")
+        mapping = [{label: common[group[s][label]] for label in labels} for s, labels in enumerate(names)]
+        relabelled = [
+            Labelling(tuple(Interval(i.start, i.end, mapping[s][i.label]) for i in src.intervals), overlap=True)
+            for s, src in enumerate(sources)
+        ]
+        intervals, votes = _vote_overlap(relabelled, weights, self.tie, [common[k] for k in sorted(common)])
+        return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), tuple(weights))
+
+    def _match(self, sources: Sequence[Labelling], names: Sequence[Sequence[Hashable]]):
+        """Algorithm 1 over the sources that have a label: the matching, the group of each label, and the total
+        relative overlap of each source with the others."""
+        live = [s for s, labels in enumerate(names) if labels]
+        sizes = tuple(len(names[s]) for s in live)
+        tuples = math.prod(sizes)
+        if tuples > self.max_tuples:
+            raise ValueError(
+                f"the cost tensor has {tuples} tuples, more than max_tuples={self.max_tuples}; "
+                "its size is the product of the label counts and grows exponentially with the number of sources"
+            )
+        pairs = {
+            (p, q): _relative_overlaps(sources[live[p]], sources[live[q]], self.overlap)
+            for p in range(len(live))
+            for q in range(p + 1, len(live))
+        }
+        totals = [0.0] * len(sources)
+        for (p, q), matrix in pairs.items():
+            weight = sum(sum(row) for row in matrix)
+            totals[live[p]] += weight
+            totals[live[q]] += weight
+        matching = _greedy_matching(_tuple_costs(pairs, sizes), sizes)
+        group: list[dict[Hashable, int]] = [{} for _ in sources]
+        for k, t in enumerate(matching):
+            for p, label in enumerate(t):
+                group[live[p]].setdefault(names[live[p]][label], k)
+        return matching, group, totals
+
+
+def _normalised(values: Sequence[float]) -> list[float]:
+    total = math.fsum(values)
+    return [v / total for v in values]

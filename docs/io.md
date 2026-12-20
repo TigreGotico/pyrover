@@ -195,7 +195,7 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 - A file id with two channels raises `ValueError`.
 - The reader does not keep the channel. `write_rttm` writes the channel that it is given, `"1"` by default.
 - A speaker name `<NA>` is a label like any other, so all `<NA>` records of one file have the same label. In the plan, `<NA>` makes no claim about the identity of the speaker.
-- Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1")`. An RTTM file can hold overlapping speech. `Labelling` raises `ValueError` for it.
+- Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1", overlap=True)`. An RTTM file can hold overlapping speech. Without `overlap=True`, `Labelling` raises `ValueError` for it. With `overlap=True`, intervals of different speakers can overlap, intervals that touch and have one speaker are joined, and two intervals of one speaker that overlap raise `ValueError`. Use such a source with [DOVERLap](algorithms/DOVERLap.md) and `interval_error`.
 
 ### `write_rttm(path, items, *, decimals=3, channel="1")`
 
