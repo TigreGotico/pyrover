@@ -15,6 +15,7 @@ from pyrover.calibrate import Calibrate, HistogramBinning, PlattScaling, carry, 
 from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombination, PosteriorVoter
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
+from pyrover.diagnostics import Contest, PairAgreement, PairErrors, agreement, contested, error_overlap
 from pyrover.gaps import MemberGaps
 from pyrover.intervals import (
     DOVER,
@@ -136,6 +137,12 @@ def catalogue() -> dict[str, str]:
 
 
 __all__ = [
+    "Contest",
+    "PairAgreement",
+    "PairErrors",
+    "agreement",
+    "contested",
+    "error_overlap",
     "Calibrate",
     "HistogramBinning",
     "PlattScaling",

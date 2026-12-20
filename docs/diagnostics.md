@@ -1,0 +1,84 @@
+# Diagnostics
+
+Original to pyrover. The functions of `pyrover.diagnostics` tell you why a combination helps or does not help. `agreement` and `error_overlap` look at the sources before the vote. `contested` looks at the results after the vote. They are not algorithms, so they are not in `pyrover.catalogue()`. They are in the top-level `pyrover` namespace.
+
+## Input
+
+`agreement` and `error_overlap` take `items`: a list with one entry for each utterance. An entry is a list of the hypotheses of the sources, in the same source order for all entries. A hypothesis is a string, a list of tokens or a `Hypothesis`. A source is its position in the entry. Its name is the `source` of the first entry when that is a `Hypothesis` with a source, else the position as a string. `tokenizer` and `lower` work as in [edit_counts](metrics.md). All counts add over the items. The functions return one record for each pair of sources `(a, b)` with `a < b`, in lexicographic order.
+
+## agreement
+
+`agreement(items)` needs no reference. It returns `PairAgreement(a, b, names, hits, tokens_a, tokens_b, agreement)`.
+
+- `hits`: the hits of `edit_counts(a, b)`, added over the items. The count is the same with `a` and `b` swapped.
+- `tokens_a`, `tokens_b`: the tokens of each source.
+- `agreement` = 2 * `hits` / (`tokens_a` + `tokens_b`). It is `None` when both sources have no token. It is 1 for equal sources.
+
+Sources with a high agreement make the same words, so a vote between them adds little.
+
+## error_overlap
+
+`error_overlap(references, items)` aligns each source to the reference with `alignment`. A reference word is wrong when the alignment deletes it or pairs it with another token. The wrong output of a word is that token, or a marker for a deleted word. Two deleted words have the same wrong output. It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only, b_only, same_share, joint_ratio)`.
+
+| Field | Meaning |
+| :--- | :--- |
+| `words` | reference words |
+| `wrong_a`, `wrong_b` | reference words that the source gets wrong |
+| `both` | words that both sources get wrong |
+| `same` | of `both`, the words with the same wrong output |
+| `a_only` | `wrong_a` - `both`: the words that `b` gets right and `a` gets wrong, so what `b` can repair |
+| `b_only` | `wrong_b` - `both` |
+| `same_share` | `same` / `both`; `None` when `both` is 0 |
+| `joint_ratio` | `both` * `words` / (`wrong_a` * `wrong_b`); `None` when `wrong_a` or `wrong_b` is 0 |
+
+A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A vote cannot remove a shared error, and a shared wrong output wins the vote. See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
+
+## contested
+
+`contested(results)` takes the `Result` list of a vote and returns `Contest(slots, contested, ties, wins, sole_wins, names, unmatched)`.
+
+- `slots`: all decisions. `contested`: decisions with 2 or more candidates. `ties`: decisions with the flag `tie`.
+- `wins[i]`: contested decisions where source `i` supports the winning candidate, the candidate whose key is the key of the decision.
+- `sole_wins[i]`: of those, the decisions where source `i` is the only supporter.
+- `unmatched`: contested decisions with no winner among the sources. The key of the decision is no candidate key, as after `Abstain(outcome="mask")`, or the decision has the flag `abstained`, as after `Abstain(outcome="null")`. They give no win to any source. A decision with the flag `kept_anchor` gives the win to the sources of the anchor word.
+- A source index is the index in the network, which is the position in the list that the caller gave to `combine`. It does not depend on `order`. `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result. So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
+
+A source with many `wins` is the source that the vote follows when the sources differ. A source with no `sole_wins` never decides a slot alone.
+
+## Example
+
+```python
+from pyrover import ROVER, agreement, contested, error_overlap
+
+refs = ["the cat sat on the mat", "turn the light on"]
+items = [
+    ["the cat sat on the mat", "the cat sat on a mat", "a cat sat on the mat"],
+    ["turn the light on", "turn a light on", "turn a light off"],
+]
+for p in agreement(items):
+    print("agreement", p.a, p.b, p.hits, p.agreement)
+for p in error_overlap(refs, items):
+    print("errors", p.a, p.b, p.wrong_a, p.wrong_b, p.both, p.same, p.joint_ratio)
+c = contested([ROVER().combine(item) for item in items])
+print("contest", c.slots, c.contested, c.ties, c.wins, c.sole_wins)
+```
+
+```text
+agreement 0 1 8 0.8
+agreement 0 2 7 0.7
+agreement 1 2 7 0.7
+errors 0 1 0 2 0 0 None
+errors 0 2 0 3 0 0 None
+errors 1 2 2 3 1 1 1.6666666666666667
+contest 10 4 0 (3, 3, 2) (0, 0, 0)
+```
+
+Source 1 and source 2 both write "a" for "the" in the second item (`both` 1, `same` 1). `wrong_a` is 0 for source 0, so its `joint_ratio` is `None`.
+
+## Limits
+
+- The error map has the reference words only. A token that a source inserts is in no map, so `error_overlap` does not count insertions.
+- The pair numbers do not tell how many sources share an error. Three sources that share one error look like three pairs.
+- `agreement` counts hits of one optimal alignment per pair, not of the network. It is not the agreement of the slots of a vote.
+- `contested` counts decisions, not words. A decision with a joined span is one decision.
+- A word error counts the same for every word. The numbers do not weigh rare or long words.

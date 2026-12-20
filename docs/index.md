@@ -16,7 +16,8 @@
 14. [Shared errors](shared-errors.md): when a vote loses to the best single source on simulated sources that make the same errors.
 15. [Tune](tune.md): `tune.select` chooses the sources, their number and the parameters by cross-validation over groups.
 16. [Calibration](calibration.md): `Calibrate` maps the confidences of each source to probabilities; `nce` and `ece` measure them.
-17. Algorithms:
+17. [Diagnostics](diagnostics.md): `agreement`, `error_overlap` and `contested` tell why a combination helps or not.
+18. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
@@ -39,7 +40,7 @@
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.
-18. Selection of a whole hypothesis: the output is one source, not a new word string.
+19. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
    - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.

@@ -173,7 +173,7 @@ On VoxPopuli, a vote of 11 or 13 systems is worse than the best single system. O
 
 ## Shared errors
 
-A vote removes errors that the sources do not share. Real systems share many errors. The table gives the median over the 78 pairs of systems.
+A vote removes errors that the sources do not share. Real systems share many errors. The table gives the median over the 78 pairs of systems. It comes from `error_overlap` (see [diagnostics](diagnostics.md)).
 
 | Set | Same wrong output, % | Joint errors against chance |
 | :--- | ---: | ---: |

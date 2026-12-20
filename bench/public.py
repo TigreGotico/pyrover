@@ -16,7 +16,6 @@ import statistics
 import time
 from collections import Counter
 from importlib.metadata import version
-from itertools import combinations
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -36,9 +35,9 @@ from pyrover import (
     OracleSelect,
     SplitMergeROVER,
     WeightedROVER,
-    alignment,
     bootstrap_wer,
     edit_counts,
+    error_overlap,
     oracle_wer,
     paired_bootstrap,
 )
@@ -371,30 +370,11 @@ def difference(sums, base_sums) -> dict:
 def shared_errors(refs: dict[str, str], hyps: dict[str, dict[str, str]], uids: list[str], systems: list[str]):
     """For each pair of systems, over reference words both get wrong: the share with the same wrong output
     (a deleted word counts as the same), and P(both wrong) / (P(A wrong) P(B wrong))."""
-    out = {s: [] for s in systems}  # per system: wrong output per reference word, None = right
-    total = 0
-    for uid in uids:
-        ref = refs[uid].split()
-        total += len(ref)
-        for s in systems:
-            hyp = hyps[s][uid].split()
-            word = [None] * len(ref)
-            for i, j in alignment(ref, hyp):
-                if i is not None and (j is None or hyp[j] != ref[i]):
-                    word[i] = "" if j is None else hyp[j]
-            out[s].extend(word)
-    wrong = {s: sum(w is not None for w in out[s]) for s in systems}
-    shares, rates = [], []
-    for a, b in combinations(systems, 2):
-        both = same = 0
-        for x, y in zip(out[a], out[b]):
-            if x is not None and y is not None:
-                both += 1
-                same += x == y
-        if both:
-            shares.append(same / both)
-        if wrong[a] and wrong[b]:
-            rates.append(both * total / (wrong[a] * wrong[b]))
+    items = [[hyps[s][uid] for s in systems] for uid in uids]
+    pairs = error_overlap([refs[uid] for uid in uids], items)
+    shares = [p.same_share for p in pairs if p.same_share is not None]
+    rates = [p.joint_ratio for p in pairs if p.joint_ratio is not None]
+    total = sum(len(refs[uid].split()) for uid in uids)
     return {
         "words": total,
         "pairs": len(shares),
