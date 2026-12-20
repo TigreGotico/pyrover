@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Hashable, Sequence
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -72,24 +72,65 @@ def _distance(a: str, b: str) -> float:
     return row[-1] / max(len(a), 1)
 
 
-class CharCost(ZeroOne):
-    """`ZeroOne` with a graded substitution: a token costs `scale` times the spelling distance
-    to the closest word of the slot, so a close spelling pairs and an unlike word does not."""
+class DistanceCost(ZeroOne):
+    """`ZeroOne` with a graded substitution from a caller distance: a token costs `scale` times the
+    distance to the closest candidate of the slot. `distance(a, b)` takes two keys and returns an
+    `int` or `float` in [0, 1]; another value raises `ValueError`. The distance must be pure: the
+    same pair can be asked more than once."""
 
-    def __init__(self, scale: float = 2.0):
+    def __init__(self, distance: Callable[[Hashable, Hashable], float], scale: float = 2.0):
         if not 0 <= scale < math.inf:
             raise ValueError(f"scale must be a finite number, 0 or more, got {scale}")
+        self.distance = distance
         self.scale = scale
 
     def match(self, tokens, slot, net):
         if len(tokens) > 1:
             return None
-        key = net.key((tokens[0].value,))
-        return self._cost(key, str(key), slot)
+        return self._row(tokens[0], (slot,), net)[0]
 
     def pair_row(self, token, slots, net):
-        if type(self).match is not CharCost.match:  # a subclass that changes match must keep it in force
+        if type(self).match is not DistanceCost.match:  # a subclass that changes match must keep it in force
             return Cost.pair_row(self, token, slots, net)
+        return self._row(token, slots, net)
+
+    def _row(self, token, slots, net):
+        key = net.key((token.value,))
+        scale, distance = self.scale, self._checked
+        row = []
+        for slot in slots:
+            weights = slot.weights
+            if key in weights:
+                row.append(0.0)
+                continue
+            best = 1.0
+            for candidate in weights:
+                if candidate is not None:
+                    d = distance(key, candidate)
+                    if d < best:
+                        best = d
+            row.append(scale * best)
+        return row
+
+    def _checked(self, a, b):
+        d = self.distance(a, b)
+        if not (isinstance(d, (int, float)) and 0 <= d <= 1):
+            raise ValueError(f"distance of {a!r} and {b!r} must be a number in [0, 1], got {d!r}")
+        return d
+
+
+def _char_distance(a, b):
+    return _distance(str(a), str(b))
+
+
+class CharCost(DistanceCost):
+    """`DistanceCost` with the spelling distance of `str(key)`: a token costs `scale` times the distance
+    to the closest word of the slot, so a close spelling pairs and an unlike word does not."""
+
+    def __init__(self, scale: float = 2.0):
+        super().__init__(_char_distance, scale)
+
+    def _row(self, token, slots, net):
         key = net.key((token.value,))
         text, scale = str(key), self.scale
         row = []
@@ -106,15 +147,6 @@ class CharCost(ZeroOne):
                         best = d
             row.append(scale * best)
         return row
-
-    def _cost(self, key, text, slot):
-        weights = slot.weights
-        if key in weights:
-            return 0.0
-        words = [str(c) for c in weights if c is not None]
-        if not words:
-            return self.scale
-        return self.scale * min(_distance(text, w) for w in words)
 
 
 class UntimedToken(ValueError):

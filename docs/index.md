@@ -5,7 +5,7 @@
 3. [Sources](sources.md): the sources that the algorithm pages cite.
 4. [Performance](performance.md): speed and memory, and how to measure them.
 5. [Source order](order.md): the merge orders and how they make the output independent of the caller order.
-6. [Alignment costs](costs.md): `ZeroOne`, `CharCost`, `TimeCost` and when each helps.
+6. [Alignment costs](costs.md): `ZeroOne`, `CharCost`, `DistanceCost`, `TimeCost` and when each helps.
 7. [Readers and joins](io.md): segment files, Vosk JSON, word lists, CTM and RTTM files, `union_segments`, `join_segments` and `cut`.
 8. [Policies](policies.md): `Abstain` replaces a contested slot.
 9. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
@@ -47,6 +47,7 @@
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.
+   - [DistanceCost](algorithms/DistanceCost.md): the alignment cost with a distance from the caller.
 21. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
@@ -54,3 +55,5 @@
    - [EmbeddingSelect](algorithms/EmbeddingSelect.md): the answer closest to the mean or to the other answers in an embedding space.
    - [OracleSelect](algorithms/OracleSelect.md): the source with the fewest errors against a reference.
    - [HybridSelect](algorithms/HybridSelect.md): the vote of a `ROVER` when the sources agree, else a choice.
+22. Domains: recipes for one kind of token.
+   - [Grapheme-to-phoneme](domains/g2p.md): phone strings of several g2p systems, aligned with a phone distance.

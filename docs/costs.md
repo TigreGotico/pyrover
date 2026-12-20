@@ -1,6 +1,6 @@
 # Alignment costs
 
-An alignment cost sets what each move costs when a source joins the network. The contract is in [the architecture contract](contract.md). `ZeroOne` is the default cost. `CharCost` and `TimeCost` are options.
+An alignment cost sets what each move costs when a source joins the network. The contract is in [the architecture contract](contract.md). `ZeroOne` is the default cost. `CharCost`, `DistanceCost` and `TimeCost` are options. `DistanceCost` takes a distance from the caller, and `CharCost` is `DistanceCost` with the spelling distance. See [DistanceCost](algorithms/DistanceCost.md).
 
 ## CharCost
 

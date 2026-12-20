@@ -1,0 +1,105 @@
+# Grapheme-to-phoneme combination
+
+A grapheme-to-phoneme (g2p) system turns a word into phones. Several systems can give different phones for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone.
+
+## Tokens
+
+A token is one phone. The caller splits the phone string. `ROVER` splits text on white space, so space-separated phones need no code:
+
+```python
+"tʃ a w".split()  # ['tʃ', 'a', 'w']
+```
+
+A phone of two characters, such as `tʃ`, is one token. Give each system as a string of phones with spaces, or as a list of phones to `Hypothesis.of` when another splitter makes the phones.
+
+## Alignment
+
+`ZeroOne`, the default cost, treats all unequal phones as equal: /b/ against /p/ costs the same as /b/ against /t/. When the alignment has a tie, this can pair /b/ with the wrong phone. `DistanceCost` makes the cost of a pair the phone distance times `scale`, so a close phone pairs first.
+
+```python no-run
+from pyrover import ROVER, DistanceCost
+
+ROVER(cost=DistanceCost(phone_distance))
+```
+
+`phone_distance(a, b)` is any function from two phones to a number from 0 to 1. A value outside that range raises `ValueError`.
+
+### A distance from the library orthography2ipa
+
+The function `orthography2ipa.distance.segment_distance` (TigreGotico) is one such function. Its docstring says: it returns the phonetic distance of two IPA segments, normalised to 0.0 to 1.0. The feature distance weighs the major-class features (syllabic, sonorant, consonantal) more than the minor ones (strident, distributed, long). A vowel against a consonant always returns 1.0. With `strict=True`, a segment of unknown features raises `ValueError`. The default degrades gracefully.
+
+pyrover does not depend on that library, so the docs test does not run this block:
+
+```python no-run
+from orthography2ipa.distance import segment_distance
+from pyrover import ROVER, DistanceCost
+
+rover = ROVER(cost=DistanceCost(segment_distance))
+print(rover(["tʃ a w", "tʃ a", "dʒ a w"]))
+```
+
+## Example with an invented feature table
+
+The table has four consonants. Each has a voice value and a place value. The distance of two consonants is half the voice difference plus half the place difference. A vowel is 1.0 from every consonant.
+
+```python
+from pyrover import ROVER, DistanceCost, Hypothesis, ProgressiveAligner
+
+FEATURES = {"p": (0, 0), "b": (1, 0), "t": (0, 1), "d": (1, 1)}  # (voice, place)
+
+
+def phone_distance(a, b):
+    if a == b:
+        return 0.0
+    if a not in FEATURES or b not in FEATURES:
+        return 1.0
+    return 0.5 * abs(FEATURES[a][0] - FEATURES[b][0]) + 0.5 * abs(FEATURES[a][1] - FEATURES[b][1])
+
+
+systems = ["p t a", "b a", "b a"]
+for cost in (None, DistanceCost(phone_distance)):
+    print(ProgressiveAligner(cost=cost).build([Hypothesis.of(s) for s in systems]).pretty())
+    print("--")
+print(ROVER(cost=DistanceCost(phone_distance))(systems))
+```
+
+```text
+p t a
+* b a
+* b a
+--
+p t a
+b * a
+b * a
+--
+b a
+```
+
+Each line is one system, and `*` is no phone. The first system has three phones, and the other two have two.
+
+- With `ZeroOne`, "b a" aligns against "p t a" in two ways of equal cost 2. The pair move wins the tie, so /b/ shares a slot with /t/ and /p/ is deleted.
+- With `DistanceCost` and `scale=2.0`, /b/ against /p/ costs 2 * 0.5 = 1. /b/ against /t/ costs 2 * 1.0 = 2. The path that pairs /b/ with /p/ costs 1 + 1 + 0 = 2, and the other path costs 1 + 2 + 0 = 3. So /b/ shares a slot with /p/, and /t/ is deleted.
+
+Both alignments give the output "b a" here. The slots differ, and so do the votes in other cases.
+
+## Measurement
+
+The script is `bench/g2p.py`. The sources are 5 simulated systems. The data are 200 invented words of 3 to 8 phones from an invented inventory of 25 phones: 16 consonants with a voice, a manner and a place, and 9 vowels with a height and a backness. The feature distance is the weighted sum of the feature differences, and a vowel is 1.0 from a consonant. A system deletes a phone at 3 %. It replaces a phone at 12 % with a phone at distance 0.3 or less, chosen at random. It inserts a random phone at 3 %. The limit 0.3 is a choice of the script. Each seed makes new words and new systems.
+
+The table gives the phone error rate (PER) and the paired bootstrap against `ROVER()`: `delta` is the PER of the cost minus the PER of `ROVER()`, with B = 2000 and 0.025 in each tail, which is a two-sided 95 % interval.
+
+| Seed | `ROVER()` | `CharCost` | `DistanceCost` | `delta` of `DistanceCost` | Interval |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 0 | 0.0195 | 0.0213 | 0.0148 | -0.0046 | [-0.0091, -0.0009] |
+| 1 | 0.0223 | 0.0214 | 0.0121 | -0.0102 | [-0.0172, -0.0045] |
+| 2 | 0.0136 | 0.0154 | 0.0054 | -0.0082 | [-0.0135, -0.0036] |
+| 3 | 0.0186 | 0.0241 | 0.0139 | -0.0046 | [-0.0095, +0.0000] |
+| 4 | 0.0140 | 0.0206 | 0.0122 | -0.0019 | [-0.0065, +0.0028] |
+
+- `DistanceCost` gives a lower PER than `ROVER()` in all 5 seeds. The interval excludes 0 in seeds 0, 1 and 2. In seed 3 the upper end is exactly 0, and in seed 4 the interval holds 0. So the gain is clear in 3 of 5 seeds and not proven in the other 2.
+- `CharCost` is not better than `ROVER()`. Its delta is positive in seeds 0, 2, 3 and 4. For single-character phones the spelling distance is 0 or 1, and `CharCost` has no phone knowledge. Its interval excludes 0 in seed 4 only (in seed 3 the lower end is exactly 0).
+- The data are simulated. The gain depends on the share of close substitutions: the systems here replace phones only with close phones.
+
+## Source
+
+The distance cost is pyrover's own. It has no source. The paper `kheang2015` (ROVER for g2p with model priority) was not read, so this page does not describe its method. See [sources](../sources.md).

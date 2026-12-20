@@ -147,7 +147,7 @@ class Cost:
 | `insert` | 1 |
 | `delete` | 0 when `None` is a key of `slot.weights`, else 1 |
 
-`CharCost(scale=2.0)` is an option with a graded 1:1 move. `TimeCost()` is an option that reads the token times. See [costs](costs.md).
+`CharCost(scale=2.0)` is an option with a graded 1:1 move. `DistanceCost(distance, scale=2.0)` is the same move with a distance from the caller ([DistanceCost](algorithms/DistanceCost.md)), and `CharCost` is its spelling case. `TimeCost()` is an option that reads the token times. See [costs](costs.md).
 
 ## 4. Alignment (`pyrover/align.py`)
 
