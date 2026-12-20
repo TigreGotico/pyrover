@@ -18,7 +18,8 @@
 16. [Calibration](calibration.md): `Calibrate` maps the confidences of each source to probabilities; `nce` and `ece` measure them.
 17. [Diagnostics](diagnostics.md): `agreement`, `error_overlap` and `contested` tell why a combination helps or not.
 18. [Command line](cli.md): `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` work on files, with no Python code.
-19. Algorithms:
+19. [Robustness](robustness.md): the fuzz of the network invariants, its inputs, its invariants and its result.
+20. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
    - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
    - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
@@ -46,7 +47,7 @@
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.
-20. Selection of a whole hypothesis: the output is one source, not a new word string.
+21. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
    - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.

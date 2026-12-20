@@ -1,0 +1,84 @@
+# Robustness
+
+`bench/fuzz.py` feeds random sources to the engines and checks the invariants of the network. `tests/test_fuzz.py` runs the same generator and checks on 300 cases with a fixed seed.
+
+## Command
+
+```
+python bench/fuzz.py --cases 100000 --seed 0
+```
+
+The command prints the number of cases in and out, the number of cases for each class, and each failure. A failure has its case seed and a minimal repro. The shrinker removes sources and tokens, then times, confidences and weights, while the failure holds. Options: `--hash-cases N` sets the size of the `PYTHONHASHSEED` check (default 1,000, 0 skips it). `--perm-every N` checks the permutation of sources on each N-th case (default 10, 0 skips it).
+
+## Inputs
+
+A seeded `random.Random` makes each case.
+
+- 0 to 6 sources of 0 to 40 tokens each.
+- Token values: `str` (ASCII, accented letters, a combining mark, CJK, an emoji, the empty string, a space), `int`, `tuple` (also the empty tuple) and a frozen dataclass. Never `None`.
+- Sources: all equal, one source, edits of one base text (made with `pyrover.sim`), or fully random.
+- Times: none, all, or a mix of timed and untimed sources. Times increase, and zero-length tokens occur. A few tokens have a `start` and no `end`.
+- Confidences: none, all, or a mix. Weights: all 1, or random in (0, 5).
+- Engines: every class that `pyrover.cli.accepted_classes` returns, the four classes of `pyrover.cli.fit_classes` (`BayesROVER`, `IROVER`, `TagPairROVER`, `WPDVROVER`), each fitted on 1 to 4 generated training items with a reference and then run, `CharROVER(region="left")`, `TwoLevelROVER` with each `align` and `contested`, `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional), and one to three of `Abstain`, `Protect` and `Blend` with random settings on `ROVER` or `MinRiskROVER`.
+
+A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts it as correct only when the message and the input fit one of these rules:
+
+| Engine | Input | Message |
+| :--- | :--- | :--- |
+| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | a token without `conf` | missing confidence |
+| `TimeROVER` | a token without times | no times |
+| `LabelROVER`, `TagPairROVER`, `WPDVROVER`, positional aligner | sources with unequal token counts | token count |
+| `IROVER` | training items with no slot where two or more candidates exist and the reference fills the slot 1:1. The fuzz finds this with `ProgressiveAligner` and `align`, and does not call `IROVER` | no slot with disagreement |
+| `TagPairROVER`, `WPDVROVER` | a training source with another token count than its reference (the generator never makes one) | tokens, the reference has |
+| `Select` classes | no source | no source to choose from |
+| `Abstain` with `outcome="keep_anchor"`, `Protect` | an `anchor` that is outside `0 .. n - 1`, or a name that matches a number of sources other than 1 | the message names that anchor |
+
+Any other exception, and any run that takes more than 20 s, is a failure. A refusal of a valid anchor is a failure. The alarm uses `SIGALRM`, so the time limit works on Unix only.
+
+Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect`, `TimeROVER`) get fully confident or fully timed sources in 80 % of their cases.
+
+## Invariants
+
+| Id | Invariant |
+| :--- | :--- |
+| I1 | Each token of each source is in exactly one cell. Each slot has one cell for each source. For `CharROVER(region="left")`, a token is in at most one cell, and a source lacks only the characters after the round where the null candidate wins ([CharROVER](algorithms/CharROVER.md)). |
+| I2 | The cells of one source, read in slot order, give its token indexes `0 .. n - 1` in order. For `CharROVER(region="left")`, they give them in order with only runs of the tail of a region missing. Each run starts after a slot whose decision is null, which is the last slot of the region. The next slot is an agreement slot that holds the index after the run, or the network ends. |
+| I3 | There is one decision for each slot, in slot order. A decision with key `None` has no tokens. `Result.tokens` are the tokens of the decisions. |
+| I4 | Each output token value is a value of a cell of its slot. The exceptions are a decision with the flag `joined`, `convention`, `split_merge` or `unproposed`, and the mask of a decision with the flag `abstained`. For `ConfusionNetworkCombination`, the values of a bin are the cell values. |
+| I5 | `Decision.cells` points to tokens that exist, and equals `Slot.cells`. |
+| I6 | When all sources are equal in values and times, and each source has increasing times, the output starts do not decrease (rule 1 of [Output times](times.md) gives the tokens of one source). The contract promises no order in other cases, so the fuzz checks no other case. |
+| I7 | The same input gives the same output under `PYTHONHASHSEED` 0 and 1. A subprocess checks this on 1,000 cases. |
+| I8 | With `order="canonical"` and with `order="centroid"`, a permutation of the sources gives the same decisions. This runs on each 10th case. |
+| I9 | Each flag name is a name that a page lists. `Decision.agreement` is above 0 and at most 1. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
+
+## Result
+
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out, in 127 s. 87,331 cases ran and passed. 12,669 cases ended in a refusal from the table above. The run found no failure, no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in about 4,500 cases, and `TagPairROVER` and `WPDVROVER` returned winners with the flag `unproposed`. `TwoLevelROVER` ran in 4,587 cases and `CharROVER(region="left")` in 4,533.
+
+The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.38 (`WPDVROVER`), and the margin is 0.12. A class that refuses more than the ceiling no longer tests its output.
+
+| Class | Refused share |
+| :--- | ---: |
+| `WPDVROVER` | 0.38 |
+| `IROVER` | 0.36 |
+| `LabelROVER`, `TagPairROVER` | 0.35 |
+| `MinRiskROVER` (with the policies) | 0.24 |
+| `ConfidenceSelect` | 0.20 |
+| `ROVER` (with the aligners and policies) | 0.12 |
+| `AvgConfidenceROVER`, `MaxConfidenceROVER` | 0.11 |
+| `HybridSelect`, `TimeROVER` | 0.10 |
+| `MBRSelect`, `MajoritySelect` | 0.09, 0.08 |
+| every other class | 0 |
+
+The fuzz prints the catalogue classes that it does not run: `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `EmbeddingSelect`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
+
+No defect is open, so `tests/test_fuzz.py` has no `xfail` test. A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
+
+The tests check the fuzz itself. A planted defect in the library fails them: a wrong refusal of a valid anchor, a tie key that depends on `hash`, a refusal of a valid named anchor, a refusal of `IROVER.fit` when the training data has a disagreement, a fit that fails on the probe data, a token that `Network.merge` drops in a merge step or a split step, a cell that `CharROVER(region="left")` empties in an agreement slot or in a round slot, and the defects that invariants I1 to I5 and I8 cover. `Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
+
+## Not checked
+
+- The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation. Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
+- I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
+- The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
+- Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER` and the classes that need an argument other than a fit.

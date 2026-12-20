@@ -14,7 +14,7 @@ R(W)     = sum over all sources W' of P(W') * L(W, W')
 score(W) = -R(W)
 ```
 
-`L` is the word edit distance (insert, delete, substitute, cost 1) between the token values. `L(W, W) = 0`. The source with the highest score is the output. Scores within 1e-12 of the highest are ties (above 1, within 1e-12 times the score), because the rounding of a sum depends on the order of the sources. Ties go to the higher weight, then to the first source in the order of the caller. A score that is not finite raises `ValueError`. These rules are the same for all `Select` classes.
+`L` is the word edit distance (insert, delete, substitute, cost 1) between the token values. `L(W, W) = 0`. The source with the highest score is the output. Scores within 1e-12 of the highest are ties (above 1, within 1e-12 times the score), because the rounding of a sum depends on the order of the sources. Ties go to the higher weight, then to the first source in the order of the caller. A score that is not finite raises `ValueError`. These rules are the same for all `Select` classes. Every `Select` class raises `ValueError("no source to choose from")` when it gets no source.
 
 The sum is over the sources only. In Figure 1 of the paper (p. 4), "A B C" (0.4), "A D X" (0.3) and "A D Y" (0.3) have the expected word errors 1.2, 1.1 and 1.1. The string "A D C" is in no source and has 1.0. `MBRSelect` cannot return it, because the chosen set is the set of the sources. The `ROVER` classes can build such a string: `WeightedROVER` with the weights 4, 3, 3 gives "A D C".
 

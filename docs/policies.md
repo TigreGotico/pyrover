@@ -39,7 +39,7 @@ The times of a mask are the first start and the last end of the timed cells of t
 
 ### keep_anchor
 
-`anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together. With `LVROVER`, `network.sources` holds only the kept sources, so name the sources. A named source that the count vote dropped (`Result.dropped`) counts as silent in every slot. On a result with no decisions, `Abstain` does nothing and does not check the anchor.
+`anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together. With `LVROVER`, `network.sources` holds only the kept sources, so name the sources. A named source that the count vote dropped (`Result.dropped`) counts as silent in every slot. On a result with no decisions, `Abstain` does nothing and does not check the anchor. An `anchor` that is not exactly one source raises `ValueError`. An index outside `0 .. len(network.sources) - 1` gives `anchor 5 is not a source index`. A name that matches no source or more than one source gives `anchor 'x' names 0 sources, need exactly 1`, with the count of the matches.
 
 The decision keeps the cell of the anchor. It gets `weight = 0.0` and `key` set to the key of that cell (`None` for a null cell).
 
@@ -66,7 +66,7 @@ Protect(classes, action="flag", anchor="heaviest", mask="<?>")
 ### Rules
 
 - A decision with two or more candidates, of which at least one is protected, has a critical disagreement. It gets the flag `critical_disagreement`.
-- The reference cell is the cell of the one source with the largest weight. When two or more sources share the largest weight, there is no reference cell. With `anchor` set to a source index (of `network.sources`) or a source name, the reference cell is the cell of that source. A source named `"heaviest"` cannot be selected by name.
+- The reference cell is the cell of the one source with the largest weight. When two or more sources share the largest weight, there is no reference cell. With `anchor` set to a source index (of `network.sources`) or a source name, the reference cell is the cell of that source. A source named `"heaviest"` cannot be selected by name. An `anchor` that is not exactly one source raises `ValueError` with the two messages of [keep_anchor](#keep_anchor). `Protect` checks the anchor on every call, with every action.
 - On a critical disagreement, when the reference cell exists and its key differs from the key of the decision, the decision gets the flag `critical_override`.
 - A reference cell whose key is not one of the candidates has the same effect. `LVROVER` counts only the tokens on its path, so the reference token can be off the path. The same holds for a named reference source that `LVROVER` dropped: it is silent in every slot.
 - A reference source that is silent in the slot (a member gap, see [Member gaps](gaps.md)) did not vote there. The slot has no reference cell: no `critical_override`, and `"keep_anchor"` does not switch. The action `"abstain"` still masks.
