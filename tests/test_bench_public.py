@@ -472,6 +472,7 @@ def test_a_vote_that_raises_is_recorded_for_each_utterance(tmp_path, monkeypatch
 
 
 def test_the_classes_of_a_speech_text(monkeypatch):
+    pytest.importorskip("text2spoken")
     numbers = public.number_words()
     assert {"zero", "tre", "venti", "ventuno", "cento", "mille", "milione", "miliardo"} <= numbers
     assert "casa" not in numbers
