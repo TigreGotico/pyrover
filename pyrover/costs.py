@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import weakref
 from collections.abc import Callable, Hashable, Sequence
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -169,7 +170,7 @@ class TimeCost(Cost):
             raise ValueError(f"untimed must be None, or finite and 0 or more, got {untimed!r}")
         self.mismatch = mismatch
         self.untimed = untimed
-        self._memo = None  # (network, merge order, {id(slot): (slot, timed cells)}), valid until the next merge
+        self._memo = weakref.WeakKeyDictionary()  # network -> (merge order, {id(slot): (slot, timed cells)}); dies with the network
 
     def match(self, tokens, slot, net):
         if len(tokens) > 1:
@@ -227,13 +228,20 @@ class TimeCost(Cost):
             row.append(best)
         return row
 
+    def __getstate__(self):
+        return {k: v for k, v in self.__dict__.items() if k != "_memo"}
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
+        self._memo = weakref.WeakKeyDictionary()
+
     def _cells(self, slots, net):
         """`_timed_cells` of each slot. The row of every token of one alignment reads the same cells,
         and a merge changes `net.order`, so the memo is kept until then."""
-        memo = self._memo
-        if memo is None or memo[0] is not net or memo[1] != net.order:
-            memo = self._memo = (net, net.order, {})
-        found = memo[2]
+        entry = self._memo.get(net)
+        if entry is None or entry[0] != net.order:
+            entry = self._memo[net] = (net.order, {})
+        found = entry[1]
         cells = []
         for slot in slots:
             entry = found.get(id(slot))

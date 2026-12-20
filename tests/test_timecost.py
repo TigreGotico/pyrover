@@ -348,3 +348,43 @@ def test_sctk_rover_time_align_and_cost_conflict():
 
 def test_time_rover_is_in_the_catalogue():
     assert catalogue()["TimeROVER"] == "sctk_time_distance"
+
+
+def _timed_sources(n=200):
+    import random as _random
+
+    rng = _random.Random(0)
+    out = []
+    for _ in range(3):
+        t, toks = 0.0, []
+        for _ in range(n):
+            toks.append(Token(rng.choice("abcdefghij"), t, t + 0.2, 0.9))
+            t += 0.25
+        out.append(Hypothesis(tuple(toks)))
+    return out
+
+
+def test_a_used_time_cost_does_not_keep_the_network():
+    import gc
+    import pickle
+    import weakref
+
+    cost = TimeCost()
+    engine = ROVER(cost=cost)
+    network = engine.align(_timed_sources())
+    ref = weakref.ref(network)
+    del network
+    gc.collect()
+    assert ref() is None
+    assert len(pickle.dumps(cost)) < 200
+
+
+def test_a_time_cost_gives_the_same_alignment_after_pickle_and_reuse():
+    import pickle
+
+    cost = TimeCost()
+    first = ROVER(cost=cost).combine(_timed_sources(40))
+    copy = pickle.loads(pickle.dumps(cost))
+    again = ROVER(cost=copy).combine(_timed_sources(40))
+    assert first.network.pretty() == again.network.pretty()
+    assert ROVER(cost=cost).combine(_timed_sources(40)).network.pretty() == first.network.pretty()
