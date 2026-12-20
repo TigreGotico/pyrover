@@ -11,7 +11,7 @@
 5. The chosen subset votes with its sources in rank order, best first. The held-out part scores this vote.
 6. The same procedure on all items gives `final`.
 
-The errors are `edit_counts(reference, output).errors`. A string reference is split on white space and compared with the words of the `text` of the result, so a class that votes on characters, such as `CharROVER`, is scored in words. A reference that is a sequence is compared with the `values` of the result, so tokens of any type work, for example integers. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
+The errors are `edit_counts(reference, output).errors`. A string reference is split on white space and compared with the `text` of the output, also split on white space. A class that votes on characters, such as `CharROVER`, is therefore scored in words. A `detokenizer` that puts no white space between the words gives one long word, and so gives errors. A reference that is a sequence is compared with the `values` of the output, so tokens of any type work, for example integers, and the `detokenizer` has no effect. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
 
 ## API
 

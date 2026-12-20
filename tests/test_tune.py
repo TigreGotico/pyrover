@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, MinRiskROVER, edit_counts, tune
+from pyrover import ROVER, CharROVER, MajoritySelect, MBRSelect, MinRiskROVER, SplitMergeROVER, edit_counts, tune
 from pyrover.tune import Item
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -475,3 +475,59 @@ def test_fit_gets_the_sources_in_vote_order():
 def test_a_grid_parameter_without_values_is_refused():
     with pytest.raises(ValueError, match="at least one value"):
         tune.select(lambda mbr: MinRiskROVER(mbr=mbr), planted_items(), grid={"mbr": []})
+
+
+class Wrap:
+    """An object with `combine` and no `tokenizer`: `make` can return any such object."""
+
+    def __init__(self, engine):
+        self.engine = engine
+
+    def combine(self, sources):
+        return self.engine.combine(sources)
+
+
+# The sources of each item give the reference by a vote of 2 to 1. Scored on the text split on white space,
+# a right vote gives 0 errors in 3 + 2 = 5 words.
+UNIT_ITEMS = [
+    Item(["the cat sat", "the cat sit", "the cot sat"], "the cat sat", "g1"),
+    Item(["foo bar", "foo baz", "fob bar"], "foo bar", "g2"),
+]
+
+
+@pytest.mark.parametrize("make", [
+    ROVER,
+    lambda: ROVER(tokenizer=list, detokenizer="".join),
+    lambda: ROVER(tokenizer=lambda s: s.split()),
+    CharROVER,
+    lambda: Wrap(CharROVER()),
+    MBRSelect,
+    MajoritySelect,
+    lambda: SplitMergeROVER(),
+], ids=["default", "character-tokenizer", "lambda-tokenizer", "char-rover", "wrapped-char", "mbr-select", "majority-select", "split-merge"])
+def test_a_string_reference_is_compared_with_the_words_of_the_text(make):
+    final = tune.select(make, UNIT_ITEMS, ks=(3,)).final
+    assert (final.errors, final.words) == (0, 5)
+
+
+def test_a_detokenizer_without_white_space_is_scored_on_its_text():
+    # "the|cat|sat" is one word against 3: 1 substitution and 2 deletions; "foo|bar" against 2: 1 + 1. Total 5 in 5.
+    final = tune.select(lambda: ROVER(detokenizer="|".join), UNIT_ITEMS, ks=(3,)).final
+    assert (final.errors, final.words) == (5, 5)
+    # a sequence reference is compared with the token values, so the detokenizer has no effect
+    items = [Item(it.sources, it.reference.split(), it.group) for it in UNIT_ITEMS]
+    final = tune.select(lambda: ROVER(detokenizer="|".join), items, ks=(3,)).final
+    assert (final.errors, final.words) == (0, 5)
+
+
+def test_integer_tokens_match_a_string_reference():
+    items = [Item([[1, 2, 3], [1, 2, 4], [1, 5, 3]], "1 2 3", "g1"), Item([[7, 8], [7, 8], [9, 8]], "7 8", "g2")]
+    final = tune.select(ROVER, items, ks=(3,)).final
+    assert (final.errors, final.words) == (0, 5)
+
+
+def test_a_joined_form_is_split_like_the_string_reference():
+    # the vote outputs the one value "ice cream": the reference "ice cream" has 2 words, and 0 errors
+    items = [Item([["ice cream"], ["ice cream"], ["ice crem"]], "ice cream", "g1"), Item([["a"], ["a"], ["b"]], "a", "g2")]
+    final = tune.select(ROVER, items, ks=(3,)).final
+    assert (final.errors, final.words) == (0, 3)
