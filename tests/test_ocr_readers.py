@@ -443,6 +443,12 @@ def test_hocr_cdata_in_a_word_is_word_text():
     assert read_hocr("<span class='ocr_line'>x<![CDATA[y]]></span>")[0].tokens == ()
 
 
+def test_hocr_a_marked_section_that_is_not_cdata_gives_no_word_text():
+    # Some Python releases pass this section to unknown_decl, and others do not.
+    text = "<span class='ocr_line'><span class='ocrx_word'>a<![ignore[b]]>c</span></span>"
+    assert read_hocr(text)[0].tokens[0].value == "ac"
+
+
 def test_hocr_break_script_and_style_inside_a_word():
     text = "<span class='ocr_line'><span class='ocrx_word'>a<br>b<br/>c<script>d</script><style>e</style></span></span>"
     assert read_hocr(text)[0].tokens[0].value == "abcde"
