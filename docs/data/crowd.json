@@ -1,0 +1,381 @@
+{
+ "design": {
+  "B": 2000,
+  "alpha": 0.025,
+  "metric": "mean per-recording WER in percent"
+ },
+ "splits": {
+  "dev-clean": {
+   "B": 2000,
+   "Oracle": {
+    "mean_wer": 3.8122840102740687,
+    "pooled_wer": 3.713098783132973
+   },
+   "Random": {
+    "mean_wer": 17.303618055046268
+   },
+   "alpha": 0.025,
+   "answers": 18921,
+   "classes": {
+    "CharROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 1.156207492371604,
+      "high": 1.2879484820607177,
+      "low": 1.0235969984468272
+     },
+     "mean_wer": 8.170250758712049,
+     "pooled_wer": 7.4133303922649905,
+     "seconds": 61.066798503976315
+    },
+    "CrowdKitROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.2794014925921841,
+      "high": -0.19727138643067846,
+      "low": -0.3651767455448437
+     },
+     "mean_wer": 6.706063165575311,
+     "pooled_wer": 5.977721407301202,
+     "seconds": 5.143218862998765
+    },
+    "HybridSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.005514503143266792,
+      "high": 0.0,
+      "low": -0.01474572834681953
+     },
+     "mean_wer": 6.920213302963171,
+     "pooled_wer": 6.25160839675012,
+     "seconds": 5.142289412964601
+    },
+    "MBRSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.13050990772398074,
+      "high": 0.0387725711753628,
+      "low": -0.3059513058222902
+     },
+     "mean_wer": 6.734279332679259,
+     "pooled_wer": 6.126612992169406,
+     "seconds": 3.628526488028001
+    },
+    "MajoritySelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 6.65784346163744,
+      "high": 7.333950046253469,
+      "low": 5.977663859392164
+     },
+     "mean_wer": 11.878401041636966,
+     "pooled_wer": 12.914966361530826,
+     "seconds": 0.223589411994908
+    },
+    "ROVER": {
+     "mean_wer": 6.941794262390969,
+     "pooled_wer": 6.257122899893386,
+     "seconds": 5.072699014970567
+    },
+    "ROVER(centroid)": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.3198411823094739,
+      "high": -0.22332869590686094,
+      "low": -0.41962379814270856
+     },
+     "mean_wer": 6.613889057875619,
+     "pooled_wer": 5.937281717583913,
+     "seconds": 8.553127094986849
+    },
+    "TwoLevelROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.2775633248777618,
+      "high": 0.3483043079743355,
+      "low": 0.21093923469765377
+     },
+     "mean_wer": 7.203705497178063,
+     "pooled_wer": 6.534686224771148,
+     "seconds": 5.524502270971425
+    }
+   },
+   "empty_answers": 11,
+   "empty_references": 0,
+   "recordings": 2703,
+   "seed": 0
+  },
+  "dev-other": {
+   "B": 2000,
+   "Oracle": {
+    "mean_wer": 8.260500565903222,
+    "pooled_wer": 7.9649839051582
+   },
+   "Random": {
+    "mean_wer": 27.194871723365782
+   },
+   "alpha": 0.025,
+   "answers": 20048,
+   "classes": {
+    "CharROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 2.5300306194551307,
+      "high": 2.7330966500723934,
+      "low": 2.335305719921105
+     },
+     "mean_wer": 16.43012255242053,
+     "pooled_wer": 15.180183716730784,
+     "seconds": 50.601660693006124
+    },
+    "CrowdKitROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.6104263170291278,
+      "high": -0.47313213473192534,
+      "low": -0.7473152363936757
+     },
+     "mean_wer": 13.193501127703197,
+     "pooled_wer": 12.039726780246525,
+     "seconds": 4.69224705704255
+    },
+    "HybridSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.0,
+      "high": 0.017515520697506958,
+      "low": -0.015105169744345002
+     },
+     "mean_wer": 13.689345069947544,
+     "pooled_wer": 12.650153097275654,
+     "seconds": 4.619737660046667
+    },
+    "MBRSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.38078040354871634,
+      "high": -0.13345815987092405,
+      "low": -0.6715030877150908
+     },
+     "mean_wer": 13.236058246010401,
+     "pooled_wer": 12.269372693726938,
+     "seconds": 2.887011949031148
+    },
+    "MajoritySelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 9.56465415717987,
+      "high": 10.375904185936204,
+      "low": 8.814399781348223
+     },
+     "mean_wer": 21.633268742360222,
+     "pooled_wer": 22.214807254455522,
+     "seconds": 0.1887081570457667
+    },
+    "ROVER": {
+     "mean_wer": 13.692545721716632,
+     "pooled_wer": 12.650153097275654,
+     "seconds": 4.557954650023021
+    },
+    "ROVER(centroid)": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.753709664756222,
+      "high": -0.6039740310840055,
+      "low": -0.9191176470588236
+     },
+     "mean_wer": 12.992323454335597,
+     "pooled_wer": 11.896443432519431,
+     "seconds": 7.386499868007377
+    },
+    "TwoLevelROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.736044594488498,
+      "high": 0.8406843881356936,
+      "low": 0.6350501048706595
+     },
+     "mean_wer": 14.42713610192776,
+     "pooled_wer": 13.386197691764151,
+     "seconds": 5.287608863029163
+    }
+   },
+   "empty_answers": 10,
+   "empty_references": 0,
+   "recordings": 2864,
+   "seed": 0
+  },
+  "test-clean": {
+   "B": 2000,
+   "Oracle": {
+    "mean_wer": 4.323905710161117,
+    "pooled_wer": 4.068396226415095
+   },
+   "Random": {
+    "mean_wer": 19.003565868339916
+   },
+   "alpha": 0.025,
+   "answers": 18340,
+   "classes": {
+    "CharROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 1.222991479001826,
+      "high": 1.3588972626810887,
+      "low": 1.074937984347057
+     },
+     "mean_wer": 8.902937048791044,
+     "pooled_wer": 7.876217285453439,
+     "seconds": 59.82240612100577
+    },
+    "CrowdKitROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.36138161898965304,
+      "high": -0.2730034221555735,
+      "low": -0.45344220963705806
+     },
+     "mean_wer": 7.145980230457851,
+     "pooled_wer": 6.29184418746196,
+     "seconds": 4.898943018051796
+    },
+    "HybridSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.0057060255629945225,
+      "high": 0.015333013895543843,
+      "low": 0.0
+     },
+     "mean_wer": 7.556450451800244,
+     "pooled_wer": 6.658931832014607,
+     "seconds": 4.898042014974635
+    },
+    "MBRSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.07417833231892879,
+      "high": 0.11087110278515858,
+      "low": -0.26841577982345044
+     },
+     "mean_wer": 7.523916814107398,
+     "pooled_wer": 6.579047474132684,
+     "seconds": 3.3086154040065594
+    },
+    "MajoritySelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 7.9903377967133284,
+      "high": 8.82456071999065,
+      "low": 7.233331434322718
+     },
+     "mean_wer": 13.593317646493238,
+     "pooled_wer": 14.643563603164942,
+     "seconds": 0.21209039498353377
+    },
+    "ROVER": {
+     "mean_wer": 7.524643836024163,
+     "pooled_wer": 6.653225806451613,
+     "seconds": 4.87632607499836
+    },
+    "ROVER(centroid)": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.3689896530736458,
+      "high": -0.26069621223738687,
+      "low": -0.4798573704574767
+     },
+     "mean_wer": 7.199331383899779,
+     "pooled_wer": 6.284236153377967,
+     "seconds": 8.21656259597512
+    },
+    "TwoLevelROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.33475349969567864,
+      "high": 0.4086629001883239,
+      "low": 0.26340764269528
+     },
+     "mean_wer": 7.898130852384312,
+     "pooled_wer": 6.987979306147292,
+     "seconds": 5.330115846998524
+    }
+   },
+   "empty_answers": 1,
+   "empty_references": 0,
+   "recordings": 2620,
+   "seed": 0
+  },
+  "test-other": {
+   "B": 2000,
+   "Oracle": {
+    "mean_wer": 8.498721187298141,
+    "pooled_wer": 7.6304376898534665
+   },
+   "Random": {
+    "mean_wer": 27.41019858666011
+   },
+   "alpha": 0.025,
+   "answers": 20573,
+   "classes": {
+    "CharROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 2.359436791930153,
+      "high": 2.548902234151428,
+      "low": 2.1759859638416352
+     },
+     "mean_wer": 16.578433188048525,
+     "pooled_wer": 14.622776684561451,
+     "seconds": 53.350146549986675
+    },
+    "CrowdKitROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.6648453470378083,
+      "high": -0.5388371233489603,
+      "low": -0.7895299768586042
+     },
+     "mean_wer": 13.351341333436299,
+     "pooled_wer": 11.59849454559349,
+     "seconds": 4.838991894968785
+    },
+    "HybridSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.0038209502703322315,
+      "high": 0.02839403346710078,
+      "low": -0.019072322245956667
+     },
+     "mean_wer": 13.899764738351841,
+     "pooled_wer": 12.26716084290163,
+     "seconds": 4.814451903046574
+    },
+    "MBRSelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.21015226486827276,
+      "high": 0.03754176521380036,
+      "low": -0.4520293435997625
+     },
+     "mean_wer": 13.655401501350392,
+     "pooled_wer": 12.053187627763025,
+     "seconds": 3.1061579539673403
+    },
+    "MajoritySelect": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 9.078577842309382,
+      "high": 9.910731612652823,
+      "low": 8.316235050555463
+     },
+     "mean_wer": 21.09083904938206,
+     "pooled_wer": 21.34191773494068,
+     "seconds": 0.2066010480048135
+    },
+    "ROVER": {
+     "mean_wer": 13.883046706002244,
+     "pooled_wer": 12.263339892631297,
+     "seconds": 4.770473786978982
+    },
+    "ROVER(centroid)": {
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.7068758000114629,
+      "high": -0.5595570012391574,
+      "low": -0.850379223167088
+     },
+     "mean_wer": 13.25216961470824,
+     "pooled_wer": 11.556464092619835,
+     "seconds": 7.744929111970123
+    },
+    "TwoLevelROVER": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.6419196454158149,
+      "high": 0.7356686095863278,
+      "low": 0.5492061650325849
+     },
+     "mean_wer": 14.642280913624393,
+     "pooled_wer": 12.905259538047112,
+     "seconds": 5.485560545988847
+    }
+   },
+   "empty_answers": 4,
+   "empty_references": 0,
+   "recordings": 2939,
+   "seed": 0
+  }
+ }
+}

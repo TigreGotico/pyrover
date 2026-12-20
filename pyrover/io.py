@@ -1,13 +1,15 @@
 """Readers for segment files, Vosk JSON, CTM, RTTM, hOCR and ALTO, writers for CTM and RTTM, and time-based joins and cuts."""
 from __future__ import annotations
 
+import csv
 import dataclasses
+import io
 import json
 import math
 import os
 import re
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from decimal import Decimal, DecimalException
 from html.parser import HTMLParser
 from pathlib import Path
@@ -522,6 +524,51 @@ class _HocrParser(HTMLParser):
                 ]
             )
         return pages
+
+
+def read_crowd(
+    text: str,
+    item: str = "INPUT:audio",
+    answer: str = "OUTPUT:transcription",
+    worker: str = "ASSIGNMENT:worker_id",
+    tokenizer: Callable[[str], Iterable[str]] = str.split,
+) -> dict[str, list[Hypothesis]]:
+    """Read a tab-separated file of crowd answers into `{item: [Hypothesis, ...]}`.
+
+    The first line names the columns. The source of each `Hypothesis` is the worker; the answers of an item
+    keep file order. A field in quotes can hold a quote (written twice), a tab or a line break, as in the
+    files of CrowdSpeech. A quote inside an unquoted field is text. A blank line is skipped.
+    A CSV error is a `ValueError` with the line number. One leading BOM is not part of the first column name.
+    """
+    rows = csv.reader(io.StringIO(text), delimiter="\t", strict=True)
+
+    def next_row():
+        try:
+            return next(rows, None)
+        except csv.Error as e:
+            raise ValueError(f"line {rows.line_num}: {e}") from None
+
+    header = next_row()
+    if not header:
+        raise ValueError("no header line")
+    header[0] = header[0].removeprefix("\ufeff")
+    for name in set(header):
+        if header.count(name) > 1:
+            raise ValueError(f"the column {name!r} is in the header more than once")
+    columns = []
+    for name in (item, answer, worker):
+        if name not in header:
+            raise ValueError(f"no column {name!r} in the header {header!r}")
+        columns.append(header.index(name))
+    items: dict[str, list[Hypothesis]] = {}
+    while (fields := next_row()) is not None:
+        if not fields:
+            continue
+        if len(fields) != len(header):
+            raise ValueError(f"line {rows.line_num}: expected {len(header)} fields, got {len(fields)}")
+        key, words, who = (fields[i] for i in columns)
+        items.setdefault(key, []).append(Hypothesis.of(words, source=who, tokenizer=tokenizer))
+    return items
 
 
 def read_hocr(text: str, unit: str = "line") -> list[Hypothesis]:

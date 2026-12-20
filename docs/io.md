@@ -265,3 +265,51 @@ The reader uses `xml.etree.ElementTree`.
 - `hyphen="join"`: a `String` with `SUBS_TYPE="HypPart1"` gives one token with the value of its `SUBS_CONTENT`, in the line of part 1. The `String` with `SUBS_TYPE="HypPart2"` that is the next `String` to give a token after part 1, also on another page, gives no token. A `String` with empty `CONTENT` between the two parts does not count, and a `String` that gives a token between them cancels the drop. The joined token keeps the `conf`, `bbox` and `unit` of part 1, and it exists also when the `CONTENT` of part 1 is empty. A `HypPart1` with no `SUBS_CONTENT`, or with an empty one, raises `ValueError`. A `HypPart2` with no `HypPart1` before it stays as written. `Abbreviation` strings stay as written in both modes. Any other `hyphen` raises `ValueError`.
 
 Safety of the XML parser. `read_alto` uses `xml.etree.ElementTree`, which parses with Expat. The Python documentation (<https://docs.python.org/3/library/xml.html>, section "XML security") says: "Expat versions lower than 2.7.2 may be vulnerable to the "billion laughs", "quadratic blowup" and "large tokens" vulnerabilities, or to disproportional use of dynamic memory." It also says: "Python may be vulnerable if it uses such older versions of Expat. Check `pyexpat.EXPAT_VERSION`." and "By default, Expat itself does not access local files or create network connections." The reader adds no limit on the size of the text or on the depth of the elements. Do not read an ALTO file from an untrusted source without your own limit on its size.
+
+## Crowd answers
+
+A crowd file holds the answers of many workers to the same items. It is a tab-separated file with a header line. Each later line is one answer: an item, a text and a worker.
+
+```text
+INPUT:audio	OUTPUT:transcription	ASSIGNMENT:worker_id
+clip1	the red cup	w1
+clip1	the red cap	w2
+clip2	it's on the table	w1
+clip2	it is on the table	w3
+```
+
+### `read_crowd(text, item="INPUT:audio", answer="OUTPUT:transcription", worker="ASSIGNMENT:worker_id", tokenizer=str.split)`
+
+Takes the text of the file, not a path. Returns `{item: [Hypothesis, ...]}`.
+
+- The items are in order of first appearance. The answers of an item are in file order.
+- `Hypothesis.source` is the worker. The reader does not change a token: normalise in `tokenizer`.
+- The three column names select columns of the header, in any order. A name that the header lacks raises `ValueError` that names it. Text with no header line raises `ValueError`.
+- A line with another number of fields than the header raises `ValueError` with the line number. A blank line is skipped.
+- An empty answer is an empty `Hypothesis`.
+- The reader follows the CSV rules for quotes, with a tab as the separator. A field in quotes can hold a quote (written twice), a tab or a line break. A quote inside a field that does not start with a quote is text.
+- A worker who answers an item twice gives two `Hypothesis` objects with the same source.
+- One leading BOM (`\ufeff`) is not part of the first column name. A column name that the header holds more than once raises `ValueError`.
+- A CSV error, such as a bare carriage return in an unquoted field, or a closing quote followed by text, raises `ValueError` with the line number.
+- A line with only spaces is a row with one field, so it raises like any row with the wrong field count.
+- A stray opening quote joins the following lines into one field, as the CSV rules say. The field count may not catch it.
+- A quote that is open at the end of the file raises `ValueError`. The line number is the last line of the file.
+
+```python
+from pyrover import ROVER, read_crowd
+
+text = (
+    "INPUT:audio\tOUTPUT:transcription\tASSIGNMENT:worker_id\n"
+    "clip1\tthe red cup\tw1\n"
+    "clip1\tthe red cap\tw2\n"
+    "clip1\tthe bed cup\tw3\n"
+    'clip2\t"say ""hi"" to you"\tw1\n'
+)
+answers = read_crowd(text)
+print(list(answers))                                  # ['clip1', 'clip2']
+print([h.source for h in answers["clip1"]])           # ['w1', 'w2', 'w3']
+print(ROVER()(answers["clip1"]))                      # the red cup
+print([t.value for t in answers["clip2"][0].tokens])  # ['say', '"hi"', 'to', 'you']
+```
+
+The recipe for CrowdSpeech is in [Crowd answers](domains/crowd.md).

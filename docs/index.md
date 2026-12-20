@@ -64,3 +64,4 @@
    - [Grapheme-to-phoneme](domains/g2p.md): phone strings of several g2p systems, aligned with a phone distance.
    - [OCR](domains/ocr.md): characters as tokens, `CharROVER`, `TwoLevelROVER`, rank weights and `NaiveBayesROVER`, with a simulation of four engines.
    - [Language model samples](domains/llm.md): the vote over sampled outputs of a language model, with weights from token log probabilities.
+   - [Crowd answers](domains/crowd.md): `read_crowd` and the classes on CrowdSpeech, against the published baselines.
