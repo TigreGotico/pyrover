@@ -87,7 +87,9 @@ Among the shifts that reduce the distance equally, pyrover takes the longest shi
 
 ### Cost
 
-pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call on a shuffled sentence of 100 words over 8 distinct words (51 edits, 40 shifts) took 19 s on the machine of [performance](performance.md). Sentences of 8 to 14 words take milliseconds.
+pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call on a shuffled sentence of 100 words over 8 distinct words (51 edits, 40 shifts) took 3 s on the machine of [performance](performance.md). Sentences of 8 to 14 words take milliseconds.
+
+The search compares integer keys, one for each distinct key of the call. It keeps the distance tables of the hypothesis from the front and from the back, and it computes only the words between the two ends of a shift again. It skips a shift whose best distance is not below the current distance, because the search never takes it. These steps do not change a result. `ConsensusMT` computes the TER of each ordered pair of sources once for each network.
 
 ## Source of the limits
 

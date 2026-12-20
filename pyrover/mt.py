@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.align import ProgressiveAligner
-from pyrover.metrics import alignment, edit_counts
+from pyrover.metrics import alignment
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER
@@ -58,10 +58,11 @@ def ter(
     hyp = hypothesis.split() if isinstance(hypothesis, str) else list(hypothesis)
     refs = _references(hypothesis, references)
     key = key or _identity
-    hyp_keys = [key(v) for v in hyp]
+    ids: dict = {}  # one int for each key, so the search compares ints
+    hyp_keys = [ids.setdefault(key(v), len(ids)) for v in hyp]
     best = None
     for index, reference in enumerate(refs):
-        found = _search([key(v) for v in reference], hyp_keys, max_shift, max_distance)
+        found = _search([ids.setdefault(key(v), len(ids)) for v in reference], hyp_keys, max_shift, max_distance)
         if best is None or found[0] < best[0][0]:
             best = (found, index)
     (edits, shifts, order), index = best
@@ -94,16 +95,16 @@ def _references(hypothesis, references) -> list[list]:
     return refs
 
 
-def _search(ref: list, keys: list, max_shift: int, max_distance: int):
+def _search(ref: list[int], keys: list[int], max_shift: int, max_distance: int):
     """Greedy shifts against one reference: (edits, shifts, original indexes in the shifted order)."""
     order = list(range(len(keys)))
     current = list(keys)
-    distance = edit_counts(ref, current).errors
+    distance = _distance(ref, current)
     shifts: list[Shift] = []
     while distance:
         best = None
         pairs = alignment(ref, current)
-        for shift, moved, after in _candidates(ref, current, pairs, max_shift, max_distance):
+        for shift, after in _candidates(ref, current, pairs, max_shift, max_distance, distance):
             gain = distance - after
             rank = (gain, shift.length, -shift.start, -shift.to)
             if gain >= 1 and (best is None or rank > best[0]):
@@ -124,53 +125,117 @@ def _move(items: list, shift: Shift) -> list:
     return rest[: shift.to] + block + rest[shift.to :]
 
 
-def _candidates(ref: list, hyp: list, pairs, max_shift: int, max_distance: int):
-    """Every shift that keeps the three constraints of Snover et al. and the limits, with the moved hypothesis and its distance.
+def _candidates(ref: list[int], hyp: list[int], pairs, max_shift: int, max_distance: int, distance: int):
+    """Every shift that keeps the three constraints of Snover et al. and the limits, with the distance after it.
 
     `pairs` is one optimal alignment of `hyp` to `ref`. A block is in place when its words are exact matches of
     consecutive reference words, and a stretch of the reference is matched when its words are exact matches of
-    consecutive hypothesis words."""
+    consecutive hypothesis words.
+
+    The distance of `hyp[:i]` to `ref[:k]` and of `hyp[i:]` to `ref[k:]` is tabled once. A shift changes only the
+    words between its two ends, so every other distance extends a row of these tables.
+
+    A shift is yielded only when its distance is `lowest` and below `distance`, the distance of `hyp`: the caller
+    takes a shift only with a gain of at least 1, and the distance after a shift is never above `lowest`."""
     ref_of = {j: i for i, j in pairs if i is not None and j is not None and ref[i] == hyp[j]}
     hyp_of = {i: j for j, i in ref_of.items()}
-    n = len(hyp)
+    n, m = len(hyp), len(ref)
+    starts_at: dict[int, list[int]] = {}
+    for d, word in enumerate(ref):
+        starts_at.setdefault(word, []).append(d)
+    rref = ref[::-1]
+    head = _lev_rows(hyp, ref)  # head[i][k]: hyp[:i] to ref[:k]
+    tail = _lev_rows(hyp[::-1], rref)  # tail[n - i][m - k]: hyp[i:] to ref[k:]
     for length in range(min(max_shift, n), 0, -1):
         for start in range(n - length + 1):
             block = hyp[start : start + length]
             if _in_place(ref_of, range(start, start + length)):
                 continue  # constraint 2
             targets = [
-                d for d in range(len(ref) - length + 1)
-                if ref[d : d + length] == block and not _in_place(hyp_of, range(d, d + length))  # constraints 1 and 3
+                d for d in starts_at.get(block[0], ())
+                if d + length <= m and ref[d : d + length] == block and not _in_place(hyp_of, range(d, d + length))  # constraints 1 and 3
             ]
             if not targets:
                 continue
-            rest = hyp[:start] + hyp[start + length :]
-            front, back = _lev_rows(rest, ref), _lev_rows(rest[::-1], ref[::-1])
+            end = start + length
+            options = range(max(0, start - max_distance), min(n - length, start + max_distance) + 1)  # includes start
+            # front[t][d]: rest[:t] to ref[:d]; back[t][d]: rest[t:] to ref[d:] (as ref[m - d] of the reversed rows)
+            front = {t: head[t] for t in options if t <= start}
+            row = head[start]
+            for t in range(start + 1, options.stop):
+                row = _next_row(row, hyp[t + length - 1], ref)
+                front[t] = row
+            back = {t: tail[n - t - length] for t in options if t >= start}
+            row = tail[n - end]
+            for t in range(start - 1, options.start - 1, -1):
+                row = _next_row(row, hyp[t], rref)
+                back[t] = row
             for d in targets:
                 # the block matches ref[d : d + length], so its position costs the edits of the words before and after it
-                options = [t for t in range(len(rest) + 1) if abs(t - start) <= max_distance]  # includes start
-                costs = {t: front[t][d] + back[len(rest) - t][len(ref) - d - length] for t in options}
+                costs = {t: front[t][d] + back[t][m - d - length] for t in options}
                 lowest = min(costs.values())
-                for to in (t for t in options if costs[t] == lowest):
+                if lowest >= distance:
+                    continue
+                for to in options:
+                    if costs[to] != lowest:
+                        continue
                     shift = Shift(start, length, to)
-                    moved = _move(hyp, shift)
-                    after = edit_counts(ref, moved).errors
+                    after = _distance_after(hyp, ref, head, tail, shift)
                     # constraint 1 after the shift: an optimal alignment matches the block to ref[d : d + length].
                     # `lowest` is the least distance with that match, so it holds exactly when the distance is `lowest`.
                     if after == lowest:
-                        yield shift, moved, after
+                        yield shift, after
 
 
-def _lev_rows(a: list, b: list) -> list[list[int]]:
+def _distance_after(hyp: list[int], ref: list[int], head, tail, shift: Shift) -> int:
+    """The distance of `ref` to `hyp` after `shift`. Words before the first end and after the last end keep their rows."""
+    n, m = len(hyp), len(ref)
+    low = min(shift.start, shift.to)
+    high = max(shift.start, shift.to) + shift.length
+    block = hyp[shift.start : shift.start + shift.length]
+    if shift.to >= shift.start:
+        middle = hyp[shift.start + shift.length : shift.to + shift.length] + block
+    else:
+        middle = block + hyp[shift.to : shift.start]
+    row = head[low]
+    for word in middle:
+        row = _next_row(row, word, ref)
+    suffix = tail[n - high]
+    return min(row[k] + suffix[m - k] for k in range(m + 1))
+
+
+def _distance(a: list[int], b: list[int]) -> int:
+    row = list(range(len(b) + 1))
+    for x in a:
+        row = _next_row(row, x, b)
+    return row[-1]
+
+
+def _next_row(row: list[int], x: int, b: list[int]) -> list[int]:
+    """The edit distances of a[:i + 1] to every prefix of b, from those of a[:i]."""
+    left = row[0] + 1
+    new = [left]
+    append = new.append
+    for y, diag, up in zip(b, row, row[1:]):
+        low = diag if x == y else diag + 1
+        up += 1
+        if up < low:
+            low = up
+        left += 1
+        if left < low:
+            low = left
+        append(low)
+        left = low
+    return new
+
+
+def _lev_rows(a: list[int], b: list[int]) -> list[list[int]]:
     """rows[i][k]: the edit distance of a[:i] and b[:k]."""
     row = list(range(len(b) + 1))
     rows = [row]
     for x in a:
-        new = [row[0] + 1]
-        for k, y in enumerate(b):
-            new.append(min(row[k + 1] + 1, new[k] + 1, row[k] + (x != y)))
-        rows.append(new)
-        row = new
+        row = _next_row(row, x, b)
+        rows.append(row)
     return rows
 
 
@@ -273,9 +338,10 @@ class ConsensusMT(ROVER):
             network = ProgressiveAligner().build([])
             network.skeleton = None
             return network
+        cache: dict = {}  # TER of each ordered pair, once for this network
         if skeleton is None:
-            skeleton = self._choose_skeleton(sources, firsts)
-        reordered = [h if i == skeleton else dataclasses.replace(h, tokens=self._ter(sources, i, skeleton).shifted) for i, h in enumerate(sources)]
+            skeleton = self._choose_skeleton(sources, firsts, cache)
+        reordered = [h if i == skeleton else dataclasses.replace(h, tokens=self._ter(sources, i, skeleton, cache).shifted) for i, h in enumerate(sources)]
         if bonus:
             reordered[skeleton] = dataclasses.replace(reordered[skeleton], weight=reordered[skeleton].weight * (1 + self.primary_bonus))
         order = [skeleton, *(i for i in range(len(reordered)) if i != skeleton)]
@@ -283,14 +349,16 @@ class ConsensusMT(ROVER):
         network.skeleton = skeleton
         return network
 
-    def _ter(self, sources, i: int, j: int) -> TER:
+    def _ter(self, sources, i: int, j: int, cache: dict) -> TER:
         """TER of source i against source j."""
-        return ter(
-            sources[i].tokens, sources[j].tokens,
-            max_shift=self.max_shift, max_distance=self.max_distance, key=_value,
-        )
+        if (i, j) not in cache:
+            cache[i, j] = ter(
+                sources[i].tokens, sources[j].tokens,
+                max_shift=self.max_shift, max_distance=self.max_distance, key=_value,
+            )
+        return cache[i, j]
 
-    def _choose_skeleton(self, sources, firsts) -> int:
+    def _choose_skeleton(self, sources, firsts, cache: dict) -> int:
         firsts = list(firsts)
         if self.skeleton == "given":
             return firsts[0]
@@ -299,7 +367,7 @@ class ConsensusMT(ROVER):
                 raise ValueError(f"skeleton {self.skeleton} is out of range for {len(firsts)} sources")
             return firsts[self.skeleton]
         # Eq. 8: the lowest sum of the edits of the others against it; the first of equal sums
-        sums = {i: sum(self._ter(sources, j, i).edits for j in firsts if j != i) for i in firsts}
+        sums = {i: sum(self._ter(sources, j, i, cache).edits for j in firsts if j != i) for i in firsts}
         return min(firsts, key=lambda i: (sums[i], i))
 
 

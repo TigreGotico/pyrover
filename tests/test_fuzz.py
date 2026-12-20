@@ -347,3 +347,31 @@ def test_an_emptied_cell_before_the_null_round_is_a_violation(monkeypatch):
     result = _left(["xab", "x", "x"])
     with pytest.raises(fuzz.Violation, match="I2"):
         fuzz.check_result(result, LEFT)
+
+
+def test_a_hang_is_shrunk_with_a_capped_number_of_attempts(monkeypatch):
+    calls = []
+
+    def always_hangs(kind, hyps, spec):
+        calls.append(len(hyps))
+        return "fail", "hang", "more than 20 s"
+
+    monkeypatch.setattr(fuzz, "attempt", always_hangs)
+    hyps = [Hypothesis.of("a b c") for _ in range(30)]
+    small = fuzz.shrink("edits", hyps, ("policy", "ROVER", "given", ()), "hang")
+    assert len(calls) == fuzz.HANG_ATTEMPTS == 8
+    assert len(small) == 30 - 8
+
+
+def test_another_failure_is_shrunk_without_the_cap(monkeypatch):
+    calls = []
+
+    def always_fails(kind, hyps, spec):
+        calls.append(len(hyps))
+        return "fail", "I1 other", "x"
+
+    monkeypatch.setattr(fuzz, "attempt", always_fails)
+    hyps = [Hypothesis.of("a b") for _ in range(20)]
+    small = fuzz.shrink("edits", hyps, ("policy", "ROVER", "given", ()), "I1 other")
+    assert len(calls) > fuzz.HANG_ATTEMPTS
+    assert small == []

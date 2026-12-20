@@ -484,10 +484,21 @@ def attempt(kind, hyps, spec):
 
 # ---- shrinking -------------------------------------------------------------------------------------------
 
+# A hang costs CASE_SECONDS for each attempt that still hangs, so a hang gets 8 attempts (at most 160 s), then
+# the shrink stops with the smallest case found.
+HANG_ATTEMPTS = 8
+
+
 def shrink(kind, hyps, spec, signature):
     hyps = list(hyps)
+    left = HANG_ATTEMPTS
 
     def holds(candidate, cspec=spec):
+        nonlocal left
+        if signature == "hang":
+            if not left:
+                return False
+            left -= 1
         status, sig, _ = attempt(kind, candidate, cspec)
         return status == "fail" and sig == signature
 
