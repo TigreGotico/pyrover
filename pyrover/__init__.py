@@ -59,6 +59,7 @@ from pyrover.metrics import (
 )
 from pyrover.oracle import OracleROVER
 from pyrover.nbest import NBestList, NBestROVER
+from pyrover.mt import TER, ConsensusMT, Shift, ter
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Blend, Protect
 from pyrover.reliability import (
@@ -132,6 +133,7 @@ def catalogue() -> dict[str, str]:
         "WPDVROVER": "vanhalteren2001",
         "CharROVER": "wemhoener2013",
         "TwoLevelROVER": "correia2022",
+        "ConsensusMT": "rosti2007",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -242,6 +244,10 @@ __all__ = [
     "WPDVROVER",
     "CharROVER",
     "TwoLevelROVER",
+    "ConsensusMT",
+    "Shift",
+    "TER",
+    "ter",
     "Span",
     "Step",
     "Token",

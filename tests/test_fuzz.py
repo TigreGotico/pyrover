@@ -55,7 +55,7 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 
 
 PLAIN = {
-    "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "CrowdKitROVER",
+    "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
     "HybridSelect", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
     "ROVER", "SCTKROVER", "SplitMergeROVER", "TimeROVER", "TwoLevelROVER",
 }

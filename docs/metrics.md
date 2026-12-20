@@ -2,7 +2,7 @@
 
 All functions are in `pyrover.metrics` and in the top-level `pyrover` namespace. A text argument is split with `str.split`. A list is used as it is. The `tokenizer` option changes the split. With `lower=True`, each string token is lowercased before the comparison.
 
-Every edit costs 1. The lowest cost wins, then the most hits. For the overlap of the errors of two sources and the agreement of sources, see [diagnostics](diagnostics.md).
+Every edit costs 1. The lowest cost wins, then the most hits. For an edit rate that also counts shifts of blocks of words, see [Translation edit rate](ter.md). For the overlap of the errors of two sources and the agreement of sources, see [diagnostics](diagnostics.md).
 
 ## edit_counts and wer
 

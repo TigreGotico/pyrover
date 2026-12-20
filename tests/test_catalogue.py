@@ -31,6 +31,7 @@ EXPECTED = {
     "WPDVROVER": "vanhalteren2001",
     "CharROVER": "wemhoener2013",
     "TwoLevelROVER": "correia2022",
+    "ConsensusMT": "rosti2007",
     "MBRSelect": "xu2011",
     "ConfidenceSelect": "original",
     "MajoritySelect": "wang2022",

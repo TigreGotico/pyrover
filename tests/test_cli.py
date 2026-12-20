@@ -339,7 +339,7 @@ TIMED = [
 ]
 TEXT_SET = {
     "ROVER", "SCTKROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
-    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "TwoLevelROVER", "MBRSelect", "MajoritySelect", "HybridSelect",
+    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "TwoLevelROVER", "ConsensusMT", "MBRSelect", "MajoritySelect", "HybridSelect",
 }
 # CharROVER writes the space between two words as a token, which a CTM record cannot hold
 CTM_SET = (TEXT_SET - {"CharROVER"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "ConfidenceSelect"}

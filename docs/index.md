@@ -10,6 +10,7 @@
 8. [Policies](policies.md): `Abstain` replaces a contested slot.
 9. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
 10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
+    - [Translation edit rate](ter.md): `ter`, the edit rate with shifts of blocks of words.
 11. [Confidence intervals](evaluation.md): bootstrap intervals for the WER and the paired bootstrap for two systems.
 12. [Chunks](chunks.md): `Result.chunks` cuts a result into independent results at slots where the sources agree.
 13. [Benchmark](benchmark.md): the classes against the best single recogniser on six public speech sets.
@@ -44,6 +45,7 @@
    - [WPDVROVER](algorithms/WPDVROVER.md): stacked voting with the probability of each tag given every subset of the source tags, weighted by the size of the subset.
    - [CharROVER](algorithms/CharROVER.md): ROVER on characters, for OCR text, and the region vote of the ISRI `vote` program. The output word can be a word that no source wrote.
    - [TwoLevelROVER](algorithms/TwoLevelROVER.md): a word vote, then a character vote in each slot that the word vote leaves open, as for the numbers of an OCR ensemble.
+   - [ConsensusMT](algorithms/ConsensusMT.md): translations reordered to a TER skeleton, then aligned and voted, with the choice of every source as skeleton and N-best input.
    - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
    - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
    - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.
