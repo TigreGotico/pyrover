@@ -55,9 +55,9 @@ A segment can have `n_i = 0` (an empty reference). A sample that contains only s
 
 | Function | Result |
 | :--- | :--- |
-| `segment_counts(references, hypotheses, lower=False, tokenizer=str.split)` | List of `(n_i, e_i)` |
-| `bootstrap_wer(counts, B=1000, alpha=0.05, seed=0)` | `WERInterval`: `wer`, `wer_boot`, `se_boot`, `low`, `high`, `B`, `alpha`, `segments`, `redrawn` |
-| `paired_bootstrap(counts_a, counts_b, B=1000, alpha=0.05, seed=0)` | `PairedInterval`: `delta`, `delta_boot`, `se_boot`, `low`, `high`, `poi`, `B`, `alpha`, `segments`, `redrawn` |
+| `segment_counts(references, hypotheses, **kwargs)` | List of `(n_i, e_i)`. The keyword arguments (`lower`, `tokenizer`) go to `edit_counts`. |
+| `bootstrap_wer(counts, *, B=1000, alpha=0.05, seed=0)` | `WERInterval`: `wer`, `wer_boot`, `se_boot`, `low`, `high`, `B`, `alpha`, `segments`, `redrawn` |
+| `paired_bootstrap(counts_a, counts_b, *, B=1000, alpha=0.05, seed=0)` | `PairedInterval`: `delta`, `delta_boot`, `se_boot`, `low`, `high`, `poi`, `B`, `alpha`, `segments`, `redrawn` |
 | `interval(replications, alpha)` | `(low, high)` by eq. 7 |
 | `mean_and_se(replications)` | `(mean, se)` by eq. 5 and eq. 6, for at least 2 replications |
 

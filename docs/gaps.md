@@ -19,7 +19,7 @@ print(gapped.gaps)  # [(1, 5, 9)]
 
 ## Rules
 
-`MemberGaps(min_len=5)` raises `ValueError` when `min_len` is not an int of at least 1. It has one method, `find(network)`. It returns `(source, first_slot, last_slot)` for each run of consecutive slots in which the cell of the source is null and the run has at least `min_len` slots. The list is sorted by source, then by first slot. Source numbers are the caller order. Slot numbers are the network order, and both ends are included.
+`MemberGaps(min_len=5)` raises `ValueError` when `min_len` is not an int of at least 1. A `bool` is refused. It has one method, `find(network)`. It returns `(source, first_slot, last_slot)` for each run of consecutive slots in which the cell of the source is null and the run has at least `min_len` slots. The list is sorted by source, then by first slot. Source numbers are the caller order. Slot numbers are the network order, and both ends are included.
 
 A source with no tokens is null in every slot. It is a gap when the network has at least `min_len` slots.
 

@@ -53,26 +53,26 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-This result is from a run made before `NaiveBayesROVER` was added to the fit classes. Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out, in 127 s. 87,331 cases ran and passed. 12,669 cases ended in a refusal from the table above. The run found no failure, no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in about 4,500 cases, and `TagPairROVER` and `WPDVROVER` returned winners with the flag `unproposed`. `TwoLevelROVER` ran in 4,587 cases and `CharROVER(region="left")` in 4,533.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out, in 198 s. 87,751 cases ran and passed. 12,249 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `TwoLevelROVER` in 3,356 cases, `CharROVER` in 3,371 and `IterativeROVER` in 1,788.
 
-The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.38 (`WPDVROVER`), and the margin is 0.12. A class that refuses more than the ceiling no longer tests its output.
+The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.38 (`TagPairROVER`), and the margin is 0.12. A class that refuses more than the ceiling no longer tests its output.
 
 | Class | Refused share |
 | :--- | ---: |
-| `WPDVROVER` | 0.38 |
-| `IROVER` | 0.36 |
-| `LabelROVER`, `TagPairROVER` | 0.35 |
+| `TagPairROVER` | 0.38 |
+| `IROVER`, `WPDVROVER` | 0.37 |
+| `LabelROVER` | 0.36 |
 | `MinRiskROVER` (with the policies) | 0.24 |
 | `ConfidenceSelect` | 0.20 |
-| `ROVER` (with the aligners and policies) | 0.12 |
+| `ROVER` (with the aligners and policies) | 0.13 |
+| `TimeROVER` | 0.12 |
 | `AvgConfidenceROVER`, `MaxConfidenceROVER` | 0.11 |
-| `HybridSelect`, `TimeROVER` | 0.10 |
-| `MBRSelect`, `MajoritySelect` | 0.09, 0.08 |
+| `HybridSelect`, `MajoritySelect`, `MBRSelect` | 0.08 |
 | every other class | 0 |
 
 The fuzz prints the catalogue classes that it does not run: `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `EmbeddingSelect`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
 
-No defect is open, so `tests/test_fuzz.py` has no `xfail` test. A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
+A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 
 The tests check the fuzz itself. A planted defect in the library fails them: a wrong refusal of a valid anchor, a tie key that depends on `hash`, a refusal of a valid named anchor, a refusal of `IROVER.fit` when the training data has a disagreement, a fit that fails on the probe data, a token that `Network.merge` drops in a merge step or a split step, a cell that `CharROVER(region="left")` empties in an agreement slot or in a round slot, and the defects that invariants I1 to I5 and I8 cover. `Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
 

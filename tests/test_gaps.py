@@ -165,3 +165,11 @@ def test_gaps_with_large_min_len_changes_nothing():
         a = ROVER().combine(case)
         b = ROVER(gaps=MemberGaps(10_000)).combine(case)
         assert [(d.key, sorted(d.flags)) for d in a.decisions] == [(d.key, sorted(d.flags)) for d in b.decisions]
+
+
+def test_member_gaps_refuses_bool():
+    import pytest
+
+    for value in (True, False):
+        with pytest.raises(ValueError, match="min_len must be an int of at least 1"):
+            MemberGaps(min_len=value)

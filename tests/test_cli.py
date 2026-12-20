@@ -1056,3 +1056,10 @@ def test_tune_attribute_error_with_a_grid_is_one_line_and_without_it_propagates(
     assert "class ROVER failed with the --grid values x=1,2: no attribute 'tokens'" in err
     with pytest.raises(AttributeError):
         main(["tune", str(tri / "a.txt"), str(tri / "b.txt"), str(tri / "c.txt"), "--ref", str(tri / "r.txt"), "--groups", str(tri / "g.txt")])
+
+
+def test_doc_table_of_refused_classes_is_the_probe():
+    text = DOC.read_text(encoding="utf-8")
+    rows = text.split("| Class | Reason |")[1].split("\n\n")[0].splitlines()[2:]
+    documented = {name for row in rows for name in re.findall(r"`(\w+)`", row.split("|")[1])}
+    assert documented == set(pyrover.catalogue()) - set(accepted_classes("text"))

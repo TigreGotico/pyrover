@@ -349,4 +349,22 @@ MajoritySelect               wang2022
 HybridSelect                 original
 ```
 
-`LabelROVER` takes the `majority` scheme there. Each system must have every item, and the items must have the same number of words in every system. `LabelROVER` takes no `--weights`. The classes with a fit (`BayesROVER`, `IROVER`, `NaiveBayesROVER`), a required argument (`WeightedROVER`, `LMROVER`) or a reference (`OracleROVER`) need Python code.
+`LabelROVER` takes the `majority` scheme there. Each system must have every item, and the items must have the same number of words in every system. `LabelROVER` takes no `--weights`.
+
+`combine` refuses every catalogue class that is not in the lists above. For `text` and `segments`, the refused classes and their reasons are:
+
+| Class | Reason |
+| :--- | :--- |
+| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | confidence: the input has no confidence on a token |
+| `TimeROVER` | times: the input has no times on a token |
+| `WeightedROVER` | argument: `weights` |
+| `LMROVER` | argument: `lm` |
+| `ClassAwareROVER` | argument: `classes` |
+| `EmbeddingSelect` | argument: `embed` |
+| `BayesROVER`, `AgreementROVER`, `DawidSkeneROVER` | fit or accuracies: call `fit` first, or give accuracies |
+| `IROVER`, `NaiveBayesROVER`, `TagPairROVER`, `WPDVROVER` | fit: call `fit` first |
+| `OracleROVER`, `OracleSelect` | reference: `combine` needs the reference |
+| `NBestROVER` | input shape: the sources are N-best lists |
+| `IntervalVote`, `DOVER`, `DOVERLap` | input shape: the sources are labellings of intervals |
+
+For `ctm`, the confidence and times classes of the table are accepted, and `CharROVER` is refused, because its output has a token with white space. Every other class of the table is refused for `ctm` too. A class with a fit, an argument or a reference needs Python code.

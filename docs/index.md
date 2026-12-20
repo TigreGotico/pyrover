@@ -9,7 +9,7 @@
 7. [Readers and joins](io.md): segment files, Vosk JSON, word lists, CTM and RTTM files, hOCR and ALTO text, `union_segments`, `join_segments` and `cut`.
 8. [Policies](policies.md): `Abstain` replaces a contested slot.
 9. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
-10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
+10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts`, `oracle_wer` and `sum_of_pairs`.
     - [Translation edit rate](ter.md): `ter`, the edit rate with shifts of blocks of words.
 11. [Confidence intervals](evaluation.md): bootstrap intervals for the WER and the paired bootstrap for two systems.
 12. [Chunks](chunks.md): `Result.chunks` cuts a result into independent results at slots where the sources agree.

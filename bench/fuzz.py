@@ -381,7 +381,7 @@ def check_result(result, spec):
     check_record(result)
 
 
-FLAGS = {"tie", "abstained", "guarded", "kept_anchor", "time_borrowed", "time_interpolated", "split_merge",
+FLAGS = {"tie", "abstained", "kept_anchor", "time_borrowed", "time_interpolated", "split_merge",
          "convention", "joined", "lm_choice", "classifier_choice", "approximate", "member_gap", "single_support",
          "oracle", "unproposed", "char_vote", "critical_disagreement", "critical_override", "scorer_blocked", "scorer_tiebreak", "scorer_override"}
 

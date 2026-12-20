@@ -12,7 +12,7 @@ class MemberGaps:
     min_len: int = 5
 
     def __post_init__(self):
-        if not isinstance(self.min_len, int) or self.min_len < 1:
+        if isinstance(self.min_len, bool) or not isinstance(self.min_len, int) or self.min_len < 1:
             raise ValueError(f"min_len must be an int of at least 1, got {self.min_len!r}")
 
     def find(self, network: Network) -> list[tuple[int, int, int]]:
