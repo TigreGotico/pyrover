@@ -1,13 +1,15 @@
-"""Readers for segment files, Vosk JSON and CTM, a CTM writer, and time-based joins and cuts."""
+"""Readers for segment files, Vosk JSON, CTM and RTTM, writers for CTM and RTTM, and time-based joins and cuts."""
 from __future__ import annotations
 
 import dataclasses
 import json
 import math
-from collections.abc import Mapping, Sequence
+import os
+from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal, DecimalException
 from pathlib import Path
 
+from pyrover.intervals import Interval, Labelling
 from pyrover.result import Result
 from pyrover.tokens import _is_number
 from pyrover.tokens import Hypothesis, Token
@@ -293,3 +295,62 @@ def write_ctm(path, items: Mapping[tuple[str, str], Result | Hypothesis | Sequen
 def _check_name(text: str, what: str) -> None:
     if not text or any(c.isspace() for c in text):
         raise ValueError(f"{what} {text!r} is empty or contains white space")
+
+
+RTTM_NA = "<NA>"
+
+
+def read_rttm(source, *, encoding: str = "utf-8-sig") -> dict[str, list[Interval]]:
+    """Read the SPEAKER lines of an RTTM file into the intervals of each file id, in file order.
+
+    `source` is a path or an iterable of lines. The label of an interval is the speaker name (field 8). Other record
+    types and `;;` comment lines are skipped. A file id with two channels raises `ValueError`.
+    """
+    if isinstance(source, (str, os.PathLike)):
+        where = str(source)
+        with open(source, encoding=encoding, newline="") as f:
+            lines = f.read().split("\n")
+    else:
+        where, lines = "rttm", source
+    out: dict[str, list[Interval]] = {}
+    channels: dict[str, str] = {}
+    for number, line in enumerate(lines, 1):
+        fields = line.split()
+        if not fields or fields[0].startswith(";;") or fields[0] != "SPEAKER":
+            continue
+        if len(fields) < 8:
+            raise ValueError(f"{where}, line {number}: expected at least 8 fields, got {len(fields)}")
+        file_id, channel = fields[1], fields[2]
+        if channels.setdefault(file_id, channel) != channel:
+            raise ValueError(f"{where}, line {number}: file {file_id} has the channels {channels[file_id]} and {channel}")
+        begin, duration = _decimal(fields[3], where, number, "onset"), _decimal(fields[4], where, number, "duration")
+        try:
+            end = float(begin + duration)
+            out.setdefault(file_id, []).append(Interval(float(begin), end, fields[7]))
+        except (ValueError, DecimalException):
+            raise ValueError(f"{where}, line {number}: the duration must be greater than 0 and the end finite") from None
+    return out
+
+
+def write_rttm(path, items: Mapping[str, Labelling | Iterable[Interval]], *, decimals: int = 3, channel: str = "1") -> None:
+    """Write one SPEAKER line for each interval of each file id.
+
+    Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference.
+    A name with white space, or an interval that rounds to no duration, raises `ValueError`.
+    """
+    _check_name(channel, "channel")
+    lines = []
+    for file_id, item in items.items():
+        _check_name(file_id, "file id")
+        for iv in item.intervals if isinstance(item, Labelling) else item:
+            name = str(iv.label)
+            _check_name(name, "speaker name")
+            start, end = round(iv.start, decimals), round(iv.end, decimals)
+            if end <= start:
+                raise ValueError(f"interval {iv} of {file_id} has no duration with {decimals} decimals")
+            lines.append(
+                f"SPEAKER {file_id} {channel} {start:.{decimals}f} {end - start:.{decimals}f} "
+                f"{RTTM_NA} {RTTM_NA} {name} {RTTM_NA} {RTTM_NA}"
+            )
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.writelines(line + "\n" for line in lines)

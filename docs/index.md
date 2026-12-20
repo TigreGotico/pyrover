@@ -6,7 +6,7 @@
 4. [Performance](performance.md): speed and memory, and how to measure them.
 5. [Source order](order.md): the merge orders and how they make the output independent of the caller order.
 6. [Alignment costs](costs.md): `ZeroOne`, `CharCost`, `TimeCost` and when each helps.
-7. [Readers and joins](io.md): segment files, Vosk JSON, word lists, CTM files, `union_segments`, `join_segments` and `cut`.
+7. [Readers and joins](io.md): segment files, Vosk JSON, word lists, CTM and RTTM files, `union_segments`, `join_segments` and `cut`.
 8. [Policies](policies.md): `Abstain` replaces a contested slot.
 9. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
 10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts` and `oracle_wer`.
@@ -34,6 +34,8 @@
    - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
    - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
    - [IROVER](algorithms/IROVER.md): a classifier, trained against references, chooses the candidate of each slot, and `LogisticRegression`.
+   - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
+   - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
 18. Selection of a whole hypothesis: the output is one source, not a new word string.
    - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
    - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.

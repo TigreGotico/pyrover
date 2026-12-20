@@ -1,0 +1,85 @@
+# IntervalVote
+
+`IntervalVote` combines several labellings of one axis, for example time, into one. Each source marks intervals and gives each interval a label. The vote runs region by region. A region is a segment between two consecutive boundaries of any source. In each region the label with the highest summed weight wins.
+
+The labels of all sources must be in one space, for example event classes. For anonymous labels use [DOVER](DOVER.md), which maps the labels first.
+
+`IntervalVote` is original to pyrover. It is the voting step of DOVER, without the label mapping.
+
+## Algorithm
+
+1. Take all starts and ends of all sources. Sort them. The segments between consecutive values are the regions. The regions cover the axis from the first start to the last end. A gap that no source labels is a region too.
+2. In each region, add up the weight of each label over the sources that have it. The labels are in the order of the first source that supports them.
+3. The winner is the label with the highest tally. A tie goes to the label of the earliest source that supports it. The region record has the flag `tie`.
+4. The region keeps the winner only when the speech rule passes (next section).
+5. Adjacent regions with the same output label become one interval. A region with no output label ends the interval.
+
+## The speech rule
+
+The rule decides whether a region has a label at all. Stolcke and Yoshioka (2019) state it in the text and in the pseudo-code of Figure 1, and the two differ.
+
+The text (PDF p. 2, section 2.2):
+
+> Speech/nonspeech decisions are aggregated by outputting a speaker label if and only if the total vote tally for all speaker labels is at least half the total of all inputs, i.e., the probability of speech is >= 0.5.
+
+Figure 1 (PDF p. 3) tests only the tally of the winner: `if T(l*) >= 1/2 w`.
+
+The example of section 2.3 (PDF p. 2) has a region where "each of the labels "A1", "A2" and "C2" had only one vote". The paper keeps this region and breaks the tie "by picking the first label". Of three sources, one vote for each label is a total tally of 3, which is at least half of 3, but the tally of the winner is 1, which is less than half of 3. Only the text rule keeps that region.
+
+| `speech` | Rule | Source |
+| :--- | :--- | :--- |
+| `"total"` (default) | The summed weight of all sources that have a label in the region is at least half of the total weight | The text, and the example of section 2.3 |
+| `"winner"` | The tally of the winner is at least half of the total weight | Figure 1 |
+
+pyrover chooses the text rule as the default, because only it gives the example of the paper. The option `"winner"` gives Figure 1.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` | One weight for each source, finite and greater than 0. It multiplies `Labelling.weight`. `None` keeps the weights of the labellings, 1.0 by default. |
+| `speech` | `"total"` | `"total"` or `"winner"`. |
+| `tie` | `"first"` | The only value. A tie goes to the earliest supporter. |
+
+`combine(labellings)` takes a list. Each item is a `Labelling`, or an iterable of `Interval` or `(start, end, label)` tuples. The intervals of one source must not overlap. Touching intervals are valid. A source with overlapping intervals raises `ValueError`.
+
+## Result
+
+`IntervalResult` has these fields:
+
+| Field | Content |
+| :--- | :--- |
+| `intervals` | The output `Interval` objects, sorted |
+| `regions` | One `RegionVote` for each region: `start`, `end`, `tally` (label and summed weight, in order of first support), `winner`, `tie`, `speech_weight` and `label` (the output label, or `None`) |
+| `mapping` | Empty for `IntervalVote` |
+| `order`, `weights` | The order of the sources and their weights |
+
+## Example
+
+Three inspectors mark stretches of a rail of 100 m with a defect class. The classes are in one space.
+
+```python
+from pyrover import IntervalVote
+
+a = [(0, 30, "wear"), (30, 60, "crack"), (70, 100, "wear")]
+b = [(0, 28, "wear"), (28, 62, "crack"), (62, 100, "wear")]
+c = [(5, 35, "wear"), (35, 60, "crack"), (75, 100, "wear")]
+result = IntervalVote().combine([a, b, c])
+for i in result.intervals:
+    print(i.start, i.end, i.label)
+# 0 30 wear
+# 30 60 crack
+# 70 100 wear
+```
+
+Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, which is less than half, so no label is kept. From 62 to 70 B is alone again, so the output has a gap from 60 to 70. From 70 to 75 A and B give `wear` (2 of 3), and the output continues to 100.
+
+## Limits
+
+- The sources must not overlap inside one source. A source that marks two labels at one point is not supported.
+- A tie goes to the earliest source. The order of the caller decides it.
+- The labels must be in one space. Use [DOVER](DOVER.md) for anonymous labels.
+
+## Source
+
+Original to pyrover. The vote and the speech rule come from Stolcke and Yoshioka (2019), key `stolcke2019`. See [sources](../sources.md).

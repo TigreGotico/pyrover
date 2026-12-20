@@ -175,3 +175,28 @@ Output:
 ('kitchen', 0.5) put the red cup
 ('kitchen', 3.0) it is on the table
 ```
+
+## RTTM files
+
+An RTTM file has one record on each line. The reader uses the `SPEAKER` records:
+
+```text
+SPEAKER meeting1 1 0.500 2.250 <NA> <NA> alice <NA> <NA>
+```
+
+The fields are the record type, the file id, the channel, the onset, the duration, the orthography, the subtype, the speaker name, the confidence and the latency. The layout is Appendix A of the NIST RT-09 plan (key `nist_rt09_plan`, see [sources](sources.md)). The reader uses the fields up to the speaker name.
+
+### `read_rttm(source, *, encoding="utf-8-sig")`
+
+`source` is a path or an iterable of lines. Returns `{file_id: [Interval]}` in file order. The label of an interval is the speaker name. The end is the onset plus the duration, added as decimals.
+
+- Other record types, comment lines (`;;`) and blank lines are skipped.
+- A line with fewer than 8 fields, a number that is not finite, or a duration of 0 or less raises `ValueError` with the line number.
+- A file id with two channels raises `ValueError`.
+- The reader does not keep the channel. `write_rttm` writes the channel that it is given, `"1"` by default.
+- A speaker name `<NA>` is a label like any other, so all `<NA>` records of one file have the same label. In the plan, `<NA>` makes no claim about the identity of the speaker.
+- Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1")`. An RTTM file can hold overlapping speech. `Labelling` raises `ValueError` for it.
+
+### `write_rttm(path, items, *, decimals=3, channel="1")`
+
+`items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference. A name with white space, or an interval that rounds to no duration, raises `ValueError`.

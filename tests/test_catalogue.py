@@ -30,6 +30,8 @@ EXPECTED = {
     "EmbeddingSelect": "li2019",
     "OracleSelect": "original",
     "HybridSelect": "original",
+    "IntervalVote": "original",
+    "DOVER": "stolcke2019",
 }
 
 
@@ -47,9 +49,9 @@ def test_catalogue_values_and_order():
     assert list(pyrover.catalogue()) == list(EXPECTED)
 
 
-def test_every_class_is_exported_and_a_rover_or_a_select():
+def test_every_class_is_exported_and_a_rover_a_select_or_an_interval_vote():
     for name in pyrover.catalogue():
-        assert issubclass(getattr(pyrover, name), (pyrover.ROVER, pyrover.Select))
+        assert issubclass(getattr(pyrover, name), (pyrover.ROVER, pyrover.Select, pyrover.IntervalVote, pyrover.DOVER))
         assert name in pyrover.__all__
 
 

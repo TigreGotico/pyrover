@@ -16,7 +16,29 @@ from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombinati
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, TimeCost, ZeroOne
 from pyrover.gaps import MemberGaps
-from pyrover.io import cut, join_segments, read_ctm, read_segments, read_vosk, read_words, union_segments, write_ctm
+from pyrover.intervals import (
+    DOVER,
+    Interval,
+    IntervalErrors,
+    IntervalResult,
+    IntervalVote,
+    Labelling,
+    RegionVote,
+    interval_error,
+    regions,
+)
+from pyrover.io import (
+    cut,
+    join_segments,
+    read_ctm,
+    read_rttm,
+    read_segments,
+    read_vosk,
+    read_words,
+    union_segments,
+    write_ctm,
+    write_rttm,
+)
 from pyrover.irover import IROVER, LogisticRegression
 from pyrover.lm import LM, ArpaLM, LMROVER
 from pyrover.lvrover import LVROVER
@@ -96,6 +118,8 @@ def catalogue() -> dict[str, str]:
         "EmbeddingSelect": "li2019",
         "OracleSelect": "original",
         "HybridSelect": "original",
+        "IntervalVote": "original",
+        "DOVER": "stolcke2019",
     }
 
 
@@ -196,4 +220,15 @@ __all__ = [
     "segment_counts",
     "write_ctm",
     "wer",
+    "DOVER",
+    "Interval",
+    "IntervalErrors",
+    "IntervalResult",
+    "IntervalVote",
+    "Labelling",
+    "RegionVote",
+    "interval_error",
+    "read_rttm",
+    "regions",
+    "write_rttm",
 ]

@@ -1,0 +1,98 @@
+# DOVER
+
+`DOVER` combines several labellings of one axis when the labels of each source are anonymous. Speaker diarization is the main case: each system names its speakers in its own way. The class knows nothing about speech. A source is a list of intervals, and each interval has a label.
+
+DOVER first maps the labels of all sources to one common space. Then it votes in each region, as [IntervalVote](IntervalVote.md) does.
+
+## Algorithm
+
+The paper is Stolcke and Yoshioka (2019), key `stolcke2019`. Page numbers are PDF pages.
+
+**Regions** (p. 2, section 2.2): "A "region" for this purpose is a maximal segment delimited by any of the original speaker boundaries, from any of the input segmentations."
+
+**Label mapping** (p. 2): "an injective mapping from {Ai} to {Bj} is found that minimizes the total time duration of speaker mismatches, as well as mismatches between speech and nonspeech. Any labels that have no correspondence (e.g., due to differing numbers of speakers) are retained." For more than two sources "the third output is mapped to the first two. This is repeated until all diarization outputs are incorporated. Whenever there is a conflict arising from mapping the ith output to each of the prior i - 1 outputs, it is resolved in favor of the label pairing sharing the longest common duration (overlap in time)."
+
+The mapping of source i to an earlier source k is an injective map of labels that has the largest summed overlap duration. The speech and non-speech mismatch does not depend on the map, so the overlap is all that matters. Raj et al. (2021, key `raj2021`, p. 3) give the same: "the edge weights Mij are computed as the overlap duration between the corresponding speaker labels i and j", and the Hungarian method solves it (p. 2). pyrover implements the Hungarian method in pure Python, for a rectangular matrix. A pair with overlap 0 is not mapped.
+
+**Voting** (p. 2): the weights of the sources add up for each label, and the label with the highest tally wins. "In our experiments, we break ties by picking the first label" (section 2.3). The speech rule is the one of [IntervalVote](IntervalVote.md).
+
+**Order** (p. 3, section 2.4): "The input diarization hypotheses are ranked by their average DER to all the other hypotheses." The weight of the source of rank i is `w_i = 1 / i^0.1`. "If the inputs came with externally supplied ranks, we multiply them with the rank-based weights."
+
+## Where the source is not exact
+
+1. **Speech rule.** The text says a region has a label only if the summed weight of all sources that have a label there is at least half of the total weight. Figure 1 tests only the tally of the winner. The example of section 2.3 keeps a region where three labels have one vote each, and only the text rule allows it. Default `speech="total"` (text). `speech="winner"` gives Figure 1.
+2. **Conflicts.** Figure 1 removes a pair (l -> r, d) when another label l' maps to the same r with d' >= d. So two pairs with equal d remove each other. It also keeps both pairs when one label l maps to two different labels r in two earlier sources, so the map has two values for l. The text resolves every conflict "in favor of the label pairing sharing the longest common duration". pyrover does this: it collects all pairs (l -> r, d) from the maps to all earlier sources. It keeps the pair with the largest d (ties: the earlier source), and drops every other pair with the same l or the same r. A label with no pair left keeps its own label. For the example of Figure 2 both readings give the same result. The tests show the two cases where they differ.
+3. **Same pair twice.** When two earlier sources give the same pair, pyrover compares the larger d. It does not add them. The paper does not say.
+4. **Rate of the order.** The paper ranks by "average DER". pyrover uses `interval_error(...).rate` with no collar. The rate follows the NIST rule (see below).
+5. **Direction of the rate.** The paper does not say which source is the reference. pyrover takes the other source as the reference and the ranked source as the hypothesis, and averages over all other sources. A source with no labelled time cannot be a reference, so pyrover skips it.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. |
+| `order` | `"der"` | `"der"`: rank by the mean `interval_error` rate against all other sources. A tie keeps the caller order. `"given"`: the caller order. |
+| `rank_weights` | `True` | The source of rank i gets `1 / i ** 0.1`. |
+| `speech` | `"total"` | `"total"` or `"winner"`. |
+
+The sources vote and tie in the order of `order`. A common label is the string `"{source index}:{label}"`. The index is the position of the source in the caller list that introduced the label. The first source of the order keeps all its labels under its own index. A label with no partner is named with the index of its own source. Two labels of one source must have different strings.
+
+## Result
+
+`IntervalResult` as in [IntervalVote](IntervalVote.md), with these values:
+
+- `mapping`: one dictionary for each source, in caller order, from its label to the common label.
+- `order`: the indexes of the sources in voting order.
+- `weights`: the final weight of each source, in caller order.
+
+`interval_error(reference, hypothesis)` gives `IntervalErrors(missed, false_alarm, confusion, reference_time, rate)`. `missed` is time with a reference label and no hypothesis label. `false_alarm` is the reverse. `confusion` is time where both have a label and the labels differ under the best injective map. There is no collar. `rate` is the sum of the three divided by `reference_time`, or `None` when `reference_time` is 0.
+
+The rule is the diarization error of the NIST plan (key `nist_rt09_plan`, section 6.1, PDF p. 4): the sum over the segments of dur * (max(N_Ref, N_Sys) - N_Correct), over the sum of dur * N_Ref, with segments cut at every change point. The plan computes "an optimum one-to-one mapping of reference speaker IDs to system output speaker IDs", which maximises the time that is attributed to both a reference label and its mapped label. With one label at a time in each source, N is 0 or 1, and the rule equals (missed + false alarm + confusion) over the reference time. `md-eval.pl` (key `nist_md_eval`, lines 2407 to 2409) computes the same sum over its evaluated time.
+
+The evaluated time is different. `interval_error` scores all time of the two labellings, so hypothesis time before the first or after the last reference interval counts as false alarm. Without a UEM file, `md-eval.pl` scores only the span from the first to the last reference interval (line 626 and `uem_from_rttm`, line 2245). To get the result of `md-eval.pl`, cut the hypothesis to that span first. With the same evaluated time, the two give the same error, except when two maps have the same overlap and a collar is used: then the tie can choose a different map. The map `map_speakers` is at line 2455.
+
+With `collar` above 0, time within the collar of each boundary of a reference interval is not scored. The map is computed on all time first, as `md-eval.pl` does (lines 1907 to 1913), and the zones come after. The default collar is 0, the default of `md-eval.pl` (line 185). The plan uses 0.25 s (option `-c` of `md-eval.pl`).
+
+## Example
+
+Three annotators mark stretches of a rail of 100 m. Each uses its own labels.
+
+```python
+from pyrover import DOVER
+
+a = [(0, 30, "x"), (30, 60, "y"), (70, 100, "x")]
+b = [(0, 28, "p"), (28, 62, "q"), (62, 100, "p")]
+c = [(5, 35, 1), (35, 60, 2), (75, 100, 1)]
+result = DOVER(order="given", rank_weights=False).combine([a, b, c])
+print(result.mapping)
+# ({'x': '0:x', 'y': '0:y'}, {'p': '0:x', 'q': '0:y'}, {1: '0:x', 2: '0:y'})
+for i in result.intervals:
+    print(i.start, i.end, i.label)
+# 0 30 0:x
+# 30 60 0:y
+# 70 100 0:x
+```
+
+## Simulation
+
+The test `test_dover_beats_the_mean_source_and_is_compared_with_the_best` builds a reference of 600 units with 4 labels. Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. For each seed, 20 items. The rate is the summed errors over the summed reference time. The paired bootstrap (B = 1000) compares DOVER with the best source.
+
+| Seed | Mean source | Best source | DOVER | DOVER minus best, 95% interval |
+| :--- | :--- | :--- | :--- | :--- |
+| 0 | 0.2801 | 0.2681 | 0.1002 | -0.1679 [-0.1951, -0.1419] |
+| 1 | 0.2602 | 0.2362 | 0.0942 | -0.1419 [-0.1664, -0.1199] |
+| 2 | 0.2763 | 0.2685 | 0.0940 | -0.1745 [-0.2021, -0.1481] |
+| 3 | 0.2836 | 0.2607 | 0.1042 | -0.1564 [-0.1843, -0.1295] |
+| 4 | 0.2703 | 0.2576 | 0.0975 | -0.1600 [-0.1847, -0.1366] |
+
+The simulation has independent noise in each source. With sources that share errors, a vote gains less.
+
+## Limits
+
+- The intervals of one source must not overlap. Overlapping labels need DOVER-Lap, which pyrover does not have.
+- The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). The global mapping would be exponential in the number of sources.
+- A tie goes to the first source in the order.
+
+## Source
+
+Key `stolcke2019`: Stolcke and Yoshioka 2019. Key `raj2021` for the Hungarian method and the edge weights. See [sources](../sources.md).
