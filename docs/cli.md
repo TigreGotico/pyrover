@@ -361,6 +361,7 @@ HybridSelect                 original
 | `LMROVER` | argument: `lm` |
 | `ClassAwareROVER` | argument: `classes` |
 | `EmbeddingSelect` | argument: `embed` |
+| `AcousticROVER` | argument: `scorer` |
 | `BayesROVER`, `AgreementROVER`, `DawidSkeneROVER` | fit or accuracies: call `fit` first, or give accuracies |
 | `IROVER`, `NaiveBayesROVER`, `TagPairROVER`, `WPDVROVER` | fit: call `fit` first |
 | `OracleROVER`, `OracleSelect` | reference: `combine` needs the reference |

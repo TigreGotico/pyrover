@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable
+import math
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 from pyrover.network import Network, Slot, Span
@@ -214,3 +215,92 @@ class MinRiskVoter(Voter):
                 if b != a
             )
             c.score = -risk
+
+
+def softmax(scores: Sequence[float], temperature: float) -> list[float]:
+    top = max(scores)
+    exps = [math.exp((x - top) / temperature) for x in scores]
+    total = _add(exps)
+    return [x / total for x in exps]
+
+
+class AcousticVoter(Voter):
+    """The vote share mixed with an outside score of each candidate in one window of the input (for speech: the
+    log-likelihood ratio of a forced alignment of the window with that candidate, against a free phone loop).
+
+    `scorer(candidates, slot, net)` returns one score per candidate (higher is better), or `None` when it cannot
+    score the slot. A list of another length raises `ValueError`. The scores of one slot must come from the same
+    window, so that they compare.
+
+    score(k) = alpha * W(k) / W + (1 - alpha) * softmax(score / temperature)(k)
+
+    A slot falls back to the plain share when the scorer gives `None` (for the slot or for one candidate), when a
+    score is NaN or positive infinity, when all scores are negative infinity, or when the best outside score leads
+    the second by less than `margin`. One negative-infinity score remains usable and gets zero acoustic weight when
+    another score is finite. With `null_first`, the slot also falls back when no word has a finite score. The null
+    candidate is then decided first: null against the best word, by the same mix over two classes (word share = the
+    share of all words); the words are then ranked among themselves, and the best word gets the score of the word
+    class. The candidate scores are ranking scores and do not sum to 1."""
+
+    def __init__(
+        self,
+        scorer: Callable[[list[Candidate], Slot, Network], Sequence[float | None] | None],
+        alpha: float = 0.5,
+        temperature: float = 1.0,
+        margin: float = 0.0,
+        null_first: bool = False,
+        tie_break=None,
+    ):
+        super().__init__(tie_break)
+        if not math.isfinite(alpha) or not 0 <= alpha <= 1:
+            raise ValueError(f"alpha must be in [0, 1], got {alpha}")
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError(f"temperature must be finite and greater than 0, got {temperature}")
+        if not math.isfinite(margin) or margin < 0:
+            raise ValueError(f"margin must be finite and 0 or greater, got {margin}")
+        self.scorer = scorer
+        self.alpha = alpha
+        self.temperature = temperature
+        self.margin = margin
+        self.null_first = null_first
+
+    def score(self, candidates, slot, net):
+        total = total_weight(net)
+        shares = [c.weight / total for c in candidates]
+        for c, share in zip(candidates, shares):
+            c.score = share
+        if len(candidates) < 2 or self.alpha == 1.0:
+            return
+        outside = self.scorer(candidates, slot, net)
+        if outside is None:
+            return
+        if len(outside) != len(candidates):
+            raise ValueError("scorer must return one score per candidate")
+        if any(x is None for x in outside):
+            return
+        if any(math.isnan(x) or x == math.inf for x in outside):
+            return
+        if max(outside) == -math.inf:
+            return
+        top = sorted(outside, reverse=True)
+        if top[0] - top[1] < self.margin:
+            return
+        words = [i for i, c in enumerate(candidates) if c.key is not None]
+        nulls = [i for i, c in enumerate(candidates) if c.key is None]
+        if not (self.null_first and nulls and words):
+            for c, share, p in zip(candidates, shares, softmax(outside, self.temperature)):
+                c.score = self.alpha * share + (1 - self.alpha) * p
+            return
+        if max(outside[i] for i in words) == -math.inf:
+            return
+        null = nulls[0]
+        best = max(words, key=lambda i: outside[i])
+        p_word = softmax([outside[best], outside[null]], self.temperature)[0]
+        share_word = _add(shares[i] for i in words)
+        word_class = self.alpha * share_word + (1 - self.alpha) * p_word
+        candidates[null].score = 1 - word_class
+        within = softmax([outside[i] for i in words], self.temperature)
+        mixed = [self.alpha * shares[i] / share_word + (1 - self.alpha) * p for i, p in zip(words, within)]
+        top_mixed = max(mixed)
+        for i, m in zip(words, mixed):
+            candidates[i].score = word_class * m / top_mixed

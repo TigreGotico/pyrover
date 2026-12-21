@@ -61,7 +61,7 @@ PLAIN = {
 }
 FITTED = {"BayesROVER", "IROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER"}
 NOT_FUZZED = {
-    "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "EmbeddingSelect", "IntervalVote",
+    "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "EmbeddingSelect", "IntervalVote",
     "LMROVER", "NBestROVER", "OracleROVER", "OracleSelect", "WeightedROVER",
 }
 

@@ -79,6 +79,7 @@ from pyrover.reliability import (
 from pyrover.result import Decision, Result
 from pyrover.rover import (
     ROVER,
+    AcousticROVER,
     SCTKROVER,
     AvgConfidenceROVER,
     MaxConfidenceROVER,
@@ -103,6 +104,7 @@ from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
 from pyrover.stacked import StackedROVER, StackedVoter, TagPairROVER, WPDVROVER
 from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import (
+    AcousticVoter,
     Candidate,
     ConfidenceVoter,
     FrequencyVoter,
@@ -154,10 +156,13 @@ def catalogue() -> dict[str, str]:
         "IntervalVote": "original",
         "DOVER": "stolcke2019",
         "DOVERLap": "raj2021",
+        "AcousticROVER": "original",
     }
 
 
 __all__ = [
+    "AcousticROVER",
+    "AcousticVoter",
     "Contest",
     "PairAgreement",
     "PairErrors",

@@ -10,6 +10,7 @@ from pyrover.network import Network
 from pyrover.result import Decision, Result
 from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import (
+    AcousticVoter,
     Candidate,
     ConfidenceVoter,
     FrequencyVoter,
@@ -248,6 +249,16 @@ class AvgConfidenceROVER(ROVER):
     def __init__(self, alpha: float = 0.2, null_conf: float = 0.8, default_conf=None, **kwargs):
         _refuse_voter(self, kwargs)
         voter = ConfidenceVoter("avg", alpha, null_conf, default_conf=default_conf)
+        super().__init__(voter=voter, **kwargs)
+
+
+class AcousticROVER(ROVER):
+    """The vote share mixed with an outside score of each candidate (`AcousticVoter`)."""
+
+    def __init__(self, scorer, alpha: float = 0.5, temperature: float = 1.0, margin: float = 0.0,
+                 null_first: bool = False, **kwargs):
+        _refuse_voter(self, kwargs)
+        voter = AcousticVoter(scorer, alpha, temperature, margin, null_first)
         super().__init__(voter=voter, **kwargs)
 
 

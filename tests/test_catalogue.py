@@ -44,6 +44,7 @@ EXPECTED = {
     "IntervalVote": "original",
     "DOVER": "stolcke2019",
     "DOVERLap": "raj2021",
+    "AcousticROVER": "original",
 }
 
 
