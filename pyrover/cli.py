@@ -142,10 +142,26 @@ def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = Fal
     return [(k, [dataclasses.replace(f.get(k, _EMPTY), source=n) for f, n in zip(files, names)]) for k in keys]
 
 
+def _unique_names(paths: list[str]) -> list[str]:
+    """The file stems. Files with one name get their paths instead, and a path given again gets `#2`, `#3`."""
+    names = [Path(p).stem for p in paths]
+    while True:
+        longer = [p if names.count(n) > 1 else n for p, n in zip(paths, names)]
+        if longer == names:
+            break
+        names = longer
+    unique: list[str] = []
+    for name in names:
+        candidate, k = name, 2
+        while candidate in unique:
+            candidate, k = f"{name}#{k}", k + 1
+        unique.append(candidate)
+    return unique
+
+
 def _names(args, paths: list[str]) -> list[str]:
     if args.names is None:
-        stems = [Path(p).stem for p in paths]
-        return [p if stems.count(s) > 1 else s for p, s in zip(paths, stems)]
+        return _unique_names(paths)
     names = args.names.split(",")
     if len(names) != len(paths):
         raise CliError(f"--names gives {len(names)} names for {len(paths)} files")
@@ -263,13 +279,18 @@ def _diagnose(args) -> str:
 
 
 class _TextWords:
-    """A vote on characters, scored on the words of its output text, split as the file format splits them."""
+    """A class scored on the words of its output text, which for a vote on characters are not its tokens.
 
-    def __init__(self, engine, fmt: str):
-        self.engine, self.separator = engine, " " if fmt == "segments" else None
+    A word of a file holds no space, so the text of a vote on words splits into its tokens again."""
+
+    def __init__(self, engine):
+        self.engine = engine
+
+    def fit(self, sources, references):
+        self.engine.fit(sources, references)
 
     def combine(self, sources):
-        return SimpleNamespace(values=[w for w in self.engine.combine(sources).text.split(self.separator) if w])
+        return SimpleNamespace(values=[w for w in self.engine.combine(sources).text.split(" ") if w])
 
 
 def _tune_class(name: str, fmt: str):
@@ -359,8 +380,7 @@ def _tune(args) -> str:
 
     def make(**params):
         try:
-            engine = cls(**params)
-            return _TextWords(engine, args.format) if args.cls == "CharROVER" else engine
+            return _TextWords(cls(**params))
         except TypeError as e:
             if "unexpected keyword argument" in str(e):
                 raise CliError(f"class {args.cls} does not take the parameters {', '.join(params)} ({e})") from None
@@ -479,7 +499,7 @@ def main(argv=None) -> int:
         return 2
     if args.output:
         try:
-            Path(args.output).write_text(text, encoding="utf-8", errors="backslashreplace")
+            Path(args.output).write_text(text, encoding="utf-8")
         except OSError as e:
             print(f"pyrover: error: cannot write {args.output}: {e.strerror}", file=sys.stderr)
             return 2

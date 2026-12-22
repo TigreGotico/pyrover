@@ -10,7 +10,10 @@ from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import Candidate, form, total_weight
 
 
-_GAP_TOLERANCE = 1e-9  # seconds; 0.5 - 0.4 is a pause of 0.1
+def _is_pause(end: float, start: float, min_gap: float) -> bool:
+    """`start - end >= min_gap`, with room for float rounding: 0.5 - 0.4 is a pause of 0.1."""
+    tolerance = max(1e-9, 4 * math.ulp(max(abs(end), abs(start))))  # the float step grows with the times
+    return start - end >= min_gap - tolerance
 
 
 @dataclass(slots=True)
@@ -132,7 +135,7 @@ class Result:
                     t = sources[s].tokens[i]
                     if t.start is not None and t.end is not None:
                         start_from[j] = min(start_from[j], t.start)
-        return [b for b in cuts if end_before[b] > -inf and start_from[b] < inf and start_from[b] - end_before[b] >= min_gap - _GAP_TOLERANCE]
+        return [b for b in cuts if end_before[b] > -inf and start_from[b] < inf and _is_pause(end_before[b], start_from[b], min_gap)]
 
     def _chunk(self, s: int, b: int, low: list, high: list) -> Result:
         parent = self.network

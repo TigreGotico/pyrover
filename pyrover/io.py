@@ -29,10 +29,10 @@ def _read_text(path, encoding: str = "utf-8-sig", line_end: re.Pattern = _LINE_E
     """The text of a file. A decode error is a `ValueError` with the path and the line."""
     with open(path, "rb") as f:
         data = f.read()
-    try:
-        return data.decode(encoding)
+    try:  # TextIOWrapper takes what `open` takes, None and "locale" included
+        return io.TextIOWrapper(io.BytesIO(data), encoding=encoding, newline="").read()
     except UnicodeDecodeError as e:
-        number = len(line_end.findall(e.object[: e.start].decode(encoding, "replace"))) + 1
+        number = len(line_end.findall(e.object[: e.start].decode(e.encoding, "replace"))) + 1
         raise ValueError(f"{path}, line {number}: not valid {e.encoding}: {e.reason}") from None
 
 
@@ -129,29 +129,47 @@ def _json_error(path, number: int, error: json.JSONDecodeError) -> ValueError:
     return ValueError(f"{path}, line {number}, column {error.colno}: {error.msg}")
 
 
+def _indent(line: str) -> int:
+    return len(line) - len(line.lstrip())
+
+
 def _is_object_line(line: str) -> bool:
-    if not line.startswith("{"):
+    if not line.lstrip().startswith("{"):
         return False
     try:
         return isinstance(json.loads(line), dict)
-    except json.JSONDecodeError:
+    except ValueError:
         return False
+
+
+def _loads(text: str, where: str):
+    """`json.loads`; an error that is not about the syntax, such as a too long integer, names `where`."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as e:
+        raise ValueError(f"{where}: {e}") from None
 
 
 def _json_or_lines(text: str, path):
     """One JSON value, or else the list of the values of JSON lines."""
     try:
-        return json.loads(text)
+        return _loads(text, str(path))
     except json.JSONDecodeError as e:
         whole = e
     rows = [(number, line) for number, line in enumerate(text.split("\n"), 1) if line.strip()]
     data = []
     for number, line in rows:
         try:
-            data.append(json.loads(line))
+            data.append(_loads(line, f"{path}, line {number}"))
         except json.JSONDecodeError as e:
-            # JSON lines: the first line opens an object, and it or the next line is one object by itself
-            if rows[0][1].startswith("{") and any(_is_object_line(row) for _, row in rows[:2]):
+            # JSON lines: the first line opens an object, and it or the next line is one object by itself.
+            # A line that is indented deeper than the first one is inside a formatted value.
+            first = rows[0][1]
+            if first.lstrip().startswith("{") and any(
+                _indent(row) <= _indent(first) and _is_object_line(row) for _, row in rows[:2]
+            ):
                 raise _json_error(path, number, e) from None
             raise _json_error(path, whole.lineno, whole) from None
     return data
@@ -212,7 +230,7 @@ def read_words(
     """
     stem = Path(path).stem
     try:
-        data = json.loads(_read_text(path))
+        data = _loads(_read_text(path), str(path))
     except json.JSONDecodeError as e:
         raise _json_error(path, e.lineno, e) from None
     if isinstance(data, dict):

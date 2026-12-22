@@ -33,7 +33,7 @@ A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts i
 | `Select` classes | no source | no source to choose from |
 | `Abstain` with `outcome="keep_anchor"`, `Protect` | an `anchor` that is outside `0 .. n - 1`, or a name that matches a number of sources other than 1 | the message names that anchor |
 
-Any other exception, and any run that takes more than 20 s, is a failure. A refusal of a valid anchor is a failure. The alarm uses `SIGALRM`, so the time limit works on Unix only.
+Any other exception, and any run that takes more than 20 s of CPU time, is a failure. A refusal of a valid anchor is a failure. The timer is `ITIMER_PROF`, so the time limit works on Unix only. A run that waits and uses no CPU is not stopped.
 
 Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect`, `TimeROVER`) get fully confident or fully timed sources in 80 % of their cases.
 

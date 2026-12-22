@@ -683,3 +683,8 @@ def test_rttm_fraction_times_are_written(tmp_path):
     path = tmp_path / "s.rttm"
     write_rttm(path, {"m": [Interval(Fraction(1, 3), 1, "a")]})
     assert path.read_text() == "SPEAKER m 1 0.333 0.667 <NA> <NA> a <NA> <NA>\n"
+
+
+def test_rttm_removes_a_bom_from_the_first_line_only():
+    out = read_rttm([speaker("a", 0.0), "\ufeff" + speaker("b", 1.0)])
+    assert [iv.label for iv in out["m"]] == ["a"]

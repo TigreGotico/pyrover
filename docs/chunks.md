@@ -54,7 +54,7 @@ With `min_gap > 0`, the boundary needs a pause in the sources:
 
 - `last_end` is the largest `end` of all timed source tokens in the slots before `b`. All sources of the network count, not only the output tokens.
 - `next_start` is the smallest `start` of the timed source tokens in the slots from `b`.
-- The boundary is allowed when `next_start - last_end >= min_gap - 1e-9`. The tolerance is for float rounding: `0.5 - 0.4` counts as a pause of 0.1.
+- The boundary is allowed when `next_start - last_end >= min_gap - tolerance`. The tolerance is for float rounding: `0.5 - 0.4` counts as a pause of 0.1. It is 1e-9 seconds, or 4 times the float step (`math.ulp`) of the two times when that is larger. At epoch seconds (1.7e9) it is about 1e-6 seconds.
 
 A side with no timed source token fails every `min_gap > 0`. A source token that runs over a pause blocks the cut there.
 

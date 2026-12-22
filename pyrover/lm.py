@@ -63,6 +63,8 @@ class ArpaLM:
                 if n not in counts:
                     raise ValueError(f"line {number}: {head} is not in the \\data\\ section")
             elif n == 0:
+                if head == "\\data\\":  # the marker can occur again before the sections
+                    continue
                 header = re.fullmatch(r"ngram\s+(\d+)\s*=\s*(\d+)", line.strip())
                 if header is None:
                     raise ValueError(f"line {number}: expected an ngram count or a section, got {line.strip()!r}")

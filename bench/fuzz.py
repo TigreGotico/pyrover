@@ -483,24 +483,24 @@ def _alarm(_signum, _frame):
 
 def attempt(kind, hyps, spec):
     """('ok'|'refused', None) or ('fail', signature, message)."""
-    signal.signal(signal.SIGALRM, _alarm)
-    signal.alarm(CASE_SECONDS)
+    signal.signal(signal.SIGPROF, _alarm)
+    signal.setitimer(signal.ITIMER_PROF, CASE_SECONDS)  # CPU time, so that a loaded machine is not a hang
     try:
         result = run_case(kind, hyps, spec)
         return ("refused" if result is None else "ok"), None, None
     except Violation as e:
         return "fail", e.name, str(e)
     except _Timeout:
-        return "fail", "hang", f"more than {CASE_SECONDS} s"
+        return "fail", "hang", f"more than {CASE_SECONDS} s of CPU"
     except Exception as e:
         return "fail", f"{type(e).__name__}: {re.sub(r'[0-9]+', 'N', str(e))[:80]}", f"{type(e).__name__}: {e}"
     finally:
-        signal.alarm(0)
+        signal.setitimer(signal.ITIMER_PROF, 0)
 
 
 # ---- shrinking -------------------------------------------------------------------------------------------
 
-# A hang costs CASE_SECONDS for each attempt that still hangs, so a hang gets 8 attempts (at most 160 s), then
+# A hang costs CASE_SECONDS for each attempt that still hangs, so a hang gets 8 attempts (at most 160 s of CPU), then
 # the shrink stops with the smallest case found.
 HANG_ATTEMPTS = 8
 

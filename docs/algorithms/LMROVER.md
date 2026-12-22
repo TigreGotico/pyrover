@@ -102,7 +102,7 @@ By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 =
 
 The format. The ARPA back-off format is a text format: "The ARPA backoff format was developed by Doug Paul at MIT Lincoln Labs". The header `\data\` lists "the number of N-grams of each length" as `ngram n=count`. Each section `\n-grams:` has one line for each n-gram: the log10 probability, the n words, and "optionally followed by the logarithm (base 10) of the backoff weight". The file ends with `\end\`.
 
-`ArpaLM` ignores every line before `\data\`, as SRILM does. A header line can have spaces around the number and around `=`, as in `ngram  1=         6`, which IRSTLM writes.
+`ArpaLM` ignores every line before `\data\`, as SRILM does. The line `\data\` can occur again before the first section. A header line can have spaces around the number and around `=`, as in `ngram  1=         6`, which IRSTLM writes.
 
 pyrover splits each line on any white space. The manual page ngram-format(5) names no separator character. It says: "There is no way to specify words with embedded whitespace."
 

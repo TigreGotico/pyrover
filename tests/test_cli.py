@@ -1165,3 +1165,34 @@ def test_an_encoding_error_names_the_file_and_the_line(tmp_path, capsys, fmt, da
     path.write_bytes(data)
     err = error_line(*run(capsys, "combine", path, "--format", fmt))
     assert f"{path}, line {line}: not valid utf-8" in err
+
+
+# the names of the systems always differ
+
+@pytest.mark.parametrize("files, names", [
+    (["out.txt", "s/out.txt", "out.txt.txt"], ["out.txt", "s/out.txt", "out.txt.txt"]),
+    (["out.txt", "out.txt"], ["out.txt", "out.txt#2"]),
+    (["a.txt", "a.txt", "s/a.txt"], ["a.txt", "a.txt#2", "s/a.txt"]),
+])
+def test_the_names_of_the_systems_differ_in_every_case(tmp_path, capsys, monkeypatch, files, names):
+    monkeypatch.chdir(tmp_path)
+    Path("s").mkdir()
+    for f in files:
+        Path(f).write_text("a b\n")
+    code, out, _ = run(capsys, "diagnose", *files)
+    assert code == 0
+    pairs = [line.split()[:2] for line in out.splitlines()[1:]]
+    assert pairs == [[a, b] for i, a in enumerate(names) for b in names[i + 1:]]
+
+
+def test_tune_counts_no_word_in_an_empty_output_of_characters(tmp_path, capsys):
+    # item r2 has no words in the reference and in the systems: no error, so the held-out WER of its fold is 0
+    for name in ("h1", "h2", "ref"):
+        (tmp_path / f"{name}.tsv").write_text("r1\t0\t1\ta\nr2\t0\t1\t\n", encoding="utf-8")
+    code, out, _ = run(
+        capsys, "tune", tmp_path / "h1.tsv", tmp_path / "h2.tsv", "--ref", tmp_path / "ref.tsv",
+        "--format", "segments", "--ks", "2", "--class", "CharROVER",
+    )
+    assert code == 0
+    assert [line.split()[-1] for line in out.splitlines() if "held-out WER" in line and "groups" not in line] == ["0.00", "0.00"]
+    assert "inf" not in out

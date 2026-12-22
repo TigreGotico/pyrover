@@ -4,6 +4,7 @@ import importlib.util
 import random
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -375,3 +376,30 @@ def test_another_failure_is_shrunk_without_the_cap(monkeypatch):
     small = fuzz.shrink("edits", hyps, ("policy", "ROVER", "given", ()), "I1 other")
     assert len(calls) > fuzz.HANG_ATTEMPTS
     assert small == []
+
+
+def _case():
+    return "edits", [Hypothesis.of("a b"), Hypothesis.of("a c")], ("class", "ROVER")
+
+
+def test_an_endless_loop_in_the_engine_is_stopped(monkeypatch):
+    def loop(self, network):
+        while True:
+            pass
+
+    monkeypatch.setattr(ROVER, "_decide", loop)
+    monkeypatch.setattr(fuzz, "CASE_SECONDS", 1)
+    assert fuzz.attempt(*_case()) == ("fail", "hang", "more than 1 s of CPU")
+
+
+def test_time_that_passes_without_cpu_is_not_a_hang(monkeypatch):
+    # a loaded machine gives a case more wall time than CPU time
+    decide = ROVER._decide
+
+    def waits(self, network):
+        time.sleep(1.5)
+        return decide(self, network)
+
+    monkeypatch.setattr(ROVER, "_decide", waits)
+    monkeypatch.setattr(fuzz, "CASE_SECONDS", 1)
+    assert fuzz.attempt(*_case()) == ("ok", None, None)

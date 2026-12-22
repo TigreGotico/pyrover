@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import locale
 import sys
 
 import pytest
@@ -593,3 +594,46 @@ def test_a_quoted_crowd_header_after_a_bom_is_read():
     text = '\ufeff"INPUT:audio"\t"OUTPUT:transcription"\t"ASSIGNMENT:worker_id"\n"c"\t"x y"\t"w"\n'
     answers = read_crowd(text)
     assert [(h.source, [t.value for t in h.tokens]) for h in answers["c"]] == [("w", ["x", "y"])]
+
+
+@pytest.mark.parametrize("text, line", [
+    ('  {"text":""}\n {"text":""}\n {bad\n', 3),
+    ('  {bad\n  {"text":""}\n', 1),
+    # the first line does not open an object, so this is one formatted value: the fault is after the array
+    ('[\n{"word": "a", "start": 0, "end": 1}\n]]\n', 3),
+])
+def test_the_line_of_a_json_error(tmp_path, text, line):
+    path = tmp_path / "v.json"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        read_vosk(path)
+    assert str(error.value).startswith(f"{path}, line {line}, column ")
+
+
+@pytest.mark.parametrize("reader, text, where", [
+    (read_vosk, "[%s]", ""),
+    (read_words, "[%s]", ""),
+    (read_vosk, '{"text":""}\n{"text":%s}\n', ", line 2"),
+])
+def test_a_too_long_integer_names_the_file(tmp_path, reader, text, where):
+    path = tmp_path / "v.json"
+    path.write_text(text % ("1" * 5000), encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        reader(path)
+    assert str(error.value).startswith(f"{path}{where}: ")
+
+
+@pytest.mark.parametrize("encoding", [None, "locale", "utf-8"])
+def test_read_ctm_takes_the_encodings_that_open_takes(tmp_path, encoding):
+    path = tmp_path / "s.ctm"
+    path.write_text("m 1 0 1 a\n", encoding="ascii")
+    assert [t.value for t in read_ctm(path, encoding=encoding)[("m", "1")].tokens] == ["a"]
+
+
+@pytest.mark.parametrize("encoding", [None, "locale", "utf-8", "ascii"])
+@pytest.mark.skipif(locale.getencoding().lower() != "utf-8", reason="the bad byte is valid in this locale")
+def test_a_bad_byte_names_the_line_for_every_encoding_argument(tmp_path, encoding):
+    path = tmp_path / "s.ctm"
+    path.write_bytes(b"m 1 0 1 a\nm 1 1 1 caf\xe9\n")
+    with pytest.raises(ValueError, match=r"s\.ctm, line 2: not valid (utf-8|ascii)"):
+        read_ctm(path, encoding=encoding)

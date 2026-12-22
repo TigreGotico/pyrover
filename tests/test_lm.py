@@ -711,3 +711,11 @@ def test_arpa_an_encoding_error_names_the_file_and_the_line(tmp_path):
     with pytest.raises(ValueError) as error:
         ArpaLM.read(path)
     assert str(error.value).startswith(f"{path}, line 3: not valid utf-8: ")
+
+
+def test_arpa_a_preamble_line_with_the_word_data_is_not_the_header():
+    assert parse("training data\nbuilt by X\n" + BIGRAM).logprob(("the",), "cat") == -0.4
+
+
+def test_arpa_a_second_data_line_before_the_counts_is_read():
+    assert parse("\\data\\\n" + BIGRAM).logprob(("the",), "cat") == -0.4

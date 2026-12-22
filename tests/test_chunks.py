@@ -338,3 +338,18 @@ def test_a_max_len_too_large_for_a_float_raises_value_error():
 def test_a_pause_of_min_gap_counts_despite_float_rounding(min_gap, chunks):
     source = Hypothesis((Token("a", 0.0, 0.4), Token("b", 0.5, 0.9), Token("c", 1.0, 1.4)))
     assert [c.text for c in ROVER().combine([source, source]).chunks(1, min_gap=min_gap)] == chunks
+
+
+# the pause is short of min_gap by less than, and by more than, the tolerance of 1e-9 s
+@pytest.mark.parametrize("short, chunks", [(5e-10, ["a", "b"]), (1e-8, ["a b"])])
+def test_the_size_of_the_pause_tolerance(short, chunks):
+    source = Hypothesis((Token("a", 0.0, 0.4), Token("b", 0.5 - short, 0.9)))
+    assert [c.text for c in ROVER().combine([source, source]).chunks(1, min_gap=0.1)] == chunks
+
+
+# at 1.7e9 s the float step is 2.4e-7 s
+@pytest.mark.parametrize("pause, n", [(0.1, 41), (0.09999, 1)])
+def test_pauses_at_epoch_seconds(pause, n):
+    base = 1_700_000_000.0
+    source = Hypothesis(tuple(Token("a", base + i * (0.3 + pause), base + i * (0.3 + pause) + 0.3) for i in range(41)))
+    assert len(ROVER().combine([source, source]).chunks(1, min_gap=0.1)) == n

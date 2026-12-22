@@ -14,7 +14,7 @@ pyrover --version
 
 `pyrover --version` prints `pyrover` and the version of the package.
 
-The standard output and the file of `--output` are UTF-8, whatever the locale. A character that UTF-8 cannot hold, such as a byte of a file name that is not UTF-8, is written as a backslash escape.
+The standard output and the file of `--output` are UTF-8, whatever the locale. A character that UTF-8 cannot hold, such as a byte of a file name that is not UTF-8, is written as a backslash escape. A Python program that calls `pyrover.cli.main` finds its `sys.stdout` in this state after the call.
 
 An error in a file or in an option prints one line, `pyrover: error: ...`, on the standard error. The exit code is 2. A run with no error has exit code 0.
 
@@ -28,7 +28,7 @@ An error in a file or in an option prints one line, `pyrover: error: ...`, on th
 | `segments` | the tab form of `read_segments` | the keys `(name, start)` of all files, sorted | The system has an empty output for that key. |
 | `ctm` | the CTM form of `read_ctm` | the pairs (waveform, channel) of all files, sorted | The system has an empty output for that item. |
 
-The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. `--names a,b,c` sets the names. It needs one name for each file. The names must differ, and none is empty.
+The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. The names always differ: a path that you give again gets `#2`, then `#3`. `--names a,b,c` sets the names. It needs one name for each file. The names must differ, and none is empty.
 
 A key to name one item, for `inspect`, is the line number for `text`, `name@start` for `segments` (for example `kitchen@0.5`), and `waveform:channel` for `ctm`. The same keys label the rows of `score --per-item`.
 
@@ -218,7 +218,7 @@ A dash stands for a ratio that has no value.
 - `--subsets prefix|all` tries the best systems of each size (`prefix`, the default), or every subset of each size (`all`, at most 12 systems).
 - `--grid NAME=V1,V2,...` gives the values of one parameter of the class. Repeat it for more parameters: every combination is tried. A value is read as JSON, so `0.5`, `3`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that is repeated, a name with no values and a name that the class does not take are errors. A value that makes the class fail, for example `gaps=x`, is an error that names the `--grid` values.
 - `--class` is the class to tune. The default is `ROVER`.
-- The errors are counted in the words of the files. A word of the output is a token of the vote. `CharROVER` votes on characters, so its output text is split into words as the format splits a text.
+- The errors are counted in the words of the files. The words of an output are the parts of its text between spaces, also for `CharROVER`, which votes on characters.
 
 Groups:
 
