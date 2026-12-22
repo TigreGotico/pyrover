@@ -15,7 +15,7 @@ The errors are `edit_counts(reference, output).errors`. A string reference is sp
 
 ## API
 
-```python
+```python no-run: a signature, not a program
 tune.select(make, items, *, ks=None, grid=None, subsets="prefix", folds=None, fit=False)
 ```
 
@@ -63,7 +63,7 @@ for reference, group in zip(words, "AABBCC"):
     items.append(tune.Item(sources, reference, group))
 
 result = tune.select(lambda: ROVER(), items, ks=(3, 5), subsets="all")
-print(sorted(result.final.sources), result.held_out_wer, result.best_single_held_out_wer)
+print(sorted(result.final.sources), result.held_out_wer, result.best_single_held_out_wer)  # [0, 2, 3] 0.0 0.25
 assert sorted(result.final.sources) == [0, 2, 3]  # the vote of sources 0, 2 and 3 is exact
 assert result.held_out_wer == 0.0
 assert result.best_single_held_out_wer == 0.25  # the best single source has 1 error in 4 words

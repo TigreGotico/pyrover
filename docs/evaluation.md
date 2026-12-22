@@ -29,7 +29,7 @@ The method needs segments with independent results. The paper (section 3) says t
 
 The functions take the segments that the caller gives. To use one segment for each speaker, sum `n` and `e` over the utterances of each speaker:
 
-```python
+```python no-run: speakers, refs and hyps are the reader's data
 from collections import defaultdict
 
 by_speaker = defaultdict(lambda: [0, 0])
@@ -77,7 +77,9 @@ hyps_b = ["the cat sat on a mat", "a log ran", "it is late now", "we eat noon"]
 a = segment_counts(refs, hyps_a)
 b = segment_counts(refs, hyps_b)
 print(bootstrap_wer(a, B=2000, seed=1))
+# WERInterval(wer=0.1176..., wer_boot=0.1149..., se_boot=0.0513..., low=0.0, high=0.2, B=2000, alpha=0.05, segments=4, redrawn=0)
 print(paired_bootstrap(a, b, B=2000, seed=1))
+# PairedInterval(delta=-0.0588..., delta_boot=-0.0631..., se_boot=0.1038..., low=-0.2666..., high=0.125, poi=0.6205, B=2000, alpha=0.05, segments=4, redrawn=0)
 ```
 
 ## Speed

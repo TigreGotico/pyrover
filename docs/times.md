@@ -26,7 +26,9 @@ The first supporter with times gives the tokens. A heavier source without times 
 from pyrover import ROVER, Token as T
 
 result = ROVER().combine([[T("a", 1.0, 2.0)], [T("a")]], weights=[1, 3])
-# a: start 1.0, end 2.0, no flag
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a 1.0 2.0
 ```
 
 ## Rule 2: borrow from another candidate
@@ -35,7 +37,9 @@ The word comes from the output form of the winner. The times come from the timed
 
 ```python
 result = ROVER().combine([[T("a")], [T("a")], [T("b", 1.18, 1.60)]])
-# a: start 1.18, end 1.6, flag time_borrowed
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a 1.18 1.6 time_borrowed
 ```
 
 When the winner has k tokens, the borrowed span is split into k equal parts.
@@ -47,28 +51,43 @@ No cell of the slot has times. The slot takes equal parts of the gap between the
 ```python
 a, c = T("a", 0.0, 1.0), T("c", 1.6, 2.0)
 result = ROVER().combine([[a, T("b"), c]] * 2)
-# b: start 1.0, end 1.6, flag time_interpolated
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a 0.0 1.0
+# b 1.0 1.6 time_interpolated
+# c 1.6 2.0
 ```
 
 A run of untimed decisions shares the gap in equal parts, in order.
 
 ```python
 result = ROVER().combine([[a, T("b"), T("x"), T("d", 1.6, 2.0)]] * 2)
-# b: 1.0 to 1.3, x: 1.3 to 1.6, both flagged
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a 0.0 1.0
+# b 1.0 1.3 time_interpolated
+# x 1.3 1.6 time_interpolated
+# d 1.6 2.0
 ```
 
 An untimed decision at the start or the end of the output has one neighbour only. It keeps the times of its source token, `None` when that token has none, and it has no flag. The same holds when the earlier end is after the later start.
 
 ```python
 result = ROVER().combine([[T("a"), T("b", 1.0, 2.0)]] * 2)
-# a: None, None, no flag
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a None None
+# b 1.0 2.0
 ```
 
 ## Rule 4: no times anywhere
 
 ```python
 result = ROVER().combine(["a b", "a b"])
-# every token has start None and end None, no flag
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a None None
+# b None None
 ```
 
 ## Segment bounds
@@ -81,7 +100,11 @@ from pyrover import Hypothesis
 meta = {"start": 0.0, "end": 3.0}
 src = Hypothesis((T("a"), T("b", 1.0, 2.0), T("c")), meta=meta)
 result = ROVER(segment_bounds=True).combine([src, src])
-# a: 0.0 to 1.0, c: 2.0 to 3.0, both flagged time_interpolated
+for t, d in zip(result.tokens, result.decisions):
+    print(t.value, t.start, t.end, *sorted(d.flags))
+# a 0.0 1.0 time_interpolated
+# b 1.0 2.0
+# c 2.0 3.0 time_interpolated
 ```
 
 - A run without an earlier neighbour takes the span start as the earlier end.

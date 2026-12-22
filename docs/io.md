@@ -83,14 +83,19 @@ The reader checks each word in file order, and the first bad word raises `ValueE
 
 Example. The spacing object has no word, so the filter drops it:
 
-```json
-{"words": [{"type": "word", "text": "red", "start": 0.5, "end": 0.9},
-           {"type": "spacing", "text": " ", "start": 0.9, "end": 1.0},
-           {"type": "word", "text": "cup", "start": 1.0, "end": 1.4}]}
-```
-
 ```python
-read_words("kitchen.json", value="text", kind=("type", "word"), conf=None).tokens
+import tempfile
+from pathlib import Path
+
+from pyrover import read_words
+
+words = """{"words": [{"type": "word", "text": "red", "start": 0.5, "end": 0.9},
+           {"type": "spacing", "text": " ", "start": 0.9, "end": 1.0},
+           {"type": "word", "text": "cup", "start": 1.0, "end": 1.4}]}"""
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder, "kitchen.json")
+    path.write_text(words, encoding="utf-8")
+    print(read_words(path, value="text", kind=("type", "word"), conf=None).tokens)
 ```
 
 Output:

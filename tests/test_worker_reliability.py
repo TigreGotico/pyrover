@@ -118,6 +118,12 @@ def test_the_fitted_accuracy_keys_follow_the_sorted_source_names(cls):
     assert list(fit.accuracies) == ["a", "b", "c"]
 
 
+def test_dawid_skene_keys_are_sorted_with_an_unsorted_first_pattern():
+    items = [item("b:x", "c:x"), item("a:x", "b:x", "c:y")]
+    fit = DawidSkeneROVER(by="source", max_iter=1).fit(items)
+    assert list(fit.accuracies) == ["a", "b", "c"]
+
+
 @pytest.mark.parametrize("cls", CLASSES)
 def test_items_may_have_different_numbers_of_sources_by_source_but_not_by_index(cls):
     items = [item("a:x", "b:x"), item("a:x")]

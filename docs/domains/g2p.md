@@ -16,7 +16,7 @@ A phone of two characters, such as `tʃ`, is one token. Give each system as a st
 
 `ZeroOne`, the default cost, treats all unequal phones as equal: /b/ against /p/ costs the same as /b/ against /t/. When the alignment has a tie, this can pair /b/ with the wrong phone. `DistanceCost` makes the cost of a pair the phone distance times `scale`, so a close phone pairs first.
 
-```python no-run
+```python no-run: phone_distance is the reader's function
 from pyrover import ROVER, DistanceCost
 
 ROVER(cost=DistanceCost(phone_distance))
@@ -30,7 +30,7 @@ The function `orthography2ipa.distance.segment_distance` (TigreGotico) is one su
 
 pyrover does not depend on that library, so the docs test does not run this block:
 
-```python no-run
+```python no-run: needs orthography2ipa
 from orthography2ipa.distance import segment_distance
 from pyrover import ROVER, DistanceCost
 

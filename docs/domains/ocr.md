@@ -66,7 +66,7 @@ The weights of x are 5 + 3 = 8, and those of y are 4 + 2 + 1 = 7. The thesis app
 
 With lines that have a ground truth, `NaiveBayesROVER` counts how each engine confuses each character, and votes with these counts. The class is the method of Boschetti et al. (2009), for single characters. It needs one training line for each item, from the same engines in the same order as the lines to combine.
 
-```python
+```python no-run: train_lines and train_truth are the reader's data
 from pyrover import NaiveBayesROVER
 
 rover = NaiveBayesROVER(tokenizer=list, detokenizer="".join)
@@ -80,7 +80,7 @@ The default `smoothing=1` is a choice of pyrover, for the reason in the simulati
 
 `read_hocr` and `read_alto` turn the text of an hOCR or an ALTO file into `Hypothesis` objects, one for each line or for each page. See [Readers and joins](../io.md). Each word keeps its confidence and its box.
 
-```python
+```python no-run: the reader supplies the hOCR text
 from pyrover import CharROVER, read_hocr
 
 a, b = read_hocr(text_of_engine_a), read_hocr(text_of_engine_b)

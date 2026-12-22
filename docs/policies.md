@@ -6,7 +6,7 @@ A policy is a callable `policy(result) -> None`. It changes the decisions of a `
 
 `pyrover.Abstain` replaces the vote of a contested slot. The code is in `pyrover/policies.py`.
 
-```python
+```python no-run: a signature, not a program
 Abstain(min_margin=0.0, min_agreement=None, outcome="mask", mask="<?>", anchor=0)
 ```
 
@@ -57,7 +57,7 @@ The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `jo
 
 `pyrover.Protect` guards the words of protected classes, such as negations, sides and numbers. The code is in `pyrover/policies.py`.
 
-```python
+```python no-run: a signature, not a program
 Protect(classes, action="flag", anchor="heaviest", mask="<?>")
 ```
 
@@ -89,7 +89,7 @@ A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of
 
 `pyrover.Blend` lets an external scorer, such as a language model, change the vote under rules.
 
-```python
+```python no-run: a signature, not a program
 Blend(scorer, threshold=5.0, protect=None)
 ```
 
@@ -130,9 +130,9 @@ from pyrover import ROVER, Abstain, Token as T
 
 rover = ROVER(policies=[Abstain(outcome="keep_anchor", anchor=0)])
 result = rover.combine([[T("x")], [T("y", 1.0, 2.0)]])
-# x: start 1.0, end 2.0
-# flags: tie, kept_anchor, time_borrowed
-# weight: 0.0
+decision = result.decisions[0]
+print(result.text, result.tokens[0].start, result.tokens[0].end)  # x 1.0 2.0
+print(sorted(decision.flags), decision.weight)  # ['kept_anchor', 'tie', 'time_borrowed'] 0.0
 ```
 
 A side word is in dispute. The source with the largest weight wrote `destra`, but the other two sources outvote it. `Protect` flags the override.
@@ -142,8 +142,8 @@ from pyrover import ROVER, Protect
 
 rover = ROVER(policies=[Protect({"side": {"destra", "sinistra"}})])
 result = rover.combine(["la porta destra", "la porta sinistra", "la porta sinistra"], weights=[2.0, 1.5, 1.5])
-# result.text: 'la porta sinistra'
-# flags of slot 2: critical_disagreement, critical_override
+print(result.text)  # la porta sinistra
+print(sorted(result.decisions[2].flags))  # ['critical_disagreement', 'critical_override']
 ```
 
 A scorer overrules a vote of two against one, because its margin of 12 is above the threshold of 5.
@@ -154,6 +154,6 @@ from pyrover import ROVER, Blend
 scores = {"margherita": 0.0, "margarita": -12.0}
 rover = ROVER(policies=[Blend(lambda decision, network: scores)])
 result = rover.combine(["torta margherita", "torta margarita", "torta margarita"])
-# result.text: 'torta margherita'
-# flags of slot 1: scorer_override
+print(result.text)  # torta margherita
+print(sorted(result.decisions[1].flags))  # ['scorer_override']
 ```

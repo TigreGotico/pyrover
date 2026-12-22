@@ -87,9 +87,9 @@ Three sources. Each has one wrong character, in another place. No source has the
 from pyrover import CharROVER, ROVER
 
 sources = ["it was wxnderful", "it was wonderfal", "it was wondertul"]
-print(ROVER()(sources))
-print(CharROVER()(sources))
-print(CharROVER(region="left")(sources))
+print(ROVER()(sources))                   # it was wxnderful
+print(CharROVER()(sources))               # it was wonderful
+print(CharROVER(region="left")(sources))  # it was wonderful
 ```
 
 The word vote has three words with one vote each, and the first source wins. Each character column has a majority.

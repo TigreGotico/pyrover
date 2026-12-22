@@ -65,6 +65,7 @@ items = [list(row) for row in zip(first, second, third)]
 
 rover = ClassAwareROVER({"digit": lambda v: v.isdigit()}, k=2, labels=3).fit(items, refs)
 print([{c: round(p, 3) for c, p in row.items()} for row in rover.accuracies])
+# [{'digit': 0.929, 'other': 0.554, 'null': 0.714}, {'digit': 0.554, 'other': 0.929, 'null': 0.714}, {'digit': 0.661, 'other': 0.661, 'null': 0.643}]
 print(ROVER()(["4", "8", "8"]))     # 8
 print(rover(["4", "8", "8"]))       # 4
 ```

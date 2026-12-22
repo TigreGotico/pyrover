@@ -14,6 +14,7 @@ from pyrover.align import _anchors, _auto_size, _drop_detours, _longest_chain
 from pyrover.sim import Channel, simulate
 
 ROOT = Path(__file__).resolve().parent.parent
+align_module = sys.modules["pyrover.align"]  # `pyrover.align` is the function
 
 
 def myers(a, b):
@@ -111,7 +112,7 @@ def zipf_words(rng, vocab, count, exponent=1.1):
     return rng.choices(vocab, weights, k=count)
 
 
-def optimal_rate(vocab, draw, pairs=1000, anchor=3):
+def optimal_rate(vocab, draw, pairs=1000, anchor=3, seen=None):
     rng = random.Random(11)
     optimal, worst = 0, []
     for case in range(pairs):
@@ -123,6 +124,8 @@ def optimal_rate(vocab, draw, pairs=1000, anchor=3):
         net.seed(0)
         tokens = net.sources[1].tokens
         steps = align(tokens, net.slots, ZeroOne(), net, anchor=anchor, exact_cells=1)
+        if seen:
+            seen(len(tokens))
         want = myers(first, second)
         got = step_cost(steps, tokens, net.slots)
         if got == want:
@@ -144,6 +147,41 @@ def test_anchored_cost_is_optimal_on_most_zipf_pairs():
     assert optimal / 1000 >= 0.995, (optimal, worst[:10])
 
 
+@pytest.mark.parametrize(
+    "draw",
+    [lambda rng, vocab: [rng.choice(vocab) for _ in range(2000)], lambda rng, vocab: zipf_words(rng, vocab, 2000)],
+    ids=["uniform", "zipf"],
+)
+def test_long_pairs_are_cut_at_anchors_and_stay_optimal(draw, monkeypatch):
+    """1,000 uniform pairs are in bench/anchors.py."""
+    to_dp = []  # tokens that the anchored cut sends to a DP; every other token is on an anchor
+    depth = [0]  # the banded DP can call the exact one
+    for name in ("_align_exact", "_align_banded"):
+        real = getattr(align_module, name)
+
+        def spy(tokens, *args, real=real):
+            if not depth[0]:
+                to_dp.append(len(tokens))
+            depth[0] += 1
+            try:
+                return real(tokens, *args)
+            finally:
+                depth[0] -= 1
+
+        monkeypatch.setattr(align_module, name, spy)
+    vocab = [f"w{i}" for i in range(2000)]
+    shares = []
+
+    def seen(tokens):
+        shares.append(1 - sum(to_dp) / tokens)
+        to_dp.clear()
+
+    optimal, worst = optimal_rate(vocab, lambda rng: draw(rng, vocab), pairs=100, seen=seen)
+    assert optimal == 100, worst
+    print(f"anchor share {min(shares):.3f} to {max(shares):.3f}")
+    assert min(shares) >= 0.3, sorted(shares)[:10]
+
+
 def test_anchor_is_a_unique_ngram_when_no_word_is_unique():
     # Every word occurs twice, but the 3-grams "a b c" and "d a e" occur once.
     text = "a b c d a e b c d e"
@@ -151,6 +189,17 @@ def test_anchor_is_a_unique_ngram_when_no_word_is_unique():
     pairs = _anchors(net.sources[1].tokens, net.slots, net, 3)
     assert pairs
     assert all(i == j for i, j in pairs)
+
+
+@pytest.mark.parametrize(
+    "slots, tokens",
+    [("a b c", "a b c a"), ("b a b c d", "b c d"), ("b c d a d", "b c d")],
+    ids=["repeated in the tokens", "repeated early in the slots", "repeated late in the slots"],
+)
+def test_a_repeated_word_leaves_no_run_to_anchor(slots, tokens):
+    # Only two words are unique on both sides, and they form a run that loses both ends.
+    net = seeded(slots, tokens)
+    assert _anchors(net.sources[1].tokens, net.slots, net, 1) == []
 
 
 def test_exact_dp_equals_myers_on_a_sample():

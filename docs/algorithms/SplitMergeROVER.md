@@ -98,9 +98,28 @@ print(SplitMergeROVER(align21=True).align(texts).pretty())
 
 No source writes "abcdf" as one token, so Part 1 does nothing. Without Part 2, the words "abc" and "df" fill two slots. With Part 2, the two tokens "abc" and "df" go to the slot "abcde" in one 2:1 move. Its `c` is 0.2 (one edit in 5 characters), so the cost is 0.7.
 
-## When it helps
+## When it helps and hurts
 
-It joins "a b" into "ab" only when another source wrote "ab", or when the convention table holds the form. It helps on data where sources disagree about word boundaries, for example compounds and clitics. It can hurt when another source wrote the concatenation of two real words as one word: it then joins two real words. Keep it off when the sources have no boundary disagreement. `align21` also can merge two words that are close in form to a word of another source, so keep `max21` low.
+`SplitMergeROVER` is `CrowdKitROVER` plus the repair, so the difference between these two classes is the effect of the repair. The table gives it for the six Italian speech sets of the [public benchmark](../benchmark.md), in WER points. Below 0 is better. Both classes vote with the same number of sources on each set. The last two columns compare `SplitMergeROVER` with `ROVER()`.
+
+| Set | Sources | Against `CrowdKitROVER`, test | Against `CrowdKitROVER`, development, 3 to 13 sources | Sources of `ROVER()` | Against `ROVER()`, test, 95 % interval |
+| :--- | ---: | ---: | :--- | ---: | :--- |
+| Common Voice 17 | 7 | +0.01 | +0.01 to +0.03 | 13 | +0.11 [+0.05, +0.17] |
+| FLEURS | 5 | +0.02 | -0.01 to +0.06 | 5 | -0.03 [-0.09, +0.03] |
+| MINDS-14 | 3 | +0.00 | +0.01 to +0.04 | 3 | -0.08 [-0.21, +0.05] |
+| MLS | 9 | +0.08 | -0.01 to +0.13 | 9 | +0.01 [-0.10, +0.13] |
+| mTEDx | 5 | -0.01 | -0.01 to +0.03 | 3 | -0.17 [-0.29, -0.04] |
+| VoxPopuli | 3 | -0.02 | +0.00 to +0.03 | 3 | +0.35 [+0.20, +0.53] |
+
+- **The repair gives no clear gain on this data.** On the test parts it changes the WER by -0.02 to +0.08 points. The largest loss is on MLS. The data file has no interval for this comparison.
+- **On the development parts, the repair is more often worse than better.** With 3, 5, 7, 9, 11 and 13 sources on six sets, it is worse in 29 of 36 cases, better in 3 and equal in 4.
+- **The clear differences to `ROVER()` come from the base class, not from the repair.** `CrowdKitROVER` without the repair has almost the same differences to `ROVER()`: +0.11 on Common Voice 17, -0.16 on mTEDx and +0.37 on VoxPopuli. On Common Voice 17 and mTEDx, `ROVER()` also votes with a different number of sources.
+
+These comparisons are exploratory. The test parts of MLS and mTEDx have only 5 speakers and 4 talks, so their intervals are weak. The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
+
+The repair joins "a b" into "ab" only when another source wrote "ab", or when the convention table holds the form. It is made for sources that disagree about word boundaries. It can join two real words when another source wrote their concatenation as one word. Keep it off when the sources have no boundary disagreement. `align21` also can merge two words that are close in form to a word of another source, so keep `max21` low.
+
+`bench/public.py` computes the numbers in `docs/data/public.json`; the system outputs are not in this repository.
 
 ## Source
 

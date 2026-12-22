@@ -103,4 +103,6 @@ for order in ("canonical", "centroid"):
     rover = ROVER(order=order)
     assert rover(sources) == rover(sources[::-1])
     print(order, rover(sources))
+# canonical the red door
+# centroid the red door
 ```

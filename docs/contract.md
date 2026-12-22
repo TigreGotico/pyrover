@@ -17,7 +17,7 @@ A named class, for example `ROVER` or `MinRiskROVER`, is a preset of the four st
 
 ### 2.1 `Token` (`pyrover/tokens.py`)
 
-```python
+```python no-run: a signature, not a program
 @dataclass(frozen=True, slots=True)
 class Token:
     value: Hashable
@@ -32,7 +32,7 @@ class Token:
 
 ### 2.2 `Hypothesis` (`pyrover/tokens.py`)
 
-```python
+```python no-run: a signature, not a program
 @dataclass(frozen=True, slots=True)
 class Hypothesis:
     tokens: tuple[Token, ...]
@@ -61,8 +61,10 @@ A `Token` time (`start` or `end`) is `None` or a finite real number (`numbers.Re
 `Span` is a subclass of `tuple` for the key of a cell that holds two or more tokens. `Span` overrides `__eq__` and `__hash__`, so a `Span` is never equal to a plain `tuple`:
 
 ```python
+from pyrover import Span
+
 Span(("a", "b")) == ("a", "b")   # False
-hash(Span(("a", "b"))) == hash(("pyrover.Span", "a", "b"))
+hash(Span(("a", "b"))) == hash(("pyrover.Span", "a", "b"))   # True
 ```
 
 This keeps a token whose value is a tuple apart from two tokens.
@@ -83,7 +85,7 @@ With a custom key, the supporters of one candidate can have cells with different
 
 ### 2.5 `Slot` (`pyrover/network.py`)
 
-```python
+```python no-run: a signature, not a program
 @dataclass(slots=True)
 class Slot:
     cells: dict[int, tuple[int, ...]]   # source index -> token indexes in that source
@@ -97,7 +99,7 @@ class Slot:
 
 ### 2.6 `Network` (`pyrover/network.py`)
 
-```python
+```python no-run: a signature, not a program
 class Network:
     sources: tuple[Hypothesis, ...]  # caller order
     order: tuple[int, ...]           # merge order, indexes into sources
@@ -120,7 +122,7 @@ One `Result.network` does not keep this invariant: the network of rounds of `Cha
 
 ## 3. Costs (`pyrover/costs.py`)
 
-```python
+```python no-run: a signature, not a program
 class Cost:
     span: int = 1   # the largest n of an n:1 or 1:n move; 1 means no such move
     anchors: bool = True   # False when a match of equal keys can cost more than 0
@@ -154,7 +156,7 @@ class Cost:
 
 ### 4.1 `Step`
 
-```python
+```python no-run: a signature, not a program
 @dataclass(frozen=True, slots=True)
 class Step:
     items: tuple[int, int]   # half-open range of token indexes in the new source
@@ -173,7 +175,7 @@ class Step:
 
 ### 4.2 `align`
 
-```python
+```python no-run: a signature, not a program
 def align(tokens, slots, cost, net, prefer=PREFER, boundary="cumulative",
           anchor=0, exact_cells=4_000_000) -> list[Step]
 PREFER = ("pair", "delete", "insert", "merge", "split")
@@ -210,7 +212,7 @@ After the merge, `Network.merge` recomputes `weights` of every slot that changed
 
 ### 4.4 `ProgressiveAligner`
 
-```python
+```python no-run: a signature, not a program
 class ProgressiveAligner:
     def __init__(self, cost=None, order="given", prefer=PREFER, key=None, boundary="cumulative",
                  anchor=0, exact_cells=4_000_000)
@@ -221,7 +223,7 @@ The first source in merge order seeds the network. Each next source is aligned a
 
 ### 4.5 `PositionalAligner`
 
-```python
+```python no-run: a signature, not a program
 class PositionalAligner:
     def __init__(self, key=default_key)
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
@@ -231,7 +233,7 @@ All sources must have the same token count, or `build` raises `ValueError`. Slot
 
 ### 4.5a `StarAligner`
 
-```python
+```python no-run: a signature, not a program
 class StarAligner:
     def __init__(self, cost=None, key=None, anchor=0, exact_cells=4_000_000)
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
@@ -241,7 +243,7 @@ The centre seeds the network. Each other source is aligned to the centre alone a
 
 ### 4.5b `IterativeAligner`
 
-```python
+```python no-run: a signature, not a program
 class IterativeAligner:
     def __init__(self, base=None, rounds=2, until="rounds", keep="always")
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
@@ -268,7 +270,7 @@ The source name is `Hypothesis.source`. Two sources that tie on the whole `"cano
 
 ### 5.1 `Candidate`
 
-```python
+```python no-run: a signature, not a program
 @dataclass(slots=True)
 class Candidate:
     key: Hashable
@@ -280,7 +282,7 @@ class Candidate:
 
 ### 5.2 `Voter`
 
-```python
+```python no-run: a signature, not a program
 class Voter:
     tie_break: tuple[str, ...] = ("score", "weight", "order")
 
@@ -374,7 +376,7 @@ the cot sat
 
 ## 6. Result (`pyrover/result.py`)
 
-```python
+```python no-run: a signature, not a program
 @dataclass(slots=True)
 class Decision:
     index: int                        # slot index
@@ -409,7 +411,7 @@ class Result:
 - `Decision.time_source` is the index in `network.sources` of the source whose times the output tokens carry. It is the supporter of rule 1, or the donor of rule 2. A switch by a policy follows the same rules. `Abstain(outcome="keep_anchor")` gives the anchor when its own times stay, else the donor of the borrowed times. It is `None` for a null decision, for rule 3 (interpolation), when no cell has times, and for a mask token. `Result.chunks` copies it. `SplitMergeROVER` keeps the value of the cell that its tokens came from.
 - `Result.to_dict()` returns the record below. `json.dumps` accepts it when the token values are `str`, `int` or `float`.
 
-```python
+```python no-run: the shape of a record, not a program
 {"text": str,
  "sources": [{"index": int, "name": str, "weight": float}],   # network.sources, caller order
  "decisions": [{                                              # every decision, null winners included
@@ -456,7 +458,7 @@ The rules do not make the output starts non-decreasing. Rule 2 can copy the time
 
 ## 7. `ROVER` (`pyrover/rover.py`)
 
-```python
+```python no-run: a signature, not a program
 class ROVER:
     def __init__(self, *, voter=None, aligner=None, order="given", cost=None, policies=(), weights=None,
                  tokenizer=str.split, detokenizer=" ".join, normalizer=None,

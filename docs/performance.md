@@ -42,6 +42,20 @@ An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`)
 
 With 300 words instead of 26 letters, the second row is 139 of 150. Use the exact DP when a result must be optimal.
 
+## Long synthetic pairs
+
+`bench/anchors.py` uses a 2,000-token reference and a second source with 5 to 30 % random substitutions, deletions and insertions. It runs 1,000 pairs with `anchor=3` and `exact_cells=1`. For each pair, it compares the anchored cost with the Levenshtein distance from an independent Myers implementation. This distance is the optimal cost under `ZeroOne`. The script does not run the exact DP on these pairs.
+
+The anchored cost is optimal on 1,000 of 1,000 pairs (100 %). `anchor="auto"` chooses n = 3 on each of these pairs, so it is the same measurement. The script needs `pip install -e '.[test]'`.
+
+```bash
+python bench/anchors.py
+```
+
+The regression test runs 100 of these pairs and 100 pairs with Zipf words. On each pair, the cost must be optimal, and at least 30 % of the tokens of the second source must be on anchors.
+
+A separate test compares the exact DP with the Myers distance on 20 pairs of 300 tokens.
+
 ## Machine
 
 - CPU: 11th Gen Intel(R) Core(TM) i9-11900H @ 2.50GHz
