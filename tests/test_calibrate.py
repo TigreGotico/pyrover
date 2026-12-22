@@ -591,7 +591,7 @@ def test_avg_confidence_rover_is_better_on_calibrated_confidences():
         cooked = [rover(cal.apply(h)) for h in test]
         a = segment_counts(test_refs, raw)
         b = segment_counts(test_refs, cooked)
-        pi = paired_bootstrap(a, b, B=500, seed=seed)
+        pi = paired_bootstrap(a, b, B=500, alpha=0.05, seed=seed)
         rows.append((sum(e for _, e in a) / sum(n for n, _ in a), sum(e for _, e in b) / sum(n for n, _ in b), pi))
         print(f"seed {seed}: WER raw {rows[-1][0]:.4f} calibrated {rows[-1][1]:.4f} "
               f"delta {pi.delta:+.4f} [{pi.low:+.4f}, {pi.high:+.4f}]")
@@ -635,3 +635,12 @@ def test_names_are_exported_and_not_in_the_catalogue():
         assert name in pyrover.__all__
         assert hasattr(pyrover, name)
         assert name not in catalogue()
+
+
+def test_a_replacement_score_of_an_underflowed_posterior_calibrates_as_0():
+    tiny, labels = [5e-324, 1e-323, 0.9, 0.8], [0, 0, 1, 0]
+    zero = [0.0, 0.0, 0.9, 0.8]
+    assert nce(tiny, labels) == nce(zero, labels)
+    platt = PlattScaling().fit(tiny, labels)
+    assert (platt.a, platt.b) == (PlattScaling().fit(zero, labels).a, PlattScaling().fit(zero, labels).b)
+    assert HistogramBinning(2).fit(tiny, labels)(5e-324) == HistogramBinning(2).fit(zero, labels)(0.0)

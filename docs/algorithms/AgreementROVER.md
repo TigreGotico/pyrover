@@ -6,7 +6,7 @@ Original to pyrover. The class is a hard-consensus analogue of [DawidSkeneROVER]
 
 ## Algorithm
 
-1. Round 0: the consensus of each item is the output of `ROVER(**rover_kwargs)` with equal weights. It has the aligner, the costs and the gaps of the class.
+1. Round 0: the consensus of each item is the output of `ROVER(**rover_kwargs)` with equal weights. It has the aligner, the costs and the gaps of the class. The `weight` of a `Hypothesis` has no effect on round 0. `fit` applies the `normalizer` to each source once, and the consensus is not normalised again.
 2. For each source i, `slots_i` is the number of slots where the source has a cell, over all slots of all items, and `agree_i` is the number of those slots where the key of the source is the key of the consensus. The consensus is aligned with the sources as the reference of [BayesROVER](BayesROVER.md) is, so the counting is the same code. A source that a `MemberGaps` rule silences in a slot has no cell there.
 3. The accuracy is `(agree_i + 1) / (slots_i + 2)`. A source that equals the consensus everywhere gets (n + 1) / (n + 2), not 1.
 4. The class votes again with these accuracies (`ReliabilityVoter`). The output of each item is the new consensus.

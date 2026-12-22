@@ -20,6 +20,7 @@ from pyrover import (
     Hypothesis,
     LogisticRegression,
     ProgressiveAligner,
+    SplitMergeCost,
     Token,
     describe,
     edit_counts,
@@ -633,7 +634,7 @@ def test_informative_confidence_gives_a_lower_wer_than_rover():
     train, test = split_run(1, MIXED)
     iro = counts(fit_irover(train), test)
     base = counts(ROVER(), test)
-    interval = paired_bootstrap(iro, base, B=1000, seed=0)
+    interval = paired_bootstrap(iro, base, B=1000, alpha=0.05, seed=0)
     print("informative", wer(iro), wer(base), interval.delta, interval.low, interval.high)
     assert interval.high < 0
 
@@ -667,7 +668,7 @@ def test_noise_confidence_with_unequal_sources_gains_through_the_source_indicato
     train, test = split_run(3, noisy)
     iro = counts(fit_irover(train), test)
     base = counts(ROVER(), test)
-    interval = paired_bootstrap(iro, base, B=1000, seed=0)
+    interval = paired_bootstrap(iro, base, B=1000, alpha=0.05, seed=0)
     print("noise unequal", wer(iro), wer(base), interval.delta, interval.low, interval.high)
     assert interval.high < 0
 
@@ -801,7 +802,7 @@ def test_informative_confidence_beats_max_confidence_rover():
     train, test = split_run(1, MIXED)
     iro = counts(fit_irover(train), test)
     best = counts(pyrover.MaxConfidenceROVER(), test)
-    interval = paired_bootstrap(iro, best, B=1000, seed=0)
+    interval = paired_bootstrap(iro, best, B=1000, alpha=0.05, seed=0)
     assert round(100 * wer(best), 2) == 2.23
     assert (round(100 * interval.delta, 2), round(100 * interval.low, 2), round(100 * interval.high, 2)) == (-0.30, -0.50, -0.10)
 
@@ -816,3 +817,82 @@ def test_logistic_regression_fits_a_single_row():
     for label, expected in ((1, 2 / 3), (0, 1 / 3)):
         model = LogisticRegression().fit([[0.3, 2.0]], [label])
         assert model.predict_proba([[5.0, -1.0]]) == [pytest.approx(expected, abs=1e-12)]
+
+
+# ---------------------------------------------------------------- constant features
+
+FLAGS = (0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 1)
+TARGET = [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0]
+
+
+@pytest.mark.parametrize("constant", [0.1, 0.7, 0.5])
+def test_a_constant_feature_has_no_effect_on_a_prediction(constant):
+    model = LogisticRegression().fit([[constant, v] for v in FLAGS], TARGET)
+    assert model.scale[0] == 0.0
+    near, far = model.predict_proba([[constant, 1], [5 * constant, 1]])
+    assert near == far
+
+
+def with_conf(word, conf):
+    return Hypothesis((Token(word, conf=conf),))
+
+
+@pytest.mark.parametrize("conf", [0.7, 0.5])
+def test_a_confidence_that_is_constant_in_training_has_no_information(conf):
+    words = ["zxa", "cxz", "aaa", "aaa", "axz", "aaa"]
+    rover = IROVER().fit([[with_conf(w, conf) for w in item] for item in words], list("acaaaa"))
+    assert rover([with_conf("p", 0.5), with_conf("p", 0.5), with_conf("q", 0.9)]) == "p"
+
+
+def test_a_mean_confidence_over_three_supporters_is_the_constant():
+    # (0.7 + 0.7 + 0.7) / 3 is not 0.7 in floats: the column must still be constant
+    items = [[with_conf(w, 0.7) for w in item] for item in ("aaabb", "aabbb", "ababa", "aaaab")]
+    rover = IROVER().fit(items, ["a", "b", "a", "a"])
+    assert rover.classifier.scale[6] == rover.classifier.scale[7] == 0.0
+
+
+def test_equal_margins_from_different_splits_are_one_constant():
+    # 3 against 2 and 2 against 1 give the margin 1/5, but 3/5 - 2/5 and 2/5 - 1/5 differ in floats
+    items = [list(item) for item in ("aaabb", "bbaaa", "aabcd", "cdaab", "ababa", "acadb")]
+    rover = IROVER(l2=0.1).fit(items, ["a", "b", "a", "a", "b", "a"])
+    assert rover.classifier.scale[9] == 0.0
+    assert rover.classifier.mean[9] == pytest.approx(0.2, abs=1e-12)
+
+
+class OneType(float):
+    pass
+
+
+class OtherType(float):
+    """A float type that `statistics.mean` does not mix with `OneType`, as numpy float32 and float."""
+
+
+def test_confidences_of_two_float_types():
+    words = ["zxa", "cxz", "aaa", "aaa", "axz", "aaa"]
+    items = [[with_conf(w, kind(0.7)) for w, kind in zip(item, (OneType, OtherType, float))] for item in words]
+    rover = IROVER().fit(items, list("acaaaa"))
+    assert rover([with_conf("p", OneType(0.5)), with_conf("p", OtherType(0.5)), with_conf("q", 0.9)]) == "p"
+
+
+class ThreeForOne(SplitMergeCost):
+    span = 3
+
+
+def test_the_mean_confidence_of_a_cell_of_three_tokens_is_the_constant():
+    # the cell "new york city" has three confidences of 0.7, and (0.7 + 0.7 + 0.7) / 3 is not 0.7 in floats
+    def source(text):
+        return Hypothesis(tuple(Token(w, conf=0.7) for w in text.split()))
+
+    items = [[source(a), source("new york city"), source(b)] for a, b in
+             (("newyorkcity", "newyorkcity"), ("newyorkcity", "new york city"), ("new york city", "newyorkcity"))]
+    rows = []
+
+    class Record(LogisticRegression):
+        def fit(self, features, labels):
+            rows.extend(features)
+            return super().fit(features, labels)
+
+    rover = IROVER(classifier=Record(), aligner=ProgressiveAligner(cost=ThreeForOne(), boundary="unit"))
+    assert any(len(cell) == 3 for slot in rover.align(items[0]).slots for cell in slot.cells.values())
+    rover.fit(items, ["newyorkcity"] * 3)
+    assert {(row[6], row[7]) for row in rows if row[8]} == {(0.7, 0.7)}  # row[8]: a supporter has a confidence

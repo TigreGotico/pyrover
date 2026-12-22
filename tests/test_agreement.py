@@ -5,12 +5,13 @@ import os
 import random
 import subprocess
 import sys
+from dataclasses import replace
 from fractions import Fraction as F
 from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, AgreementROVER, DawidSkeneROVER, Protect, ReliabilityVoter, edit_counts
+from pyrover import ROVER, AgreementROVER, DawidSkeneROVER, Hypothesis, Protect, ReliabilityVoter, edit_counts
 from pyrover.bootstrap import paired_bootstrap
 
 from helpers import make_items
@@ -219,3 +220,44 @@ def test_fit_counts_against_the_vote_before_the_policies():
     assert rover.accuracies == pytest.approx([31 / 38, 34 / 38, 37 / 38], abs=1e-12)
     assert rover.policies == (guard,)
     assert "2" not in rover(["x 1 z", "x 2 z", "x 2 z"]).split()
+
+
+def _cut(token):
+    """A normaliser that is not idempotent: it cuts one final s each time."""
+    return replace(token, value=token.value[:-1] if token.value.endswith("s") else token.value)
+
+
+def test_fit_normalises_the_sources_once():
+    rover = AgreementROVER(normalizer=_cut).fit([["glass"] * 3] * 8)
+    assert rover.accuracies == pytest.approx((9 / 10,) * 3, abs=1e-15)
+    assert rover.converged
+    assert rover(["glass"] * 3) == "glas"
+
+
+def test_the_later_vote_after_a_fit_with_such_a_normaliser():
+    # by hand, on "glas glas dog" 8 times and "cat dog cat": consensus glas and cat, so 10/11, 9/11 and 2/11
+    items = [["glass", "glass", "dogs"]] * 8 + [["cat", "dog", "cat"]]
+    rover = AgreementROVER(normalizer=_cut).fit(items)
+    assert rover.accuracies == pytest.approx((10 / 11, 9 / 11, 2 / 11), abs=1e-15)
+    assert rover(["x", "y", "z"]) == "x"
+    assert rover(["glass", "glass", "dogs"]) == "glas"
+
+
+def test_round_zero_uses_equal_weights_not_those_of_the_hypotheses():
+    rows = [("a", "b", "b"), ("c", "d", "d"), ("e", "f", "f")]
+    items = [[Hypothesis.of(x, weight=w) for x, w in zip(row, (5, 1, 1))] for row in rows]
+    rover = AgreementROVER().fit(items)
+    assert rover.accuracies == pytest.approx((1 / 5, 4 / 5, 4 / 5), abs=1e-15)
+    assert rover(["x", "y", "y"]) == "y"
+
+
+@pytest.mark.parametrize(
+    "item, accuracies",
+    [
+        (["dogs", "dog", "cat"], (9 / 10, 9 / 10, 1 / 10)),  # without the normaliser: 9/10, 1/10, 1/10
+        (["glass", "glas", "glas"], (1 / 10, 9 / 10, 9 / 10)),  # with it applied twice: 9/10 for each
+    ],
+)
+def test_fit_counts_each_source_normalised_exactly_once(item, accuracies):
+    rover = AgreementROVER(normalizer=_cut).fit([item] * 8)
+    assert rover.accuracies == pytest.approx(accuracies, abs=1e-15)

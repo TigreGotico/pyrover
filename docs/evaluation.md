@@ -45,7 +45,9 @@ Sort the speakers before you build `counts` when the order of the list must not 
 
 Eq. 7 says: the `alpha*B`-th smallest and the `alpha*B`-th largest value. Footnote 2 says: "With B = 1000 and alpha = 0.05, we sort the list of W*b and use the values at position 50 and 950." Position 950 of 1000 is the 51st largest value, not the 50th. The footnote and the text of eq. 7 differ by one position.
 
-pyrover follows the text of eq. 7. Let `r[1..B]` be the sorted replications and `k = alpha*B`. The interval is `(r[k], r[B - k + 1])`. For `B = 1000` and `alpha = 0.05` the values are at positions 50 and 951. When `alpha*B` is not an integer, `k = floor(alpha*B)`, and `k` is at least 1. The function `interval(replications, alpha)` applies this rule to any list.
+pyrover follows the text of eq. 7. Let `r[1..B]` be the sorted replications and `k = alpha*B`. The interval is `(r[k], r[B - k + 1])`. For `B = 1000` and `alpha = 0.05` the values are at positions 50 and 951. When `alpha*B` is not an integer, `k = floor(alpha*B)`, and `k` is at least 1. The float product is rounded to 9 decimals before the floor. So 0.29 with `B = 100` gives `k = 29`, although the float product is 28.999999999999996. A product less than 5e-10 below an integer counts as that integer. The function `interval(replications, alpha)` applies this rule to any list.
+
+`alpha` is cut from each tail, so the interval holds with probability `1 - 2*alpha`. The default of `bootstrap_wer` and `paired_bootstrap` is 0.025, which gives a 95 % interval. `alpha=0.05` gives a 90 % interval.
 
 ## Zero-length segments
 
@@ -56,8 +58,8 @@ A segment can have `n_i = 0` (an empty reference). A sample that contains only s
 | Function | Result |
 | :--- | :--- |
 | `segment_counts(references, hypotheses, **kwargs)` | List of `(n_i, e_i)`. The keyword arguments (`lower`, `tokenizer`) go to `edit_counts`. |
-| `bootstrap_wer(counts, *, B=1000, alpha=0.05, seed=0)` | `WERInterval`: `wer`, `wer_boot`, `se_boot`, `low`, `high`, `B`, `alpha`, `segments`, `redrawn` |
-| `paired_bootstrap(counts_a, counts_b, *, B=1000, alpha=0.05, seed=0)` | `PairedInterval`: `delta`, `delta_boot`, `se_boot`, `low`, `high`, `poi`, `B`, `alpha`, `segments`, `redrawn` |
+| `bootstrap_wer(counts, *, B=1000, alpha=0.025, seed=0)` | `WERInterval`: `wer`, `wer_boot`, `se_boot`, `low`, `high`, `B`, `alpha`, `segments`, `redrawn` |
+| `paired_bootstrap(counts_a, counts_b, *, B=1000, alpha=0.025, seed=0)` | `PairedInterval`: `delta`, `delta_boot`, `se_boot`, `low`, `high`, `poi`, `B`, `alpha`, `segments`, `redrawn` |
 | `interval(replications, alpha)` | `(low, high)` by eq. 7 |
 | `mean_and_se(replications)` | `(mean, se)` by eq. 5 and eq. 6, for at least 2 replications |
 
@@ -77,9 +79,9 @@ hyps_b = ["the cat sat on a mat", "a log ran", "it is late now", "we eat noon"]
 a = segment_counts(refs, hyps_a)
 b = segment_counts(refs, hyps_b)
 print(bootstrap_wer(a, B=2000, seed=1))
-# WERInterval(wer=0.1176..., wer_boot=0.1149..., se_boot=0.0513..., low=0.0, high=0.2, B=2000, alpha=0.05, segments=4, redrawn=0)
+# WERInterval(wer=0.1176..., wer_boot=0.1149..., se_boot=0.0513..., low=0.0, high=0.2, B=2000, alpha=0.025, segments=4, redrawn=0)
 print(paired_bootstrap(a, b, B=2000, seed=1))
-# PairedInterval(delta=-0.0588..., delta_boot=-0.0631..., se_boot=0.1038..., low=-0.2666..., high=0.125, poi=0.6205, B=2000, alpha=0.05, segments=4, redrawn=0)
+# PairedInterval(delta=-0.0588..., delta_boot=-0.0631..., se_boot=0.1038..., low=-0.2857..., high=0.1333..., poi=0.6205, B=2000, alpha=0.025, segments=4, redrawn=0)
 ```
 
 ## Speed

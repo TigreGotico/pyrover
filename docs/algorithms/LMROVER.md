@@ -27,7 +27,7 @@ Section 5 compares with the LM on the whole network: "For comparison, the LM has
 | `"all"` | Every candidate of the slot. This is the comparison of section 5 of the paper. In the paper, it gives more word errors than an arbitrary choice among tied words. | LM score |
 | `"search"` | Every candidate of the slot. Original to pyrover. | `lm_weight` times the LM score, plus the sum of log10 of the vote score of each chosen candidate |
 
-A slot without a tie has one option in mode `"tie"`, so the vote winner stays. In mode `"search"`, a vote score of 0 or less raises `ValueError`, because the logarithm is not defined. `MinRiskVoter` gives scores of 0 or less, so use another voter in this mode.
+A slot without a tie has one option in mode `"tie"`, so the vote winner stays. In mode `"search"`, a vote score below the smallest normal float (about 2.2e-308) raises `ValueError`. The logarithm of a score of 0 or less is not defined. A positive score below that limit does not keep the ratios between candidates, as the posteriors of [BayesROVER](BayesROVER.md) do not after an underflow. `MinRiskVoter` gives scores of 0 or less, so use another voter in this mode.
 
 The LM score of a path is the sum of the log10 probabilities of the chosen values, plus the log10 probability of the end marker after the last value, minus `null_penalty` for each null that the path chooses.
 

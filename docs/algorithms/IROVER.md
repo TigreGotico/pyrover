@@ -58,11 +58,11 @@ The features of a candidate are in this order. They have no knowledge of words o
 | 6 | Mean confidence of the supporters that have one (a supporter with a token that has no confidence does not count) |
 | 7 | Highest confidence of a supporter |
 | 8 | 1 when a supporter has a confidence, else 0 |
-| 9 | Margin of the slot: the score of the first candidate minus the score of the second |
+| 9 | Margin of the slot: the vote weight of the first candidate minus that of the second, divided by the total weight of all sources |
 | 10 | Number of candidates in the slot |
 | 11 and after | One feature for each source, in the order of the caller: 1 when that source supports the candidate |
 
-The confidence of a cell is the mean confidence of its tokens. A cell with a token that has no confidence, and a null cell, have no confidence. Without a confidence the features 6 and 7 are 0, and feature 8 is 0. The values of the `features` hook follow the indicators.
+The confidence of a cell is the mean confidence of its tokens. A cell with a token that has no confidence, and a null cell, have no confidence. Each confidence is converted to a float. The mean of equal confidences is that value itself, and the mean of other confidences is their `math.fsum` divided by their number. Without a confidence the features 6 and 7 are 0, and feature 8 is 0. The values of the `features` hook follow the indicators.
 
 ### Decoding
 
@@ -93,7 +93,7 @@ The other keyword arguments go to `ROVER`. The class sets its own voter, so `vot
 
 `LogisticRegression(l2=1.0, max_iter=50, tol=1e-10)` has no dependency.
 
-- It standardises each feature with the mean and the standard deviation of the training rows. A feature with a standard deviation of 0 stays 0.
+- It standardises each feature with the mean and the standard deviation of the training rows. A feature with the same value in all training rows stays 0 for every input. The test is `min == max`, not the computed deviation: the rounding error of a mean can give a constant a deviation above 0. A feature that differs between rows only by rounding is not constant. For the default features of `IROVER`, these means and the single division of the margin prevent such a difference in the confidences, and in the margin when the source weights add without rounding.
 - The loss is the summed log loss plus `l2 / 2` times the sum of the squared weights. The intercept has no penalty.
 - Newton's method (IRLS) fits the model. Each step solves a linear system with Gauss-Jordan elimination and partial pivoting. The result is the same on every run.
 - With one class only, the weights are 0 and the probability is `(k + 1) / (n + 2)` for `k` of `n` rows in the class.

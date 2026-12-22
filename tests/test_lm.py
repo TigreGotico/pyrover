@@ -22,6 +22,7 @@ from pyrover import (
     LMROVER,
     MinRiskVoter,
     ProgressiveAligner,
+    ReliabilityVoter,
     SplitMergeCost,
     catalogue,
     describe,
@@ -711,6 +712,14 @@ def test_arpa_an_encoding_error_names_the_file_and_the_line(tmp_path):
     with pytest.raises(ValueError) as error:
         ArpaLM.read(path)
     assert str(error.value).startswith(f"{path}, line 3: not valid utf-8: ")
+
+
+def test_search_refuses_posteriors_that_underflowed():
+    # 66 sources say a, 65 say b, and their posteriors are below the normal floats: log10 cannot weigh them
+    voter = ReliabilityVoter([1e-6] * 130 + [1.1e-6])
+    lm = parse("\\data\\\nngram 1=4\n\n\\1-grams:\n-99 <s>\n-1 </s>\n-1 a\n-3 b\n\n\\end\\\n")
+    with pytest.raises(ValueError, match="above 0"):
+        LMROVER(lm, mode="search", voter=voter)(["a"] * 66 + ["b"] * 65)
 
 
 def test_arpa_a_preamble_line_with_the_word_data_is_not_the_header():

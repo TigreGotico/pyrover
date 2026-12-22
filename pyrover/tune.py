@@ -62,8 +62,10 @@ def _values(sequence) -> list:
     return sequence.split() if isinstance(sequence, str) else list(sequence)
 
 
-def _source_values(source) -> list:
-    return [t.value for t in Hypothesis.of(source).tokens]
+def _source_values(source, words: bool) -> list:
+    """A single source in the units of the reference, as `_combined_values`."""
+    values = [t.value for t in Hypothesis.of(source).tokens]
+    return " ".join(str(v) for v in values).split() if words else values
 
 
 def _combined_values(engine, sources, words: bool) -> list:
@@ -114,7 +116,7 @@ class _Run:
         self.params = [dict(zip(names, values)) for values in itertools.product(*(grid[k] for k in names))]
         self.references = [_values(it.reference) for it in items]
         self.words = [len(r) for r in self.references]
-        self.single = [[edit_counts(r, _source_values(s)).errors for s in it.sources]
+        self.single = [[edit_counts(r, _source_values(s, isinstance(it.reference, str))).errors for s in it.sources]
                        for r, it in zip(self.references, items)]
         self.cache: dict = {}
         self.engines: dict = {}

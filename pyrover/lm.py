@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import math
 import re
+import sys
 from collections.abc import Iterable
 from typing import Protocol
 
@@ -138,7 +139,8 @@ class LMROVER(ROVER):
 
     def _choose(self, ranked_by_slot, network) -> list[Candidate]:
         options = [self._options(ranked) for ranked in ranked_by_slot]
-        if self.mode == "search" and any(c.score <= 0 for slot in options for c in slot):
+        # below the normal floats a score keeps the order of the candidates, not their ratios
+        if self.mode == "search" and any(c.score < sys.float_info.min for slot in options for c in slot):
             raise ValueError('mode "search" needs a vote score above 0 for every candidate')
         start = (self.lm.bos,)[: self.lm.order - 1]
         live: dict[tuple, float] = {start: 0.0}

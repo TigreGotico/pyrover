@@ -3,8 +3,10 @@ from __future__ import annotations
 import itertools
 import math
 import os
+import random
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -36,7 +38,7 @@ def test_segment_counts_lower_and_length_check():
 def test_wer_by_hand_on_three_segments():
     r = bootstrap_wer([(10, 1), (20, 3), (5, 1)], B=10)
     assert r.wer == 5 / 35
-    assert r.segments == 3 and r.B == 10 and r.alpha == 0.05
+    assert r.segments == 3 and r.B == 10 and r.alpha == 0.025
 
 
 def test_interval_thousand():
@@ -246,3 +248,40 @@ def test_a_count_must_be_a_pair(counts):
 def test_mean_and_se_needs_two_replications(reps):
     with pytest.raises(ValueError, match="at least 2"):
         mean_and_se(reps)
+
+
+def test_the_index_is_the_floor_of_the_exact_product():
+    # decimal alphas n/1000, Bonferroni alphas 0.05/m and quotients p/q, each against the exact fraction
+    cases = [(n / 1000, Fraction(n, 1000)) for n in range(1, 500)]
+    cases += [(0.05 / m, Fraction(1, 20 * m)) for m in range(1, 101)]
+    cases += [(p / q, Fraction(p, q)) for q in range(3, 41) for p in range(1, q) if 2 * p < q]
+    for B in (2, 7, 100, 200, 300, 700, 1000, 2000, 3000, 10000):
+        reps = range(1, B + 1)
+        for alpha, exact in cases:
+            k = max(1, math.floor(exact * B))
+            assert interval(reps, alpha) == (k, B - k + 1), (alpha, B)
+
+
+def test_a_product_less_than_5e_10_below_an_integer_counts_as_that_integer():
+    reps = range(1, 1001)
+    assert interval(reps, (50 - 4e-10) / 1000) == (50, 951)
+    assert interval(reps, (50 - 6e-10) / 1000) == (49, 952)
+
+
+@pytest.mark.parametrize("B, k", [(1000, 25), (2000, 50), (10000, 250)])
+def test_the_usual_alpha_keeps_its_index(B, k):
+    assert interval(range(1, B + 1), 0.025) == (k, B - k + 1)
+
+
+def test_the_default_alpha_gives_a_95_percent_interval():
+    # the same draws without pyrover: with B = 1000 and alpha = 0.025, k = 25, so positions 25 and 976
+    counts = [(10, 1), (20, 3), (5, 1), (7, 2), (12, 0)]
+    other = [(10, 2), (20, 3), (5, 0), (7, 4), (12, 1)]
+    draw = random.Random(0).choices
+    samples = [draw(range(5), k=5) for _ in range(1000)]
+    wer = sorted(sum(counts[i][1] for i in s) / sum(counts[i][0] for i in s) for s in samples)
+    delta = sorted(sum(counts[i][1] - other[i][1] for i in s) / sum(counts[i][0] for i in s) for s in samples)
+    r = bootstrap_wer(counts)
+    p = paired_bootstrap(counts, other)
+    assert (r.alpha, r.low, r.high) == (0.025, wer[24], wer[975])
+    assert (p.alpha, p.low, p.high) == (0.025, delta[24], delta[975])

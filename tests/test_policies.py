@@ -11,6 +11,7 @@ from pyrover import (
     ROVER,
     Abstain,
     AvgConfidenceROVER,
+    BayesROVER,
     Blend,
     CrowdKitROVER,
     FrequencyVoter,
@@ -855,3 +856,13 @@ def test_a_name_must_match_one_source_among_the_kept_and_the_dropped():
             Hypothesis.of("a c", source="m2"), Hypothesis.of("a b", source="m3")]
     with pytest.raises(ValueError, match="names 2 sources"):
         LVROVER(policies=[Abstain(outcome="keep_anchor", anchor="x")]).combine(hyps)
+
+
+@pytest.mark.parametrize(
+    "policy, text",
+    [(Abstain(min_margin=0.01), "<?>"), (Protect({"w": ["a", "b"]}, action="keep_anchor", anchor=0), "a")],
+)
+def test_a_policy_reads_vote_weights_and_not_underflowed_scores(policy, text):
+    # 501 sources say a and 500 say b; the posteriors underflow and b wins the vote
+    words = ["a"] * 501 + ["b"] * 500
+    assert BayesROVER([0.02] * 1000 + [0.022], policies=[policy])(words) == text

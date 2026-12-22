@@ -37,11 +37,16 @@ def _solve(a: list[list[float]], b: list[float]) -> list[float]:
     return [m[i][n] for i in range(n)]
 
 
+def _mean(values: list[float]) -> float:
+    """Equal values give that value exactly: a sum and a division can round it away."""
+    return values[0] if values.count(values[0]) == len(values) else math.fsum(values) / len(values)
+
+
 class LogisticRegression:
     """Logistic regression with an L2 penalty, fitted by Newton's method on standardised features.
 
     The loss is the summed log loss plus `l2 / 2` times the squared weights. The intercept has no penalty.
-    A feature with a standard deviation of 0 in the training rows gets the value 0.
+    A feature with one value in all training rows gets the value 0.
     With one class only, the weights are 0 and the probability is (k + 1) / (n + 2) for k of n rows in the class."""
 
     def __init__(self, l2: float = 1.0, max_iter: int = 50, tol: float = 1e-10):
@@ -63,7 +68,12 @@ class LogisticRegression:
         if any(len(r) != d for r in rows):
             raise ValueError("the rows have different lengths")
         self.mean = [_add(r[k] for r in rows) / n for k in range(d)]
-        self.scale = [math.sqrt(_add((r[k] - self.mean[k]) ** 2 for r in rows) / n) for k in range(d)]
+        self.scale = [
+            # min == max: the rounding error of the mean would give a constant a deviation above 0
+            0.0 if min(r[k] for r in rows) == max(r[k] for r in rows)
+            else math.sqrt(_add((r[k] - self.mean[k]) ** 2 for r in rows) / n)
+            for k in range(d)
+        ]
         positives = sum(labels)
         if positives in (0, n):  # one class: the intercept alone would grow without limit
             self.weights = [0.0] * d
@@ -191,14 +201,15 @@ class IROVER(ROVER):
 
     def _rows(self, ranked: list[Candidate], j: int, network: Network) -> list[list[float]]:
         total = total_weight(network)
-        margin = ranked[0].score - ranked[1].score
+        # one division, and `_mean` keeps a constant: equal margins and equal confidences are equal floats
+        margin = (ranked[0].vote_weight - ranked[1].vote_weight) / total
         rows = []
         for rank, c in enumerate(ranked):
             confs = []
             for s in c.sources:
                 tokens = network.tokens(j, s)
                 if tokens and all(t.conf is not None for t in tokens):
-                    confs.append(_add(t.conf for t in tokens) / len(tokens))
+                    confs.append(_mean([float(t.conf) for t in tokens]))
             row = [
                 c.weight / total,
                 rank,
@@ -206,7 +217,7 @@ class IROVER(ROVER):
                 c.key is None,
                 len(network.slots[j].cells[c.sources[0]]),
                 len(c.sources) / len(network.sources),
-                _add(confs) / len(confs) if confs else 0.0,
+                _mean(confs) if confs else 0.0,
                 max(confs) if confs else 0.0,
                 bool(confs),
                 margin,

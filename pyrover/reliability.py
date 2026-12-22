@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import copy
 import math
+import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
 
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis, _is_number
-from pyrover.voting import Candidate, Voter, _add
+from pyrover.voting import Candidate, Voter
 
 CLIP = 1e-6  # fit keeps each accuracy in [CLIP, 1 - CLIP]
 OTHER, NULL = "other", "null"  # the class of a value in no class, and of the null
@@ -45,8 +46,12 @@ def _posterior(
     nobody = math.fsum(miss_of_nobody.values())
     top = max(*scores, nobody)
     weights = [math.exp(s - top) for s in scores]
-    total = _add(weights) + (k - c) * math.exp(nobody - top)
-    return [w / total for w in weights], top + math.log(total) - math.log(k)
+    total = math.fsum([*weights, (k - c) * math.exp(nobody - top)])
+    q = [w / total for w in weights]
+    low = sorted({s for s, x in zip(scores, q) if x < sys.float_info.min})
+    if low:  # q has lost the order of these labels: give them the smallest floats, in the order of the log scores
+        q = [x if x >= sys.float_info.min else (low.index(s) + 1) * math.ulp(0.0) for s, x in zip(scores, q)]
+    return q, top + math.log(total) - math.log(k)
 
 
 def _pairs(net, candidates) -> tuple[list[tuple[int, int]], dict[int, int]]:
@@ -438,7 +443,7 @@ class AgreementROVER(_WorkerKeyed):
             raise ValueError(f"rounds must be an integer of at least 1, got {rounds!r}")
         super().__init__(accuracies, labels, rover_kwargs, by, default, prior)
         self.rounds = rounds
-        self._start = ROVER(**{name: value for name, value in rover_kwargs.items() if name != "policies"})
+        self._start = ROVER(**{k: v for k, v in rover_kwargs.items() if k not in ("policies", "normalizer")})
         self.rounds_run: int | None = None
         self.converged: bool | None = None
 
@@ -448,16 +453,18 @@ class AgreementROVER(_WorkerKeyed):
         Round 0 takes the vote with equal weights as the consensus. Each round then counts
         (agreements + 1) / (slots + 2) for each source, votes again with these accuracies, and stops when
         no consensus changes or after `rounds` rounds."""
-        items = self._items(hyps_list)
+        # Normalise here, once: the consensus holds normalised tokens, and the count aligns it with the sources
+        items = [self._sources(hyps, None) for hyps in self._items(hyps_list)]
         policies, self.policies = self.policies, ()
+        normalizer, self.normalizer = self.normalizer, None
         try:
             self._agree(items)
         finally:
-            self.policies = policies
+            self.policies, self.normalizer = policies, normalizer
         return self
 
     def _agree(self, items) -> None:
-        consensus = [self._start.combine(hyps).tokens for hyps in items]
+        consensus = [self._start.combine(hyps, [1.0] * len(hyps)).tokens for hyps in items]
         for rounds_run in range(1, self.rounds + 1):
             hits, slots = defaultdict(int), defaultdict(int)
             for _, hit in self._scored(consensus, items):

@@ -53,10 +53,12 @@ def segment_counts(
 
 
 def interval(replications: Sequence[float], alpha: float) -> tuple[float, float]:
-    """Eq. 7: the k-th smallest and the k-th largest value, k = max(1, floor(alpha * B))."""
+    """Eq. 7: the k-th smallest and the k-th largest value, k = max(1, floor(alpha * B)).
+
+    `alpha` is cut from each tail, so the interval holds with probability 1 - 2 * alpha."""
     B = len(replications)
     _check_arguments(B, alpha)
-    k = max(1, int(alpha * B))
+    k = max(1, math.floor(round(alpha * B, 9)))  # in floats, 0.29 * 100 is below 29
     ordered = sorted(replications)
     return ordered[k - 1], ordered[B - k]
 
@@ -71,8 +73,9 @@ def mean_and_se(replications: Sequence[float]) -> tuple[float, float]:
 
 
 def bootstrap_wer(
-    counts: Counts, *, B: int = 1000, alpha: float = 0.05, seed: int = 0
+    counts: Counts, *, B: int = 1000, alpha: float = 0.025, seed: int = 0
 ) -> WERInterval:
+    """The WER and its interval. The interval holds with probability 1 - 2 * alpha: 95 % by default."""
     n, e = _split(counts)
     _check_arguments(B, alpha)
     total_n = sum(n)
@@ -85,9 +88,11 @@ def bootstrap_wer(
 
 
 def paired_bootstrap(
-    counts_a: Counts, counts_b: Counts, *, B: int = 1000, alpha: float = 0.05, seed: int = 0
+    counts_a: Counts, counts_b: Counts, *, B: int = 1000, alpha: float = 0.025, seed: int = 0
 ) -> PairedInterval:
-    """Delta W = W_A - W_B on identical bootstrap samples (eq. 8); poi is the share with Delta W* < 0 (eq. 9)."""
+    """Delta W = W_A - W_B on identical bootstrap samples (eq. 8); poi is the share with Delta W* < 0 (eq. 9).
+
+    The interval holds with probability 1 - 2 * alpha: 95 % by default."""
     if len(counts_a) != len(counts_b):
         raise ValueError("the two systems have different numbers of segments")
     n, ea = _split(counts_a)

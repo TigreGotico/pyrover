@@ -703,3 +703,52 @@ def test_describe_lists_the_labels_before_and_after_a_change(cls):
     rover.labels = 5
     settings = describe(rover)["settings"]
     assert settings["labels"] == settings["voter"]["settings"]["labels"] == 5
+
+
+# ---------------------------------------------------------------- underflow and order of the sums
+
+
+@pytest.mark.parametrize("sources, accuracy, other", [(1001, 0.02, 0.022), (131, 1e-6, 1.1e-6)])
+def test_posteriors_that_underflow_keep_their_order(sources, accuracy, other):
+    # both accuracies are below 1/10, so a supporter is evidence against its label: fewer supporters win
+    half = (sources + 1) // 2
+    decision = BayesROVER([accuracy] * (sources - 1) + [other]).combine(["a"] * half + ["b"] * (sources - half)).decisions[0]
+    assert decision.key == "b"
+    assert "tie" not in decision.flags
+    assert decision.margin > 0
+    assert all(c.score < sys.float_info.min for c in decision.candidates)
+
+
+def test_an_exact_tie_that_underflows_stays_a_tie():
+    decision = BayesROVER([0.02] * 1000).combine(["a"] * 500 + ["b"] * 500).decisions[0]
+    assert "tie" in decision.flags
+    assert decision.candidates[0].score == decision.candidates[1].score
+
+
+def test_the_scores_and_the_winner_do_not_depend_on_the_order_of_the_sources():
+    rng = random.Random(0)
+    for _ in range(100):
+        accuracies = [rng.choice([0.3, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 0.95]) for _ in range(5)]
+        words = [rng.choice("abc") for _ in range(5)]
+        seen = []
+        for order in itertools.permutations(range(5)):
+            d = BayesROVER([accuracies[i] for i in order]).combine([words[i] for i in order]).decisions[0]
+            seen.append({c.key: c.score for c in d.candidates})
+        assert all(s == seen[0] for s in seen), (accuracies, words)
+
+
+def test_a_slot_with_a_normal_and_two_underflowed_posteriors():
+    # q(b) and q(c) are about exp(-58 * 16) and exp(-59 * 16) times q(a) = 1
+    decision = BayesROVER([0.999999] * 63).combine(["a"] * 60 + ["b"] * 2 + ["c"]).decisions[0]
+    scores = {c.key: c.score for c in decision.candidates}
+    assert scores["a"] == pytest.approx(1.0, abs=1e-12)
+    assert 0 < scores["c"] < scores["b"] < sys.float_info.min
+    assert decision.key == "a"
+    assert decision.margin == pytest.approx(1.0, abs=1e-12)
+
+
+def test_a_subnormal_posterior_ranks_above_one_that_is_zero():
+    # q(b) is near 1e-313, a subnormal float; q(c) is 0 in floats
+    decision = BayesROVER([0.999999] * 76).combine(["a"] * 60 + ["b"] * 15 + ["c"]).decisions[0]
+    scores = {c.key: c.score for c in decision.candidates}
+    assert 0 < scores["c"] < scores["b"] < sys.float_info.min

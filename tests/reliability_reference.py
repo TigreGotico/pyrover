@@ -7,7 +7,6 @@ from collections import Counter
 from collections.abc import Sequence
 
 CLIP = 1e-6
-from pyrover.voting import _add
 
 
 def posterior(
@@ -37,7 +36,7 @@ def posterior(
     nobody = math.fsum(miss_of_nobody.values())
     top = max(*scores, nobody)
     weights = [math.exp(s - top) for s in scores]
-    total = _add(weights) + (k - c) * math.exp(nobody - top)
+    total = math.fsum([*weights, (k - c) * math.exp(nobody - top)])
     return [w / total for w in weights], top + math.log(total) - math.log(k)
 
 

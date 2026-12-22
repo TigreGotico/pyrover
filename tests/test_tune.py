@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, CharROVER, MajoritySelect, MBRSelect, MinRiskROVER, SplitMergeROVER, edit_counts, tune
+from pyrover import ROVER, CharROVER, Hypothesis, Token, MajoritySelect, MBRSelect, MinRiskROVER, SplitMergeROVER, edit_counts, tune
 from pyrover.tune import Item
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -531,3 +531,38 @@ def test_a_joined_form_is_split_like_the_string_reference():
     items = [Item([["ice cream"], ["ice cream"], ["ice crem"]], "ice cream", "g1"), Item([["a"], ["a"], ["b"]], "a", "g2")]
     final = tune.select(ROVER, items, ks=(3,)).final
     assert (final.errors, final.words) == (0, 3)
+
+
+# ---------------------------------------------------------------- single sources in words
+
+
+@pytest.mark.parametrize(
+    "source, reference",
+    [([1, 2], "1 2"), (["new york", "is"], "new york is")],
+)
+def test_a_single_source_and_the_vote_count_the_same_words(source, reference):
+    items = [Item([Hypothesis.of(source)] * 3, reference, g) for g in "ab"]
+    result = tune.select(ROVER, items)
+    assert (result.held_out_wer, result.best_single_held_out_wer) == (0.0, 0.0)
+
+
+def test_a_phrase_token_does_not_cost_the_best_source_its_rank():
+    good = Hypothesis.of(["new york", "is", "big"])
+    other = Hypothesis.of("new york was big")
+    items = [Item([other, other, other, good], "new york is big", g) for g in "ab"]
+    assert tune.select(ROVER, items).final.sources[0] == 3
+
+
+def test_a_sequence_reference_still_compares_values():
+    items = [Item([Hypothesis.of(["new york", "is"])] * 3, ["new york", "is"], g) for g in "ab"]
+    result = tune.select(ROVER, items)
+    assert (result.held_out_wer, result.best_single_held_out_wer) == (0.0, 0.0)
+
+
+def test_a_normaliser_of_the_class_applies_to_the_vote_and_not_to_a_single_source():
+    def lower(token):
+        return Token(token.value.lower())
+
+    items = [Item(["A b"] * 3, "a b", g) for g in "ab"]
+    result = tune.select(lambda: ROVER(normalizer=lower), items)
+    assert (result.held_out_wer, result.best_single_held_out_wer) == (0.0, 0.5)

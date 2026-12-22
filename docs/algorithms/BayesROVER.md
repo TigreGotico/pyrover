@@ -26,7 +26,8 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 - `accuracies` can be a mapping from a source name to an accuracy instead. The voter then reads the accuracy of a source through `Hypothesis.source`, and gives a name that the mapping lacks the accuracy `default`. With `default=None`, such a name raises `ValueError` that names it. Two sources of one vote with the same name raise `ValueError`. `default` needs a mapping. See [Worker key](#worker-key).
 - Only the sources that have a cell in the slot vote. A source that a `MemberGaps` rule silences has no cell, so it does not count.
 - A slot has k = max(`labels`, c) labels, with c the number of candidates. The k - c labels that no source gave are in the sum that normalises the scores. When c is larger than `labels`, the slot uses k = c.
-- The logarithms are added with `math.fsum`. Thus the score does not depend on the order of the sources, and an even split between sources with equal accuracies is an exact tie.
+- The logarithms and the sum that normalises the scores are added with `math.fsum`. Thus the score does not depend on the order of the sources, and an even split between sources with equal accuracies is an exact tie.
+- A q_jl below the smallest normal float (about 2.2e-308) cannot keep the order of the candidates. This needs many sources. The score of such a candidate is a multiple of the smallest float (about 4.9e-324) that follows the order of the logarithms. It is not the value of q_jl.
 - Each accuracy is a finite number with 0 < p < 1, else `ValueError`. `labels` is an integer of at least 2. A network with another number of sources than `len(accuracies)` raises `ValueError` with both numbers.
 
 ## Steps in pyrover
