@@ -7,6 +7,7 @@ import os
 import random
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -93,10 +94,10 @@ def test_the_shifts_replay_to_the_shifted_hypothesis_and_the_edits_add_up():
 
 # ---------- TER: the three constraints, each with a shift that breaks only that one
 
-def test_constraint_1_the_block_must_match_the_reference_words_at_the_destination():
-    # "y" before "a" would cut the distance from 2 to 1, but "y" is not in the reference
+def test_a_word_that_is_not_in_the_reference_does_not_move():
+    # "y" is not in the reference, so it does not move. "a" moves behind it: the distance falls from 2 to 1 (tercom 0.10.0)
     r = ter("a y", "x a")
-    assert (r.edits, r.shifts, r.shifted) == (2, (), ("a", "y"))
+    assert (r.edits, r.shifts, r.shifted) == (2, (Shift(start=0, length=1, to=1),), ("y", "a"))
 
 
 def test_constraint_2_a_block_that_matches_in_place_is_not_moved():
@@ -117,15 +118,18 @@ def test_constraint_3_reference_words_that_match_already_are_not_a_destination()
 
 # ---------- TER: the zero-gain rule, the tie rule and the limits
 
-def test_constraint_1_holds_after_the_shift_not_only_for_the_destination():
-    # "a a b b b b b" against "a b c a" is 5 edits (the longest common subsequence is "a b", so 7 - 2).
-    # Both "a" (start 0) and the block "a b" (start 1, length 2) can move to the position 3: the result is the same
-    # sentence, "a b b a b b b", at distance 4 (a b match, b -> c, a matches, 3 deletions). The block "a b" does not
-    # match "a b" of the reference there: with the block matched to ref[0:2] the cost is 3 + 2 = 5. So the shift
-    # of the block is refused, although it cuts the distance by 1, and the single "a" moves.
+def test_a_huge_max_shift_costs_nothing():
+    start = time.perf_counter()
+    assert ter("a b c", "c a b", max_shift=10**8).edits == 1
+    assert time.perf_counter() - start < 0.5
+
+
+def test_the_block_moves_to_the_word_that_the_alignment_pairs_with_the_reference_word():
+    # "a a b b b b b" against "a b c a" is 5 edits (the longest common subsequence is "a b", so 7 - 2). The first "a"
+    # moves in front of the last "b", where the alignment pairs the last "a" of the reference (tercom 0.10.0: 1 shift)
     r = ter("a a b b b b b", "a b c a")
-    assert r.edits == 5 and r.shifts == (Shift(start=0, length=1, to=3),)
-    assert r.shifted == tuple("a b b a b b b".split())
+    assert r.edits == 5 and r.shifts == (Shift(start=0, length=1, to=5),)
+    assert r.shifted == tuple("a b b b b a b".split())
 
 
 def test_a_shift_that_cuts_the_distance_by_one_is_taken_and_it_does_not_change_the_edits():
@@ -148,11 +152,11 @@ def test_tie_longest_shift_first():
 
 
 def test_tie_smallest_start_next():
-    # "b" to the end and "c" to the front both leave distance 2 (gain 1 of 3): the smaller start goes first
+    # "b" to the end and "c" to the front both leave distance 2: the smaller start goes first, then "d" moves
+    # behind "c" (tercom 0.10.0: 2 shifts, "c d b")
     r = ter("b d c", "c e b")
     assert r.shifts[0] == Shift(start=0, length=1, to=2)
-    # then "d c b" against "c e b": delete d, match c, insert e, match b is an alignment of 2, so "c" is in place
-    assert r.edits == 3 and r.shifts == (Shift(start=0, length=1, to=2),) and r.shifted == ("d", "c", "b")
+    assert r.edits == 3 and r.shifts == (Shift(start=0, length=1, to=2), Shift(start=1, length=1, to=0)) and r.shifted == ("c", "d", "b")
 
 
 def test_tie_smallest_destination_last():
@@ -179,9 +183,9 @@ def test_max_distance_refuses_a_far_destination():
     for limit in (2, 50):
         r = ter(hyp, ref, max_distance=limit)
         assert r.edits == 1 and abs(r.shifts[0].to - r.shifts[0].start) == 2
-    # within 1 word, "c d" goes behind "a" ("a c d b" is 2 edits from the reference), the first of the equal gains
+    # within 1 word, no word of the reference is that close to a block (tercom 0.10.0 with -d 1: no shift)
     r = ter(hyp, ref, max_distance=1)
-    assert r.edits == 3 and r.shifts == (Shift(start=0, length=2, to=1),) and r.shifted == ("a", "c", "d", "b")
+    assert r.edits == 4 and r.shifts == () and r.shifted == tuple(hyp.split())
     r = ter(hyp, ref, max_distance=0)
     assert r.edits == 4 and r.shifts == ()
 
@@ -317,12 +321,11 @@ def test_eq_8_sums_the_edits_not_the_rates_and_a_tie_goes_to_the_earliest_source
 
 
 def test_eq_8_reads_the_edits_of_the_other_sources_against_the_candidate():
-    hyps = ["a b b c c", "b c a c b", "c c"]
-    # TER is not symmetric: "b c a c b" against "a b b c c" takes 2 edits (move "a" to the front, move the last "b"
-    # behind the first one), the other way takes 3. The two sources of 5 words give 3 against and from "c c".
-    assert (ter(hyps[1], hyps[0]).edits, ter(hyps[0], hyps[1]).edits) == (2, 3)
-    assert [ter(hyps[2], hyps[i]).edits for i in (0, 1)] == [3, 3] and [ter(hyps[i], hyps[2]).edits for i in (0, 1)] == [3, 3]
-    # sums of the edits against the candidate: 2 + 3, 3 + 3, 3 + 3. The other direction would give 6, 5 and 6.
+    hyps = ["b a c c c", "a a b", "c b c c a"]
+    # TER is not symmetric (values of tercom 0.10.0): "c b c c a" against "b a c c c" takes 2 edits, the other way 3.
+    edits = {(i, j): ter(hyps[i], hyps[j]).edits for i in range(3) for j in range(3) if i != j}
+    assert edits == {(0, 1): 4, (0, 2): 3, (1, 0): 4, (1, 2): 4, (2, 0): 2, (2, 1): 4}
+    # sums of the edits against the candidate: 4 + 2, 4 + 4, 3 + 4. The other direction would give 7, 8 and 6.
     assert ConsensusMT().combine(hyps).network.skeleton == 0
 
 

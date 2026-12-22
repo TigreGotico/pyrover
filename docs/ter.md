@@ -29,7 +29,7 @@ This is the example of Snover et al. (printed page 225). The 4 edits are 1 shift
 | `hypothesis` | | A `str` (split on white space), or a sequence of values. |
 | `references` | | One reference or a list of references. With a `str` hypothesis: a `str` or a list of `str`. With another hypothesis: one sequence of values, or a list or tuple whose items are all lists or tuples, one for each reference. |
 | `max_shift` | 10 | The longest block that moves. |
-| `max_distance` | 50 | The largest `abs(to - start)` of a shift. |
+| `max_distance` | 50 | The largest distance, in hypothesis words, between the start of a block and the hypothesis position that the alignment gives to the target reference word (the first word of the match in the reference). Only the target word is tested. The block lands behind the word that the alignment gives to the target position plus an offset, and that word can be farther away. |
 | `key` | the value | Maps a value to the key that is compared. `shifted` keeps the original values. |
 
 `max_shift` and `max_distance` must be integers of at least 0, else `ValueError`. The defaults are the defaults of the code of tercom (`MAX_SHIFT_SIZE` and `MAX_SHIFT_DIST` in `TerScorer.java`), not of the paper. A reference with tokens that are tuples is read as several references when every item of `references` is a tuple or a list. Use a list of references to avoid this.
@@ -51,46 +51,92 @@ A shift moves `hyp[start:start + length]` so that it begins at position `to` of 
 
 ## Algorithm
 
-The paper gives a greedy search: "A greedy search is used to find the set of shifts, by repeatedly selecting the shift that most reduces the number of insertions, deletions and substitutions, until no more beneficial shifts remain." For each reference:
+The paper gives a greedy search: "A greedy search is used to find the set of shifts, by repeatedly selecting the shift that most reduces the number of insertions, deletions and substitutions, until no more beneficial shifts remain." The paper keeps the search small with three constraints on a shift: the shifted words match the reference words at the destination exactly, the words are not already in place, and the destination is misaligned. tercom enforces them through the marks of one alignment (the rules below). pyrover follows the rules of the code of tercom (`TerScorer.java`, see [Source](#source)) for everything that the paper leaves open. For each reference:
 
-1. Compute the edit distance (insertions, deletions, substitutions, cost 1 each) by dynamic programming.
-2. Find every shift that keeps the three constraints and the limits. Take the shift that reduces the distance most. Apply it when it reduces the distance by at least 1.
-3. Repeat step 2 on the shifted hypothesis. Stop when no shift reduces the distance.
+1. Compute the edit distance (insertions, deletions, substitutions, cost 1 each) by dynamic programming, and one alignment that reaches it.
+2. Collect the shifts that tercom tries (see below). Take the one with the lowest distance after it, and apply it when the distance falls by at least 1.
+3. Repeat step 2 on the shifted hypothesis, with a new alignment. Stop when no shift reduces the distance.
 4. `edits` is the number of shifts plus the final distance.
 
 A shift costs 1 edit. A shift that reduces the distance by exactly 1 has no net gain, but the paper takes it: "we still adopt the shift, because we find that the alignment is more correct subjectively and often results in slightly lower edit distance later on." For example `ter("b d d a", "d a d b")` has 2 edits. The first shift ("d a" to the front) reduces the distance from 3 to 2, and the second reaches 0. Without it, the edits would be 3.
 
-With several references, the reference with the fewest edits wins ("the closest one counts"). A tie goes to the first reference.
+With several references, the reference with the fewest edits wins ("the closest one counts"). A tie goes to the first reference (`TER.java` line 391, strict comparison). `words` is the mean length of the references (line 398).
 
-### The constraints
+### Rules that pyrover takes from tercom
 
-The paper keeps the search small with three constraints:
+The paper does not say which alignment marks the words as errors, or where a block goes. These rules decide the result. pyrover follows each of them, and the line numbers name the code of tercom where the rule is. The words "hypothesis" and "reference" mean the current hypothesis (after the shifts so far) and one reference. Positions count from 0. `n` and `m` are the lengths of the hypothesis and the reference.
 
-1. "The shifted words must match the reference words in the destination position exactly."
-2. "The word sequence of the hypothesis in the original position and the corresponding reference words must not exactly match."
-3. "The word sequence of the reference that corresponds to the destination position must be misaligned before the shift."
+**1. The distance table.** `D[i][k]` is the edit distance of the first `i` hypothesis words and the first `k` reference words. A match costs 0. A substitution, an insertion (a hypothesis word with no partner) and a deletion (a reference word with no partner) cost 1 each. The distance is `D[n][m]`. tercom computes it with a beam of 20 (line 713), and pyrover computes all of it (see the end of this section).
 
-pyrover reads them as follows. These readings are choices of pyrover.
+**2. The alignment.** The alignment is traced back from `(n, m)` to `(0, 0)` (`MinEditDist`, lines 651-682). At a cell `(i, k)`, the step is the first of these whose cost equals `D[i][k]`:
 
-- One optimal alignment of the hypothesis to the reference gives the status of each word. This is `alignment` of [Metrics](metrics.md): the lowest cost, then the most hits, then the pair, the deletion and the insertion in this order of preference from the end.
-- A block is in place when its words are exact matches in that alignment, with reference words that are next to each other. Constraint 2 refuses a block that is in place.
-- A reference stretch is matched when its words are exact matches of hypothesis words that are next to each other. Constraint 3 refuses a destination that is matched.
-- Constraint 1 limits the destinations to the places where the reference has the block, word for word.
+1. A pair of hypothesis word `i - 1` and reference word `k - 1`, from `(i - 1, k - 1)`. It is a match when the words are equal, else a substitution. This needs `i > 0` and `k > 0`.
+2. An insertion of hypothesis word `i - 1`, from `(i - 1, k)`. This needs `i > 0`.
+3. A deletion of reference word `k - 1`, from `(i, k - 1)`.
 
-### The destination and the tie rule
+The order is the order of the writes into the pointer table (lines 606, 617, 633 and 643): a later write replaces an earlier one only with a lower cost.
 
-The paper does not say where in the hypothesis the block goes. In pyrover, the destination for a block and a reference position `d` (where the reference has the block, word for word) is a position `to` in the hypothesis without the block. The cost of `to` is the edit distance of the words before `to` to the reference before `d`, plus that of the words after `to` to the reference after the block. Every `to` with the lowest cost is a candidate, within `abs(to - start) <= max_distance`.
+**3. The marks** (`FindAlignErr`, lines 262-290). Read the alignment from the start.
 
-The shift keeps constraint 1 after the move. The cost above is the lowest distance of a sentence in which the block is matched to `ref[d:d + length]`. pyrover keeps the candidate only when the distance of the shifted hypothesis equals that cost. Then an optimal alignment of the shifted hypothesis matches the block to those reference words. When the distance is lower, no such alignment is optimal, and the shift is refused although it can reduce the distance. For example `ter("a a b b b b b", "a b c a")` moves the single "a" behind "a b b" (5 edits). The block "a b" gives the same sentence, but its words do not match "a b" of the reference there, so that shift is refused.
+- A match marks no word. A substitution marks its hypothesis word and its reference word as wrong. An insertion marks its hypothesis word as wrong. A deletion marks its reference word as wrong.
+- `ref_pos[k]` is the hypothesis position that the alignment gives to reference word `k`. A match or a substitution gives the position of its hypothesis word. A deletion gives the position of the last hypothesis word before it, or -1 when there is none.
 
-Among the shifts that reduce the distance equally, pyrover takes the longest shift first (tercom tries longer shifts first, `TerScorer.java` line 332), then the smallest `start`, then the smallest `to`. This rule is a choice of pyrover. The paper does not define it.
+**4. The reference stretches** (`BuildWordMatches`, lines 224-258). A stretch is a run of consecutive reference words in which every word occurs in the hypothesis. tercom stores each stretch of up to 11 words (line 244) with the list of its start positions, ascending. Only stretches of up to `max_shift` words (10 by default) are looked up, so pyrover stores no longer ones.
+
+**5. The candidates** (`GatherAllPossShifts`, lines 394-490). Nothing is a candidate when `max_shift` or `max_distance` is 0 or less (line 399). Otherwise, for each hypothesis position `start` from 0 up, and each `last` from `start` up to `start + max_shift - 1` (and at most `n - 1`), let the block be `hyp[start..last]`:
+
+1. If the block is not a reference stretch, stop growing at this `start` (lines 429-431).
+2. If no word of the block is wrong, skip this `last` and go on with the next (lines 433-441).
+3. For each start position `target` of the stretch, ascending (line 443):
+   - Skip `target` when `ref_pos[target]` is `start`, or is inside `start..last`, or is more than `max_distance` before or after `start` (lines 446-450). Only the word at `target` is tested.
+   - Remember that some `target` passed this test.
+   - Skip `target` when none of the reference words `target .. target + (last - start)` is wrong (lines 457-461).
+   - For each `offset` from -1 up to `last - start` (line 463) a destination exists as follows. With `offset = -1` and `target = 0`, the block goes to the front (lines 465-469). Otherwise let `behind = ref_pos[target + offset]`. The block goes behind hypothesis word `behind`, unless `behind` is `start` (line 470). tercom also skips `offset != 0` when `behind` equals `ref_pos[target]` (lines 470-472); pyrover does not skip, and this only adds duplicate candidates with equal results.
+4. If no `target` passed the position test in step 3, stop growing at this `start` (the loop ends when no position was reachable).
+
+Each destination is a shift with its start, its last word, and the position `behind`. tercom keeps the shifts in one list for each block length (`last - start + 1`), in the order of creation (lines 481-485). It also tests, once for each `start`, whether any single-word block passes a looser position test (lines 411-422); the test for longer blocks applies the same limit more strictly, so this has no effect on the result and pyrover leaves it out.
+
+**6. The shifted hypothesis** (`PerformShift`, lines 502-540). With `behind` before `start`, the block goes behind hypothesis word `behind` (-1: to the front). With `behind` after `last`, the block goes behind hypothesis word `behind`, counted in the hypothesis before the shift. With `behind` inside the block (it is not `start`), the block moves forward by `behind - start` words: the words after the block that fit are placed before it, and the block goes to the end when fewer words remain. In `Shift.to` terms (the position of the block in the hypothesis without it): `behind + 1` when `behind < start`; `behind - (last - start)` when `behind > last`; else `min(behind, n - length)`.
+
+**7. The choice** (`CalcBestShift`, lines 332-382). Take the candidates by block length, longest first, and inside one length in the order of step 5. For each, compute the distance `D'` of the hypothesis after the shift (the whole table, as in rule 1). A candidate is taken when `D' < D`, where `D` is the distance now, and either nothing is taken yet or `D'` is strictly lower than the `D'` of the one taken. So the first candidate with the lowest `D'` wins, and a net gain of 0 counts (the test is on line 373: gain above 0, or gain 0 when nothing is taken, with a cost of 1 for the shift). When no candidate is taken, there is no shift.
+
+**8. The cost and the stop** (`TER`, lines 192-214; `CostFunction.java`). A shift costs 1. Apply the chosen shift, add 1 to the shift count, recompute the distance table and the alignment of the shifted hypothesis, and choose again (rules 2 to 7). Stop when no shift is chosen. `edits` is the shift count plus the final distance.
+
+**9. The closest reference** (`TER.java`, lines 379-399). Run rules 1 to 8 for each reference. The reference with the fewest `edits` wins, and a later one wins only with strictly fewer edits, so a tie goes to the first. `words` is the mean length of the references.
+
+**10. The empty cases** (`TERnullstr`, lines 146-172). An empty hypothesis against a reference gives as many edits as the reference has words. A hypothesis against an empty reference gives as many edits as the hypothesis has words. Neither shifts.
+
+The distance after a shift is the exact distance. tercom computes it with a beam of 20 (`BEAM_WIDTH`, line 713). For pairs where the beam cuts the best path, tercom with the default beam gives a different number from tercom with a wide beam. pyrover has no beam and follows the wide beam.
+
+tercom also stops looking at shorter blocks when the best shift so far cannot be beaten (lines 336-352). A block of L words changes the distance by at most 2L, so this stop never changes the result, and pyrover uses it as a speed-up.
 
 ### Cost
 
-pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call on a shuffled sentence of 100 words over 8 distinct words (51 edits, 40 shifts) took 3 s on the machine of [performance](performance.md). Sentences of 8 to 14 words take milliseconds.
+pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call took 1.9 s on the machine of [performance](performance.md) for a random sentence of 100 words over `w0` to `w7` (`random.Random(1)`, the words drawn with `choice`) against a shuffle of it (48 edits, 28 shifts). Sentences of 8 to 14 words take milliseconds.
 
-The search compares integer keys, one for each distinct key of the call. It keeps the distance tables of the hypothesis from the front and from the back, and it computes only the words between the two ends of a shift again. It skips a shift whose best distance is not below the current distance, because the search never takes it. These steps do not change a result. `ConsensusMT` computes the TER of each ordered pair of sources once for each network.
+The search compares integer keys, one for each distinct key of the call. It keeps the distance tables of the hypothesis from the front and from the back, and it computes only the words between the two ends of a shift again. It computes the distance of each distinct shift once. These steps do not change a result. `ConsensusMT` computes the TER of each ordered pair of sources once for each network.
 
-## Source of the limits
+## Agreement with tercom
 
-The code of tercom (`jhclark_tercom_e413d07_TerScorer.java`, LGPL-2.1) limits a shift to 10 words (`MAX_SHIFT_SIZE`, line 717) and to 50 positions (`MAX_SHIFT_DIST`, line 718). pyrover takes these two numbers as defaults and nothing else from that file. The code of pyrover is not a copy.
+The reference is tercom 0.10.0 in the copy of J. Clark (`jhclark/tercom`, commit `e413d077e5b9ecc96b0e7de5fe6015eb135c2f6d`, LGPL-2.1), run as:
+
+```text
+java -cp <classes> ter.TER -r ref.txt -h hyp.txt -s -b <beam> -d <distance> -o pra -n <name>
+```
+
+`-s` keeps the case, and there is no tokenization: one segment of space-separated words on each line. `bench/tercom_golden.py` makes 3,004 seeded pairs (short and long, alphabets of 3 to 80 words, a quarter with two references, two empty cases and one pair in which a block moves inside itself near the end) and stores, for each, the index of the closest reference, the edits, the number of shifts and the hypothesis after the shifts, for a beam of 20, a beam of 1000, and a beam of 1000 with `-d 1` and with `-d 3`. The data is in `tests/data/tercom_golden.jsonl`. `tests/test_ter_tercom.py` checks `ter`.
+
+| Check | Pairs equal | Pairs |
+| :--- | ---: | ---: |
+| Wide beam (1000), index of the closest reference, edits, shifts and shifted words | 3,004 | 3,004 |
+| Wide beam and `-d 1` (`max_distance=1`) | 3,004 | 3,004 |
+| Wide beam and `-d 3` (`max_distance=3`) | 3,004 | 3,004 |
+| Beam of 20 and beam of 1000 equal | 3,003 | 3,004 |
+
+The beam matters for 1 pair (a hypothesis of 104 words and a reference of 106): tercom with a beam of 20 gives 27 edits, and with a beam of 1000 gives 29. pyrover gives 29, the result of the wide beam. pyrover searches the whole table, so its result is the one of tercom with a beam that is wide enough not to cut.
+
+`max_shift` below 10 has no tercom setting (`MAX_SHIFT_SIZE` is fixed). `tests/ter_reference.py` is a plain version of the same rules, with one full alignment for each candidate and no tables. The tests compare `ter` with it for other limits and for `key`.
+
+## Source
+
+The code of tercom (`jhclark_tercom_e413d07_TerScorer.java`, LGPL-2.1) is the source of the rules above and of the defaults of 10 words (`MAX_SHIFT_SIZE`, line 717) and 50 positions (`MAX_SHIFT_DIST`, line 718). The code of pyrover is not a copy: it states the rules in its own form and holds no code of that file.

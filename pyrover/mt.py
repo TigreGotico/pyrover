@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.align import ProgressiveAligner
-from pyrover.metrics import alignment
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER
@@ -99,22 +98,18 @@ def _search(ref: list[int], keys: list[int], max_shift: int, max_distance: int):
     """Greedy shifts against one reference: (edits, shifts, original indexes in the shifted order)."""
     order = list(range(len(keys)))
     current = list(keys)
-    distance = _distance(ref, current)
+    blocks = _ref_blocks(ref, set(keys), max_shift)
+    head = _lev_rows(current, ref)
+    distance = head[-1][-1]
     shifts: list[Shift] = []
     while distance:
-        best = None
-        pairs = alignment(ref, current)
-        for shift, after in _candidates(ref, current, pairs, max_shift, max_distance, distance):
-            gain = distance - after
-            rank = (gain, shift.length, -shift.start, -shift.to)
-            if gain >= 1 and (best is None or rank > best[0]):
-                best = (rank, shift)
-        if best is None:
+        found = _best_shift(ref, current, blocks, head, distance, max_shift, max_distance)
+        if found is None:
             break
-        shift = best[1]
-        distance -= best[0][0]
+        shift, distance = found
         order = _move(order, shift)
         current = _move(current, shift)
+        head = _lev_rows(current, ref)
         shifts.append(shift)
     return len(shifts) + distance, tuple(shifts), order
 
@@ -125,78 +120,140 @@ def _move(items: list, shift: Shift) -> list:
     return rest[: shift.to] + block + rest[shift.to :]
 
 
-def _candidates(ref: list[int], hyp: list[int], pairs, max_shift: int, max_distance: int, distance: int):
-    """Every shift that keeps the three constraints of Snover et al. and the limits, with the distance after it.
+def _ref_blocks(ref: list[int], words: set[int], max_shift: int) -> dict[tuple, list[int]]:
+    """Every stretch of `ref` of at most `max_shift` words that are all in `words`, with its start positions, ascending."""
+    blocks: dict[tuple, list[int]] = {}
+    for start in range(len(ref)):
+        for end in range(start, min(len(ref), start + max_shift)):
+            if ref[end] not in words:
+                break
+            blocks.setdefault(tuple(ref[start : end + 1]), []).append(start)
+    return blocks
 
-    `pairs` is one optimal alignment of `hyp` to `ref`. A block is in place when its words are exact matches of
-    consecutive reference words, and a stretch of the reference is matched when its words are exact matches of
-    consecutive hypothesis words.
 
-    The distance of `hyp[:i]` to `ref[:k]` and of `hyp[i:]` to `ref[k:]` is tabled once. A shift changes only the
-    words between its two ends, so every other distance extends a row of these tables.
+def _best_shift(ref, hyp, blocks, head, distance: int, max_shift: int, max_distance: int):
+    """The shift to apply and the distance after it, or None (rules in docs/ter.md).
 
-    A shift is yielded only when its distance is `lowest` and below `distance`, the distance of `hyp`: the caller
-    takes a shift only with a gain of at least 1, and the distance after a shift is never above `lowest`."""
-    ref_of = {j: i for i, j in pairs if i is not None and j is not None and ref[i] == hyp[j]}
-    hyp_of = {i: j for j, i in ref_of.items()}
-    n, m = len(hyp), len(ref)
-    starts_at: dict[int, list[int]] = {}
-    for d, word in enumerate(ref):
-        starts_at.setdefault(word, []).append(d)
-    rref = ref[::-1]
-    head = _lev_rows(hyp, ref)  # head[i][k]: hyp[:i] to ref[:k]
-    tail = _lev_rows(hyp[::-1], rref)  # tail[n - i][m - k]: hyp[i:] to ref[k:]
-    for length in range(min(max_shift, n), 0, -1):
-        for start in range(n - length + 1):
-            block = hyp[start : start + length]
-            if _in_place(ref_of, range(start, start + length)):
-                continue  # constraint 2
-            targets = [
-                d for d in starts_at.get(block[0], ())
-                if d + length <= m and ref[d : d + length] == block and not _in_place(hyp_of, range(d, d + length))  # constraints 1 and 3
-            ]
-            if not targets:
+    Candidates come longest block first, in the order of `_candidates`. The first one with the lowest distance
+    after it wins, and only a distance below `distance` counts."""
+    by_length = _candidates(ref, hyp, blocks, _error_marks(ref, hyp, head), max_shift, max_distance)
+    if not any(by_length):
+        return None
+    tail = _lev_rows(hyp[::-1], ref[::-1])
+    seen: dict[tuple, int] = {}
+    best = None
+    for length in range(len(by_length), 0, -1):
+        for candidate in by_length[length - 1]:
+            if best is not None and distance - best[1] - 1 >= 2 * length:
+                return Shift(*best[0]), best[1]  # a block of L words changes the distance by at most 2L: no later shift wins
+            if candidate not in seen:
+                seen[candidate] = _distance_after(hyp, ref, head, tail, *candidate)
+            after = seen[candidate]
+            if after < distance and (best is None or after < best[1]):
+                best = (candidate, after)
+    return None if best is None else (Shift(*best[0]), best[1])
+
+
+def _error_marks(ref: list[int], hyp: list[int], head):
+    """`hyp_wrong[i]`: hypothesis word i is inserted or substituted. `ref_wrong[k]`: reference word k is deleted or
+    substituted. `ref_pos[k]`: the hypothesis position of reference word k (for a deleted word, the last hypothesis
+    position before it, -1 before the first).
+
+    The alignment is traced back from the end, and a cell keeps the first of equal costs in the order pair,
+    insertion, deletion (docs/ter.md)."""
+    i, k = len(hyp), len(ref)
+    steps = []
+    while i or k:
+        cost = head[i][k]
+        if i and k and head[i - 1][k - 1] + (hyp[i - 1] != ref[k - 1]) == cost:
+            steps.append("match" if hyp[i - 1] == ref[k - 1] else "sub")
+            i -= 1
+            k -= 1
+        elif i and head[i - 1][k] + 1 == cost:
+            steps.append("ins")
+            i -= 1
+        else:
+            steps.append("del")
+            k -= 1
+    hyp_wrong = [False] * len(hyp)
+    ref_wrong = [False] * len(ref)
+    ref_pos = [0] * len(ref)
+    h = r = -1
+    for step in reversed(steps):
+        if step == "ins":
+            h += 1
+            hyp_wrong[h] = True
+            continue
+        r += 1
+        ref_wrong[r] = step != "match"
+        if step == "del":
+            ref_pos[r] = h
+        else:
+            h += 1
+            ref_pos[r] = h
+            hyp_wrong[h] = step == "sub"
+    return hyp_wrong, ref_wrong, ref_pos
+
+
+def _candidates(ref, hyp, blocks, marks, max_shift: int, max_distance: int) -> list[list[tuple[int, int, int]]]:
+    """The shifts to try, as (start, length, to), grouped by length minus 1 (rules in docs/ter.md).
+
+    A block of `hyp` is a candidate when `ref` holds the same words. It goes behind the hypothesis word that the
+    alignment pairs with a reference word of a match, or to the front."""
+    hyp_wrong, ref_wrong, ref_pos = marks
+    by_size: list[list[tuple[int, int, int]]] = [[] for _ in range(min(max_shift, len(hyp)))]
+    if max_shift <= 0 or max_distance <= 0:
+        return by_size
+    for start in range(len(hyp)):
+        for last in range(start, min(len(hyp), start + max_shift)):
+            matches = blocks.get(tuple(hyp[start : last + 1]))
+            if matches is None:
+                break
+            if not any(hyp_wrong[start : last + 1]):
                 continue
-            end = start + length
-            options = range(max(0, start - max_distance), min(n - length, start + max_distance) + 1)  # includes start
-            # front[t][d]: rest[:t] to ref[:d]; back[t][d]: rest[t:] to ref[d:] (as ref[m - d] of the reversed rows)
-            front = {t: head[t] for t in options if t <= start}
-            row = head[start]
-            for t in range(start + 1, options.stop):
-                row = _next_row(row, hyp[t + length - 1], ref)
-                front[t] = row
-            back = {t: tail[n - t - length] for t in options if t >= start}
-            row = tail[n - end]
-            for t in range(start - 1, options.start - 1, -1):
-                row = _next_row(row, hyp[t], rref)
-                back[t] = row
-            for d in targets:
-                # the block matches ref[d : d + length], so its position costs the edits of the words before and after it
-                costs = {t: front[t][d] + back[t][m - d - length] for t in options}
-                lowest = min(costs.values())
-                if lowest >= distance:
+            size = last - start
+            in_range = False
+            for target in matches:
+                anchor = ref_pos[target]
+                if anchor == start or start <= anchor <= last or abs(anchor - start) > max_distance:
                     continue
-                for to in options:
-                    if costs[to] != lowest:
-                        continue
-                    shift = Shift(start, length, to)
-                    after = _distance_after(hyp, ref, head, tail, shift)
-                    # constraint 1 after the shift: an optimal alignment matches the block to ref[d : d + length].
-                    # `lowest` is the least distance with that match, so it holds exactly when the distance is `lowest`.
-                    if after == lowest:
-                        yield shift, after
+                in_range = True
+                if not any(ref_wrong[target : target + size + 1]):
+                    continue
+                for offset in range(-1, size + 1):
+                    if offset == -1 and target == 0:
+                        behind = -1
+                    else:
+                        behind = ref_pos[target + offset]
+                        if behind == start:
+                            continue
+                    by_size[size].append((start, size + 1, _destination(start, last, behind, len(hyp))))
+            if not in_range:
+                break
+    return by_size
 
 
-def _distance_after(hyp: list[int], ref: list[int], head, tail, shift: Shift) -> int:
-    """The distance of `ref` to `hyp` after `shift`. Words before the first end and after the last end keep their rows."""
+def _destination(start: int, last: int, behind: int, total: int) -> int:
+    """The position of the block in the hypothesis without it, when it goes behind hypothesis word `behind` (-1: first).
+
+    A word inside the block moves the block forward by `behind - start` words, but not past the last word."""
+    if behind < start:
+        return behind + 1
+    if behind > last:
+        return behind - (last - start)
+    return min(behind, total - (last - start + 1))
+
+
+def _distance_after(hyp: list[int], ref: list[int], head, tail, start: int, length: int, to: int) -> int:
+    """The distance of `ref` to `hyp` after a shift. Words before the first end and after the last end keep their rows."""
     n, m = len(hyp), len(ref)
-    low = min(shift.start, shift.to)
-    high = max(shift.start, shift.to) + shift.length
-    block = hyp[shift.start : shift.start + shift.length]
-    if shift.to >= shift.start:
-        middle = hyp[shift.start + shift.length : shift.to + shift.length] + block
+    low = min(start, to)
+    high = max(start, to) + length
+    block = hyp[start : start + length]
+    if to >= start:
+        middle = hyp[start + length : to + length] + block
     else:
-        middle = block + hyp[shift.to : shift.start]
+        middle = block + hyp[to : start]
     row = head[low]
     for word in middle:
         row = _next_row(row, word, ref)
@@ -237,12 +294,6 @@ def _lev_rows(a: list[int], b: list[int]) -> list[list[int]]:
         row = _next_row(row, x, b)
         rows.append(row)
     return rows
-
-
-def _in_place(matched: dict[int, int], positions: range) -> bool:
-    """Every position is an exact match, and the partners are consecutive."""
-    partners = [matched.get(p) for p in positions]
-    return None not in partners and all(b == a + 1 for a, b in zip(partners, partners[1:]))
 
 
 class ConsensusMT(ROVER):
