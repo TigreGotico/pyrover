@@ -26,7 +26,7 @@ uv pip install --python .venv/bin/python -e '.[test]'
 .venv/bin/pytest tests/
 ```
 
-CI runs the suite on Python 3.10 to 3.14 (`.github/workflows/build-tests.yml`).
+CI runs the suite on Python 3.11 to 3.14 (`.github/workflows/build-tests.yml`).
 
 ## Rules that the tests enforce
 
