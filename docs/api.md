@@ -1,0 +1,247 @@
+# API reference
+<!-- agent-hint
+covers: each public name of the package, with one line and the page that explains it
+source: pyrover/__init__.py, pyrover/tune.py, pyrover/sim.py
+generated: no
+verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
+see: contract.md
+-->
+
+This page lists each public name of pyrover by task. Import a name from `pyrover`, for example `from pyrover import ROVER`. The names that start with `tune.` and `sim.` are in modules: use `from pyrover import tune, sim`.
+
+`tests/test_entry_pages.py` compares this list with the package. For the command line, see [Command line](cli.md).
+
+## Combine sources with a vote
+
+Each class takes its sources with `combine(sources)`, which returns a `Result`. A call of the object, `ROVER()(sources)`, returns the text.
+
+| Name | What it does |
+| :--- | :--- |
+| [`ROVER`](algorithms/ROVER.md) | Aligns the sources, takes the most frequent candidate of each slot, then runs the policies |
+| [`WeightedROVER`](algorithms/WeightedROVER.md) | The frequency vote with one weight for each source |
+| [`MinRiskROVER`](algorithms/MinRiskROVER.md) | Takes the candidate with the lowest expected edit distance to the others |
+| [`CrowdKitROVER`](algorithms/CrowdKitROVER.md) | The ROVER of Crowd-Kit, with optional weights and minimum risk |
+| [`SplitMergeROVER`](algorithms/SplitMergeROVER.md) | `CrowdKitROVER` that first joins words that another source wrote as one word |
+| [`LVROVER`](algorithms/LVROVER.md) | Drops the sources with a minority token count, aligns by position and votes with a lexicon check |
+| [`StarROVER`](algorithms/StarROVER.md) | `ROVER` on a centre-star alignment |
+| [`IterativeROVER`](algorithms/IterativeROVER.md) | `ROVER` on a network where each source is realigned with the others |
+| [`POAROVER`](algorithms/POAROVER.md) | Aligns to a partial order graph and takes the heaviest-link path |
+| [`TimeROVER`](algorithms/TimeROVER.md) | `ROVER` that aligns by word times, as SCTK `rover -T` |
+| [`AvgConfidenceROVER`](algorithms/AvgConfidenceROVER.md) | Mixes the vote share with the mean confidence |
+| [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | Mixes the vote share with the largest confidence |
+| [`SCTKROVER`](algorithms/SCTKROVER.md) | The scoring methods of the SCTK `rover` program |
+| [`AcousticROVER`](algorithms/AcousticROVER.md) | Mixes the vote share with an outside score of each candidate |
+| [`LMROVER`](algorithms/LMROVER.md) | Chooses among the tied words with an n-gram model. Other modes let it choose among all words |
+| [`NBestROVER`](algorithms/NBestROVER.md) | All hypotheses of the N-best lists vote, with posterior weights |
+| [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | Aligns confusion networks and adds the posteriors of each word |
+| [`CharROVER`](algorithms/CharROVER.md) | Votes on characters |
+| [`TwoLevelROVER`](algorithms/TwoLevelROVER.md) | Votes on words, then on characters in the slots that stay open |
+| [`ConsensusMT`](algorithms/ConsensusMT.md) | Reorders translations to a skeleton, then aligns and votes |
+
+## Combine with learned accuracies
+
+`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `DawidSkeneROVER` can take known accuracies in place of `fit`.
+
+| Name | What it does |
+| :--- | :--- |
+| [`BayesROVER`](algorithms/BayesROVER.md) | Weighs each source by its accuracy, counted against references |
+| [`ClassAwareROVER`](algorithms/ClassAwareROVER.md) | One accuracy for each source and class of word, counted against references |
+| [`NaiveBayesROVER`](algorithms/NaiveBayesROVER.md) | The naive Bayes vote of Boschetti et al., counted against references |
+| [`AgreementROVER`](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources |
+| [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | Accuracies learned by EM, with no references |
+| [`IROVER`](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate |
+| [`LogisticRegression`](algorithms/IROVER.md#logisticregression) | The default classifier of `IROVER` |
+
+## Combine label sequences
+
+| Name | What it does |
+| :--- | :--- |
+| [`LabelROVER`](algorithms/LabelROVER.md) | Weighted voting of label sequences of equal length |
+| [`LabelQualities`](algorithms/LabelROVER.md#the-qualities) | The accuracy, precision and recall of each source, for `LabelROVER` |
+| [`TagPairROVER`](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag |
+| [`WPDVROVER`](algorithms/WPDVROVER.md) | Each subset of the source tags votes, weighted by its size |
+| [`StackedROVER`](contract.md#public-voters) | The base class of `TagPairROVER` and `WPDVROVER` |
+
+## Combine labelled intervals
+
+| Name | What it does |
+| :--- | :--- |
+| [`IntervalVote`](algorithms/IntervalVote.md) | Weighted vote on each region, for labels in one space |
+| [`DOVER`](algorithms/DOVER.md) | Maps anonymous labels to a common space, then votes |
+| [`DOVERLap`](algorithms/DOVERLap.md) | Maps the labels of all sources at once, and can keep several labels in one region |
+| [`Interval`](algorithms/IntervalVote.md) | A start, an end and a label |
+| [`Labelling`](algorithms/IntervalVote.md) | One source: its intervals, with a name and a weight |
+| [`IntervalResult`](algorithms/IntervalVote.md#result) | The output intervals and the vote of each region |
+| [`RegionVote`](algorithms/IntervalVote.md#result) | The tally and the label of one region of `IntervalVote` and `DOVER` |
+| [`OverlapRegionVote`](algorithms/DOVERLap.md#result) | The tally and the kept labels of one region of `DOVERLap` |
+| [`regions`](algorithms/IntervalVote.md#algorithm) | The segments between consecutive boundaries of any source |
+| [`interval_error`](algorithms/DOVER.md) | Missed, false alarm and confusion time against a reference |
+| [`IntervalErrors`](algorithms/DOVER.md) | The result of `interval_error` |
+
+## Choose one whole source
+
+| Name | What it does |
+| :--- | :--- |
+| [`MajoritySelect`](algorithms/MajoritySelect.md) | The answer with the most summed weight |
+| [`MBRSelect`](algorithms/MBRSelect.md) | The source with the lowest expected distance to all sources |
+| [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | The source with the highest mean confidence times weight |
+| [`EmbeddingSelect`](algorithms/EmbeddingSelect.md) | The most typical source in an embedding space of the caller |
+| [`HybridSelect`](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else the choice of a `Select` |
+| [`Select`](algorithms/HybridSelect.md) | The base class. A subclass implements `scores` |
+| [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source |
+
+## Read and write files
+
+| Name | What it does |
+| :--- | :--- |
+| [`read_segments`](io.md#segment-files) | Reads a file with the text of one system for each segment |
+| [`union_segments`](io.md#segment-files) | Collects the segments of several systems by key |
+| [`read_vosk`](io.md#vosk-json) | Reads the Vosk JSON of one recording |
+| [`read_words`](io.md#word-lists) | Reads a JSON list of words with times and confidences |
+| [`read_ctm`](io.md#ctm) | Reads a CTM file |
+| [`write_ctm`](io.md#ctm) | Writes a CTM file |
+| [`read_rttm`](io.md#rttm-files) | Reads the intervals of an RTTM file |
+| [`write_rttm`](io.md#rttm-files) | Writes an RTTM file |
+| [`read_hocr`](io.md#hocr-and-alto) | Reads hOCR text into one hypothesis for each line or page |
+| [`read_alto`](io.md#hocr-and-alto) | Reads ALTO text into one hypothesis for each line or page |
+| [`read_crowd`](io.md#crowd-answers) | Reads a tab-separated file of crowd answers |
+| [`join_segments`](io.md#joins-and-cuts) | Joins the segments of one recording into one hypothesis |
+| [`cut`](io.md#joins-and-cuts) | The tokens of a hypothesis inside a time window |
+
+## Data and results
+
+| Name | What it does |
+| :--- | :--- |
+| [`Token`](contract.md#21-token-pyrovertokenspy) | One unit of a source: a value, and optional times and confidence |
+| [`Hypothesis`](contract.md#22-hypothesis-pyrovertokenspy) | One source: its tokens, name and weight |
+| [`Network`](contract.md#26-network-pyrovernetworkpy) | The aligned sources: a list of slots |
+| [`Slot`](contract.md#25-slot-pyrovernetworkpy) | The cell of each source at one position, and the weight of each candidate |
+| [`Span`](contract.md#23-span-pyrovernetworkpy) | The key of a cell with two or more tokens |
+| [`default_key`](concepts.md#glossary) | The default function from the values of a cell to its candidate key |
+| [`Candidate`](contract.md#51-candidate) | One option of a slot: its key, weight, supporters and score |
+| [`Decision`](contract.md#6-result-pyroverresultpy) | The outcome of one slot |
+| [`Result`](contract.md#6-result-pyroverresultpy) | All decisions and the network, with the output as `text`, `tokens` and `values` |
+| [`NBestList`](algorithms/NBestROVER.md) | The N-best hypotheses of one system, with their log scores |
+| [`ConfusionNetwork`](algorithms/ConfusionNetworkCombination.md#input) | One source of `ConfusionNetworkCombination`: a list of bins |
+| [`Bin`](algorithms/ConfusionNetworkCombination.md#input) | The posteriors of the words of one position |
+
+## Change the alignment
+
+Give a cost to `ROVER(cost=...)` or an aligner to `ROVER(aligner=...)`.
+
+| Name | What it does |
+| :--- | :--- |
+| [`ZeroOne`](contract.md#3-costs-pyrovercostspy) | The default cost: 0 for an equal value, else 1 |
+| [`CharCost`](costs.md#charcost) | A cost that puts close spellings in one slot |
+| [`DistanceCost`](algorithms/DistanceCost.md) | A cost with a distance from the caller |
+| [`TimeCost`](costs.md#timecost) | A cost from the word times |
+| [`SplitMergeCost`](algorithms/SplitMergeROVER.md#parameters) | A cost with the move that puts two tokens in one slot |
+| [`BinCost`](algorithms/ConfusionNetworkCombination.md#alignment-cost) | The cost of a bin of a confusion network against a slot |
+| [`Cost`](contract.md#3-costs-pyrovercostspy) | The base class of a cost |
+| [`ProgressiveAligner`](contract.md#44-progressivealigner) | The default aligner: merges the sources one at a time |
+| [`StarAligner`](contract.md#45a-staraligner) | Aligns each source to the most central source |
+| [`IterativeAligner`](contract.md#45b-iterativealigner) | Realigns each source with the others |
+| [`POAligner`](contract.md#45c-poaligner-pyroverpoapy) | Aligns the sources to a partial order graph |
+| [`PositionalAligner`](contract.md#45-positionalaligner) | Slot j holds token j of each source |
+| [`align`](contract.md#42-align) | The alignment of one source with a network, as a list of steps |
+| [`Step`](contract.md#41-step) | One move of `align` |
+| [`PREFER`](contract.md#42-align) | The default order of the moves when their costs tie |
+| [`JoinSplits`](algorithms/SplitMergeROVER.md#part-1-join-the-splits) | Joins tokens of one source that another source wrote as one token |
+| [`MemberGaps`](gaps.md) | A source does not vote in a long run of slots where it is silent |
+
+## Change the vote
+
+Give a voter to `ROVER(voter=...)`.
+
+| Name | What it does |
+| :--- | :--- |
+| [`FrequencyVoter`](contract.md#public-voters) | The share of the source weight. The default of `ROVER` |
+| [`MinRiskVoter`](contract.md#public-voters) | The lowest expected distance to the other candidates |
+| [`ConfidenceVoter`](contract.md#public-voters) | The vote share mixed with the confidence |
+| [`AcousticVoter`](contract.md#public-voters) | The vote share mixed with an outside score |
+| [`PosteriorVoter`](contract.md#public-voters) | The weighted posterior of a word over all sources |
+| [`LabelVoter`](contract.md#public-voters) | The vote of `LabelROVER` |
+| [`StackedVoter`](contract.md#public-voters) | The vote of `TagPairROVER` and `WPDVROVER` |
+| [`ReliabilityVoter`](algorithms/BayesROVER.md) | The posterior from one accuracy for each source |
+| [`ClassReliabilityVoter`](algorithms/ClassAwareROVER.md) | The posterior from one accuracy for each source and class of word |
+| [`NaiveBayesVoter`](contract.md#public-voters) | The vote of `NaiveBayesROVER` |
+| [`Voter`](contract.md#55-a-custom-voter) | The base class of a voter |
+| [`build_candidates`](contract.md#public-voters) | The candidates of one slot |
+| [`rank`](algorithms/DOVERLap.md) | Sorts candidates by the [tie chain](contract.md#53-tie-chain) |
+| [`LM`](algorithms/LMROVER.md) | The protocol of the language model of `LMROVER` |
+| [`ArpaLM`](algorithms/LMROVER.md#arpa-format) | An n-gram model from an ARPA file |
+
+## Change decisions after the vote
+
+Give policies to `ROVER(policies=[...])`.
+
+| Name | What it does |
+| :--- | :--- |
+| [`Abstain`](policies.md#abstain) | Replaces the vote of a contested slot by a mask, by nothing or by the words of one source |
+| [`Protect`](policies.md#protect) | Flags or settles a slot where a protected word is in dispute |
+| [`Arbitrate`](policies.md#arbitrate) | Lets a judge choose the words of each run of contested slots |
+| [`ContestedSpan`](policies.md#spans) | A run of contested slots, as the judge sees it |
+| [`SpanForm`](policies.md#spans) | The words that one or more sources wrote over a whole span |
+| [`Blend`](policies.md#blend) | Lets an outside scorer change the vote |
+
+## Set the weights and the parameters
+
+| Name | What it does |
+| :--- | :--- |
+| [`tune.select`](tune.md#api) | Chooses the sources, their number and the parameters by cross-validation |
+| [`tune.Item`](tune.md#api) | One item: its sources, reference and group |
+| [`tune.Selection`](tune.md#api) | The result of `tune.select` |
+| [`tune.Fold`](tune.md#api) | The choice and the errors of one fold |
+| [`tune.Final`](tune.md#api) | The choice on all items |
+| [`Calibrate`](calibration.md#calibrate) | One map from confidence to probability for each source |
+| [`HistogramBinning`](calibration.md#histogram-binning) | A calibration map with bins of equal size |
+| [`PlattScaling`](calibration.md#platt-scaling) | A calibration map with a sigmoid |
+| [`word_labels`](calibration.md#labels) | 1 for each right word of a hypothesis, else 0 |
+| [`nce`](calibration.md#nce) | Normalised cross entropy of confidences |
+| [`ece`](calibration.md#ece) | Expected calibration error of confidences |
+| [`carry`](calibration.md#carry) | Copies confidences to the equal aligned tokens of another hypothesis |
+| [`cross_posteriors`](cross-scoring.md) | Source weights from a matrix of model scores |
+| [`sample_weights`](domains/llm.md#weights-from-token-log-probabilities) | Weights of model samples from token log probabilities |
+
+## Measure
+
+| Name | What it does |
+| :--- | :--- |
+| [`wer`](metrics.md#edit_counts-and-wer) | The word error rate over a list of pairs |
+| [`edit_counts`](metrics.md#edit_counts-and-wer) | The hits, substitutions, deletions and insertions of one pair |
+| [`EditCounts`](metrics.md#edit_counts-and-wer) | The result of `edit_counts` |
+| [`alignment`](metrics.md#alignment) | The aligned index pairs of a reference and a hypothesis |
+| [`class_counts`](metrics.md#class_counts) | The edit counts of each class of tokens |
+| [`ClassCounts`](metrics.md#class_counts) | The counts of one class |
+| [`ter`](ter.md) | The translation edit rate, with shifts of blocks |
+| [`TER`](ter.md#result) | The result of `ter` |
+| [`Shift`](ter.md#result) | One shift of a block of words |
+| [`sum_of_pairs`](metrics.md#sum_of_pairs) | The slots where two sources differ, summed over the pairs of sources |
+| [`OracleROVER`](algorithms/OracleROVER.md) | The path through the network with the fewest errors: a bound |
+| [`OracleSelect`](algorithms/OracleSelect.md) | The source with the fewest errors: a bound |
+| [`oracle_wer`](metrics.md#oracle_wer) | The lowest error count of any path through a network |
+| [`OracleResult`](metrics.md#oracle_wer) | The result of `oracle_wer` |
+| [`segment_counts`](evaluation.md#functions) | The reference length and the errors of each segment, for the bootstrap |
+| [`bootstrap_wer`](evaluation.md#functions) | The interval of a word error rate |
+| [`WERInterval`](evaluation.md#functions) | The result of `bootstrap_wer` |
+| [`paired_bootstrap`](evaluation.md#functions) | The interval of the difference between two systems |
+| [`PairedInterval`](evaluation.md#functions) | The result of `paired_bootstrap` |
+| [`interval`](evaluation.md#functions) | The interval of a list of bootstrap values |
+| [`mean_and_se`](evaluation.md#functions) | The mean and the standard error of a list of bootstrap values |
+| [`agreement`](diagnostics.md#agreement) | How often each pair of sources agrees, with no reference |
+| [`PairAgreement`](diagnostics.md#agreement) | One pair of `agreement` |
+| [`error_overlap`](diagnostics.md#error_overlap) | The errors that each pair of sources shares |
+| [`PairErrors`](diagnostics.md#error_overlap) | One pair of `error_overlap` |
+| [`contested`](diagnostics.md#contested) | Which sources win the slots with two or more candidates |
+| [`Contest`](diagnostics.md#contested) | The result of `contested` |
+
+## Package and simulation
+
+| Name | What it does |
+| :--- | :--- |
+| [`catalogue`](contract.md#7-rover-pyroverroverpy) | The name of each algorithm class with the key of its source |
+| [`describe`](contract.md#6-result-pyroverresultpy) | The class, the version and the settings of an engine, ready for JSON |
+| [`__version__`](cli.md) | The version string, as `pyrover --version` prints it |
+| [`sim.simulate`](shared-errors.md#method) | Makes synthetic sources from a reference |
+| [`sim.corrupt`](algorithms/alignment-compared.md) | Makes one synthetic source from a reference |
+| [`sim.Channel`](calibration.md#simulation) | The error rates and the kind of confidence of a synthetic source |

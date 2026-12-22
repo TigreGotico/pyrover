@@ -6,16 +6,26 @@ pyrover combines several token sequences for the same input into one: it aligns 
 
 | Path | Holds |
 | :--- | :--- |
-| `pyrover/tokens.py` | `Token`, `Hypothesis` |
-| `pyrover/network.py` | `Slot`, `Network` |
-| `pyrover/costs.py`, `pyrover/align.py` | Alignment costs, the DP, the aligners |
+| `pyrover/__init__.py` | The public names (`__all__`) and `catalogue()` |
+| `pyrover/tokens.py`, `pyrover/network.py` | `Token`, `Hypothesis`, `Slot`, `Network` |
+| `pyrover/costs.py`, `pyrover/align.py`, `pyrover/poa.py` | Alignment costs, the DP, the aligners, partial order alignment |
 | `pyrover/voting.py` | Voters and the tie chain |
-| `pyrover/result.py`, `pyrover/policies.py` | `Decision`, `Result`, policies |
+| `pyrover/result.py`, `pyrover/policies.py`, `pyrover/gaps.py` | `Decision`, `Result`, policies, member gaps |
 | `pyrover/rover.py` | `ROVER` and the network-vote classes |
-| `pyrover/cross.py` | `cross_posteriors`: model scores of each hypothesis to `weights=` |
-| `pyrover/metrics.py`, `pyrover/io.py` | Edit counts, alignment, class counts, oracle WER, readers and writers |
+| `pyrover/compat.py`, `pyrover/splitmerge.py`, `pyrover/lvrover.py` | `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` |
+| `pyrover/cn.py`, `pyrover/nbest.py`, `pyrover/lm.py` | Confusion networks, N-best lists, language models |
+| `pyrover/reliability.py`, `pyrover/naive_bayes.py`, `pyrover/irover.py` | Classes that learn from many items |
+| `pyrover/labels.py`, `pyrover/stacked.py` | Label sequences |
+| `pyrover/chars.py`, `pyrover/mt.py` | Characters; translations and `ter` |
 | `pyrover/intervals.py` | `Interval`, `Labelling`, `IntervalVote`, `DOVER`, `DOVERLap`, `interval_error` |
+| `pyrover/selection.py`, `pyrover/oracle.py` | The `Select` classes, `OracleROVER` |
+| `pyrover/cross.py`, `pyrover/llm.py`, `pyrover/calibrate.py` | Source weights from model scores, sample weights, calibrated confidences |
 | `pyrover/tune.py` | `tune.select`: cross-validated choice of sources and parameters |
+| `pyrover/metrics.py`, `pyrover/bootstrap.py`, `pyrover/diagnostics.py` | Edit counts and WER, intervals, source agreement |
+| `pyrover/io.py`, `pyrover/cli.py`, `pyrover/settings.py` | Readers and writers, the `pyrover` command, `describe` |
+| `pyrover/sim.py` | Synthetic sources for tests and measurements |
+| `bench/` | Measurement scripts. Their result files are in `docs/data/` |
+| `docs/index.md` | All docs pages in reading order |
 | `docs/contract.md` | The architecture contract. Read it before you change any module |
 | `docs/sources.md` | Every source that a docs page cites |
 
@@ -34,6 +44,8 @@ CI runs the suite on Python 3.11 to 3.14 (`.github/workflows/build-tests.yml`).
 - The package imports no third-party module (`tests/test_no_third_party_imports.py`). `dependencies = []` stays empty.
 - The result is the same for any `PYTHONHASHSEED`. No result depends on the iteration order of a `set`.
 - The engine never changes a token value. Normalisation is a caller hook.
+- `docs/api.md` has one row for each public name, and `docs/index.md` has one row for each docs page (`tests/test_entry_pages.py`).
+- Every Python example of the docs runs, unless it is marked `no-run`, and its stated output is the real output (`tests/test_examples.py`).
 - Every algorithm class is in `pyrover.catalogue()` and has a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
 
 ## Rules for contributors

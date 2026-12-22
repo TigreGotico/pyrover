@@ -75,6 +75,26 @@ contest 10 4 0 (3, 3, 2) (0, 0, 0)
 
 Source 1 and source 2 both write "a" for "the" in the second item (`both` 1, `same` 1). `wrong_a` is 0 for source 0, so its `joint_ratio` is `None`.
 
+## Print the slots where the sources disagree
+
+`contested` gives counts. To see the words, read the decisions of a result. A slot with two or more candidates is a slot where the sources disagree:
+
+```python
+sources = ["turn the light on", "turn a light on", "turn a light"]
+result = ROVER().combine(sources)
+for decision in result.decisions:
+    if len(decision.candidates) > 1:
+        votes = {c.key: c.sources for c in decision.candidates}
+        print(decision.index, "winner:", decision.key, "votes:", votes, sorted(decision.flags))
+```
+
+```text
+1 winner: a votes: {'a': (1, 2), 'the': (0,)} []
+3 winner: on votes: {'on': (0, 1), None: (2,)} []
+```
+
+`decision.key` is the winner. `candidates` holds each word of the slot, best first, and `sources` are the positions of the sources that gave it. The key `None` is the null: the source has no word there. The flag `tie` marks a slot where the two best candidates have the same score. For files, `pyrover inspect` prints all slots of one item: see [inspect](cli.md#inspect). The fields are in the [contract](contract.md#6-result-pyroverresultpy).
+
 ## Limits
 
 - The error map has the reference words only. A token that a source inserts is in no map, so `error_overlap` does not count insertions.

@@ -40,7 +40,7 @@ Returns `{(name, start): Hypothesis}`. One file is one system. Use `sep=" "` for
 
 ### `union_segments(files)`
 
-Takes a list of `read_segments` results, one for each system. Returns `{(name, start): [Hypothesis, ...]}` with the keys of all files, sorted by name and start. Each list has one `Hypothesis` for each file, in the order of the files. A file with no line for a key gives an empty `Hypothesis` with the name as its source.
+Takes a list of `read_segments` results or of `read_ctm` results, one for each system. Returns `{key: [Hypothesis, ...]}` with the keys of all files, sorted. A key is `(name, start)` for segments and `(waveform, channel)` for CTM. Each list has one `Hypothesis` for each file, in the order of the files. A file with no entry for a key gives an empty `Hypothesis`. The source of that hypothesis is the first part of the key, the name or the waveform, and not the name of the system.
 
 ## Vosk JSON
 
@@ -139,6 +139,44 @@ Returns `{(waveform, channel): Hypothesis}`, with one hypothesis for each pair, 
 - A confidence that is not a finite real number (a `bool` is not one), a waveform or channel that starts with `;;`, and a word that is an alternation tag (`<ALT_BEGIN>`, `<ALT>`, `<ALT_END>`) raise `ValueError`.
 - `read_ctm` of the written file gives the same tokens when all times have at most `decimals` decimals. Other times come back within half a unit of the last decimal: a token from `0.0004` to `0.0006` with `decimals=3` is written as `0.000 0.001`.
 - The writer does not sort. Give the tokens of each pair in the order of their begin times, or `read_ctm` refuses the file.
+
+### Combine CTM files
+
+Three systems write one CTM file each. `union_segments` collects the hypotheses of each waveform and channel, `ROVER` combines them, and `write_ctm` writes the results. The third system has no word for `utt02`, so it votes for the null there.
+
+```python
+import tempfile
+from pathlib import Path
+
+from pyrover import ROVER, read_ctm, union_segments, write_ctm
+
+files = {
+    "one.ctm": "utt01 1 0.00 0.30 the 0.9\nutt01 1 0.30 0.30 cat 0.8\nutt02 1 0.10 0.40 stop 0.7\n",
+    "two.ctm": "utt01 1 0.00 0.30 the 0.8\nutt01 1 0.30 0.30 hat 0.4\nutt02 1 0.10 0.40 stop 0.9\n",
+    "three.ctm": "utt01 1 0.00 0.20 a 0.5\nutt01 1 0.30 0.30 cat 0.6\n",
+}
+with tempfile.TemporaryDirectory() as folder:
+    systems = []
+    for name, text in files.items():
+        path = Path(folder, name)
+        path.write_text(text, encoding="utf-8")
+        systems.append(read_ctm(path))
+
+    rover = ROVER()
+    results = {key: rover.combine(hypotheses) for key, hypotheses in union_segments(systems).items()}
+    write_ctm(Path(folder, "combined.ctm"), results)
+    print(Path(folder, "combined.ctm").read_text(encoding="utf-8"), end="")
+```
+
+Output:
+
+```text
+utt01 1 0.000 0.300 the 0.9
+utt01 1 0.300 0.300 cat 0.8
+utt02 1 0.100 0.400 stop 0.7
+```
+
+The sources have equal weights here, so each word keeps the times and the confidence of the first file that has it. To use the confidences in the vote, put `MaxConfidenceROVER()` in place of `ROVER()`. To print the slots where the systems disagree, see [Diagnostics](diagnostics.md#print-the-slots-where-the-sources-disagree).
 
 ## Joins and cuts
 

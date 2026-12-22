@@ -1,6 +1,57 @@
 # Confidence intervals for the word error rate
 
-`pyrover.bootstrap` gives the uncertainty of a word error rate (WER) and the significance of a difference between two systems. The method is the bootstrap of Bisani and Ney 2004 (source key `bisani2004`). The equation numbers below are the numbers of that paper.
+`pyrover.bootstrap` gives the uncertainty of a word error rate (WER) and the significance of a difference between two systems. The method is the bootstrap of Bisani and Ney 2004 (source key `bisani2004`). The equation numbers below are the numbers of that paper. The example and the functions come first, then the method.
+
+A segment on this page is one unit that the bootstrap draws again, for example one utterance. It is not a time range, as in [segment files](io.md#segment-files).
+
+## Example
+
+```python
+from pyrover import bootstrap_wer, paired_bootstrap, segment_counts
+
+refs = ["the cat sat on the mat", "a dog ran", "it is late here", "we eat at noon"]
+hyps_a = ["the cat sat on a mat", "a dog ran", "it is late", "we eat at noon"]
+hyps_b = ["the cat sat on a mat", "a log ran", "it is late here", "we eat noon"]
+
+a = segment_counts(refs, hyps_a)
+b = segment_counts(refs, hyps_b)
+print(bootstrap_wer(a, B=2000, seed=1))
+# WERInterval(wer=0.1176..., wer_boot=0.1149..., se_boot=0.0513..., low=0.0, high=0.2, B=2000, alpha=0.025, segments=4, redrawn=0)
+print(paired_bootstrap(a, b, B=2000, seed=1))
+# PairedInterval(delta=-0.0588..., delta_boot=-0.0631..., se_boot=0.1038..., low=-0.2857..., high=0.1333..., poi=0.6205, B=2000, alpha=0.025, segments=4, redrawn=0)
+```
+
+The first line is the WER of system A with its interval. The second line compares A with B: `delta` is the WER of A minus the WER of B, and `low` and `high` are its interval. The interval contains 0, so these four sentences do not show which system is better.
+
+A combined result is one more list of hypotheses. Combine each item, then compare the texts with those of one system:
+
+```python
+from pyrover import ROVER
+
+hyps_c = ["a cat sat on the mat", "a dog ran", "it is late here", "we eat at one"]
+combined = [ROVER()(item) for item in zip(hyps_a, hyps_b, hyps_c)]
+print(combined)
+# ['the cat sat on a mat', 'a dog ran', 'it is late here', 'we eat at noon']
+difference = paired_bootstrap(segment_counts(refs, combined), a, B=2000, seed=1)
+print(round(difference.delta, 4), round(difference.low, 4), round(difference.high, 4))
+# -0.0588 -0.1875 0.0
+```
+
+A delta below 0 means that the combined output has fewer errors. Here the interval reaches 0, so four sentences are too few to show an improvement.
+
+## Functions
+
+| Function | Result |
+| :--- | :--- |
+| `segment_counts(references, hypotheses, **kwargs)` | List of `(n_i, e_i)`. The keyword arguments (`lower`, `tokenizer`) go to `edit_counts`. |
+| `bootstrap_wer(counts, *, B=1000, alpha=0.025, seed=0)` | `WERInterval`: `wer`, `wer_boot`, `se_boot`, `low`, `high`, `B`, `alpha`, `segments`, `redrawn` |
+| `paired_bootstrap(counts_a, counts_b, *, B=1000, alpha=0.025, seed=0)` | `PairedInterval`: `delta`, `delta_boot`, `se_boot`, `low`, `high`, `poi`, `B`, `alpha`, `segments`, `redrawn` |
+| `interval(replications, alpha)` | `(low, high)` by eq. 7 |
+| `mean_and_se(replications)` | `(mean, se)` by eq. 5 and eq. 6, for at least 2 replications |
+
+`B` is an integer of at least 2, and `alpha` is greater than 0 and less than 0.5. The counts are non-negative integers. The two systems of `paired_bootstrap` need the same number of segments and the same `n_i` for each segment. Each count is a pair `(n_i, e_i)`. Any other input raises `ValueError`.
+
+The generator is `random.Random(seed)`. The same arguments give the same result on every run and for every `PYTHONHASHSEED`.
 
 ## What it measures
 
@@ -52,37 +103,6 @@ pyrover follows the text of eq. 7. Let `r[1..B]` be the sorted replications and 
 ## Zero-length segments
 
 A segment can have `n_i = 0` (an empty reference). A sample that contains only such segments has `sum(n*) = 0`, and its WER is not defined. The paper does not cover this case. pyrover draws such a sample again and counts the redraws in the field `redrawn`. The result is then the bootstrap distribution under the condition `sum(n*) > 0`. When `sum(n_i) = 0` over all segments, the functions raise `ValueError`.
-
-## Functions
-
-| Function | Result |
-| :--- | :--- |
-| `segment_counts(references, hypotheses, **kwargs)` | List of `(n_i, e_i)`. The keyword arguments (`lower`, `tokenizer`) go to `edit_counts`. |
-| `bootstrap_wer(counts, *, B=1000, alpha=0.025, seed=0)` | `WERInterval`: `wer`, `wer_boot`, `se_boot`, `low`, `high`, `B`, `alpha`, `segments`, `redrawn` |
-| `paired_bootstrap(counts_a, counts_b, *, B=1000, alpha=0.025, seed=0)` | `PairedInterval`: `delta`, `delta_boot`, `se_boot`, `low`, `high`, `poi`, `B`, `alpha`, `segments`, `redrawn` |
-| `interval(replications, alpha)` | `(low, high)` by eq. 7 |
-| `mean_and_se(replications)` | `(mean, se)` by eq. 5 and eq. 6, for at least 2 replications |
-
-`B` is an integer of at least 2, and `alpha` is greater than 0 and less than 0.5. The counts are non-negative integers. The two systems of `paired_bootstrap` need the same number of segments and the same `n_i` for each segment. Each count is a pair `(n_i, e_i)`. Any other input raises `ValueError`.
-
-The generator is `random.Random(seed)`. The same arguments give the same result on every run and for every `PYTHONHASHSEED`.
-
-## Example
-
-```python
-from pyrover import bootstrap_wer, paired_bootstrap, segment_counts
-
-refs = ["the cat sat on the mat", "a dog ran", "it is late now", "we eat at noon"]
-hyps_a = ["the cat sat on a mat", "a dog ran", "it is late", "we eat at noon"]
-hyps_b = ["the cat sat on a mat", "a log ran", "it is late now", "we eat noon"]
-
-a = segment_counts(refs, hyps_a)
-b = segment_counts(refs, hyps_b)
-print(bootstrap_wer(a, B=2000, seed=1))
-# WERInterval(wer=0.1176..., wer_boot=0.1149..., se_boot=0.0513..., low=0.0, high=0.2, B=2000, alpha=0.025, segments=4, redrawn=0)
-print(paired_bootstrap(a, b, B=2000, seed=1))
-# PairedInterval(delta=-0.0588..., delta_boot=-0.0631..., se_boot=0.1038..., low=-0.2857..., high=0.1333..., poi=0.6205, B=2000, alpha=0.025, segments=4, redrawn=0)
-```
 
 ## Speed
 

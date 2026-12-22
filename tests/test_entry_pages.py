@@ -1,0 +1,145 @@
+"""The entry pages (README, index, concepts, API reference) against the package, the docs folder and the result file."""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+import pyrover
+from pyrover import sim, tune
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+API_ROW = re.compile(r"^\| \[`([\w.]+)`\]\(([^)]+)\) \| .+ \|$", re.M)
+
+
+def public_names():
+    """`__all__`, and the public definitions of the two modules that a caller imports by name."""
+    names = set(pyrover.__all__)
+    for prefix, module in (("tune", tune), ("sim", sim)):
+        names |= {
+            f"{prefix}.{name}"
+            for name, value in vars(module).items()
+            if not name.startswith("_") and getattr(value, "__module__", None) == module.__name__
+        }
+    return names
+
+
+def slug(heading):
+    """The anchor of a heading, as GitHub makes it."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def slugs(page):
+    text = re.sub(r"^```.*?^```", "", page.read_text(), flags=re.M | re.S)
+    return {slug(h) for h in re.findall(r"^#+ (.+)$", text, re.M)}
+
+
+def test_the_api_page_lists_each_public_name_once():
+    listed = Counter(name for name, _ in API_ROW.findall((DOCS / "api.md").read_text()))
+    assert set(listed) == public_names()
+    assert [name for name, count in listed.items() if count > 1] == []
+
+
+def section(page, anchor):
+    """The part of a page under the heading with this anchor, or the whole page without an anchor."""
+    text = page.read_text()
+    if not anchor:
+        return text
+    lines, level, fenced = [], 0, False
+    for line in text.splitlines():
+        fenced ^= line.startswith("```")
+        heading = None if fenced else re.match(r"(#+) (.+)", line)
+        if heading and level and len(heading[1]) <= level:
+            break
+        if heading and slug(heading[2]) == anchor:
+            level = len(heading[1])
+        if level:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def test_each_api_row_links_a_section_that_has_the_name():
+    missing = []
+    for name, link in API_ROW.findall((DOCS / "api.md").read_text()):
+        path, _, anchor = link.partition("#")
+        word = "--version" if name == "__version__" else name.rpartition(".")[2]
+        if not re.search(rf"(?<!\w){re.escape(word)}(?!\w)", section(DOCS / path, anchor)):
+            missing.append((name, link))
+    assert missing == []
+
+
+def test_the_index_table_lists_each_page_once():
+    links = re.findall(r"^\| \[[^\]]+\]\(([^)#]+)\) \|", (DOCS / "index.md").read_text(), re.M)
+    pages = {str(page.relative_to(DOCS)) for page in DOCS.rglob("*.md")} - {"index.md"}
+    assert sorted(links) == sorted(pages)
+
+
+@pytest.mark.parametrize("name", ["index.md", "concepts.md", "api.md", "io.md", "diagnostics.md", "evaluation.md"])
+def test_the_links_and_anchors_resolve(name):
+    for link in re.findall(r"\]\((?!https?://)([^)\s]+)\)", (DOCS / name).read_text()):
+        path, _, anchor = link.partition("#")
+        target = DOCS / (path or name)
+        assert target.exists(), link
+        assert not anchor or anchor in slugs(target), link
+
+
+def result(name):
+    return json.loads((DOCS / "data" / f"{name}.json").read_text())
+
+
+@pytest.mark.parametrize("page", ["README.md", "docs/index.md"])
+def test_the_numbers_of_the_headline_come_from_the_result_file(page):
+    cell = result("public")["sets"]["commonvoice"]
+    single, rover = cell["best_single"], cell["classes"]["ROVER"]
+    vote_wer, single_wer = f"{rover['test_wer']:.2f}", f"{single['test_wer']:.2f}"
+    interval = [f"{rover[key]:.2f}" for key in ("delta", "delta_low", "delta_high")]
+    sentence = next(s for s in re.split(r"\.\s|\n", (ROOT / page).read_text()) if "Common Voice 17" in s)
+    assert "Italian" in sentence
+    assert sorted(re.findall(r"-?\d+(?:\.\d+)?", sentence)) == sorted(
+        ["17", str(rover["k"]), vote_wer, single_wer, "95", *interval]
+    )
+    at = sentence.index
+    assert (at("vote") < at("best single")) == (at(vote_wer) < at(single_wer)), "the two WERs are swapped"
+    assert f"[{interval[1]}, {interval[2]}]" in sentence
+
+
+def test_the_numbers_of_the_figure_text_come_from_the_result_file():
+    alt = re.search(r"!\[([^\]]+)\]\(img/benchmark\.png\)", (DOCS / "index.md").read_text())[1]
+    titles = {
+        "commonvoice": "Common Voice", "fleurs": "FLEURS", "minds14": "MINDS-14",
+        "mls": "MLS", "mtedx": "mTEDx", "voxpopuli": "VoxPopuli",
+    }
+    shown = {title: re.search(rf"{title}[^\d-]*(-?[\d.]*\d)", alt)[1] for title in titles.values()}
+    sets = result("public")["sets"]
+    assert shown == {titles[key]: f"{s['classes']['ROVER']['delta']:.2f}" for key, s in sets.items()}
+
+
+def test_the_claims_of_the_start_table_hold_in_the_result_files():
+    rows = {row[1]: row[0] for row in re.finditer(r"^\| .+? \| \[`(\w+)`\].*$", (DOCS / "index.md").read_text(), re.M)}
+    sets = result("public")["sets"]
+    assert "all six sets" in rows["ROVER"] and len(sets) == 6
+    for name in sets["commonvoice"]["classes"].keys() - {"ROVER"}:
+        assert any(s["classes"][name]["against_rover"]["delta"] >= 0 for s in sets.values()), name
+    cells = [cell for scenario in result("shared")["scenarios"].values() for cell in scenario.values()]
+    assert re.search(r"all (\d+)", rows["MaxConfidenceROVER"])[1] == str(len(cells))
+    assert all(cell["classes"]["MaxConfidenceROVER"]["vs_rover"]["high"] < 0 for cell in cells)
+
+
+def test_the_commands_of_the_readme_run_as_written(tmp_path):
+    fences = re.findall(r"^```(\w+)\n(.*?)^```", (ROOT / "README.md").read_text(), re.M | re.S)
+    examples = [
+        (code, after) for (language, code), after in zip(fences, [*fences[1:], ("", "")])
+        if language == "bash" and re.search(r"^pyrover ", code, re.M)
+    ]
+    assert examples
+    for commands, (language, shown) in examples:
+        assert language == "text", f"no output after {commands!r}"
+        script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\n{commands}'
+        run = subprocess.run(["bash", "-ec", script], cwd=tmp_path, capture_output=True, text=True)
+        assert (run.returncode, run.stdout) == (0, shown), run.stderr

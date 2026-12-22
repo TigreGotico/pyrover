@@ -1,72 +1,198 @@
 # pyrover documentation
+<!-- agent-hint
+covers: the first result with pyrover, and all docs pages in reading order
+source: pyrover/rover.py:ROVER, docs/data/public.json
+generated: no
+verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_examples.py::test_docs_examples[docs/index.md]" -q
+see: concepts.md
+-->
 
-1. [Architecture contract](contract.md): the data model, the stage protocols and the fixed rules.
-2. [Output times](times.md): the rules and flags for token times.
-3. [Sources](sources.md): the sources that the algorithm pages cite.
-4. [Performance](performance.md): speed and memory, and how to measure them.
-5. [Source order](order.md): the merge orders and how they make the output independent of the caller order.
-6. [Alignment costs](costs.md): `ZeroOne`, `CharCost`, `DistanceCost`, `TimeCost` and when each helps.
-7. [Readers and joins](io.md): segment files, Vosk JSON, word lists, CTM and RTTM files, hOCR and ALTO text, `union_segments`, `join_segments` and `cut`.
-8. [Policies](policies.md): `Abstain` replaces a contested slot, `Protect` guards classes of words, `Arbitrate` asks a judge about a contested span and `Blend` applies a scorer.
-9. [Member gaps](gaps.md): a source that is silent over a long run does not vote there.
-10. [Metrics](metrics.md): `edit_counts`, `wer`, `alignment`, `class_counts`, `oracle_wer` and `sum_of_pairs`.
-    - [Translation edit rate](ter.md): `ter`, the edit rate with shifts of blocks of words.
-11. [Confidence intervals](evaluation.md): bootstrap intervals for the WER and the paired bootstrap for two systems.
-12. [Chunks](chunks.md): `Result.chunks` cuts a result into independent results at slots where the sources agree.
-13. [Benchmark](benchmark.md): the classes against the best single recogniser on six public speech sets.
-14. [Shared errors](shared-errors.md): when a vote loses to the best single source on simulated sources that make the same errors.
-15. [Tune](tune.md): `tune.select` chooses the sources, their number and the parameters by cross-validation over groups.
-16. [Calibration](calibration.md): `Calibrate` maps the confidences of each source to probabilities; `nce` and `ece` measure them.
-17. [Diagnostics](diagnostics.md): `agreement`, `error_overlap` and `contested` tell why a combination helps or not.
-18. [Command line](cli.md): `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` work on files, with no Python code.
-19. [Robustness](robustness.md): the fuzz of the network invariants, its inputs, its invariants and its result.
-20. [Aligners](aligners.md): `given`, `centroid`, centre-star, iterative and positional alignment, compared on sum-of-pairs, order sensitivity and word error rate.
-    - [Alignment compared](algorithms/alignment-compared.md): progressive, iterative, star and POA alignment on simulated sources, with paired intervals.
-21. [Cross-scoring](cross-scoring.md): `cross_posteriors` changes a matrix of model scores into source weights, and the effect in a simulation.
-22. Algorithms:
-   - [ROVER](algorithms/ROVER.md): frequency vote.
-   - [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md): vote share and average confidence.
-   - [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md): vote share and maximum confidence.
-   - [SCTKROVER](algorithms/SCTKROVER.md): the SCTK `rover` methods.
-   - [OracleROVER](algorithms/OracleROVER.md): the path with the fewest errors against a reference, as a result.
-   - [TimeROVER](algorithms/TimeROVER.md): alignment by word times, as in `rover -T`.
-   - [WeightedROVER](algorithms/WeightedROVER.md): frequency vote with source weights.
-   - [StarROVER](algorithms/StarROVER.md): the centre-star alignment: every source is aligned to the most central source.
-   - [IterativeROVER](algorithms/IterativeROVER.md): a base alignment, refined by the realignment of each source with the others.
-   - [POAROVER](algorithms/POAROVER.md): partial order alignment and the heaviest-link consensus path.
-   - [MinRiskROVER](algorithms/MinRiskROVER.md): lowest expected edit distance.
-   - [CrowdKitROVER](algorithms/CrowdKitROVER.md): the ROVER of Crowd-Kit, with weights and minimum risk.
-   - [SplitMergeROVER](algorithms/SplitMergeROVER.md): the Crowd-Kit vote with a repair of split and merged words.
-   - [LVROVER](algorithms/LVROVER.md): token-count vote, positional alignment and a vote with a lexicon check.
-   - [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md): alignment of confusion networks and a vote on the summed posteriors.
-   - [NBestROVER](algorithms/NBestROVER.md): all hypotheses of N-best lists vote, with posterior weights.
-   - [LMROVER](algorithms/LMROVER.md): an n-gram model chooses among the tied words, and the ARPA format.
-   - [BayesROVER](algorithms/BayesROVER.md): the vote weighs each source by its accuracy, counted on a development set, and the `ReliabilityVoter`.
-   - [AgreementROVER](algorithms/AgreementROVER.md): accuracies counted against the consensus of the sources, without references, and the `ReliabilityVoter`.
-   - [ClassAwareROVER](algorithms/ClassAwareROVER.md): one accuracy for each source and class of word, counted on a development set, and the `ClassReliabilityVoter`.
-   - [NaiveBayesROVER](algorithms/NaiveBayesROVER.md): the vote of Boschetti et al. for OCR: the key with the highest product of the probabilities P(key of each source | key), counted on items with a reference, and the prior.
-   - [DawidSkeneROVER](algorithms/DawidSkeneROVER.md): the same vote with accuracies that EM learns without references, and its limit with sources that share errors.
-   - [IROVER](algorithms/IROVER.md): a classifier, trained against references, chooses the candidate of each slot, and `LogisticRegression`.
-   - [LabelROVER](algorithms/LabelROVER.md): weighted voting of label sequences that are already aligned, with the precision and recall of each source and tag, counted on a development set.
-   - [TagPairROVER](algorithms/TagPairROVER.md): stacked voting of label sequences: every pair of sources votes with the probability of each tag given the two tags, counted on a training set. The winner can be a tag that no source proposed.
-   - [WPDVROVER](algorithms/WPDVROVER.md): stacked voting with the probability of each tag given every subset of the source tags, weighted by the size of the subset.
-   - [CharROVER](algorithms/CharROVER.md): ROVER on characters, for OCR text, and the region vote of the ISRI `vote` program. The output word can be a word that no source wrote.
-   - [TwoLevelROVER](algorithms/TwoLevelROVER.md): a word vote, then a character vote in each slot that the word vote leaves open, as for the numbers of an OCR ensemble.
-   - [ConsensusMT](algorithms/ConsensusMT.md): translations reordered to a TER skeleton, then aligned and voted, with the choice of every source as skeleton and N-best input.
-   - [IntervalVote](algorithms/IntervalVote.md): vote on labelled intervals of a continuous axis, with labels in one space.
-   - [DOVER](algorithms/DOVER.md): the same vote after a mapping of anonymous labels, as in speaker diarization, and `interval_error`.
-   - [DOVERLap](algorithms/DOVERLap.md): the mapping of all sources at once and a vote that keeps several labels in one region, for sources with overlap.
-   - [AcousticROVER](algorithms/AcousticROVER.md): vote share and an outside score of each candidate, such as the forced-alignment likelihood of a window of audio.
-   - [DistanceCost](algorithms/DistanceCost.md): the alignment cost with a distance from the caller.
-23. Selection of a whole hypothesis: the output is one source, not a new word string.
-   - [MBRSelect](algorithms/MBRSelect.md): lowest expected edit distance to all sources.
-   - [ConfidenceSelect](algorithms/ConfidenceSelect.md): highest mean token confidence times weight.
-   - [MajoritySelect](algorithms/MajoritySelect.md): the answer with the most summed weight.
-   - [EmbeddingSelect](algorithms/EmbeddingSelect.md): the answer closest to the mean or to the other answers in an embedding space.
-   - [OracleSelect](algorithms/OracleSelect.md): the source with the fewest errors against a reference.
-   - [HybridSelect](algorithms/HybridSelect.md): the vote of a `ROVER` when the sources agree, else a choice.
-24. Domains: recipes for one kind of token.
-   - [Grapheme-to-phoneme](domains/g2p.md): phone strings of several g2p systems, aligned with a phone distance.
-   - [OCR](domains/ocr.md): characters as tokens, `CharROVER`, `TwoLevelROVER`, rank weights and `NaiveBayesROVER`, with a simulation of four engines.
-   - [Language model samples](domains/llm.md): the vote over sampled outputs of a language model, with weights from token log probabilities.
-   - [Crowd answers](domains/crowd.md): `read_crowd` and the classes on CrowdSpeech, against the published baselines.
+pyrover combines several outputs for the same input into one: it aligns them into slots, then votes slot by slot.
+
+![WER of ROVER minus WER of the best single recogniser, in points: Common Voice -0.82, FLEURS -0.59, MINDS-14 -0.91, MLS -1.29, mTEDx -0.33, VoxPopuli -0.87.](img/benchmark.png)
+
+On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for the vote of 13 recognisers and 4.01 % for the best single one: a difference of -0.82 points, with a 95 % interval of [-0.94, -0.70]. The [benchmark](benchmark.md) has the method and the limits. A vote can also lose, when the sources make the same errors: see [shared errors](shared-errors.md).
+
+`bench/report_public.py` makes the figure from `docs/data/public.json`.
+
+## Quickstart
+
+pyrover needs Python 3.11 or later and has no dependencies. It is not on PyPI, so install it from a clone, into an active virtual environment:
+
+```bash
+git clone https://github.com/TigreGotico/pyrover
+uv pip install ./pyrover
+```
+
+Give `ROVER` the outputs as strings:
+
+```python
+from pyrover import ROVER
+
+result = ROVER().combine(["turn on the light please", "turn on a light", "turn the light"])
+print(result.text)
+print(result.network.pretty())
+```
+
+```text
+turn on the light
+turn on the light please
+turn on a   light *
+turn *  the light *
+```
+
+The first line is the output. The other lines are the aligned sources: one row for each source, one column for each slot, and `*` where a source has no word. In each slot, the word or the gap with the most votes wins.
+
+`ROVER()(sources)` gives the text alone.
+
+- For files, with no Python code: [Command line](cli.md).
+- To read and write CTM and other files in Python: [Readers and joins](io.md).
+- For a word that you do not know: the [glossary](concepts.md#glossary).
+- For a name of the package: the [API reference](api.md).
+
+## Which class to start with
+
+For the outputs of speech recognisers. A development set is a set of utterances with correct transcripts (references) that you use to choose settings. Keep it apart from the utterances that measure the final result.
+
+| What you have | Start with | Reason |
+| :--- | :--- | :--- |
+| Three or more outputs, and no confidences or no development set | [`ROVER`](algorithms/ROVER.md) | It needs no setting. In the [benchmark](benchmark.md), no other class is better than `ROVER()` on all six sets |
+| Three or more outputs, confidences that are close to probabilities, and a development set | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md), with `alpha` and `null_conf` chosen by [`tune.select`](tune.md) | It reads the confidences. With informative confidences, and with `alpha` and `null_conf` chosen on a development set, its WER is below that of `ROVER` in all 15 [simulated cases](shared-errors.md#all-classes), and each 95 % interval excludes 0. These cases do not test the default values, and no public set tests the class, so measure it on your data |
+| Confidences on another scale, and a development set | [`Calibrate`](calibration.md), then `MaxConfidenceROVER` | The class reads a confidence as a probability |
+| A development set, no confidences | [`tune.select`](tune.md) | It chooses the sources, their number and the parameters |
+| Two outputs, no confidences | A third output | With two sources of equal weight, each difference is a tie, and `ROVER` returns the first source |
+
+## Pages
+
+The rows are in reading order.
+
+### Start here
+
+| Page | What you get there |
+| :--- | :--- |
+| [Concepts](concepts.md) | The words that all pages use, with one example from the sources to the output |
+| [ROVER](algorithms/ROVER.md) | The frequency vote: the base class and its parameters |
+| [Command line](cli.md) | `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` on files |
+| [Readers and joins](io.md) | Segment files, Vosk JSON, word lists, CTM and RTTM files, hOCR and ALTO text, and `union_segments`, `join_segments` and `cut` |
+
+### Choose a class: the sources are plain text
+
+| Page | What you get there |
+| :--- | :--- |
+| [WeightedROVER](algorithms/WeightedROVER.md) | The frequency vote with source weights |
+| [MinRiskROVER](algorithms/MinRiskROVER.md) | The candidate with the lowest expected edit distance to the others |
+| [CrowdKitROVER](algorithms/CrowdKitROVER.md) | The ROVER of Crowd-Kit, with weights and minimum risk |
+| [SplitMergeROVER](algorithms/SplitMergeROVER.md) | The Crowd-Kit vote with a repair of split and merged words |
+| [LVROVER](algorithms/LVROVER.md) | A vote on the token count, positional alignment and a vote with a lexicon check |
+| [StarROVER](algorithms/StarROVER.md) | Centre-star alignment: each source is aligned to the most central source |
+| [IterativeROVER](algorithms/IterativeROVER.md) | A base alignment, refined by the realignment of each source with the others |
+| [POAROVER](algorithms/POAROVER.md) | Partial order alignment and the heaviest-link consensus path |
+
+### Choose a class: the sources have confidences, scores or times
+
+| Page | What you get there |
+| :--- | :--- |
+| [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md) | Vote share and average confidence |
+| [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md) | Vote share and maximum confidence |
+| [SCTKROVER](algorithms/SCTKROVER.md) | The methods of the SCTK `rover` program |
+| [TimeROVER](algorithms/TimeROVER.md) | Alignment by word times, as in `rover -T` |
+| [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors |
+| [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights |
+| [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format |
+| [AcousticROVER](algorithms/AcousticROVER.md) | Vote share and an outside score of each candidate, such as a forced-alignment likelihood |
+
+### Choose a class: learn how good each source is
+
+| Page | What you get there |
+| :--- | :--- |
+| [BayesROVER](algorithms/BayesROVER.md) | One accuracy for each source, counted on a development set with references |
+| [ClassAwareROVER](algorithms/ClassAwareROVER.md) | One accuracy for each source and class of word, counted on a development set |
+| [NaiveBayesROVER](algorithms/NaiveBayesROVER.md) | The vote of Boschetti et al. for OCR: P(key of each source given the true key), counted on items with a reference |
+| [IROVER](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate of each slot |
+| [AgreementROVER](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources, with no references |
+| [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | Accuracies that EM learns with no references, and its limit with sources that share errors |
+
+### Choose a class: labels, characters, translations and intervals
+
+| Page | What you get there |
+| :--- | :--- |
+| [LabelROVER](algorithms/LabelROVER.md) | Weighted voting of aligned label sequences, with the precision and recall of each source and tag |
+| [TagPairROVER](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag given the two tags. A tag that no source proposed can win |
+| [WPDVROVER](algorithms/WPDVROVER.md) | The probability of each tag given each subset of the source tags, weighted by the size of the subset |
+| [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text, and the region vote of the ISRI `vote` program |
+| [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open |
+| [ConsensusMT](algorithms/ConsensusMT.md) | Translations reordered to a skeleton, then aligned and voted |
+| [IntervalVote](algorithms/IntervalVote.md) | A vote on labelled intervals of a continuous axis, with labels in one space |
+| [DOVER](algorithms/DOVER.md) | The interval vote after a mapping of anonymous labels, as in speaker diarization |
+| [DOVERLap](algorithms/DOVERLap.md) | The mapping of all sources at once, and a vote that keeps several labels in one region |
+
+### Choose one whole source
+
+The output of these classes is one source, not a new word string. `HybridSelect` can also give the output of a vote.
+
+| Page | What you get there |
+| :--- | :--- |
+| [MajoritySelect](algorithms/MajoritySelect.md) | The answer with the most summed weight |
+| [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources |
+| [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight |
+| [EmbeddingSelect](algorithms/EmbeddingSelect.md) | The source that is closest to the mean or to the other sources in an embedding space |
+| [HybridSelect](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else a choice |
+
+### Recipes for one kind of token
+
+| Page | What you get there |
+| :--- | :--- |
+| [OCR](domains/ocr.md) | Characters as tokens, rank weights and hOCR input, with a simulation of four engines |
+| [Grapheme-to-phoneme](domains/g2p.md) | Phone strings of several systems, aligned with a phone distance |
+| [Language model samples](domains/llm.md) | The vote over sampled outputs of a language model, with weights from token log probabilities |
+| [Crowd answers](domains/crowd.md) | `read_crowd` and the classes on CrowdSpeech, with the published baselines |
+
+### Change the alignment and the output
+
+| Page | What you get there |
+| :--- | :--- |
+| [Aligners](aligners.md) | Six aligners compared on sum-of-pairs, order sensitivity and word error rate |
+| [Alignment compared](algorithms/alignment-compared.md) | Progressive, iterative, star and partial order alignment on simulated sources, with paired intervals |
+| [Alignment costs](costs.md) | `ZeroOne`, `CharCost`, `DistanceCost` and `TimeCost`, and when each one helps |
+| [DistanceCost](algorithms/DistanceCost.md) | The alignment cost with a distance from the caller |
+| [Source order](order.md) | The merge orders, and how to make the output independent of the caller order |
+| [Member gaps](gaps.md) | A source that is silent over a long run does not vote there |
+| [Output times](times.md) | The rules and the flags for token times |
+| [Policies](policies.md) | `Abstain`, `Protect`, `Arbitrate` and `Blend` change decisions after the vote |
+| [Chunks](chunks.md) | `Result.chunks` cuts a result into independent results where the sources agree |
+
+### Set the weights and the parameters
+
+| Page | What you get there |
+| :--- | :--- |
+| [Tune](tune.md) | `tune.select` chooses the sources, their number and the parameters by cross-validation |
+| [Calibration](calibration.md) | `Calibrate` maps the confidences of each source to probabilities. `nce` and `ece` measure them |
+| [Cross-scoring](cross-scoring.md) | `cross_posteriors` changes a matrix of model scores into source weights |
+
+### Measure
+
+| Page | What you get there |
+| :--- | :--- |
+| [Metrics](metrics.md) | `edit_counts`, `wer`, `alignment`, `class_counts`, `oracle_wer` and `sum_of_pairs` |
+| [Translation edit rate](ter.md) | `ter`, the edit rate with shifts of blocks of words |
+| [Confidence intervals](evaluation.md) | Bootstrap intervals for the WER, and the paired bootstrap for two systems |
+| [Diagnostics](diagnostics.md) | `agreement`, `error_overlap` and `contested` tell why a combination helps or not |
+| [OracleROVER](algorithms/OracleROVER.md) | The path through the network with the fewest errors against a reference: a bound |
+| [OracleSelect](algorithms/OracleSelect.md) | The source with the fewest errors against a reference: a bound |
+
+### Evidence
+
+| Page | What you get there |
+| :--- | :--- |
+| [Benchmark](benchmark.md) | The classes against the best single recogniser on six public speech sets |
+| [Shared errors](shared-errors.md) | When a vote loses to the best single source, on simulated sources that make the same errors |
+| [Performance](performance.md) | Speed and memory, and how to measure them |
+| [Robustness](robustness.md) | The fuzz of the network invariants, its inputs and its result |
+
+### Reference
+
+| Page | What you get there |
+| :--- | :--- |
+| [API reference](api.md) | Each public name, with one line and a link to its page |
+| [Architecture contract](contract.md) | The data model, the stage protocols and the fixed rules |
+| [Sources](sources.md) | The papers and programs that the algorithm pages cite |

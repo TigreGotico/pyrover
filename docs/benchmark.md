@@ -1,6 +1,6 @@
 # Benchmark on public speech
 
-Six public Italian speech sets, 13 speech recognisers and twelve classes of pyrover. The question: is a vote better than the best single recogniser?
+Six public Italian speech sets, 13 speech recognisers and the classes of pyrover in [All classes](#all-classes). The question: is a vote better than the best single recogniser?
 
 On all six sets, `ROVER()` has a lower word error rate (WER) than the best single system. On Common Voice, the WER is 3.19 % against 4.01 %.
 
