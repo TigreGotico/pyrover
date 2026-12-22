@@ -21,10 +21,10 @@ def _is_number(x) -> bool:
         return False
 
 
-def _source_list(hyps) -> list:
+def _source_list(hyps, what: str = "sources") -> list:
     """A list of sources as a `list`. A `str` is refused: it would be one source per character."""
     if isinstance(hyps, str):
-        raise TypeError(f"expected a list of sources, got the str {hyps!r}: pass a list, for example [text]")
+        raise TypeError(f"expected a list of {what}, got the str {hyps!r}: pass a list, for example [text]")
     return list(hyps)
 
 

@@ -1,5 +1,5 @@
 import sys
 
-from pyrover.cli import main
+from pyrover.cli import run
 
-sys.exit(main())
+sys.exit(run())

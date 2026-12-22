@@ -26,11 +26,11 @@ This is the example of Snover et al. (printed page 225). The 4 edits are 1 shift
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `hypothesis` | | A `str` (split on white space), or a sequence of values. |
-| `references` | | One reference or a list of references. With a `str` hypothesis: a `str` or a list of `str`. With another hypothesis: one sequence of values, or a list or tuple whose items are all lists or tuples, one for each reference. |
+| `hypothesis` | | A `str` (split on white space), a sequence of values or of tokens, or a `Hypothesis`. |
+| `references` | | One reference or a list of references. With a `str` hypothesis: a `str` or a list of `str`. With another hypothesis: one sequence of values, or a list or tuple whose items are all lists, tuples or `Hypothesis` objects, one for each reference. |
 | `max_shift` | 10 | The longest block that moves. |
 | `max_distance` | 50 | The largest distance, in hypothesis words, between the start of a block and the hypothesis position that the alignment gives to the target reference word (the first word of the match in the reference). Only the target word is tested. The block lands behind the word that the alignment gives to the target position plus an offset, and that word can be farther away. |
-| `key` | the value | Maps a value to the key that is compared. `shifted` keeps the original values. |
+| `key` | the value | Maps an item to the key that is compared. The default compares a `Token` by its value. `shifted` keeps the original items. |
 
 `max_shift` and `max_distance` must be integers of at least 0, else `ValueError`. The defaults are the defaults of the code of tercom (`MAX_SHIFT_SIZE` and `MAX_SHIFT_DIST` in `TerScorer.java`), not of the paper. A reference with tokens that are tuples is read as several references when every item of `references` is a tuple or a list. Use a list of references to avoid this.
 

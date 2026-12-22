@@ -33,7 +33,7 @@ Documentation = "https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md"
 Issues = "https://github.com/TigreGotico/pyrover/issues"
 
 [project.scripts]
-pyrover = "pyrover.cli:main"
+pyrover = "pyrover.cli:run"
 
 [project.optional-dependencies]
 test = ["pytest>=7"]

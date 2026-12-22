@@ -3,9 +3,9 @@
 The `pyrover` command combines the outputs of several systems that are in files. It needs no Python code. It uses only the standard library. `python -m pyrover` does the same as `pyrover`.
 
 ```text
-pyrover combine FILE FILE... [--class CLASS] [--weights W,W,...] [--names N,N,...] [--format F] [--output PATH]
-pyrover score REF HYP [--format F] [--lower] [--per-item]
-pyrover inspect FILE FILE... --item KEY [--class CLASS] [--names N,N,...] [--format F]
+pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,...] [--format F] [--output PATH]
+pyrover score REF HYP [--format F] [--lower] [--per-item] [--interval] [--groups FILE]
+pyrover inspect FILE... --item KEY [--class CLASS] [--param NAME=VALUE]... [--names N,N,...] [--format F]
 pyrover diagnose FILE FILE... [--ref REF] [--names N,N,...] [--format F]
 pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--grid NAME=V,V,...]...
 pyrover classes
@@ -16,7 +16,9 @@ pyrover --version
 
 The standard output and the file of `--output` are UTF-8, whatever the locale. A character that UTF-8 cannot hold, such as a byte of a file name that is not UTF-8, is written as a backslash escape. A Python program that calls `pyrover.cli.main` finds its `sys.stdout` in this state after the call.
 
-An error in a file or in an option prints one line, `pyrover: error: ...`, on the standard error. The exit code is 2. A run with no error has exit code 0.
+An error in a file or in an option prints one line, `pyrover: error: ...`, on the standard error. The exit code is 2. A run with no error has exit code 0. A warning is one line, `pyrover: warning: ...`, on the standard error. It changes neither the output nor the exit code. 
+
+Ctrl-C prints the line `pyrover: interrupted` and ends the command by the signal SIGINT, so a shell loop around it stops too. The shell shows the exit code 130. While Python loads the package, before the command starts, Ctrl-C prints a Python traceback instead. `pyrover.cli.main` in a Python program lets the `KeyboardInterrupt` through.
 
 ## Formats
 
@@ -24,21 +26,48 @@ An error in a file or in an option prints one line, `pyrover: error: ...`, on th
 
 | Format | One file holds | Items | Missing item |
 | :--- | :--- | :--- | :--- |
-| `text` | one item on each line | the line number, from 1 | Every file needs the same number of lines. A different number is an error that names the files and their counts. |
+| `text` | one item on each line | the line number, from 1 | Every file needs the same number of lines. A different number is an error that names the files and their counts. When the lines look like CTM records, the error also names `--format ctm`. |
 | `segments` | the tab form of `read_segments` | the keys `(name, start)` of all files, sorted | The system has an empty output for that key. |
 | `ctm` | the CTM form of `read_ctm` | the pairs (waveform, channel) of all files, sorted | The system has an empty output for that item. |
 
 The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. The names always differ: a path that you give again gets `#2`, then `#3`. `--names a,b,c` sets the names. It needs one name for each file. The names must differ, and none is empty.
 
+Text files in which every line looks like a CTM record give a warning that names `--format ctm`. Such a line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. An empty line or a comment does not look like a record. A text such as `meeting at 10 30 tomorrow` does. If the files are text, ignore the warning.
+
+### Items that do not match
+
+For `segments` and `ctm`, the files must use the same keys. Two systems that write `utt01` and `utt01.wav`, or the segment starts 0.48 and 0.5, share no item. Each system then has an empty output for the items of the other files, so words disappear.
+
+`pyrover` prints one warning when, in at least one file, more than half of the items are in no other file. Single missing items give no warning, and one file alone gives none. The rule does not find every mismatch. There is no warning when exactly half of the items of a file match nothing. There is also none when each key is in two files or more, for example two files with `u1` against two files with `u1.wav`. Files that hold different parts of the data on purpose do give the warning. The rule counts the files of the systems and not the reference. In this example, `m1` and `m1.wav` do not match, and the warning gives the counts and one key for each file. The output has no `m1.wav`: its word and the empty output tie, and the first file wins.
+
+```text
+# file: n.ctm
+m1.wav 1 0.00 0.30 the
+m1.wav 1 0.30 0.30 cat
+```
+
+```text
+$ pyrover combine x.ctm n.ctm --format ctm
+m1 1 0.000 0.300 the
+m1 1 0.300 0.300 cat
+```
+
+```text
+pyrover: warning: 2 of 2 items are in one file only, and every other system has an empty output there: x.ctm 1 of 1 (a key: 'm1:1'); n.ctm 1 of 1 (a key: 'm1.wav:1')
+```
+
 A key to name one item, for `inspect`, is the line number for `text`, `name@start` for `segments` (for example `kitchen@0.5`), and `waveform:channel` for `ctm`. The same keys label the rows of `score --per-item`.
 
 ## combine
 
-`pyrover combine FILE FILE...` combines each item with a class, and writes the outputs in the format of the input. It writes to the standard output, or to `--output PATH`.
+`pyrover combine FILE...` combines each item with a class, and writes the outputs in the format of the input. It writes to the standard output, or to `--output PATH`. When the write to `PATH` stops early, for example on a full disk, no file stays there, and the content of an older file at `PATH` is lost.
+
+One file is enough. The output then has the words of that file. `ROVER` breaks ties by the order of the files, so give the best system first.
 
 - `--class` is the name of the class. The default is `ROVER`. `pyrover classes` lists the accepted names. A class is accepted when it builds with no argument and combines two short hypotheses with no `fit`. The test uses plain texts for `text` and `segments`, and tokens with times and confidences for `ctm`, where the output must also be writable as a CTM. A class that fails the test, such as `IROVER`, is an error. The message names the reason. See [classes](#classes) for the lists.
+- `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that the class does not take is an error. [tune](#tune) prints the parameters that it chose in this form.
 - With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file.
-- `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error.
+- `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error. `--weights` together with `--param weights=...` is an error.
 - `text`: one output line for each item, in order. A word is a part of the line between white space, a no-break space included.
 - `segments`: `name`, `start`, `end` and the text, separated by tabs. A word is a part of the text between spaces. The start is the start of the key. The end is the largest end of the systems that have the key. An item with an empty output keeps its row, with an empty text.
 - `ctm`: the records of `write_ctm`. An item with an empty output has no record.
@@ -150,6 +179,8 @@ m1 1 0.300 0.300 cat 0.9
 - `--per-item` prints one row for each item, and a last row with the total.
 - An item of HYP that REF does not have is an error. An item of REF that HYP does not have is an empty output: all its words are deletions.
 - The WER is a percentage with 2 decimals. A reference with no words and at least one inserted word has the WER `inf`, as `pyrover.metrics.wer` does. A reference and a hypothesis with no words have 0.00.
+- `--interval` adds a table with the 95 % bootstrap interval of the WER. It runs `bootstrap_wer` with its defaults. See [Evaluation](evaluation.md). The groups are drawn as a whole. They are the groups of [tune](#tune): the lines of a `text` file, or the recordings of `segments` and `ctm`. A run with fewer than 2 groups is an error. A reference with no words is an error too, because no sample has a WER.
+- `--groups FILE` gives one group label for each line of REF, for example the speaker. It applies to `text` and needs `--interval`. Lines of one speaker are not independent, and an interval that treats them as independent is too narrow.
 
 ```text
 $ pyrover score a.txt b.txt
@@ -169,9 +200,25 @@ item   hits  sub  del  ins  words   WER%
 total     3    2    0    0      5  40.00
 ```
 
+With 2 lines, a sample holds line 1 twice, line 2 twice, or both. The interval goes from the WER of line 1 to the WER of line 2.
+
+```text
+$ pyrover score a.txt b.txt --interval
+hits                 3
+substitutions        2
+deletions            0
+insertions           0
+reference words      5
+WER (%)          40.00
+
+95 % interval, low (%)   33.33
+95 % interval, high (%)  50.00
+groups                       2
+```
+
 ## inspect
 
-`pyrover inspect FILE FILE... --item KEY` prints the network of one item (`Network.pretty`), then one line for each slot: the winner (`*` for a null), its score and its flags (`-` for none). The class must make a network, so a class of selection, such as `MBRSelect`, is an error.
+`pyrover inspect FILE... --item KEY` prints the network of one item (`Network.pretty`), then one line for each slot: the winner (`*` for a null), its score and its flags (`-` for none). The class must make a network, so a class of selection, such as `MBRSelect`, is an error. `--param` works as for `combine`. A key that the files do not have is an error. It names the nearest keys, or the first keys when none is near.
 
 ```text
 $ pyrover inspect a.txt b.txt c.txt --item 1
@@ -185,7 +232,7 @@ slot 2: sat  score 0.666667  flags -
 
 ## diagnose
 
-`pyrover diagnose FILE FILE...` needs 2 files or more. It prints the `agreement` of each pair of systems: the matched words, the words of each system, and the agreement. See [Diagnostics](diagnostics.md).
+`pyrover diagnose FILE FILE...` needs 2 files or more, because it compares pairs. It prints the `agreement` of each pair of systems: the matched words, the words of each system, and the agreement. See [Diagnostics](diagnostics.md).
 
 With `--ref REF`, it also prints the `error_overlap` of each pair. The reference sets the items: a system with an item that the reference does not have is an error.
 
@@ -210,7 +257,7 @@ A dash stands for a ratio that has no value.
 
 ## tune
 
-`pyrover tune FILE FILE... --ref REF` chooses which systems vote, how many of them vote and the parameters of the vote. It runs `tune.select` on the files. See [Tune](tune.md) for the procedure. The files are the systems. It needs 2 files or more. The reference sets the items, as for `diagnose --ref`: a system with an item that the reference does not have is an error, and a reference item that a system lacks is an empty output of that system.
+`pyrover tune FILE FILE... --ref REF` chooses which systems vote, how many of them vote and the parameters of the vote. It runs `tune.select` on the files. See [Tune](tune.md) for the procedure. The files are the systems. It needs 2 files or more, because it compares systems. The reference sets the items, as for `diagnose --ref`: a system with an item that the reference does not have is an error, and a reference item that a system lacks is an empty output of that system.
 
 - `--groups FILE` gives one group label for each line of the reference. It applies to `text` only, and the number of lines must equal the number of reference lines. Other formats use the recording.
 - `--folds N` makes N folds of groups. The default is one fold for each group (leave one group out). `N` is 2 or more.
@@ -243,6 +290,8 @@ Output: a table with one row for each fold, then a table with the summary.
 | held-out WER (%) | the WER of the choice on the held-out groups |
 
 The summary has the held-out WER, the in-sample WER, the held-out WER of the best single system, the final systems and the final parameters. All WER values are percentages with 2 decimals. A WER of `inf` prints as `inf`.
+
+The last line is the `combine` command of the choice: the class, the parameters, and the files in the order of `final sources`. The order matters, because it decides ties. The command has `--names` when `combine` would give the chosen files other names than `tune`. A name can order two systems with the same words, and so choose the times. Names that hold a comma are left out, because `--names` cannot give them. The command names the files of the `tune` run. To combine other files, for example a test set, replace each file with the file of the same system, and keep the order. A class that is fitted, for example `BayesROVER`, has no such command, because `combine` runs no fit. The last line says so.
 
 Example: 3 systems, 4 lines, and 4 groups. On a line where the 3 systems all differ, `order=given` takes the word of the best system, and `order=centroid` takes the word that sorts first.
 
@@ -299,6 +348,18 @@ in-sample WER (%)                       25.00
 best single, held-out WER (%)          100.00
 final sources                  hyp2,hyp1,hyp3
 final parameters               order=centroid
+
+pyrover combine --class ROVER --param order=centroid -- hyp2.txt hyp1.txt hyp3.txt
+```
+
+The printed command gives the output of the choice. The reference has `x`, `x`, `x` and `n`, so one of the 4 words is wrong.
+
+```text
+$ pyrover combine --class ROVER --param order=centroid -- hyp2.txt hyp1.txt hyp3.txt
+x
+x
+x
+m
 ```
 
 ## classes
@@ -373,4 +434,4 @@ HybridSelect                 original
 | `NBestROVER` | input shape: the sources are N-best lists |
 | `IntervalVote`, `DOVER`, `DOVERLap` | input shape: the sources are labellings of intervals |
 
-For `ctm`, the confidence and times classes of the table are accepted, and `CharROVER` is refused, because its output has a token with white space. Every other class of the table is refused for `ctm` too. A class with a fit, an argument or a reference needs Python code.
+For `ctm`, the confidence and times classes of the table are accepted, and `CharROVER` is refused, because its output has a token with white space. Every other class of the table is refused for `ctm` too. A class with a fit, an argument or a reference needs Python code. The error for a class name that does not exist names the closest class, when one is close.

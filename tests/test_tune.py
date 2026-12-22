@@ -566,3 +566,20 @@ def test_a_normaliser_of_the_class_applies_to_the_vote_and_not_to_a_single_sourc
     items = [Item(["A b"] * 3, "a b", g) for g in "ab"]
     result = tune.select(lambda: ROVER(normalizer=lower), items)
     assert (result.held_out_wer, result.best_single_held_out_wer) == (0.0, 0.5)
+
+
+@pytest.mark.parametrize("form", [lambda h: h, lambda h: h.tokens, lambda h: list(h.tokens)])
+def test_a_reference_of_tokens_counts_by_value(form):
+    sources = [["a b", "a b", "a x"], ["c d", "c d", "y d"]]
+    items = [tune.Item(s, form(Hypothesis((Token(r[0], 0.0, 0.5, 0.9), Token(r[1])))), i) for i, (s, r) in enumerate(zip(sources, ["ab", "cd"]))]
+    result = tune.select(ROVER, items)
+    # two of the three sources are right on each item, so the vote and the best source have no error
+    assert (result.held_out_wer, result.best_single_held_out_wer, result.final.words) == (0.0, 0.0, 4)
+
+
+@pytest.mark.parametrize("reference", ["A b", ["A", "b"], [Token("A"), Token("b")]])
+def test_the_case_of_a_reference_counts(reference):
+    # the first source is right, the two others have a for A: 1 error of 2 words, and they win the vote
+    items = [tune.Item(["A b", "a b", "a b"], reference, group) for group in "xy"]
+    result = tune.select(ROVER, items)
+    assert (result.held_out_wer, result.best_single_held_out_wer) == (0.5, 0.0)

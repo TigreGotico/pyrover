@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 
 from helpers import SpanCost, build, hyps, lev
-from pyrover import ROVER, ProgressiveAligner, Span, SplitMergeROVER
+from pyrover import ROVER, Hypothesis, ProgressiveAligner, Span, SplitMergeROVER, Token
 from pyrover import metrics
+from pyrover.bootstrap import segment_counts
 from pyrover.metrics import (
     ClassCounts,
     EditCounts,
@@ -412,3 +413,39 @@ def test_oracle_is_never_above_a_voter_output():
         reference = [rng.choice(alphabet) for _ in range(rng.randint(0, 7))]
         result = engines[case % len(engines)]().combine(sources)
         assert oracle_wer(result, reference).errors <= edit_counts(reference, result.values).errors, (case, sources, reference)
+
+
+# tokens, hypotheses and results
+
+TIMED = [Token("the", 0.0, 0.2, 0.9), Token("cat", 0.2, 0.5, 0.4), Token("sat", 0.5, 0.9, 0.7)]
+
+
+@pytest.mark.parametrize("hyp", [TIMED, tuple(TIMED), Hypothesis(tuple(TIMED))])
+def test_a_token_counts_by_its_value(hyp):
+    # against "the hat sat": 2 hits and 1 substitution of 3 words
+    assert counts(edit_counts("the hat sat", hyp)) == (2, 1, 0, 0)
+    assert counts(edit_counts(hyp, ["the", "hat", "sat"])) == (2, 1, 0, 0)
+    assert wer(["the hat sat"], [hyp]) == 1 / 3
+    assert segment_counts(["the hat sat"], [hyp]) == [(3, 1)]
+    assert alignment("cat", hyp) == [(None, 0), (0, 1), (None, 2)]
+    assert class_counts("the hat sat", hyp, {"animal": {"cat", "hat"}})["animal"].substitutions == 1
+    assert oracle_wer(ROVER().combine(["the cat sat", "a cat sat"]), hyp).errors == 0
+
+
+def test_the_tokens_of_a_result_equal_its_text():
+    result = ROVER().combine(["a b", "a b"])
+    assert wer(["a b"], [result.tokens]) == 0.0
+    assert wer(["a b"], [[Token("A"), "B"]], lower=True) == 0.0
+
+
+def test_a_result_names_what_to_pass():
+    with pytest.raises(TypeError, match=r"got a Result: pass result\.text for its words, or result\.tokens for its tokens"):
+        wer(["a b"], [ROVER().combine(["a b"])])
+
+
+@pytest.mark.parametrize("function", [wer, segment_counts])
+def test_a_str_is_not_a_list_of_utterances(function):
+    with pytest.raises(TypeError, match=r"expected a list of references, got the str 'the cat': pass a list, for example \[text\]"):
+        function("the cat", ["the cat"])
+    with pytest.raises(TypeError, match="expected a list of hypotheses, got the str 'the cat'"):
+        function(["the cat"], "the cat")

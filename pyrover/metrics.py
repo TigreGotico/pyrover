@@ -8,6 +8,7 @@ from typing import Any
 
 from pyrover.network import Network
 from pyrover.result import Result
+from pyrover.tokens import Hypothesis, Token, _source_list
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,8 +56,14 @@ def sum_of_pairs(net: Network) -> int:
     return total
 
 
-def _prepare(seq: str | Sequence[Any], tokenizer: Callable[[str], list], lower: bool) -> list:
-    items = tokenizer(seq) if isinstance(seq, str) else list(seq)
+def _prepare(seq: str | Hypothesis | Sequence[Any], tokenizer: Callable[[str], list], lower: bool) -> list:
+    """The values to compare. A `Token` counts by its value."""
+    if isinstance(seq, Result):  # its tokens are not its words after a vote on characters, so the caller chooses
+        raise TypeError("expected a text or a sequence of tokens, got a Result: pass result.text for its words, or result.tokens for its tokens")
+    if isinstance(seq, Hypothesis):
+        seq = seq.tokens
+    items = tokenizer(seq) if isinstance(seq, str) else seq
+    items = [x.value if isinstance(x, Token) else x for x in items]
     if lower:
         items = [x.lower() if isinstance(x, str) else x for x in items]
     return items
@@ -166,6 +173,7 @@ def edit_counts(
 
 def wer(references: Sequence, hypotheses: Sequence, **kwargs: Any) -> float:
     """Corpus WER: summed counts over all pairs, then errors / reference length."""
+    references, hypotheses = _source_list(references, "references"), _source_list(hypotheses, "hypotheses")
     if len(references) != len(hypotheses):
         raise ValueError("references and hypotheses differ in length")
     total = EditCounts(0, 0, 0, 0)

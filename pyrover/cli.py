@@ -2,13 +2,18 @@
 from __future__ import annotations
 
 import argparse
+import collections
+import contextlib
 import dataclasses
+import difflib
 import functools
 import io
 import json
 import math
 import os
 import re
+import shlex
+import signal
 import sys
 import tempfile
 from pathlib import Path
@@ -16,6 +21,7 @@ from types import SimpleNamespace
 
 import pyrover
 from pyrover import tune
+from pyrover.bootstrap import bootstrap_wer
 from pyrover.diagnostics import agreement, error_overlap
 from pyrover.io import _read_text, read_ctm, read_segments, write_ctm
 from pyrover.metrics import EditCounts, edit_counts
@@ -27,10 +33,15 @@ FORMATS = ("text", "segments", "ctm")
 _EMPTY = Hypothesis(())
 _PROBE = ["the cat sat", "the cat sad"]
 _LINE_FEED = re.compile("\n")
+_NUMBER = re.compile(r"-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?")
 
 
 class CliError(Exception):
     """A user error: bad file, unequal items, unknown class."""
+
+
+def _warn(message: str) -> None:
+    print("pyrover: warning: " + " ".join(message.split()), file=sys.stderr)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -94,10 +105,37 @@ def accepted_classes(fmt: str = "text") -> dict[str, str]:
     return _probe(fmt == "ctm")[0]
 
 
-def _class(name: str, fmt: str):
+def _unknown(name: str) -> str:
+    known = {n.lower(): n for n in pyrover.catalogue()}
+    close = difflib.get_close_matches(name.lower(), known, 1)
+    return f"unknown class {name}" + (f" (did you mean {known[close[0]]}?)" if close else "")
+
+
+def _build(name: str, params: dict, given: str):
+    """The class with the parameters of an option; `given` is the option as the user wrote it."""
+    try:
+        return getattr(pyrover, name)(**params)
+    except (TypeError, AttributeError) as e:
+        if "unexpected keyword argument" in str(e):
+            raise CliError(f"class {name} does not take the parameters {', '.join(params)} ({e})") from None
+        raise CliError(f"class {name} refused {given}: {e}") from None
+
+
+@contextlib.contextmanager
+def _blame(name: str, params: dict, given: str):
+    """A run of the class: with parameters of the user, an error of a wrong type is a user error, else a defect of pyrover."""
+    try:
+        yield
+    except (TypeError, AttributeError) as e:
+        if not params:
+            raise
+        raise CliError(f"class {name} failed with {given}: {e}") from None
+
+
+def _class(name: str, fmt: str, params: dict, given: str):
     accepted, refused, _ = _probe(fmt == "ctm")
     if name in accepted:
-        return getattr(pyrover, name)()
+        return _build(name, params, given)
     if name in refused:
         output = ", or its output does not fit the format" if fmt == "ctm" else ""
         raise CliError(
@@ -105,7 +143,7 @@ def _class(name: str, fmt: str):
             f"{output} ({refused[name]}); "
             f"accepted classes for {fmt}: {', '.join(accepted)}"
         )
-    raise CliError(f"unknown class {name}; accepted classes for {fmt}: {', '.join(accepted)}")
+    raise CliError(f"{_unknown(name)}; accepted classes for {fmt}: {', '.join(accepted)}")
 
 
 def _lines(path: str) -> list[str]:
@@ -127,17 +165,44 @@ def _label(key, fmt: str) -> str:
     return f"{key[0]}@{key[1]!r}" if fmt == "segments" else f"{key[0]}:{key[1]}"
 
 
+def _looks_like_ctm(files: list[dict]) -> bool:
+    """Every line of the text files has the fields of a CTM record: 5 or 6, with numbers as the times and the confidence."""
+    lines = (_values(h) for f in files for h in f.values())
+    return any(files) and all(len(w) in (5, 6) and all(map(_NUMBER.fullmatch, w[2:4] + w[5:])) for w in lines)
+
+
+def _warn_unmatched(paths: list[str], files: list[dict], fmt: str) -> None:
+    """One warning when more than half of the items of a file are in no other file."""
+    count = collections.Counter(k for f in files for k in f)
+    alone = [sorted(k for k in f if count[k] == 1) for f in files]
+    if not any(2 * len(a) > len(f) for a, f in zip(alone, files)):
+        return
+    parts = [
+        f"{p} {len(a)} of {len(f)} (a key: {_label((a or sorted(f))[0], fmt)!r})" if f else f"{p} has no items"
+        for p, a, f in zip(paths, alone, files)
+    ]
+    _warn(
+        f"{sum(map(len, alone))} of {len(count)} items are in one file only, and every other system has an empty output there: "
+        + "; ".join(parts)
+    )
+
+
 def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = False) -> list[tuple]:
     """`[(key, [Hypothesis for each path])]`. With `reference`, `paths[0]` is the reference and sets the items."""
     files = [_read(p, fmt) for p in paths]
     if fmt == "text":
         if len({len(f) for f in files}) > 1:
-            raise CliError("the files have unequal numbers of lines: " + ", ".join(f"{p} has {len(f)}" for p, f in zip(paths, files)))
+            hint = "; the lines look like CTM records: if they are, use --format ctm" if _looks_like_ctm(files) else ""
+            raise CliError("the files have unequal numbers of lines: " + ", ".join(f"{p} has {len(f)}" for p, f in zip(paths, files)) + hint)
+        if _looks_like_ctm(files):
+            _warn("every line of the files looks like a CTM record, and the format is text: if the files are CTM, use --format ctm")
     elif reference:
         for p, f in zip(paths[1:], files[1:]):
             extra = sorted(set(f) - set(files[0]))
             if extra:
                 raise CliError(f"{p}: item {_label(extra[0], fmt)} is not in the reference {paths[0]}")
+    if fmt != "text" and len(paths) - reference > 1:
+        _warn_unmatched(paths[reference:], files[reference:], fmt)
     keys = sorted(files[0]) if reference else sorted({k for f in files for k in f})
     return [(k, [dataclasses.replace(f.get(k, _EMPTY), source=n) for f, n in zip(files, names)]) for k in keys]
 
@@ -198,22 +263,33 @@ def _values(h: Hypothesis) -> list:
     return [t.value for t in h.tokens]
 
 
+def _engine(args) -> tuple:
+    """The class with the parameters of `--param`, and the `_blame` for its runs."""
+    params = _given_params(args.param)
+    given = "the --param values " + ", ".join(args.param or [])
+    return _class(args.cls, args.format, params, given), _blame(args.cls, params, given)
+
+
 def _combine(args) -> str:
-    rover = _class(args.cls, args.format)
+    rover, blame = _engine(args)
     names = _names(args, args.files)
     weights = _weights(args.weights, len(args.files))
+    if weights is not None and "weights" in _given_params(args.param):
+        raise CliError("give the weights once: --weights or --param weights=")
     unweighted = _probe(args.format == "ctm")[2]
     if weights is not None and args.cls in unweighted:
         raise CliError(f"class {args.cls} takes no --weights ({unweighted[args.cls]})")
     items = _load(args.files, args.format, names)
-    results = [rover.combine(hyps, weights) for _, hyps in items]
+    with blame:
+        results = [rover.combine(hyps, weights) for _, hyps in items]
+        texts = [] if args.format == "ctm" else [r.text for r in results]
     if args.format == "text":
-        return "".join(r.text + "\n" for r in results)
+        return "".join(text + "\n" for text in texts)
     if args.format == "segments":
         lines = []
-        for ((name, start), hyps), r in zip(items, results):
+        for ((name, start), hyps), text in zip(items, texts):
             end = max(h.meta["end"] for h in hyps if h.meta)
-            lines.append(f"{name}\t{start!r}\t{end!r}\t{r.text}\n")
+            lines.append(f"{name}\t{start!r}\t{end!r}\t{text}\n")
         return "".join(lines)
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "out.ctm"
@@ -221,29 +297,48 @@ def _combine(args) -> str:
         return path.read_text(encoding="utf-8")
 
 
+def _interval(args, items: list, counts: list[EditCounts]) -> str:
+    """The bootstrap interval of the WER, with one segment for each group."""
+    segments: dict = {}
+    for group, c in zip(_groups(args, [key for key, _ in items]), counts):
+        n, e = segments.get(group, (0, 0))
+        segments[group] = (n + c.reference_length, e + c.errors)
+    if len(segments) < 2:
+        raise CliError("--interval needs at least 2 groups")
+    got = bootstrap_wer(list(segments.values()))
+    level = f"{100 * (1 - 2 * got.alpha):g} % interval"
+    return _table([[f"{level}, low (%)", _percent(got.low)], [f"{level}, high (%)", _percent(got.high)], ["groups", str(got.segments)]])
+
+
 def _score(args) -> str:
+    if args.groups and not args.interval:
+        raise CliError("--groups needs --interval")
     names = ["reference", "hypothesis"]
     items = _load([args.ref, args.hyp], args.format, names, reference=True)
     rows = [(_label(key, args.format), edit_counts(_values(r), _values(h), lower=args.lower)) for key, (r, h) in items]
     total = sum((c for _, c in rows), EditCounts(0, 0, 0, 0))
+    interval = "\n" + _interval(args, items, [c for _, c in rows]) + "\n" if args.interval else ""
 
     def cells(c: EditCounts) -> list[str]:
         return [str(c.hits), str(c.substitutions), str(c.deletions), str(c.insertions), str(c.reference_length), f"{c.wer * 100:.2f}"]
 
     if args.per_item:
         head = ["item", "hits", "sub", "del", "ins", "words", "WER%"]
-        return _table([head] + [[label] + cells(c) for label, c in rows] + [["total"] + cells(total)]) + "\n"
+        return _table([head] + [[label] + cells(c) for label, c in rows] + [["total"] + cells(total)]) + "\n" + interval
     labels = ["hits", "substitutions", "deletions", "insertions", "reference words", "WER (%)"]
-    return _table([[label, v] for label, v in zip(labels, cells(total))]) + "\n"
+    return _table([[label, v] for label, v in zip(labels, cells(total))]) + "\n" + interval
 
 
 def _inspect(args) -> str:
-    rover = _class(args.cls, args.format)
+    rover, blame = _engine(args)
     names = _names(args, args.files)
     items = {_label(k, args.format): hyps for k, hyps in _load(args.files, args.format, names)}
     if args.item not in items:
-        raise CliError(f"no item {args.item!r} in the files")
-    result = rover.combine(items[args.item])
+        close = [k for k in items if k.startswith(args.item)][:3] or difflib.get_close_matches(args.item, items, 3)
+        keys = f"the nearest keys are {', '.join(close)}" if close else f"the first keys are {', '.join(list(items)[:3])}"
+        raise CliError(f"no item {args.item!r} in the files; " + (keys if items else "they have no items"))
+    with blame:
+        result = rover.combine(items[args.item])
     if not isinstance(result, Result):
         raise CliError(f"class {args.cls} makes no network to inspect")
     lines = [result.network.pretty()]
@@ -293,20 +388,20 @@ class _TextWords:
         return SimpleNamespace(values=[w for w in self.engine.combine(sources).text.split(" ") if w])
 
 
-def _tune_class(name: str, fmt: str):
-    """`(class, fit)`: an accepted class runs with no fit, a class of `fit_classes` is fitted on the training part."""
+def _tune_class(name: str, fmt: str) -> bool:
+    """Whether `tune` fits the class on the training part: a class of `fit_classes`, and not an accepted class."""
     accepted, refused, _ = _probe(fmt == "ctm")
     if name in accepted:
-        return getattr(pyrover, name), False
+        return False
     if name in fit_classes(fmt):
-        return getattr(pyrover, name), True
+        return True
     allowed = ", ".join(list(accepted) + list(fit_classes(fmt)))
     if name in refused:
         raise CliError(
             f"class {name} cannot be tuned: it needs an argument or confidences or times in the input, or it has no fit(sources, references) "
             f"({refused[name]}); classes for {fmt}: {allowed}"
         )
-    raise CliError(f"unknown class {name}; classes for {fmt}: {allowed}")
+    raise CliError(f"{_unknown(name)}; classes for {fmt}: {allowed}")
 
 
 def _ks(text: str | None) -> list[int] | None:
@@ -323,6 +418,18 @@ def _json_or_text(value: str):
         return json.loads(value)
     except ValueError:
         return value
+
+
+def _given_params(specs: list[str] | None) -> dict:
+    params: dict = {}
+    for spec in specs or []:
+        name, _, value = spec.partition("=")
+        if not name or not value:
+            raise CliError(f"--param must be NAME=VALUE, got {spec!r}")
+        if name in params:
+            raise CliError(f"--param {name} is given twice")
+        params[name] = _json_or_text(value)
+    return params
 
 
 def _grid(specs: list[str] | None) -> dict[str, list]:
@@ -357,8 +464,27 @@ def _cut(text: str, width: int = 40) -> str:
     return text if len(text) <= width else text[: width - 3] + "..."
 
 
+def _pairs(params: dict) -> list[str]:
+    """`name=value` for each parameter, in the form that `--grid` and `--param` read back as the same value."""
+    return [f"{k}={v if v and isinstance(v, str) and _json_or_text(v) == v else json.dumps(v)}" for k, v in params.items()]
+
+
 def _params(params: dict) -> str:
-    return ",".join(f"{k}={v if isinstance(v, str) else json.dumps(v)}" for k, v in params.items()) or "-"
+    return ",".join(_pairs(params)) or "-"
+
+
+def _combine_command(args, names: list[str], sources: tuple[int, ...], params: dict) -> str:
+    """The shell line that combines the chosen files, best first, with the chosen parameters."""
+    files = [args.files[i] for i in sources]
+    chosen = [names[i] for i in sources]
+    words = ["pyrover", "combine", "--class", args.cls]
+    for pair in _pairs(params):
+        words += ["--param", pair]
+    if chosen != _unique_names(files) and "," not in "".join(chosen):  # `--names` splits at each comma
+        words.append("--names=" + ",".join(chosen))
+    if args.format != "text":
+        words += ["--format", args.format]
+    return shlex.join([*words, "--", *files])
 
 
 def _percent(x: float) -> str:
@@ -368,30 +494,23 @@ def _percent(x: float) -> str:
 def _tune(args) -> str:
     if len(args.files) < 2:
         raise CliError("tune needs at least 2 files")
-    cls, fit = _tune_class(args.cls, args.format)
+    fit = _tune_class(args.cls, args.format)
     names = _names(args, args.files)
     ks = _ks(args.ks)
     grid = _grid(args.grid)
     loaded = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True)
     groups = _groups(args, [key for key, _ in loaded])
+    if ks is None and len(args.files) < 3:
+        raise CliError("no size to try for 2 files: give --ks 2")
     items = [tune.Item(hyps[1:], _values(hyps[0]), g) for (_, hyps), g in zip(loaded, groups)]
 
-    given = ", ".join(args.grid or [])
+    given = "the --grid values " + ", ".join(args.grid or [])
 
     def make(**params):
-        try:
-            return _TextWords(cls(**params))
-        except TypeError as e:
-            if "unexpected keyword argument" in str(e):
-                raise CliError(f"class {args.cls} does not take the parameters {', '.join(params)} ({e})") from None
-            raise CliError(f"class {args.cls} refused the --grid values {given}: {e}") from None
+        return _TextWords(_build(args.cls, params, given))
 
-    try:
+    with _blame(args.cls, grid, given):
         result = tune.select(make, items, ks=ks, grid=grid, subsets=args.subsets, folds=args.folds, fit=fit)
-    except (TypeError, AttributeError) as e:
-        if not grid:  # with no --grid the error is a defect of pyrover
-            raise
-        raise CliError(f"class {args.cls} failed with the --grid values {given}: {e}") from None
     rows = [["held-out groups", "sources", "parameters", "train WER (%)", "held-out WER (%)"]]
     for f in result.folds:
         rows.append([
@@ -405,7 +524,11 @@ def _tune(args) -> str:
         ["final sources", ",".join(names[i] for i in result.final.sources)],
         ["final parameters", _params(result.final.params)],
     ]
-    return _table(rows) + "\n\n" + _table(summary) + "\n"
+    if fit:
+        command = f"no combine command: {args.cls} needs a fit, and combine runs no fit"
+    else:
+        command = _combine_command(args, names, result.final.sources, result.final.params)
+    return _table(rows) + "\n\n" + _table(summary) + "\n\n" + command + "\n"
 
 
 def _classes(args) -> str:
@@ -420,9 +543,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.set_defaults(output=None)
     sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
 
-    def common(p, files: bool = True):
+    def common(p, files: str = "one file for each system"):
         if files:
-            p.add_argument("files", nargs="+", metavar="FILE", help="one file for each system")
+            p.add_argument("files", nargs="+", metavar="FILE", help=files)
         p.add_argument("--format", choices=FORMATS, default="text", help="file format (default text)")
 
     cls_help = (
@@ -437,8 +560,9 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     p = sub.add_parser("combine", help="combine each item of the files into one output", epilog=format_help)
-    common(p)
+    common(p, "one file for each system; one file is enough")
     p.add_argument("--class", dest="cls", default="ROVER", metavar="CLASS", help=cls_help)
+    p.add_argument("--param", action="append", metavar="NAME=VALUE", help="a parameter of the class, read as JSON or as plain text; repeat for more parameters")
     p.add_argument("--weights", help="one weight for each file, separated by commas")
     p.add_argument("--names", help="names of the systems, separated by commas (default the file stems)")
     p.add_argument("--output", metavar="PATH", help="write to PATH (default standard output)")
@@ -447,26 +571,29 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("score", help="edit counts and WER of HYP against REF", epilog=format_help)
     p.add_argument("ref", metavar="REF")
     p.add_argument("hyp", metavar="HYP")
-    common(p, files=False)
+    common(p, files="")
     p.add_argument("--lower", action="store_true", help="compare in lower case")
     p.add_argument("--per-item", action="store_true", help="one row for each item")
+    p.add_argument("--interval", action="store_true", help="add the 95 %% bootstrap interval of the WER")
+    p.add_argument("--groups", metavar="FILE", help="text only, with --interval: one group label for each line of REF (default each line is a group)")
     p.set_defaults(run=_score)
 
     p = sub.add_parser("inspect", help="the network and the decisions of one item", epilog=format_help)
     common(p)
     p.add_argument("--item", required=True, help="the item: a line number (text), name@start (segments) or waveform:channel (ctm)")
     p.add_argument("--class", dest="cls", default="ROVER", metavar="CLASS", help=cls_help)
+    p.add_argument("--param", action="append", metavar="NAME=VALUE", help="a parameter of the class, read as JSON or as plain text; repeat for more parameters")
     p.add_argument("--names", help="names of the systems, separated by commas")
     p.set_defaults(run=_inspect)
 
     p = sub.add_parser("diagnose", help="agreement of each pair of systems, and with --ref the overlap of their errors", epilog=format_help)
-    common(p)
+    common(p, "2 files or more, one for each system")
     p.add_argument("--ref", metavar="REF", help="a reference file in the same format")
     p.add_argument("--names", help="names of the systems, separated by commas")
     p.set_defaults(run=_diagnose)
 
     p = sub.add_parser("tune", help="choose the sources, their number and the parameters of a vote by cross-validation", epilog=format_help)
-    common(p)
+    common(p, "2 files or more, one for each system")
     p.add_argument("--ref", required=True, metavar="REF", help="the reference file in the same format; it sets the items")
     p.add_argument(
         "--class", dest="cls", default="ROVER", metavar="CLASS",
@@ -487,6 +614,18 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def run() -> int:
+    """The `pyrover` command. Ctrl-C ends the process by SIGINT, because a shell stops its loop only then."""
+    try:
+        return main()
+    except KeyboardInterrupt:
+        try:
+            print("pyrover: interrupted", file=sys.stderr)
+        finally:  # also when the standard error cannot be written
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
+            signal.raise_signal(signal.SIGINT)
+
+
 def main(argv=None) -> int:
     try:
         args = _parser().parse_args(argv)
@@ -499,12 +638,24 @@ def main(argv=None) -> int:
         return 2
     if args.output:
         try:
-            Path(args.output).write_text(text, encoding="utf-8")
+            _write(args.output, text)
         except OSError as e:
             print(f"pyrover: error: cannot write {args.output}: {e.strerror}", file=sys.stderr)
             return 2
         return 0
     return _emit(text)
+
+
+def _write(path: str, text: str) -> None:
+    """Write UTF-8 to a file. A write that stops early leaves no file."""
+    with open(path, "w", encoding="utf-8") as f:
+        try:
+            f.write(text)
+            f.flush()
+        except BaseException:
+            if os.path.isfile(path):  # not a device
+                os.unlink(os.path.realpath(path))
+            raise
 
 
 def _emit(text: str) -> int:

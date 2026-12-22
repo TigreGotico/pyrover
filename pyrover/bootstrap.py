@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.metrics import edit_counts
+from pyrover.tokens import _source_list
 
 Counts = Sequence[tuple[int, int]]
 
@@ -43,6 +44,7 @@ def segment_counts(
     references: Sequence, hypotheses: Sequence, **kwargs: Any
 ) -> list[tuple[int, int]]:
     """(n_i, e_i) for each pair: reference length and edit distance."""
+    references, hypotheses = _source_list(references, "references"), _source_list(hypotheses, "hypotheses")
     if len(references) != len(hypotheses):
         raise ValueError("references and hypotheses differ in length")
     out = []

@@ -11,7 +11,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER
-from pyrover.tokens import _source_list
+from pyrover.tokens import Hypothesis, Token, _source_list
 
 MAX_SHIFT = 10
 MAX_DISTANCE = 50
@@ -40,8 +40,8 @@ class TER:
 
 
 def ter(
-    hypothesis: str | Sequence[Hashable],
-    references: str | Sequence,
+    hypothesis: str | Hypothesis | Sequence[Hashable],
+    references: str | Hypothesis | Sequence,
     *,
     max_shift: int = MAX_SHIFT,
     max_distance: int = MAX_DISTANCE,
@@ -51,13 +51,14 @@ def ter(
 
     A str is split on white space, as a hypothesis and as a single reference. With a str `hypothesis`, `references`
     is a str or a list of str. Otherwise `references` is one sequence of values, or a list or tuple whose items are all lists or tuples (one for each
-    reference). `key` maps a value to the key that is compared; the default is the value.
+    reference). A `Hypothesis` is the sequence of its tokens. `key` maps an item to the key that is compared; the
+    default is the item, and the value of a `Token`.
     """
     _check_limit("max_shift", max_shift)
     _check_limit("max_distance", max_distance)
-    hyp = hypothesis.split() if isinstance(hypothesis, str) else list(hypothesis)
+    hyp = hypothesis.split() if isinstance(hypothesis, str) else _items(hypothesis)
     refs = _references(hypothesis, references)
-    key = key or _identity
+    key = key or _compared
     ids: dict = {}  # one int for each key, so the search compares ints
     hyp_keys = [ids.setdefault(key(v), len(ids)) for v in hyp]
     best = None
@@ -69,8 +70,12 @@ def ter(
     return TER(edits, sum(map(len, refs)) / len(refs), shifts, tuple(hyp[i] for i in order), index)
 
 
-def _identity(value):
-    return value
+def _compared(item):
+    return item.value if isinstance(item, Token) else item
+
+
+def _items(sequence) -> list:
+    return list(sequence.tokens if isinstance(sequence, Hypothesis) else sequence)
 
 
 def _check_limit(name: str, value) -> None:
@@ -86,10 +91,10 @@ def _references(hypothesis, references) -> list[list]:
         refs = [r.split() for r in items]
     elif isinstance(references, str):
         refs = [references.split()]
-    elif isinstance(references, (list, tuple)) and references and all(isinstance(r, (list, tuple)) for r in references):
-        refs = [list(r) for r in references]
+    elif isinstance(references, (list, tuple)) and references and all(isinstance(r, (list, tuple, Hypothesis)) for r in references):
+        refs = [_items(r) for r in references]
     else:
-        refs = [list(references)]
+        refs = [_items(references)]
     if not refs:
         raise ValueError("references is empty")
     return refs

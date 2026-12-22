@@ -8,7 +8,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pyrover.metrics import edit_counts
+from pyrover.metrics import _prepare, edit_counts
 from pyrover.tokens import Hypothesis, _source_list
 
 MAX_ALL = 12
@@ -56,10 +56,6 @@ def _ratio(errors: int, words: int) -> float:
     if words:
         return errors / words
     return math.inf if errors else 0.0
-
-
-def _values(sequence) -> list:
-    return sequence.split() if isinstance(sequence, str) else list(sequence)
 
 
 def _source_values(source, words: bool) -> list:
@@ -114,7 +110,7 @@ class _Run:
         self.make, self.items, self.n, self.ks, self.subsets, self.fit = make, items, n, ks, subsets, fit
         names = list(grid)
         self.params = [dict(zip(names, values)) for values in itertools.product(*(grid[k] for k in names))]
-        self.references = [_values(it.reference) for it in items]
+        self.references = [_prepare(it.reference, str.split, False) for it in items]
         self.words = [len(r) for r in self.references]
         self.single = [[edit_counts(r, _source_values(s, isinstance(it.reference, str))).errors for s in it.sources]
                        for r, it in zip(self.references, items)]

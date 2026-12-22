@@ -11,7 +11,7 @@
 5. The chosen subset votes with its sources in rank order, best first. The held-out part scores this vote.
 6. The same procedure on all items gives `final`.
 
-The errors are `edit_counts(reference, output).errors`. A string reference is split on white space and compared with the `text` of the output, also split on white space. A class that votes on characters, such as `CharROVER`, is therefore scored in words. A `detokenizer` that puts no white space between the words gives one long word, and so gives errors. A reference that is a sequence is compared with the `values` of the output and of each source, so tokens of any type work, for example integers, and the `detokenizer` has no effect. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
+The errors are `edit_counts(reference, output).errors`. A string reference is split on white space and compared with the `text` of the output, also split on white space. A class that votes on characters, such as `CharROVER`, is therefore scored in words. A `detokenizer` that puts no white space between the words gives one long word, and so gives errors. A reference that is a sequence is compared with the `values` of the output and of each source, so tokens of any type work, for example integers, and the `detokenizer` has no effect. A `Token` in a reference counts by its value, and a `Hypothesis` counts by the values of its tokens, so an item of `read_ctm` can be the reference. A `Result` as a reference raises `TypeError`: pass its `text` or its `tokens`. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
 
 A single source is compared in the same unit: for a string reference, its values are written as text, with one space between two values, and split on white space. The `detokenizer` has no effect on a single source. The `normalizer` of the class also applies to the vote only, because `make` can give another normalizer for each combination of parameters. To compare both on normalised text, normalise the sources and the references before `select`.
 
@@ -24,7 +24,7 @@ tune.select(make, items, *, ks=None, grid=None, subsets="prefix", folds=None, fi
 | Argument | Meaning |
 | :--- | :--- |
 | `make` | `make(**params)` returns an object with `combine(hypotheses)`. The result is a string, split on white space, or has `values` and `text`. |
-| `items` | `tune.Item(sources, reference, group)`. `sources` has one entry per source, in the same order for all items. |
+| `items` | `tune.Item(sources, reference, group)`. `sources` has one entry per source, in the same order for all items. A bare string as `sources` raises `TypeError`: pass `[text]`. |
 | `ks` | The sizes to try. `None`: every size from 3 to the number of sources. An even size can win, because the best source wins the ties. |
 | `grid` | `{name: [values]}`. Every combination is tried, in the order of `itertools.product`. `None`: no parameters. |
 | `subsets` | `"prefix"` or `"all"`. |
@@ -70,6 +70,18 @@ assert sorted(result.final.sources) == [0, 2, 3]  # the vote of sources 0, 2 and
 assert result.held_out_wer == 0.0
 assert result.best_single_held_out_wer == 0.25  # the best single source has 1 error in 4 words
 ```
+
+## Use the choice
+
+`final.sources` holds the indices of the sources, best first, and `final.params` the parameters. Give the sources of each item to the class in that order, because the order decides ties:
+
+```python
+engine = ROVER(**result.final.params)
+item = items[0]
+print(engine.combine([item.sources[i] for i in result.final.sources]).text)  # a b c d
+```
+
+On the [command line](cli.md#tune), `pyrover tune` prints the `pyrover combine` command of the choice.
 
 ## A fit without references
 

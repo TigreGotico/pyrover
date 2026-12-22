@@ -2,18 +2,23 @@
 
 All functions are in `pyrover.metrics` and in the top-level `pyrover` namespace. A text argument is split with `str.split`. A list is used as it is. The `tokenizer` option changes the split. With `lower=True`, each string token is lowercased before the comparison.
 
+A `Token` counts by its value, so `result.tokens` and the tokens of a [CTM file](io.md) go in as they are. A `Hypothesis` counts by the values of its tokens. A `Result` raises `TypeError`, because its tokens are not always its words: `CharROVER` votes on characters. Pass `result.text` for the words or `result.tokens` for the tokens.
+
 Every edit costs 1. The lowest cost wins, then the most hits. For an edit rate that also counts shifts of blocks of words, see [Translation edit rate](ter.md). For the overlap of the errors of two sources and the agreement of sources, see [diagnostics](diagnostics.md).
 
 ## edit_counts and wer
 
-`edit_counts(reference, hypothesis)` returns `EditCounts(hits, substitutions, deletions, insertions)`. The properties `errors`, `reference_length` and `wer` follow from them. `wer(references, hypotheses)` adds the counts of all pairs, then divides.
+`edit_counts(reference, hypothesis)` returns `EditCounts(hits, substitutions, deletions, insertions)`. The properties `errors`, `reference_length` and `wer` follow from them. `wer(references, hypotheses)` adds the counts of all pairs, then divides. `references` and `hypotheses` are lists with one entry for each utterance. A bare string raises `TypeError`, because each character would be one utterance: pass `[text]`. `segment_counts` in [Evaluation](evaluation.md) has the same rule.
 
 ```python
-from pyrover import edit_counts, wer
+from pyrover import ROVER, edit_counts, wer
 
 c = edit_counts("the cat sat", "the hat sat down")
 print(c.hits, c.substitutions, c.deletions, c.insertions)  # 2 1 0 1
 print(wer(["a b", "c"], ["a x", "c"]))  # 0.3333333333333333
+
+result = ROVER().combine(["a b", "a b", "a x"])
+print(wer(["a b"], [result.tokens]), wer(["a b"], [result.text]))  # 0.0 0.0
 ```
 
 Tie rule: none is needed. The counts of all best alignments are equal.

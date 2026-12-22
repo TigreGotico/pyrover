@@ -671,3 +671,15 @@ def test_simulation_hard_on_every_seed(seed):
     rows = check_simulation(seed, "hard")
     assert rows["mbr"]["TER"][2] < 0 and rows["all"]["WER"][2] < 0
     assert rows["mbr"]["WER"][0] < rows["ROVER"]["WER"][0] and rows["all"]["WER"][0] < rows["mbr"]["WER"][0]
+
+
+def test_ter_counts_a_token_by_its_value():
+    # "c a b" to "a b c": one shift of c to the end, 1 edit of 3 words
+    words = [["c", "a", "b"], ["a", "b", "c"]]
+    hyp, ref = (Hypothesis(tuple(Token(w, i, i + 1, 0.1 * i) for i, w in enumerate(ws))) for ws in words)
+    for h in (hyp, hyp.tokens, list(hyp.tokens), words[0]):
+        for r in (ref, ref.tokens, [ref], [list(ref.tokens)], words[1], "a b c"):
+            got = ter(h, r)
+            assert (got.edits, got.words) == (1, 3)
+    assert ter(hyp, ref).shifted == (hyp.tokens[1], hyp.tokens[2], hyp.tokens[0])
+    assert ter(hyp, ref, key=lambda t: t.start).edits == 0  # a given key gets the token

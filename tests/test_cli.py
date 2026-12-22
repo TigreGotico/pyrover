@@ -1,9 +1,13 @@
+import errno
 import io
 import os
 import re
 import shlex
+import shutil
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -392,7 +396,7 @@ def test_module_entry_point():
 
 def test_entry_point_is_declared():
     text = (Path(__file__).resolve().parent.parent / "pyproject.toml").read_text()
-    assert '[project.scripts]\npyrover = "pyrover.cli:main"' in text
+    assert '[project.scripts]\npyrover = "pyrover.cli:run"' in text
 
 
 # the examples of docs/cli.md
@@ -408,15 +412,17 @@ def test_doc_examples(tmp_path, capsys, monkeypatch):
         first, _, rest = block.partition("\n")
         if first.startswith("# file: "):
             (tmp_path / first.removeprefix("# file: ")).write_text(rest, encoding="utf-8")
-    for block in doc_blocks():
+    blocks = doc_blocks()
+    for block, following in zip(blocks, blocks[1:] + [""]):
         first, _, rest = block.partition("\n")
         if first.startswith("$ pyrover "):
             code = main(shlex.split(first.removeprefix("$ pyrover ")))
-            out = capsys.readouterr().out
+            out, err = capsys.readouterr()
             assert code == 0, first
             assert out == rest, first
+            assert err == (following if following.startswith("pyrover: warning: ") else ""), first
             ran += 1
-    assert ran == 12
+    assert ran == 15
 
 
 # classes that need confidences or times
@@ -661,7 +667,7 @@ def tri_args(tri, *more):
 
 def table_rows(out):
     """The data rows of the fold table and the rows of the summary, as lists of cells."""
-    fold_part, summary_part = out.split("\n\n")
+    fold_part, summary_part, _ = out.split("\n\n")
     return [l.split() for l in fold_part.splitlines()[1:]], summary_part.splitlines()
 
 
@@ -842,7 +848,7 @@ def test_tune_bad_ks(tri, capsys, ks, message):
 
 
 def test_tune_two_files_need_ks(tri, capsys):
-    assert "no size to try for 2 sources: give ks" in tune_error(capsys, tri, "--groups", tri / "g.txt", files=2)
+    assert "no size to try for 2 files: give --ks 2" in tune_error(capsys, tri, "--groups", tri / "g.txt", files=2)
     code, out, _ = run(capsys, "tune", tri / "a.txt", tri / "b.txt", "--ref", tri / "r.txt", "--groups", tri / "g.txt", "--ks", "2")
     assert code == 0
 
@@ -1144,7 +1150,7 @@ def test_equal_stems_name_the_systems_by_their_paths(tmp_path, capsys, monkeypat
     ]
     code, out, _ = run(capsys, "tune", "s1/out.txt", "s2/out.txt", "--ref", "third.txt", "--ks", "2")
     assert code == 0
-    assert out.splitlines()[-2].split() == ["final", "sources", "s1/out.txt,s2/out.txt"]
+    assert out.splitlines()[-4].split() == ["final", "sources", "s1/out.txt,s2/out.txt"]
 
 
 def test_a_path_given_twice_is_still_accepted(abc, capsys):
@@ -1196,3 +1202,440 @@ def test_tune_counts_no_word_in_an_empty_output_of_characters(tmp_path, capsys):
     assert code == 0
     assert [line.split()[-1] for line in out.splitlines() if "held-out WER" in line and "groups" not in line] == ["0.00", "0.00"]
     assert "inf" not in out
+
+
+# combine with the choice of tune
+
+def printed_command(out):
+    """The arguments of the last line that `tune` prints."""
+    words = shlex.split(out.splitlines()[-1])
+    assert words[0] == "pyrover"
+    return words[1:]
+
+
+@pytest.mark.parametrize("grid, options, expected", [
+    # final sources b,a,c in both cases (test_tune_text_with_groups_and_a_grid). On 3 different words, order=given takes
+    # the word of the first file, b, and order=centroid takes the word that sorts first.
+    ([], ["--class", "ROVER"], "x\nz\ny\nn\n"),
+    (["--grid", "order=given,centroid"], ["--class", "ROVER", "--param", "order=centroid"], "x\nx\nx\nm\n"),
+])
+def test_tune_prints_the_combine_command_of_its_choice(tri, capsys, grid, options, expected):
+    _, out, _ = run(capsys, *tri_args(tri, *grid))
+    command = printed_command(out)
+    assert command == ["combine", *options, "--", str(tri / "b.txt"), str(tri / "a.txt"), str(tri / "c.txt")]
+    assert run(capsys, *command) == (0, expected, "")
+    items = [tune.Item([s, t, u], r, i) for i, (s, t, u, r) in enumerate(zip("yxzm", "xzyn", "zyxo", "xxxn"), 1)]
+    final = tune.select(pyrover.ROVER, items, grid={"order": ["given", "centroid"]} if grid else None).final
+    engine = pyrover.ROVER(**final.params)
+    assert "".join(engine.combine([it.sources[i] for i in final.sources]).text + "\n" for it in items) == expected
+
+
+def test_the_printed_command_keeps_the_format_the_names_and_quoted_paths(tmp_path, capsys):
+    folder = tmp_path / "my files"
+    folder.mkdir()
+    write(
+        folder,
+        r_ctm="m1 1 0.0 0.3 cat\nm2 1 0.0 0.3 cat\n",
+        p_ctm="m1 1 0.0 0.3 hat 0.2\nm2 1 0.0 0.3 hat 0.2\n",
+        q_ctm="m1 1 0.0 0.3 cat 0.9\nm2 1 0.0 0.3 cat 0.9\n",
+    )
+    _, out, _ = run(
+        capsys, "tune", folder / "p.ctm", folder / "q.ctm", "--ref", folder / "r.ctm", "--format", "ctm", "--ks", "2",
+        "--class", "MaxConfidenceROVER", "--grid", "alpha=0.5,1", "--grid", "null_conf=0.25", "--names", "one,two",
+    )
+    command = printed_command(out)
+    # q has no error, so it comes first; both values of alpha are right with q first, and the first value wins
+    assert command == [
+        "combine", "--class", "MaxConfidenceROVER", "--param", "alpha=0.5", "--param", "null_conf=0.25", "--names=two,one",
+        "--format", "ctm", "--", str(folder / "q.ctm"), str(folder / "p.ctm"),
+    ]
+    assert run(capsys, *command) == (0, "m1 1 0.000 0.300 cat 0.9\nm2 1 0.000 0.300 cat 0.9\n", "")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="needs a POSIX shell")
+@pytest.mark.parametrize("names", [[], ["--names=y,-x,z"]])
+def test_the_printed_command_runs_in_a_shell_with_leading_dashes(tmp_path, capsys, monkeypatch, names):
+    monkeypatch.chdir(tmp_path)
+    # as in the fixture tri, the final sources are the second file, the first and the third
+    for name, words in {"a.txt": "yxzm", "-b.txt": "xzyn", "c.txt": "zyxo", "r.txt": "xxxn"}.items():
+        Path(name).write_text("".join(w + "\n" for w in words))
+    code, out, _ = run(capsys, "tune", "--ref", "r.txt", *names, "--", "a.txt", "-b.txt", "c.txt")
+    assert code == 0
+    script = 'pyrover() { "$PYTHON" -m pyrover "$@"; }\n' + out.splitlines()[-1]
+    r = subprocess.run(["sh", "-c", script], capture_output=True, text=True, env={**os.environ, "PYTHON": sys.executable})
+    assert (r.returncode, r.stdout, r.stderr) == (0, "x\nz\ny\nn\n", "")
+
+
+@pytest.mark.parametrize("options", [["--class", "StarROVER"], ["--class", "ROVER", "--grid", "order=canonical"]])
+def test_the_printed_command_keeps_the_names_of_equal_stems(tmp_path, capsys, monkeypatch, options):
+    # zz/out and s have the same words, so the source name orders them: s before zz/out.ctm, and s gives the times.
+    # b/out is wrong and not chosen. Without it, zz/out gets the name out, which sorts before s.
+    monkeypatch.chdir(tmp_path)
+    for path, record in {"zz/out.ctm": "0.1 0.3 cat 0.5", "s.ctm": "0.0 0.3 cat 0.9", "b/out.ctm": "0.0 0.3 hat 0.9", "r.ctm": "0.0 0.3 cat"}.items():
+        Path(path).parent.mkdir(exist_ok=True)
+        Path(path).write_text(f"m1 1 {record}\nm2 1 {record}\n")
+    _, out, _ = run(capsys, "tune", "zz/out.ctm", "s.ctm", "b/out.ctm", "--ref", "r.ctm", "--format", "ctm", "--ks", "2", *options)
+    command = printed_command(out)
+    assert "--names=zz/out.ctm,s" in command
+    assert run(capsys, *command) == (0, "m1 1 0.000 0.300 cat 0.9\nm2 1 0.000 0.300 cat 0.9\n", "")
+
+
+def test_the_printed_command_has_no_names_that_a_comma_would_split(tri, capsys, monkeypatch):
+    monkeypatch.chdir(tri)
+    for folder, source in (("p,q", "b.txt"), ("z", "c.txt")):
+        Path(folder).mkdir()
+        shutil.copy(source, Path(folder, "out.txt"))
+    _, out, _ = run(capsys, "tune", "a.txt", "p,q/out.txt", "z/out.txt", "--ref", "r.txt", "--ks", "2")
+    command = printed_command(out)
+    assert not any(word.startswith("--names") for word in command)
+    assert run(capsys, *command)[0] == 0
+
+
+def test_tune_of_a_fitted_class_prints_no_command(tri, capsys):
+    _, out, _ = run(capsys, *tri_args(tri, "--class", "BayesROVER"))
+    assert out.splitlines()[-1] == "no combine command: BayesROVER needs a fit, and combine runs no fit"
+
+
+def test_a_parameter_changes_the_vote(abc, capsys):
+    # sat, sad and null have 1 vote each, and ROVER takes sat from the first file; with a null penalty of 5 the null wins
+    write(abc, d_txt="the cat\nhello world\n")
+    files = [abc / "a.txt", abc / "b.txt", abc / "d.txt"]
+    assert run(capsys, "combine", *files)[1].splitlines()[0] == "the cat sat"
+    code, out, _ = run(capsys, "combine", *files, "--class", "MinRiskROVER", "--param", "mbr=0", "--param", "null_penalty=5")
+    assert (code, out.splitlines()[0]) == (0, "the cat")
+
+
+@pytest.mark.parametrize("params, message", [
+    (["order"], "--param must be NAME=VALUE, got 'order'"),
+    (["=1"], "--param must be NAME=VALUE, got '=1'"),
+    (["order="], "--param must be NAME=VALUE, got 'order='"),
+    (["order=given", "order=centroid"], "--param order is given twice"),
+    (["nosuch=1"], "class ROVER does not take the parameters nosuch"),
+    (["order=best"], "unknown order 'best'"),
+    (["gaps=x"], "class ROVER failed with the --param values gaps=x"),
+])
+@pytest.mark.parametrize("command", [["combine"], ["inspect", "--item", "1"]])
+def test_bad_parameters_are_one_line(abc, capsys, command, params, message):
+    args = [x for p in params for x in ("--param", p)]
+    assert message in error_line(*run(capsys, *command, abc / "a.txt", abc / "b.txt", abc / "c.txt", *args))
+
+
+@pytest.mark.parametrize("args, message", [
+    (["--param", "detokenizer=x"], "class ROVER failed with the --param values detokenizer=x: 'str' object is not callable"),
+    (["--param", "aligner=x"], "class ROVER failed with the --param values aligner=x: 'str' object has no attribute"),
+    (["--class", "StarROVER", "--param", "cost=x"], "class StarROVER refused the --param values cost=x: 'str' object has no attribute 'span'"),
+])
+def test_a_parameter_of_the_wrong_type_is_one_line(abc, capsys, args, message):
+    assert message in error_line(*run(capsys, "combine", abc / "a.txt", abc / "b.txt", *args))
+
+
+def test_weights_given_twice_is_one_line(abc, capsys):
+    files = [abc / "a.txt", abc / "b.txt"]
+    err = error_line(*run(capsys, "combine", *files, "--weights", "1,3", "--param", "weights=[5,1]"))
+    assert "give the weights once: --weights or --param weights=" in err
+    # b weighs 3 against 1
+    assert run(capsys, "combine", *files, "--param", "weights=[1,3]") == (0, "the cat sad\nhello word\n", "")
+
+
+def test_a_type_error_without_a_parameter_is_a_defect_and_propagates(abc, monkeypatch):
+    def broken(self, hyps, weights=None):
+        raise TypeError("defect")
+
+    accepted_classes("text")
+    monkeypatch.setattr(pyrover.ROVER, "combine", broken)
+    with pytest.raises(TypeError, match="defect"):
+        main(["combine", str(abc / "a.txt")])
+
+
+def test_inspect_takes_the_parameters(tri, capsys):
+    files = [tri / "b.txt", tri / "a.txt", tri / "c.txt"]
+    assert "slot 0: z " in run(capsys, "inspect", *files, "--item", "2")[1]
+    assert "slot 0: x " in run(capsys, "inspect", *files, "--item", "2", "--param", "order=centroid")[1]
+
+
+@pytest.mark.parametrize("value", [0.1, -3, True, None, "centroid", "3", "true", "", '"q"', "a b", "a=b", [1, "x"], 1e300, "é"])
+def test_a_printed_parameter_reads_back_as_the_same_value(value):
+    (pair,) = cli._pairs({"p": value})
+    got = cli._given_params([pair])["p"]
+    assert (got, type(got)) == (value, type(value))
+
+
+# items that do not match, and a forgotten format
+
+def warning_line(err):
+    assert err.startswith("pyrover: warning: ")
+    assert err.count("\n") == 1
+    return err
+
+
+def ctm(*names):
+    return "".join(f"{n} 1 0.0 0.5 go\n" for n in names)
+
+
+def test_waveform_names_that_never_match_give_one_warning(tmp_path, capsys):
+    write(tmp_path, a_ctm=ctm("u1", "u2"), b_ctm=ctm("u1.wav", "u2.wav"), c_ctm=ctm("s-1", "s-2"))
+    files = [tmp_path / f"{n}.ctm" for n in "abc"]
+    code, out, err = run(capsys, "combine", *files, "--format", "ctm")
+    assert (code, out) == (0, "")
+    warning_line(err)
+    assert "6 of 6 items are in one file only" in err
+    for path, key in zip(files, ["u1:1", "u1.wav:1", "s-1:1"]):
+        assert f"{path} 2 of 2 (a key: '{key}')" in err
+
+
+def test_one_file_with_other_names_is_found(tmp_path, capsys):
+    write(tmp_path, a_ctm=ctm("u1", "u2"), b_ctm=ctm("u1", "u2"), c_ctm=ctm("s-1", "s-2"))
+    code, out, err = run(capsys, "combine", *[tmp_path / f"{n}.ctm" for n in "abc"], "--format", "ctm")
+    assert (code, out) == (0, "u1 1 0.000 0.500 go\nu2 1 0.000 0.500 go\n")
+    assert "2 of 4 items" in warning_line(err)
+    assert f"{tmp_path / 'a.ctm'} 0 of 2 (a key: 'u1:1')" in err and f"{tmp_path / 'c.ctm'} 2 of 2 (a key: 's-1:1')" in err
+
+
+def test_segment_starts_that_differ_give_a_warning(tmp_path, capsys):
+    # the first segment starts at 0.0 in both files, the 2 others do not match: 2 of 3 items of each file
+    write(tmp_path, a_tsv="k\t0.0\t1.0\tgo\nk\t1.5\t2.0\tgo\nk\t3.0\t4.0\tgo\n", b_tsv="k\t0.0\t1.0\tgo\nk\t1.52\t2.0\tgo\nk\t3.01\t4.0\tgo\n")
+    code, out, err = run(capsys, "combine", tmp_path / "a.tsv", tmp_path / "b.tsv", "--format", "segments")
+    assert code == 0
+    assert "4 of 5 items" in warning_line(err) and "'k@1.5'" in err and "'k@1.52'" in err
+
+
+@pytest.mark.parametrize("order", ["ab", "ba"])
+def test_an_empty_file_of_two_gives_a_warning(tmp_path, capsys, order):
+    write(tmp_path, a_ctm="", b_ctm=ctm("u1", "u2"))
+    code, _, err = run(capsys, "combine", *[tmp_path / f"{n}.ctm" for n in order], "--format", "ctm")
+    assert code == 0
+    assert f"{tmp_path / 'a.ctm'} has no items" in warning_line(err)
+
+
+@pytest.mark.parametrize("a, b, c", [
+    (("u1", "u2", "u3"), ("u1", "u2", "u3"), ("u1", "u2", "u3")),
+    (("u1", "u2", "u3"), ("u1", "u3"), ("u1", "u2", "u3")),  # b lacks one item
+    (("u1", "u2", "u3"), ("u1",), ("u2",)),  # each file lacks items, and u3 is in one file: 1 of 3
+    (("u1", "u2"), ("u1",), ("u1",)),  # exactly half of the items of a
+    (("u1", "u2"), ("u1", "u2"), ()),  # one system is silent
+    (("u1", "u2"), ("u1", "u3"), ("u1",)),  # exactly half of the items of a and of b
+])
+def test_missing_items_give_no_warning(tmp_path, capsys, a, b, c):
+    write(tmp_path, a_ctm=ctm(*a), b_ctm=ctm(*b), c_ctm=ctm(*c))
+    code, _, err = run(capsys, "combine", *[tmp_path / f"{n}.ctm" for n in "abc"], "--format", "ctm")
+    assert (code, err) == (0, "")
+
+
+def test_the_reference_is_no_match_for_an_item(tmp_path, capsys):
+    # the reference has both items, but each system has an item that the other lacks
+    write(tmp_path, r_ctm=ctm("u1", "u2"), a_ctm=ctm("u1"), b_ctm=ctm("u2"))
+    files = [tmp_path / "a.ctm", tmp_path / "b.ctm", "--ref", tmp_path / "r.ctm", "--format", "ctm"]
+    for command in (["tune", *files, "--ks", "2"], ["diagnose", *files]):
+        code, _, err = run(capsys, *command)
+        assert code == 0
+        assert "2 of 2 items" in warning_line(err) and str(tmp_path / "r.ctm") not in err
+
+
+def test_one_file_has_nothing_to_match(tmp_path, capsys):
+    write(tmp_path, a_ctm=ctm("u1"), r_ctm=ctm("u1", "u2", "u3"))
+    assert run(capsys, "combine", tmp_path / "a.ctm", "--format", "ctm")[2] == ""
+    assert run(capsys, "score", tmp_path / "r.ctm", tmp_path / "a.ctm", "--format", "ctm")[2] == ""
+
+
+def test_ctm_files_read_as_text_give_a_warning(tmp_path, capsys):
+    write(tmp_path, a_ctm="u1 1 0.00 0.30 the 0.9\nu1 1 .3 3e-1 cat 1\n", b_ctm="u1 1 0.00 0.30 the\nu1 1 0.30 0.30 hat\n")
+    code, out, err = run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm")
+    assert code == 0 and out.count("\n") == 2
+    assert "--format ctm" in warning_line(err)
+    assert "looks like a CTM record" in err
+    assert "--format ctm" in warning_line(run(capsys, "score", tmp_path / "a.ctm", tmp_path / "b.ctm")[2])
+
+
+def test_a_record_with_negative_numbers_looks_like_a_ctm(tmp_path, capsys):
+    write(tmp_path, a_ctm="u1 1 -0.10 0.30 the -2.5\n")  # a log probability as the confidence
+    assert "--format ctm" in warning_line(run(capsys, "combine", tmp_path / "a.ctm")[2])
+
+
+@pytest.mark.parametrize("line", ["the cat sat on it", "u1 1 0.00 0.30", "u1 1 0.00 x the", "u1 1 0.00 0.30 the high", "u1 1 0 1 the 1 2", ""])
+def test_one_line_that_is_no_record_gives_no_warning(tmp_path, capsys, line):
+    write(tmp_path, a_txt=f"u1 1 0.00 0.30 the\n{line}\n", b_txt="u1 1 0.00 0.30 the\nu1 1 0.30 0.30 hat\n")
+    code, _, err = run(capsys, "combine", tmp_path / "a.txt", tmp_path / "b.txt")
+    assert (code, err) == (0, "")
+
+
+def test_unequal_ctm_files_read_as_text_name_the_format(tmp_path, capsys):
+    write(tmp_path, a_ctm=ctm("u1", "u2"), b_ctm=ctm("u1"), a_txt="x\ny\n", b_txt="x\n")
+    assert "--format ctm" in error_line(*run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm"))
+    assert "--format" not in error_line(*run(capsys, "combine", tmp_path / "a.txt", tmp_path / "b.txt"))
+
+
+# Ctrl-C and an output that stops early
+
+def default_sigint():
+    """In a child: a shell that starts the tests in the background makes its children ignore SIGINT."""
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+
+
+def open_for_the_reader(pipe):
+    """The write end of a named pipe. It opens when the command opens the other end, so the command is inside its read."""
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            return open(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK), "w")
+        except OSError as e:
+            if e.errno != errno.ENXIO or time.monotonic() > deadline:
+                raise
+        time.sleep(0.05)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs a named pipe")
+def test_ctrl_c_is_one_line_and_ends_by_the_signal(tmp_path):
+    os.mkfifo(tmp_path / "pipe")
+    target = tmp_path / "out.txt"
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "pyrover", "combine", str(tmp_path / "pipe"), "--output", str(target)],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, preexec_fn=default_sigint,
+    )
+    try:
+        with open_for_the_reader(tmp_path / "pipe"):
+            proc.send_signal(signal.SIGINT)
+            out, err = proc.communicate(timeout=60)
+    finally:
+        proc.kill()
+    assert (proc.returncode, out, err) == (-signal.SIGINT, b"", b"pyrover: interrupted\n")
+    assert not target.exists()
+
+
+@pytest.mark.skipif(not (hasattr(os, "mkfifo") and shutil.which("bash")), reason="needs a named pipe and bash")
+@pytest.mark.parametrize("redirect, shown", [("", b"pyrover: interrupted\n"), ("2>/dev/full", b"")])
+def test_one_ctrl_c_stops_a_shell_loop(tmp_path, redirect, shown):
+    if redirect and not os.path.exists("/dev/full"):
+        pytest.skip("needs /dev/full")
+    os.mkfifo(tmp_path / "pipe")
+    loop = 'for i in 1 2 3; do "$0" -m pyrover combine "$1" REDIRECT; echo "after $i"; done; echo end'.replace("REDIRECT", redirect)
+    proc = subprocess.Popen(
+        ["bash", "-c", loop, sys.executable, str(tmp_path / "pipe")],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True, preexec_fn=default_sigint,
+    )
+    try:
+        with open_for_the_reader(tmp_path / "pipe"):
+            os.killpg(proc.pid, signal.SIGINT)  # as a terminal does
+            out, err = proc.communicate(timeout=60)
+    finally:
+        if proc.returncode is None:
+            os.killpg(proc.pid, signal.SIGKILL)
+    assert (proc.returncode, out, err) == (-signal.SIGINT, b"", shown)
+
+
+def test_ctrl_c_during_the_write_leaves_no_output_file(abc, capsys, monkeypatch):
+    class Stopped(io.TextIOWrapper):
+        def write(self, text):
+            super().write(text[:4])
+            self.flush()
+            assert os.path.getsize(target) == 4
+            raise KeyboardInterrupt
+
+    target = abc / "out.txt"
+    monkeypatch.setattr(io, "open", lambda path, mode, *a, **k: Stopped(open(path, "wb"), encoding="utf-8"))
+    monkeypatch.setattr(cli, "open", io.open, raising=False)
+    with pytest.raises(KeyboardInterrupt):  # `main` lets it through to a Python program
+        main(["combine", str(abc / "a.txt"), "--output", str(target)])
+    assert not target.exists()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="needs a limit on the file size")
+@pytest.mark.parametrize("lines, limit", [(30000, 4096), (1, 4)])  # the error comes in the write, or in the flush
+@pytest.mark.parametrize("link", [False, True])
+def test_a_failed_write_leaves_no_output_file(tmp_path, lines, limit, link):
+    import resource
+
+    (tmp_path / "a.txt").write_text("word one two\n" * lines)
+    target = tmp_path / "out.txt"
+    if link:
+        target.symlink_to(tmp_path / "real.txt")
+    r = subprocess.run(
+        [sys.executable, "-B", "-m", "pyrover", "combine", str(tmp_path / "a.txt"), "--output", str(target)],
+        capture_output=True, text=True, preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit)),
+    )
+    assert r.returncode == 2
+    assert r.stderr.startswith(f"pyrover: error: cannot write {target}: ") and r.stderr.count("\n") == 1
+    assert not target.exists() and not (tmp_path / "real.txt").exists()
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/full"), reason="needs /dev/full")
+def test_a_failed_write_to_a_device_keeps_the_device(abc, capsys, monkeypatch):
+    removed = []
+    monkeypatch.setattr(os, "unlink", removed.append)
+    err = error_line(*run(capsys, "combine", abc / "a.txt", "--output", "/dev/full"))
+    assert os.strerror(errno.ENOSPC) in err
+    assert removed == []
+
+
+# one file
+
+@pytest.mark.parametrize("name", sorted(accepted_classes("text")))
+def test_one_file_gives_the_words_of_that_file(tmp_path, capsys, name):
+    write(tmp_path, a_txt="the cat  sat\n\nhello world\n")
+    assert run(capsys, "combine", tmp_path / "a.txt", "--class", name) == (0, "the cat sat\n\nhello world\n", "")
+
+
+# score --interval
+
+def interval_rows(out):
+    return [" ".join(l.split()) for l in out.split("\n\n")[1].splitlines()]
+
+
+def test_score_interval_resamples_the_lines(tmp_path, capsys):
+    # segments (2 words, 0 errors) and (2 words, 1 error): a sample has a WER of 0 or 50 % in 1 case of 4 each
+    write(tmp_path, r_txt="a b\nc d\n", h_txt="a b\nc x\n")
+    plain = run(capsys, "score", tmp_path / "r.txt", tmp_path / "h.txt")[1]
+    code, out, err = run(capsys, "score", tmp_path / "r.txt", tmp_path / "h.txt", "--interval")
+    assert (code, err) == (0, "")
+    assert out.startswith(plain + "\n")
+    assert interval_rows(out) == ["95 % interval, low (%) 0.00", "95 % interval, high (%) 50.00", "groups 2"]
+    per_item = run(capsys, "score", tmp_path / "r.txt", tmp_path / "h.txt", "--interval", "--per-item")[1]
+    assert interval_rows(per_item) == interval_rows(out)
+
+
+def test_score_interval_with_groups(tmp_path, capsys):
+    # one error in each group of 2 words: every sample has a WER of 50 %. The lines alone give 0 and 100 %.
+    write(tmp_path, r_txt="a\nb\nc\nd\n", h_txt="a\nx\nc\nx\n", g_txt="p\np\nq\nq\n")
+    args = ["score", tmp_path / "r.txt", tmp_path / "h.txt", "--interval"]
+    assert interval_rows(run(capsys, *args)[1]) == ["95 % interval, low (%) 0.00", "95 % interval, high (%) 100.00", "groups 4"]
+    assert interval_rows(run(capsys, *args, "--groups", tmp_path / "g.txt")[1]) == [
+        "95 % interval, low (%) 50.00", "95 % interval, high (%) 50.00", "groups 2",
+    ]
+
+
+def test_score_interval_groups_a_ctm_by_waveform(tmp_path, capsys):
+    write(tmp_path, r_ctm="m1 1 0 1 a\nm1 2 0 1 b\nm2 1 0 1 c\nm2 2 0 1 d\n", h_ctm="m1 1 0 1 a\nm1 2 0 1 x\nm2 1 0 1 c\nm2 2 0 1 x\n")
+    out = run(capsys, "score", tmp_path / "r.ctm", tmp_path / "h.ctm", "--format", "ctm", "--interval")[1]
+    assert interval_rows(out) == ["95 % interval, low (%) 50.00", "95 % interval, high (%) 50.00", "groups 2"]
+
+
+def test_score_interval_errors(tmp_path, capsys):
+    write(tmp_path, r_txt="a\n", h_txt="a\n", g_txt="p\n")
+    files = [tmp_path / "r.txt", tmp_path / "h.txt"]
+    assert "--interval needs at least 2 groups" in error_line(*run(capsys, "score", *files, "--interval"))
+    write(tmp_path, e_txt="\n\n", x_txt="a\n\n")
+    assert "the reference length of all segments is 0" in error_line(*run(capsys, "score", tmp_path / "e.txt", tmp_path / "x.txt", "--interval"))
+    assert "--groups needs --interval" in error_line(*run(capsys, "score", *files, "--groups", tmp_path / "g.txt"))
+
+
+# names that are nearly right
+
+@pytest.mark.parametrize("item, message", [
+    ("utt01", "no item 'utt01' in the files; the nearest keys are utt01:1"),
+    ("utt3:1", "no item 'utt3:1' in the files; the nearest keys are utt03:1"),
+    ("zzz", "no item 'zzz' in the files; the first keys are utt01:1, utt02:1, utt03:1"),
+])
+def test_an_unknown_item_names_the_nearest_keys(tmp_path, capsys, item, message):
+    write(tmp_path, a_ctm=ctm("utt01", "utt02", "utt03", "utt04"))
+    assert message in error_line(*run(capsys, "inspect", tmp_path / "a.ctm", "--format", "ctm", "--item", item))
+
+
+def test_an_item_of_empty_files(tmp_path, capsys):
+    write(tmp_path, a_txt="")
+    assert "no item '1' in the files; they have no items" in error_line(*run(capsys, "inspect", tmp_path / "a.txt", "--item", "1"))
+
+
+def test_an_unknown_class_names_the_closest(tri, capsys):
+    err = error_line(*run(capsys, "combine", tri / "a.txt", "--class", "minriskRover"))
+    assert "unknown class minriskRover (did you mean MinRiskROVER?); accepted classes" in err
+    assert "unknown class ROVR (did you mean ROVER?)" in tune_error(capsys, tri, "--class", "ROVR")
+    assert "did you mean" not in error_line(*run(capsys, "combine", tri / "a.txt", "--class", "xyz"))
