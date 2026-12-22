@@ -434,3 +434,9 @@ def test_a_bin_with_only_a_start_gives_no_times():
     half = Bin({"a": 1.0}, 1.0, None)
     token = ConfusionNetworkCombination().combine([cn([half]), cn([Bin({"a": 1.0})])]).tokens[0]
     assert (token.start, token.end) == (None, None)
+
+
+@pytest.mark.parametrize("normalize", [False, True])
+def test_posteriors_whose_sum_overflows_are_refused(normalize):
+    with pytest.raises(ValueError, match="not finite"):
+        Bin({"a": 1e308, "b": 1e308}, normalize=normalize)

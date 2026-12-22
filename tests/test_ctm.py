@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 import pytest
 
@@ -246,3 +247,47 @@ def test_write_gives_the_rounded_end_so_a_read_is_within_half_a_unit(tmp_path):
     (token,) = read_ctm(out)[("f", "A")].tokens
     assert (token.start, token.end) == (0.0, 0.001)
     assert abs(token.end - 0.0006) <= 0.0005
+
+
+# the fields of CTM and RTTM are split on ASCII white space only
+
+OTHER_SPACES = ["\xa0", "\x1c", "\x85", "\u2007", "\u2028", "\u3000"]
+
+
+@pytest.mark.parametrize("space", OTHER_SPACES)
+def test_a_space_outside_ascii_is_part_of_a_field(tmp_path, space):
+    path = tmp_path / "s.ctm"
+    word = f"10{space}000{space}"
+    path.write_text(f"m 1 0 1 {word}\n", encoding="utf-8")
+    (token,) = read_ctm(path)[("m", "1")].tokens
+    assert (token.value, token.conf) == (word, None)
+    out = tmp_path / "o.ctm"
+    write_ctm(out, {(f"m{space}", "1"): [Token(word, 0.0, 1.0)]})
+    assert read_ctm(out)[(f"m{space}", "1")].tokens[0].value == word
+
+
+@pytest.mark.parametrize("space", [" ", "\t", "\n", "\r", "\f", "\v"])
+def test_the_writer_refuses_ascii_white_space(tmp_path, space):
+    with pytest.raises(ValueError, match="white space"):
+        write_ctm(tmp_path / "o.ctm", {("m", "1"): [Token(f"a{space}b", 0.0, 1.0)]})
+
+
+class Printed(float):
+    """A float with its own repr, as a numpy scalar has."""
+
+    def __repr__(self):
+        return f"np.float64({float(self)})"
+
+
+@pytest.mark.parametrize("conf", [Printed(0.5), Fraction(1, 2)])
+def test_a_confidence_is_written_as_a_plain_number(tmp_path, conf):
+    path = tmp_path / "o.ctm"
+    write_ctm(path, {("m", "1"): [Token("a", 0.0, 1.0, conf)]})
+    assert path.read_text() == "m 1 0.000 1.000 a 0.5\n"
+
+
+def test_fraction_times_are_written(tmp_path):
+    # 1/3 rounds to 0.333 and 1 to 1.000; the duration is their difference
+    path = tmp_path / "o.ctm"
+    write_ctm(path, {("m", "1"): [Token("a", Fraction(1, 3), 1)]})
+    assert path.read_text() == "m 1 0.333 0.667 a\n"

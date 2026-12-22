@@ -93,7 +93,7 @@ def test_hocr_document_without_a_page_is_one_page():
 
 def test_hocr_other_line_classes():
     text = "<div class='ocr_page'>" + "".join(
-        f"<span class='{c}'><span class='ocrx_word'>{c.split("_")[1]}</span><span class='ocrx_word'>w</span></span>"
+        f"<span class='{c}'><span class='ocrx_word'>{c.split('_')[1]}</span><span class='ocrx_word'>w</span></span>"
         for c in ("ocr_header", "ocr_footer", "ocr_textfloat", "ocr_caption", "ocrx_line")
     ) + "</div>"
     assert [[t.value for t in h.tokens] for h in read_hocr(text)] == [

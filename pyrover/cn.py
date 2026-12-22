@@ -38,7 +38,10 @@ class Bin:
                 raise ValueError(f"the posterior of {value!r} must not be negative, got {p!r}")
         if len({value for value, _ in pairs}) < len(pairs):
             raise ValueError("a value occurs twice in one Bin")
-        total = math.fsum(p for _, p in pairs)
+        try:
+            total = math.fsum(p for _, p in pairs)
+        except OverflowError:
+            raise ValueError("the sum of the posteriors is not finite") from None
         if normalize:
             if not total > 0:
                 raise ValueError("cannot normalize posteriors that sum to 0")

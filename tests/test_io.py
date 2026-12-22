@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 
 import pytest
 
@@ -10,6 +11,9 @@ from pyrover import (
     Token,
     cut,
     join_segments,
+    read_crowd,
+    read_ctm,
+    read_rttm,
     read_segments,
     read_vosk,
     read_words,
@@ -547,3 +551,45 @@ def test_read_words_object_without_words(tmp_path):
 def test_read_words_words_not_a_list(tmp_path):
     with pytest.raises(ValueError, match="expected a list of words, found dict"):
         read_words(_words_file(tmp_path, {"words": {}}))
+
+
+# errors name the file and the true line
+
+def test_json_lines_error_names_the_line_of_the_file(tmp_path):
+    path = tmp_path / "v.json"
+    path.write_text('{"text":""}\n{"text":""}\n{"text":\n', encoding="utf-8")
+    with pytest.raises(ValueError, match=r"v\.json, line 3, column 9: Expecting value"):
+        read_vosk(path)
+
+
+def test_json_lines_with_a_bad_first_line_names_line_1(tmp_path):
+    path = tmp_path / "v.json"
+    path.write_text('{"text":\n{"text":""}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match=r"v\.json, line 1, "):
+        read_vosk(path)
+
+
+@pytest.mark.parametrize("reader", [read_vosk, read_words])
+def test_a_pretty_printed_json_error_names_its_line(tmp_path, reader):
+    path = tmp_path / "w.json"
+    # the trailing comma of line 3 makes line 4 the first line that cannot follow
+    path.write_text('{\n  "words": [\n    {"word": "a", "start": 0, "end": 1},\n  ]\n}\n', encoding="utf-8")
+    with pytest.raises(ValueError) as error:
+        reader(path)
+    line = 3 if sys.version_info >= (3, 13) else 4  # 3.13 reports the comma, earlier versions the bracket
+    assert str(error.value).startswith(f"{path}, line {line}, column ")
+
+
+@pytest.mark.parametrize("reader", [read_vosk, read_words, read_segments, read_ctm, read_rttm])
+def test_an_encoding_error_names_the_file_and_the_line(tmp_path, reader):
+    path = tmp_path / "lat.dat"
+    path.write_bytes(b"\n\ncaf\xe9\n")
+    with pytest.raises(ValueError) as error:
+        reader(path)
+    assert str(error.value).startswith(f"{path}, line 3: not valid utf-8: ")
+
+
+def test_a_quoted_crowd_header_after_a_bom_is_read():
+    text = '\ufeff"INPUT:audio"\t"OUTPUT:transcription"\t"ASSIGNMENT:worker_id"\n"c"\t"x y"\t"w"\n'
+    answers = read_crowd(text)
+    assert [(h.source, [t.value for t in h.tokens]) for h in answers["c"]] == [("w", ["x", "y"])]

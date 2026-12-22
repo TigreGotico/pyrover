@@ -44,7 +44,7 @@ Other keyword arguments (`tokenizer`, `detokenizer`, `normalizer`, `policies`, `
 | `lambdas` | J weights of the scores. Default: all 1.0. |
 | `source` | The name of the system, the prefix of the source names. Give each system its own name when a policy names an anchor: two sources with one name are an error there. |
 
-Every score and weight is a finite real number. `posteriors()` raises `ValueError` when a weighted sum of scores is not finite.
+Every score and weight is a finite real number. `posteriors()` raises `ValueError` when a weighted sum of scores is not finite, or overflows on the way.
 
 ## Dropped hypotheses
 

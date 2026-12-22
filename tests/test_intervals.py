@@ -5,6 +5,7 @@ import os
 import random
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -655,3 +656,30 @@ def test_dover_ranks_first_a_source_that_has_no_other_source_to_score_against():
     result = DOVER().combine([[(0, 5, "a")], []])
     assert result.order == (0, 1)
     assert list(result.intervals) == [Interval(0, 5, "0:a")]
+
+
+def speaker(label, onset):
+    return f"SPEAKER m 1 {onset} 1.0 <NA> <NA> {label}"
+
+
+def test_rttm_lines_with_a_bom_keep_the_first_record():
+    out = read_rttm(["\ufeff" + speaker("a", 0.0), speaker("b", 1.0)])
+    assert [iv.label for iv in out["m"]] == ["a", "b"]
+
+
+def test_rttm_with_bare_carriage_returns_is_read_in_full(tmp_path):
+    path = tmp_path / "s.rttm"
+    path.write_bytes(f"{speaker('a', 0.0)}\r{speaker('b', 1.0)}\r".encode())
+    assert [iv.label for iv in read_rttm(path)["m"]] == ["a", "b"]
+
+
+def test_rttm_fields_are_split_on_ascii_white_space(tmp_path):
+    path = tmp_path / "s.rttm"
+    write_rttm(path, {"m": [Interval(0.0, 1.0, "Ana\xa0Sousa")]})
+    assert [iv.label for iv in read_rttm(path)["m"]] == ["Ana\xa0Sousa"]
+
+
+def test_rttm_fraction_times_are_written(tmp_path):
+    path = tmp_path / "s.rttm"
+    write_rttm(path, {"m": [Interval(Fraction(1, 3), 1, "a")]})
+    assert path.read_text() == "SPEAKER m 1 0.333 0.667 <NA> <NA> a <NA> <NA>\n"

@@ -36,7 +36,10 @@ class NBestList:
 
     def posteriors(self) -> list[float]:
         """P(h) = exp(a_h) / sum of exp(a_h') with a_h = sum_j lambda_j s_j(h): eq. (1) of Stolcke et al. 2000."""
-        a = [math.fsum(l * s for l, s in zip(self.lambdas, row)) for row in self.scores]
+        try:
+            a = [math.fsum(l * s for l, s in zip(self.lambdas, row)) for row in self.scores]
+        except OverflowError:
+            a = [math.inf]
         if not all(math.isfinite(x) for x in a):
             raise ValueError("a weighted score sum_j lambda_j * s_j(h) is not finite")
         top = max(a)

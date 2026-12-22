@@ -21,6 +21,24 @@ from pyrover.tokens import Hypothesis, Token
 
 Key = tuple[str, float]
 
+_LINE_END = re.compile(r"\r\n|\r|\n")
+_ASCII_SPACE = re.compile(r"[ \t\n\r\f\v]+")  # the field separators of CTM and RTTM
+
+
+def _read_text(path, encoding: str = "utf-8-sig", line_end: re.Pattern = _LINE_END) -> str:
+    """The text of a file. A decode error is a `ValueError` with the path and the line."""
+    with open(path, "rb") as f:
+        data = f.read()
+    try:
+        return data.decode(encoding)
+    except UnicodeDecodeError as e:
+        number = len(line_end.findall(e.object[: e.start].decode(encoding, "replace"))) + 1
+        raise ValueError(f"{path}, line {number}: not valid {e.encoding}: {e.reason}") from None
+
+
+def _fields(line: str) -> list[str]:
+    return [field for field in _ASCII_SPACE.split(line) if field]
+
 
 def read_segments(path, *, sep: str = "\t", spread_times: bool = False) -> dict[Key, Hypothesis]:
     """Read a segment file of one system into `{(name, start): Hypothesis}`.
@@ -33,7 +51,7 @@ def read_segments(path, *, sep: str = "\t", spread_times: bool = False) -> dict[
     stem = Path(path).stem
     n_split = 3 if sep == "\t" else 2
     segments: dict[Key, Hypothesis] = {}
-    with open(path, encoding="utf-8-sig", newline="") as f:
+    with io.StringIO(_read_text(path), newline="") as f:
         for number, line in enumerate(f, 1):
             line = line.removesuffix("\n").removesuffix("\r")
             if not line:
@@ -107,15 +125,42 @@ def _tokens(words, path, keys: tuple, kind: tuple | None) -> tuple[Token, ...]:
     return tuple(token for _, token in kept)
 
 
+def _json_error(path, number: int, error: json.JSONDecodeError) -> ValueError:
+    return ValueError(f"{path}, line {number}, column {error.colno}: {error.msg}")
+
+
+def _is_object_line(line: str) -> bool:
+    if not line.startswith("{"):
+        return False
+    try:
+        return isinstance(json.loads(line), dict)
+    except json.JSONDecodeError:
+        return False
+
+
+def _json_or_lines(text: str, path):
+    """One JSON value, or else the list of the values of JSON lines."""
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        whole = e
+    rows = [(number, line) for number, line in enumerate(text.split("\n"), 1) if line.strip()]
+    data = []
+    for number, line in rows:
+        try:
+            data.append(json.loads(line))
+        except json.JSONDecodeError as e:
+            # JSON lines: the first line opens an object, and it or the next line is one object by itself
+            if rows[0][1].startswith("{") and any(_is_object_line(row) for _, row in rows[:2]):
+                raise _json_error(path, number, e) from None
+            raise _json_error(path, whole.lineno, whole) from None
+    return data
+
+
 def read_vosk(path) -> Hypothesis:
     """Read the Vosk JSON of one recording: one object with `words`, or final results with `result`."""
     stem = Path(path).stem
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        text = f.read()
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        data = [json.loads(line) for line in text.split("\n") if line.strip()]
+    data = _json_or_lines(_read_text(path), path)
     if isinstance(data, dict) and "words" in data:
         words = data["words"]
         if not isinstance(words, list):
@@ -166,8 +211,10 @@ def read_words(
     `conf=None` reads no confidence. The source is the file stem.
     """
     stem = Path(path).stem
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        data = json.load(f)
+    try:
+        data = json.loads(_read_text(path))
+    except json.JSONDecodeError as e:
+        raise _json_error(path, e.lineno, e) from None
     if isinstance(data, dict):
         if "words" not in data:
             raise ValueError(f"{path}: expected the key 'words', found {sorted(data)}")
@@ -216,12 +263,11 @@ def read_ctm(path, *, encoding: str = "utf-8-sig") -> dict[tuple[str, str], Hypo
     stem = Path(path).stem
     tokens: dict[tuple[str, str], list[Token]] = {}
     last: dict[tuple[str, str], tuple[Decimal, str]] = {}  # begin time of the previous record, as a number and as text
-    with open(path, encoding=encoding, newline="") as f:
+    with io.StringIO(_read_text(path, encoding), newline="") as f:
         for number, line in enumerate(f, 1):
-            line = line.strip()
-            if not line or line.startswith(";;"):
+            fields = _fields(line)
+            if not fields or fields[0].startswith(";;"):
                 continue
-            fields = line.split()
             if len(fields) not in (5, 6):
                 raise ValueError(f"{path}, line {number}: expected 5 or 6 fields, got {len(fields)}")
             if fields[4] in ALTERNATION_TAGS:
@@ -272,7 +318,7 @@ def write_ctm(path, items: Mapping[tuple[str, str], Result | Hypothesis | Sequen
     """Write one record `F C BT DUR WORD [CONF]` for each token of each (waveform, channel) item.
 
     Times have `decimals` decimals: the begin time and the end are rounded, and the duration is their difference.
-    A token without times, or a name with white space, raises `ValueError`."""
+    A token without times, or a name with ASCII white space, raises `ValueError`."""
     lines = []
     for (waveform, channel), item in items.items():
         for name in (waveform, channel):
@@ -290,15 +336,15 @@ def write_ctm(path, items: Mapping[tuple[str, str], Result | Hypothesis | Sequen
                 raise ValueError(f"token {word!r} of {waveform} {channel} has no times")
             if token.end < token.start:
                 raise ValueError(f"token {word!r} of {waveform} {channel} ends before it starts")
-            start, end = round(token.start, decimals), round(token.end, decimals)
+            start, end = float(round(token.start, decimals)), float(round(token.end, decimals))
             line = f"{waveform} {channel} {start:.{decimals}f} {end - start:.{decimals}f} {word}"
-            lines.append(line if token.conf is None else f"{line} {token.conf!r}")
+            lines.append(line if token.conf is None else f"{line} {float(token.conf)!r}")
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.writelines(line + "\n" for line in lines)
 
 
 def _check_name(text: str, what: str) -> None:
-    if not text or any(c.isspace() for c in text):
+    if not text or _ASCII_SPACE.search(text):
         raise ValueError(f"{what} {text!r} is empty or contains white space")
 
 
@@ -313,15 +359,14 @@ def read_rttm(source, *, encoding: str = "utf-8-sig") -> dict[str, list[Interval
     """
     if isinstance(source, (str, os.PathLike)):
         where = str(source)
-        with open(source, encoding=encoding, newline="") as f:
-            lines = f.read().split("\n")
+        lines = io.StringIO(_read_text(source, encoding), newline="")
     else:
         where, lines = "rttm", source
     out: dict[str, list[Interval]] = {}
     channels: dict[str, str] = {}
     for number, line in enumerate(lines, 1):
-        fields = line.split()
-        if not fields or fields[0].startswith(";;") or fields[0] != "SPEAKER":
+        fields = _fields(line.removeprefix("\ufeff") if number == 1 else line)
+        if not fields or fields[0] != "SPEAKER":
             continue
         if len(fields) < 8:
             raise ValueError(f"{where}, line {number}: expected at least 8 fields, got {len(fields)}")
@@ -341,7 +386,7 @@ def write_rttm(path, items: Mapping[str, Labelling | Iterable[Interval]], *, dec
     """Write one SPEAKER line for each interval of each file id.
 
     Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference.
-    A name with white space, or an interval that rounds to no duration, raises `ValueError`.
+    A name with ASCII white space, or an interval that rounds to no duration, raises `ValueError`.
     """
     _check_name(channel, "channel")
     lines = []
@@ -350,7 +395,7 @@ def write_rttm(path, items: Mapping[str, Labelling | Iterable[Interval]], *, dec
         for iv in item.intervals if isinstance(item, Labelling) else item:
             name = str(iv.label)
             _check_name(name, "speaker name")
-            start, end = round(iv.start, decimals), round(iv.end, decimals)
+            start, end = float(round(iv.start, decimals)), float(round(iv.end, decimals))
             if end <= start:
                 raise ValueError(f"interval {iv} of {file_id} has no duration with {decimals} decimals")
             lines.append(
@@ -540,7 +585,7 @@ def read_crowd(
     files of CrowdSpeech. A quote inside an unquoted field is text. A blank line is skipped.
     A CSV error is a `ValueError` with the line number. One leading BOM is not part of the first column name.
     """
-    rows = csv.reader(io.StringIO(text), delimiter="\t", strict=True)
+    rows = csv.reader(io.StringIO(text.removeprefix("\ufeff")), delimiter="\t", strict=True)
 
     def next_row():
         try:
@@ -551,7 +596,6 @@ def read_crowd(
     header = next_row()
     if not header:
         raise ValueError("no header line")
-    header[0] = header[0].removeprefix("\ufeff")
     for name in set(header):
         if header.count(name) > 1:
             raise ValueError(f"the column {name!r} is in the header more than once")

@@ -14,6 +14,8 @@ pyrover --version
 
 `pyrover --version` prints `pyrover` and the version of the package.
 
+The standard output and the file of `--output` are UTF-8, whatever the locale. A character that UTF-8 cannot hold, such as a byte of a file name that is not UTF-8, is written as a backslash escape.
+
 An error in a file or in an option prints one line, `pyrover: error: ...`, on the standard error. The exit code is 2. A run with no error has exit code 0.
 
 ## Formats
@@ -26,7 +28,7 @@ An error in a file or in an option prints one line, `pyrover: error: ...`, on th
 | `segments` | the tab form of `read_segments` | the keys `(name, start)` of all files, sorted | The system has an empty output for that key. |
 | `ctm` | the CTM form of `read_ctm` | the pairs (waveform, channel) of all files, sorted | The system has an empty output for that item. |
 
-The name of a system is the stem of its file. `--names a,b,c` sets the names. It needs one name for each file. The names must differ, and none is empty.
+The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. `--names a,b,c` sets the names. It needs one name for each file. The names must differ, and none is empty.
 
 A key to name one item, for `inspect`, is the line number for `text`, `name@start` for `segments` (for example `kitchen@0.5`), and `waveform:channel` for `ctm`. The same keys label the rows of `score --per-item`.
 
@@ -35,9 +37,9 @@ A key to name one item, for `inspect`, is the line number for `text`, `name@star
 `pyrover combine FILE FILE...` combines each item with a class, and writes the outputs in the format of the input. It writes to the standard output, or to `--output PATH`.
 
 - `--class` is the name of the class. The default is `ROVER`. `pyrover classes` lists the accepted names. A class is accepted when it builds with no argument and combines two short hypotheses with no `fit`. The test uses plain texts for `text` and `segments`, and tokens with times and confidences for `ctm`, where the output must also be writable as a CTM. A class that fails the test, such as `IROVER`, is an error. The message names the reason. See [classes](#classes) for the lists.
-- With `ConsensusMT` and the format `ctm`, the output follows the order of the skeleton, so the times of the written words can be out of order. [contract](contract.md) allows this.
+- With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file.
 - `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error.
-- `text`: one output line for each item, in order. A word is a part of the line between white space.
+- `text`: one output line for each item, in order. A word is a part of the line between white space, a no-break space included.
 - `segments`: `name`, `start`, `end` and the text, separated by tabs. A word is a part of the text between spaces. The start is the start of the key. The end is the largest end of the systems that have the key. An item with an empty output keeps its row, with an empty text.
 - `ctm`: the records of `write_ctm`. An item with an empty output has no record.
 
@@ -216,6 +218,7 @@ A dash stands for a ratio that has no value.
 - `--subsets prefix|all` tries the best systems of each size (`prefix`, the default), or every subset of each size (`all`, at most 12 systems).
 - `--grid NAME=V1,V2,...` gives the values of one parameter of the class. Repeat it for more parameters: every combination is tried. A value is read as JSON, so `0.5`, `3`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that is repeated, a name with no values and a name that the class does not take are errors. A value that makes the class fail, for example `gaps=x`, is an error that names the `--grid` values.
 - `--class` is the class to tune. The default is `ROVER`.
+- The errors are counted in the words of the files. A word of the output is a token of the vote. `CharROVER` votes on characters, so its output text is split into words as the format splits a text.
 
 Groups:
 

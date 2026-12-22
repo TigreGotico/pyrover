@@ -2,6 +2,8 @@
 
 `pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
 
+A file that is not valid in its encoding raises `ValueError` with the path and the line number.
+
 ## Segment files
 
 A segment file holds the segments of one system. Each segment has a name (the recording), a start and an end in seconds, and a text.
@@ -64,7 +66,7 @@ Final results with `result`. The file holds JSON lines (one result on each line)
 
 A result with no speech is `{"text": ""}` and has no `result` key. The reader skips it. A result with a non-empty `text` and no `result` key has no word times: the reader raises `ValueError`, so run the recogniser with word times. The source is the file stem and `meta` is `None`.
 
-The reader joins the results in file order. The start times must not decrease. If one does, the reader raises `ValueError` with the index of the word. A result with an `alternatives` key raises `ValueError`. Any other shape raises `ValueError` that names the keys it found.
+The reader joins the results in file order. The start times must not decrease. If one does, the reader raises `ValueError` with the index of the word. A result with an `alternatives` key raises `ValueError`. Text that is not JSON raises `ValueError` with the path, the line and the column. Any other shape raises `ValueError` that names the keys it found.
 
 The reader checks each word in file order, and the first bad word raises `ValueError` with the path and the word index. The index counts the words of the whole file, across all results. A word is bad when it is not an object, when it has no `word`, `start` or `end` key, when `word` is not a string, or when a `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers. A missing `conf` gives `None`.
 
@@ -75,7 +77,8 @@ The reader checks each word in file order, and the first bad word raises `ValueE
 - `value`, `start`, `end` and `conf` name the keys of a word object. With `conf=None`, no confidence is read and each token has `conf=None`.
 - `kind=(key, wanted)` keeps the objects with `item[key] == wanted`. The other objects are skipped, and their keys are not checked.
 - A kept object must have the keys `value`, `start` and `end`. Its `value` is a string. The time and order rules are those of `read_vosk`. The order rule compares each kept object with the kept object before it.
-- A `ValueError` names the path and the index of the object in the list. The index counts the skipped objects too.
+- Text that is not JSON raises `ValueError` with the path, the line and the column.
+- A `ValueError` for an object names the path and the index of the object in the list. The index counts the skipped objects too.
 - A file with no kept object gives an empty `Hypothesis`.
 
 Example. The spacing object has no word, so the filter drops it:
@@ -104,7 +107,7 @@ The CTM format is the time-marked input of the SCTK programs `sclite` and `rover
 <F> <C> <BT> <DUR> <WORD> [<CONF>]
 ```
 
-`F` is the waveform name, `C` the channel, `BT` the begin time in seconds, `DUR` the duration in seconds, `WORD` the word and `CONF` an optional confidence. The fields are separated by white space. The file is sorted by `F`, then `C`, then `BT`. A line that begins with `;;` is a comment. Blank lines are ignored. Example:
+`F` is the waveform name, `C` the channel, `BT` the begin time in seconds, `DUR` the duration in seconds, `WORD` the word and `CONF` an optional confidence. The fields are separated by ASCII white space: space, tab, line feed, carriage return, form feed and vertical tab. Every other character is part of a field, so `10\u00a0000` (with a no-break space) is one word. The file is sorted by `F`, then `C`, then `BT`. A line that begins with `;;` is a comment. Blank lines are ignored. Example:
 
 ```text
 ;; two channels of waveform 7654
@@ -124,10 +127,10 @@ Returns `{(waveform, channel): Hypothesis}`, with one hypothesis for each pair, 
 
 ### `write_ctm(path, items, *, decimals=3)`
 
-`items` maps `(waveform, channel)` to a `Result`, a `Hypothesis` or a sequence of `Token`. The writer makes one record for each token, in the order of `items`, and the UTF-8 file ends each line with `\n`. The begin time and the end are rounded to `decimals` decimals, and the duration is the difference of the two rounded values, written with `decimals` decimals. The confidence is written as `repr` of the number.
+`items` maps `(waveform, channel)` to a `Result`, a `Hypothesis` or a sequence of `Token`. The writer makes one record for each token, in the order of `items`, and the UTF-8 file ends each line with `\n`. The begin time and the end are rounded to `decimals` decimals, and the duration is the difference of the two rounded values, written with `decimals` decimals. The confidence is written as `repr(float(conf))`.
 
 - A token without times or a token that ends before it starts raises `ValueError`. A `Token` cannot hold a time that is not finite.
-- A word, waveform or channel that is empty or has white space raises `ValueError`.
+- A word, waveform or channel that is empty or has ASCII white space raises `ValueError`.
 - A confidence that is not a finite real number (a `bool` is not one), a waveform or channel that starts with `;;`, and a word that is an alternation tag (`<ALT_BEGIN>`, `<ALT>`, `<ALT_END>`) raise `ValueError`.
 - `read_ctm` of the written file gives the same tokens when all times have at most `decimals` decimals. Other times come back within half a unit of the last decimal: a token from `0.0004` to `0.0006` with `decimals=3` is written as `0.000 0.001`.
 - The writer does not sort. Give the tokens of each pair in the order of their begin times, or `read_ctm` refuses the file.
@@ -188,7 +191,7 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 
 ### `read_rttm(source, *, encoding="utf-8-sig")`
 
-`source` is a path or an iterable of lines. Returns `{file_id: [Interval]}` in file order. The label of an interval is the speaker name. The end is the onset plus the duration, added as decimals.
+`source` is a path or an iterable of lines. The fields are separated by ASCII white space, as in CTM. One BOM at the start of the first line is not part of the record type. Returns `{file_id: [Interval]}` in file order. The label of an interval is the speaker name. The end is the onset plus the duration, added as decimals.
 
 - Other record types, comment lines (`;;`) and blank lines are skipped.
 - A line with fewer than 8 fields, a number that is not finite, or a duration of 0 or less raises `ValueError` with the line number.
@@ -199,7 +202,7 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 
 ### `write_rttm(path, items, *, decimals=3, channel="1")`
 
-`items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference. A name with white space, or an interval that rounds to no duration, raises `ValueError`.
+`items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference. A name with ASCII white space, or an interval that rounds to no duration, raises `ValueError`.
 
 ## hOCR and ALTO
 

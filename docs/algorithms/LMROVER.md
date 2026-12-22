@@ -102,6 +102,8 @@ By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 =
 
 The format. The ARPA back-off format is a text format: "The ARPA backoff format was developed by Doug Paul at MIT Lincoln Labs". The header `\data\` lists "the number of N-grams of each length" as `ngram n=count`. Each section `\n-grams:` has one line for each n-gram: the log10 probability, the n words, and "optionally followed by the logarithm (base 10) of the backoff weight". The file ends with `\end\`.
 
+`ArpaLM` ignores every line before `\data\`, as SRILM does. A header line can have spaces around the number and around `=`, as in `ngram  1=         6`, which IRSTLM writes.
+
 pyrover splits each line on any white space. The manual page ngram-format(5) names no separator character. It says: "There is no way to specify words with embedded whitespace."
 
 The back-off rule. The log10 probability of a word `w` after a history `h` is:
@@ -113,7 +115,7 @@ When the model lists `<unk>`, a word that is not in the unigrams counts as `<unk
 
 The count check. `ArpaLM` compares the counts in `\data\` with the entries that it read. A difference raises `ValueError`, so a truncated file is found. SRILM does not do this: "The correctness of the N-gram counts n1, n2, ... in the header is not enforced by SRILM software when reading models (although a warning is printed when an inconsistency is encountered)."
 
-A malformed line, also one with a number that is not finite, raises `ValueError` with the line number. When an n-gram is listed twice, the last line counts. A file is read as UTF-8: for another encoding, give the lines to `ArpaLM.parse`.
+A malformed line, also one with a number that is not finite, raises `ValueError` with the line number. When an n-gram is listed twice, the last line counts. A file is read as UTF-8, with or without a BOM: for another encoding, give the lines to `ArpaLM.parse`. A file that is not UTF-8 raises `ValueError` with the path and the line number.
 
 Keys: `srilm_ngram_format` for the format, `srilm_ngram_discount` for the back-off rule and `srilm_ngram` for the unknown word. See [sources](../sources.md).
 

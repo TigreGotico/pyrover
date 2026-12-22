@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import io
 import math
+import re
 from collections.abc import Iterable
 from typing import Protocol
 
+from pyrover.io import _read_text
 from pyrover.rover import ROVER
 from pyrover.tokens import _is_number
 from pyrover.voting import Candidate
@@ -36,8 +39,7 @@ class ArpaLM:
 
     @classmethod
     def read(cls, path, *, unk_logprob: float = -99.0) -> ArpaLM:
-        with open(path, encoding="utf-8") as f:
-            return cls.parse(f, unk_logprob=unk_logprob)
+        return cls.parse(io.StringIO(_read_text(path), newline=None), unk_logprob=unk_logprob)
 
     @classmethod
     def parse(cls, lines: Iterable[str], *, unk_logprob: float = -99.0) -> ArpaLM:
@@ -52,19 +54,19 @@ class ArpaLM:
             if not fields:
                 continue
             head = fields[0]
-            if head == "\\end\\":
+            if not in_data:  # any text can precede the header
+                in_data = head == "\\data\\"
+            elif head == "\\end\\":
                 break
-            if head == "\\data\\":
-                in_data = True
             elif head.startswith("\\") and head.endswith("-grams:"):
                 n = _int(head[1:-7], number)
                 if n not in counts:
                     raise ValueError(f"line {number}: {head} is not in the \\data\\ section")
             elif n == 0:
-                if not (in_data and head == "ngram" and len(fields) == 2 and "=" in fields[1]):
-                    raise ValueError(f"line {number}: expected a \\data\\ header or a section, got {line.strip()!r}")
-                order, _, count = fields[1].partition("=")
-                counts[_int(order, number)] = _int(count, number)
+                header = re.fullmatch(r"ngram\s+(\d+)\s*=\s*(\d+)", line.strip())
+                if header is None:
+                    raise ValueError(f"line {number}: expected an ngram count or a section, got {line.strip()!r}")
+                counts[int(header[1])] = int(header[2])
             else:
                 if len(fields) not in (n + 1, n + 2):
                     raise ValueError(f"line {number}: {n}-gram needs {n + 1} or {n + 2} fields, got {len(fields)}")

@@ -286,3 +286,8 @@ def test_the_prepare_hook_sees_the_hypotheses():
             return [Hypothesis(h.tokens[::-1], h.source, h.weight) for h in sources]
 
     assert Reverse()([NBestList(["a b"], [[0.0]])]) == "b a"
+
+
+def test_a_score_sum_that_overflows_is_refused_as_not_finite():
+    with pytest.raises(ValueError, match="not finite"):
+        NBestList(["a", "b"], [[1e308, 1e308], [0, 0]]).posteriors()

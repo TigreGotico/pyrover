@@ -225,7 +225,7 @@ def allowed(result, b, min_gap=0.0):
     times = source_times(result)
     before = [e for j, _, e in times if j < b]
     after = [s for j, s, _ in times if j >= b]
-    return bool(before) and bool(after) and min(after) - max(before) >= min_gap
+    return bool(before) and bool(after) and round(min(after) - max(before), 9) >= min_gap
 
 
 def test_round_trip_on_random_networks():
@@ -331,3 +331,10 @@ def test_a_chunk_keeps_the_class_of_its_parent():
 def test_a_max_len_too_large_for_a_float_raises_value_error():
     with pytest.raises(ValueError, match="max_len"):
         middle().chunks(10**400)
+
+
+# (0.5 - 0.4) is 0.09999999999999998 in floats: both pauses are 0.1 s
+@pytest.mark.parametrize("min_gap, chunks", [(0.1, ["a", "b", "c"]), (0.100001, ["a b c"])])
+def test_a_pause_of_min_gap_counts_despite_float_rounding(min_gap, chunks):
+    source = Hypothesis((Token("a", 0.0, 0.4), Token("b", 0.5, 0.9), Token("c", 1.0, 1.4)))
+    assert [c.text for c in ROVER().combine([source, source]).chunks(1, min_gap=min_gap)] == chunks

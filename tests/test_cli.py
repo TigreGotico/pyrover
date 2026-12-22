@@ -1063,3 +1063,105 @@ def test_doc_table_of_refused_classes_is_the_probe():
     rows = text.split("| Class | Reason |")[1].split("\n\n")[0].splitlines()[2:]
     documented = {name for row in rows for name in re.findall(r"`(\w+)`", row.split("|")[1])}
     assert documented == set(pyrover.catalogue()) - set(accepted_classes("text"))
+
+
+# a no-break space is part of a word in a segment file and in a CTM file
+
+NBSP_FILES = {
+    "segments": ("tsv", "r1\t0\t1\t10\xa0000 a\nr2\t0\t1\t10\xa0000 b\n"),
+    "ctm": ("ctm", "r1 1 0 0.5 10\xa0000\nr1 1 0.5 0.5 a\nr2 1 0 0.5 10\xa0000\nr2 1 0.5 0.5 b\n"),
+}
+
+
+@pytest.mark.parametrize("fmt, cls", [("segments", "ROVER"), ("segments", "CharROVER"), ("ctm", "ROVER")])
+def test_tune_counts_a_word_with_a_no_break_space_as_one_word(tmp_path, capsys, fmt, cls):
+    suffix, text = NBSP_FILES[fmt]
+    for name in ("n1", "n2", "nref"):
+        (tmp_path / f"{name}.{suffix}").write_text(text, encoding="utf-8")
+    code, out, err = run(
+        capsys, "tune", tmp_path / f"n1.{suffix}", tmp_path / f"n2.{suffix}", "--ref", tmp_path / f"nref.{suffix}",
+        "--format", fmt, "--ks", "2", "--class", cls,
+    )
+    assert (code, err) == (0, "")
+    # the files are equal: the vote and the best single system have no error
+    assert [line.split()[-1] for line in out.splitlines() if "held-out WER" in line and "groups" not in line] == ["0.00", "0.00"]
+
+
+def test_tune_with_a_vote_on_characters_counts_its_errors_in_words(tmp_path, capsys):
+    # the vote of equal files is "a cot" and "the cat"; against "a cat" and "the cat" that is 1 error in 4 words
+    write(tmp_path, h1_txt="a cot\nthe cat\n", h2_txt="a cot\nthe cat\n", ref_txt="a cat\nthe cat\n")
+    code, out, _ = run(capsys, "tune", tmp_path / "h1.txt", tmp_path / "h2.txt", "--ref", tmp_path / "ref.txt", "--ks", "2", "--class", "CharROVER")
+    assert code == 0
+    assert [line.split()[-1] for line in out.splitlines() if "held-out WER" in line and "groups" not in line] == ["25.00", "25.00"]
+
+
+# the standard output is UTF-8
+
+@pytest.mark.parametrize("env", [
+    {"PYTHONIOENCODING": "cp1252"},
+    {"PYTHONIOENCODING": "ascii"},
+    {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"},
+], ids=["cp1252", "ascii", "c-locale"])
+def test_standard_output_is_utf8(tmp_path, env):
+    (tmp_path / "u.txt").write_text("é ő b\n", encoding="utf-8")
+    base = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE")}
+    r = subprocess.run(
+        [sys.executable, "-m", "pyrover", "combine", str(tmp_path / "u.txt"), str(tmp_path / "u.txt")],
+        capture_output=True, env={**base, **env},
+    )
+    assert (r.returncode, r.stdout, r.stderr) == (0, "é ő b\n".encode("utf-8"), b"")
+
+
+def test_a_captured_standard_output_without_an_encoding_still_works(abc, monkeypatch):
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    assert main(["combine", str(abc / "a.txt"), str(abc / "b.txt"), str(abc / "c.txt")]) == 0
+    assert out.getvalue() == "the cat sat\nhello world\n"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="needs a file name that is not UTF-8")
+def test_a_file_name_that_is_not_utf8_is_written_with_an_escape(tmp_path, capsys):
+    odd = tmp_path / os.fsdecode(b"s\xff.txt")
+    odd.write_text("a\n")
+    (tmp_path / "t.txt").write_text("a\n")
+    code, out, err = run(capsys, "diagnose", odd, tmp_path / "t.txt")
+    assert (code, err) == (0, "")
+    assert "s\\udcff" in out
+
+
+# two files with one stem
+
+def test_equal_stems_name_the_systems_by_their_paths(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for folder in ("s1", "s2"):
+        Path(folder).mkdir()
+        Path(folder, "out.txt").write_text("a b\nc d\n")
+    Path("third.txt").write_text("a b\nc d\n")
+    code, out, _ = run(capsys, "diagnose", "s1/out.txt", "s2/out.txt", "third.txt")
+    assert code == 0
+    assert [line.split()[:2] for line in out.splitlines()[1:]] == [
+        ["s1/out.txt", "s2/out.txt"], ["s1/out.txt", "third"], ["s2/out.txt", "third"],
+    ]
+    code, out, _ = run(capsys, "tune", "s1/out.txt", "s2/out.txt", "--ref", "third.txt", "--ks", "2")
+    assert code == 0
+    assert out.splitlines()[-2].split() == ["final", "sources", "s1/out.txt,s2/out.txt"]
+
+
+def test_a_path_given_twice_is_still_accepted(abc, capsys):
+    code, out, _ = run(capsys, "combine", abc / "a.txt", abc / "a.txt")
+    assert (code, out) == (0, "the cat sat\nhello world\n")
+
+
+# an encoding error names the file and the line
+
+@pytest.mark.parametrize("fmt, data, line", [
+    ("text", b"ok\nok\ncaf\xe9\n", 3),
+    ("text", b"one\rstill one\ncaf\xe9\n", 2),  # the text format ends a line at a line feed only
+    ("segments", b"k\t0\t1\tok\nk\t1\t2\tcaf\xe9\n", 2),
+    ("ctm", b"\xef\xbb\xbfm 1 0 1 ok\rm 1 1 1 caf\xe9\n", 2),
+])
+def test_an_encoding_error_names_the_file_and_the_line(tmp_path, capsys, fmt, data, line):
+    path = tmp_path / "lat.txt"
+    path.write_bytes(data)
+    err = error_line(*run(capsys, "combine", path, "--format", fmt))
+    assert f"{path}, line {line}: not valid utf-8" in err

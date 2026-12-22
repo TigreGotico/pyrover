@@ -164,8 +164,8 @@ def test_arpa_malformed_line_raises_with_its_number(old, new):
 
 
 def test_arpa_entry_outside_a_section_and_a_missing_header_raise():
-    with pytest.raises(ValueError, match="line 1"):
-        parse("-0.5 the\n" + BIGRAM)
+    with pytest.raises(ValueError, match="line 2: expected"):
+        parse("\\data\\\n-0.5 the\n" + BIGRAM)
     with pytest.raises(ValueError):
         parse("")
 
@@ -637,7 +637,7 @@ def test_arpa_text_after_the_end_marker_is_not_read():
 
 
 def test_arpa_the_header_needs_its_marker():
-    with pytest.raises(ValueError, match="line 1: expected"):
+    with pytest.raises(ValueError, match="no .*data.* section"):
         parse(BIGRAM.replace("\\data\\\n", ""))
 
 
@@ -685,3 +685,29 @@ def test_search_mode_refuses_a_vote_score_of_exactly_zero():
 
     with pytest.raises(ValueError, match="above 0"):
         LMROVER(TableLM(2, SEARCH_LM), mode="search", voter=Zero())(SEARCH)
+
+
+def test_arpa_text_before_the_header_is_ignored():
+    preamble = "Language model built by X\n-0.5 the\n\\end\\\n\\1-grams:\n"
+    lm = parse(preamble + BIGRAM)
+    assert (lm.order, lm.logprob(("the",), "cat")) == (2, -0.4)
+
+
+@pytest.mark.parametrize("header", ["ngram 1= 6", "ngram  1=         6", "ngram 1 = 6"])
+def test_arpa_a_header_count_with_spaces_is_read(header):
+    assert parse(BIGRAM.replace("ngram 1=6", header)).logprob(("the",), "cat") == -0.4
+
+
+@pytest.mark.parametrize("data", [b"\xef\xbb\xbf", b"\xef\xbb\xbftitle\r\n"])
+def test_arpa_read_a_file_with_a_bom(tmp_path, data):
+    path = tmp_path / "m.arpa"
+    path.write_bytes(data + BIGRAM.encode())
+    assert ArpaLM.read(path).logprob(("the",), "cat") == -0.4
+
+
+def test_arpa_an_encoding_error_names_the_file_and_the_line(tmp_path):
+    path = tmp_path / "m.arpa"
+    path.write_bytes(b"\\data\\\nngram 1=1\ncaf\xe9\n")
+    with pytest.raises(ValueError) as error:
+        ArpaLM.read(path)
+    assert str(error.value).startswith(f"{path}, line 3: not valid utf-8: ")

@@ -10,6 +10,9 @@ from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import Candidate, form, total_weight
 
 
+_GAP_TOLERANCE = 1e-9  # seconds; 0.5 - 0.4 is a pause of 0.1
+
+
 @dataclass(slots=True)
 class Decision:
     index: int  # slot index
@@ -129,7 +132,7 @@ class Result:
                     t = sources[s].tokens[i]
                     if t.start is not None and t.end is not None:
                         start_from[j] = min(start_from[j], t.start)
-        return [b for b in cuts if end_before[b] > -inf and start_from[b] < inf and start_from[b] - end_before[b] >= min_gap]
+        return [b for b in cuts if end_before[b] > -inf and start_from[b] < inf and start_from[b] - end_before[b] >= min_gap - _GAP_TOLERANCE]
 
     def _chunk(self, s: int, b: int, low: list, high: list) -> Result:
         parent = self.network

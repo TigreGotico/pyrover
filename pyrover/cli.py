@@ -4,17 +4,20 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import functools
+import io
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pyrover
 from pyrover import tune
 from pyrover.diagnostics import agreement, error_overlap
-from pyrover.io import read_ctm, read_segments, write_ctm
+from pyrover.io import _read_text, read_ctm, read_segments, write_ctm
 from pyrover.metrics import EditCounts, edit_counts
 from pyrover.result import Result
 from pyrover.tokens import Hypothesis, Token
@@ -23,6 +26,7 @@ from pyrover.version import VERSION_STR
 FORMATS = ("text", "segments", "ctm")
 _EMPTY = Hypothesis(())
 _PROBE = ["the cat sat", "the cat sad"]
+_LINE_FEED = re.compile("\n")
 
 
 class CliError(Exception):
@@ -105,8 +109,7 @@ def _class(name: str, fmt: str):
 
 
 def _lines(path: str) -> list[str]:
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        lines = f.read().split("\n")
+    lines = _read_text(path, line_end=_LINE_FEED).split("\n")
     if lines[-1] == "":
         lines.pop()
     return lines
@@ -141,7 +144,8 @@ def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = Fal
 
 def _names(args, paths: list[str]) -> list[str]:
     if args.names is None:
-        return [Path(p).stem for p in paths]
+        stems = [Path(p).stem for p in paths]
+        return [p if stems.count(s) > 1 else s for p, s in zip(paths, stems)]
     names = args.names.split(",")
     if len(names) != len(paths):
         raise CliError(f"--names gives {len(names)} names for {len(paths)} files")
@@ -258,6 +262,16 @@ def _diagnose(args) -> str:
     return out
 
 
+class _TextWords:
+    """A vote on characters, scored on the words of its output text, split as the file format splits them."""
+
+    def __init__(self, engine, fmt: str):
+        self.engine, self.separator = engine, " " if fmt == "segments" else None
+
+    def combine(self, sources):
+        return SimpleNamespace(values=[w for w in self.engine.combine(sources).text.split(self.separator) if w])
+
+
 def _tune_class(name: str, fmt: str):
     """`(class, fit)`: an accepted class runs with no fit, a class of `fit_classes` is fitted on the training part."""
     accepted, refused, _ = _probe(fmt == "ctm")
@@ -339,14 +353,14 @@ def _tune(args) -> str:
     grid = _grid(args.grid)
     loaded = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True)
     groups = _groups(args, [key for key, _ in loaded])
-    # a text reference: `tune` scores in words
-    items = [tune.Item(hyps[1:], " ".join(_values(hyps[0])), g) for (_, hyps), g in zip(loaded, groups)]
+    items = [tune.Item(hyps[1:], _values(hyps[0]), g) for (_, hyps), g in zip(loaded, groups)]
 
     given = ", ".join(args.grid or [])
 
     def make(**params):
         try:
-            return cls(**params)
+            engine = cls(**params)
+            return _TextWords(engine, args.format) if args.cls == "CharROVER" else engine
         except TypeError as e:
             if "unexpected keyword argument" in str(e):
                 raise CliError(f"class {args.cls} does not take the parameters {', '.join(params)} ({e})") from None
@@ -465,7 +479,7 @@ def main(argv=None) -> int:
         return 2
     if args.output:
         try:
-            Path(args.output).write_text(text, encoding="utf-8")
+            Path(args.output).write_text(text, encoding="utf-8", errors="backslashreplace")
         except OSError as e:
             print(f"pyrover: error: cannot write {args.output}: {e.strerror}", file=sys.stderr)
             return 2
@@ -474,8 +488,10 @@ def main(argv=None) -> int:
 
 
 def _emit(text: str) -> int:
-    """Write to the standard output. A closed pipe ends the run quietly."""
+    """Write UTF-8 to the standard output. A closed pipe ends the run quietly."""
     try:
+        if isinstance(sys.stdout, io.TextIOWrapper):  # a StringIO holds text and has no encoding
+            sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
         sys.stdout.write(text)
         sys.stdout.flush()
     except OSError as e:
