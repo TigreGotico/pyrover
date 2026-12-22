@@ -16,7 +16,7 @@ x0 = argmax P(e1 = c1 | e0 = x) * P(e2 = c2 | e0 = x) * P(e3 = c3 | e0 = x) * P(
 
 Eq. 6 is the same for n engines, with the prior as a factor P(e0 = x) to the power 1/n. That is the form that the stored cube root serves. pyrover uses Eq. 5 for n sources: the product over the sources of P(c_i | x), times P(x) once. It sums the logarithms, so a long product cannot underflow.
 
-The paper limits the vote: "the study is limited to the selection among characters provided by at least one engine" (p. 6). The candidates of a slot are the keys that the sources gave. The paper also says: "a triple agreement is unprocessed and in case of probability equal to zero, the output of the first engine (FineReader, in this case) is selected" (p. 7). FineReader is the engine with the best accuracy in training.
+The paper limits the vote to "the current study, which is limited to the selection among characters provided by at least one engine" (p. 6). The candidates of a slot are the keys that the sources gave. The paper also says: "a triple agreement is unprocessed and in case of probability equal to zero, the output of the first engine (FineReader, in this case) is selected" (p. 7). FineReader is the engine with the best accuracy in training.
 
 ## Steps in pyrover
 

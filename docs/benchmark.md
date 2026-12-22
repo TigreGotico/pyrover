@@ -42,7 +42,7 @@ The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 
 
 References and outputs get the same cleaning. The library text2spoken writes numbers and dates as words. Then the text is in lower case and without punctuation, and number words such as "venti tre" are joined.
 
-The systems are 13 public models. The two `fastconformer` systems are the two decoders (CTC and RNN-T) of one model.
+The 13 systems come from 12 public models. The two `fastconformer` systems are the two decoders (CTC and RNN-T) of one model.
 
 | System | Model | Licence |
 | :--- | :--- | :--- |
@@ -83,8 +83,8 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 | `SplitMergeROVER` | -0.71 | -0.62 | -0.98 | -1.28 | -0.50 | -0.52 |
 | `WeightedROVER` | -0.81 | -0.57 | -0.91 | -1.27 | -0.33 | -0.87 |
 
-- `HybridSelect` is almost the same test as `ROVER`. It gives the vote when the mean agreement is at least 0.5, and its text differs from the text of `ROVER` in 12 utterances of Common Voice and in none of the other sets.
-- `ConfusionNetworkCombination` gets no posteriors here, so it is also close to `ROVER`. Its text differs in 74 of 10,111 utterances.
+- `HybridSelect` is almost the same test as `ROVER`. It gives the vote when the mean agreement is at least 0.5. Its difference to `ROVER()` is +0.00 on all six sets.
+- `ConfusionNetworkCombination` gets no posteriors here, so it is also close to `ROVER`. Its difference to `ROVER()` is at most 0.01 point.
 - On MINDS-14 and VoxPopuli, `LVROVER` is not better than the best single system. It ran without a lexicon, and it uses only the sources that have the most common length.
 - On MINDS-14, MLS and VoxPopuli, `MajoritySelect` gains less than `ROVER`. It needs two equal whole texts.
 - The outputs have no confidences, so the confidence classes are not here.
@@ -114,7 +114,7 @@ Difference to `ROVER()`, in WER points, on the test part. Each class has the num
 These comparisons are exploratory. The table has 78 cells, so some cells can be bold by chance.
 
 - No class is better than `ROVER()` on all sets. On Common Voice, the largest set, no class has a bold value below 0.
-- `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` and `MBRSelect` have a bold value below 0 on one or two sets and a bold value above 0 on two or more others.
+- `ClassAwareROVER`, `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` and `MBRSelect` have a bold value below 0 on one or two sets and a bold value above 0 on two or more others.
 
 ## Accuracies learned for each source
 
@@ -169,7 +169,7 @@ WER of `ROVER()` on the development part, by the number of systems. The systems 
 | mTEDx | 6.64 | 6.22 | 6.31 | 6.28 | 6.30 | 6.45 | 6.39 |
 | VoxPopuli | 12.41 | 11.76 | 11.87 | 12.03 | 12.10 | 12.56 | 12.73 |
 
-On VoxPopuli, a vote of 11 or 13 systems is worse than the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems. Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`. Choose the number of sources on a development set.
+On VoxPopuli, a vote of 11 or 13 systems has a higher WER than the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems. Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`. Choose the number of sources on a development set.
 
 ## Shared errors
 

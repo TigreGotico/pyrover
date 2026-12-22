@@ -82,7 +82,7 @@ The three sentences tie in Eq. 8 (one shift each way), so the first one is the s
 
 - The output depends on the order of the sources. The skeleton of `"mbr"` does not, when the lowest sum is unique. A tie goes to the earliest source, and the other sources merge in caller order, which changes a progressive alignment.
 - TER is greedy and is not symmetric: `ter(a, b)` and `ter(b, a)` can differ.
-- `skeleton="all"` builds and votes M networks. With M sources it makes `M(M-1) + 2M^2` TER calls (`3M - 1` for each skeleton), and `"mbr"` makes `M^2 - 1`. For 5 systems, each a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words, `"mbr"` took 0.09 s and `"all"` took 0.28 s for the sentence on the machine of [performance](../performance.md).
+- `skeleton="all"` builds and votes M networks. With M sources it makes `M(M-1) + 2M^2` TER calls (`3M - 1` for each skeleton), and `"mbr"` makes `M(M-1)`. For 5 systems, each a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words, `"mbr"` took 0.09 s and `"all"` took 0.28 s for the sentence on the machine of [performance](../performance.md).
 - A reordered hypothesis has the times of its tokens in a different order. With a CTM, the output follows the skeleton order, so the times of the output words can be out of order. [contract](../contract.md) allows this. Use `ConsensusMT` for text.
 - With `skeleton="all"`, each policy runs once for each skeleton, and the choice uses the output after the policies. `Abstain` can change which consensus wins.
 - `combine_nbest` sets the weight of each entry to `w / (1 + rank)`. A weight in a `Hypothesis` of the list is replaced.

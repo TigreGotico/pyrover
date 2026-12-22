@@ -117,15 +117,15 @@ The numbers come from `pyrover.sim`: 30 words in the vocabulary, references of 2
 | 2 (overlap) | histogram | 0.1863 | 0.0107 | 0.1429 | 0.3409 |
 | 2 (overlap) | Platt, logit | 0.1863 | 0.0696 | 0.1429 | 0.2943 |
 
-Then `AvgConfidenceROVER(alpha=0.2, null_conf=0.8)` combines the three sources of 100 held-out items, with the raw and with the histogram-calibrated confidences. For each of five seeds, the calibrators are fitted on 150 items. `delta` is the WER of the raw run minus the WER of the calibrated run, with the 95 % paired bootstrap interval of `paired_bootstrap` (B = 500).
+Then `AvgConfidenceROVER(alpha=0.2, null_conf=0.8)` combines the three sources of 100 held-out items, with the raw and with the histogram-calibrated confidences. For each of five seeds, the calibrators are fitted on 150 items. `delta` is the WER of the raw run minus the WER of the calibrated run, with the 95 % paired bootstrap interval of `paired_bootstrap` (B = 500, alpha = 0.025).
 
 | Seed | WER raw | WER calibrated | delta | Interval |
 | ---: | ---: | ---: | ---: | :--- |
-| 1 | 0.1060 | 0.0430 | +0.0630 | [+0.0535, +0.0730] |
-| 2 | 0.1045 | 0.0475 | +0.0570 | [+0.0460, +0.0695] |
-| 3 | 0.0940 | 0.0425 | +0.0515 | [+0.0420, +0.0605] |
-| 4 | 0.1060 | 0.0490 | +0.0570 | [+0.0485, +0.0655] |
-| 5 | 0.1070 | 0.0475 | +0.0595 | [+0.0515, +0.0700] |
+| 1 | 0.1060 | 0.0430 | +0.0630 | [+0.0515, +0.0750] |
+| 2 | 0.1045 | 0.0475 | +0.0570 | [+0.0440, +0.0715] |
+| 3 | 0.0940 | 0.0425 | +0.0515 | [+0.0400, +0.0620] |
+| 4 | 0.1060 | 0.0490 | +0.0570 | [+0.0460, +0.0665] |
+| 5 | 0.1070 | 0.0475 | +0.0595 | [+0.0490, +0.0720] |
 
 The calibrated vote wins in all five seeds. The gain is large because the simulated source 0 is miscalibrated by design. The table shows that the method works when a source is miscalibrated. It gives no gain to expect on real recognisers.
 

@@ -58,14 +58,14 @@ It takes about 55 seconds. The rover is `CrowdKitROVER(mbr=0.5, null_penalty=0.8
 
 ### Anchored alignment
 
-`ProgressiveAligner(anchor="auto")` can give a higher cost than the exact alignment. Setup: 60 inputs per row. Source 1 has 600 words, and source 2 is the same words without words 150 to 449, with 10 % of its words replaced at random. The words come from the 26 letters, or from 300 random words of 3 to 8 letters. The table gives the inputs where the anchored cost equals the exact cost.
+`ProgressiveAligner(anchor="auto")` can give a higher cost than the exact alignment. Setup: 60 inputs per row. Source 1 has 600 words, and source 2 is the same words without words 150 to 449, with 10 % of its words replaced at random. The words come from the 26 letters, or from 300 random words of 3 to 8 letters. The table gives the inputs where the anchored cost equals the exact cost. The script of this table is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
 
 | Words | `ZeroOne` | `CharCost` |
 | :--- | :--- | :--- |
-| 26 letters | 26 of 60 | 27 of 60 |
-| 300 words | 59 of 60 | 54 of 60 |
+| 26 letters | 22 of 60 | 23 of 60 |
+| 300 words | 60 of 60 | 56 of 60 |
 
-The largest excess over the exact cost is 3.0 for `ZeroOne` and 6.0 for `CharCost` with letters, and 1.0 and 1.7 with words.
+The largest excess over the exact cost is 5.0 for `ZeroOne` and 8.0 for `CharCost` with letters, and 0.0 and 0.5 with words.
 
 ### Golden rows
 
@@ -79,16 +79,16 @@ The largest excess over the exact cost is 3.0 for `ZeroOne` and 6.0 for `CharCos
 
 Each row has 300 cases. A case has 5 sources of a 30-word reference. The reference words come from a vocabulary of 500 random words of 3 to 8 letters, so the words are unlike each other. Substitution rate: the error rate in the first column. Deletion and insertion: 5 % each. The seed of case k comes from its row and k. The WER of a case is the edit errors of the output divided by 30. The table gives the mean over the cases.
 
-| Variant | Error rate | Mean WER `ZeroOne` | Mean WER `CharCost` | `CharCost` better | `ZeroOne` better |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `pyrover.sim`, random substitutions | 10 % | 0.0153 | 0.0200 | 45 | 87 |
-| `pyrover.sim`, random substitutions | 25 % | 0.0538 | 0.0952 | 24 | 207 |
-| One-letter substitutions | 10 % | 0.0119 | 0.0037 | 69 | 7 |
-| One-letter substitutions | 25 % | 0.0362 | 0.0062 | 168 | 3 |
+| Variant | Error rate | Mean WER `ZeroOne` | Mean WER `CharCost` | `CharCost` better | `ZeroOne` better | `CharCost` minus `ZeroOne`, mean WER, 95 % interval |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `pyrover.sim`, random substitutions | 10 % | 0.0153 | 0.0200 | 45 | 87 | +0.0047 [+0.0018, +0.0076] |
+| `pyrover.sim`, random substitutions | 25 % | 0.0538 | 0.0952 | 24 | 207 | +0.0414 [+0.0362, +0.0469] |
+| One-letter substitutions | 10 % | 0.0119 | 0.0037 | 69 | 7 | -0.0082 [-0.0104, -0.0061] |
+| One-letter substitutions | 25 % | 0.0362 | 0.0062 | 168 | 3 | -0.0300 [-0.0340, -0.0261] |
 
 `pyrover.sim` replaces a word by another word of the vocabulary, chosen at random. It cannot make a close spelling. The one-letter rows use a generator in `bench/costs.py` that changes one letter of the word. The rest of the setup is the same.
 
-With unlike substitutions, `CharCost` is worse. With one-letter substitutions, it is better.
+With unlike substitutions, `CharCost` is worse. With one-letter substitutions, it is better. All four intervals exclude 0. They come from `paired_bootstrap` over the 300 cases (1000 samples, alpha 0.025, seed 0). The errors of each case are in `docs/data/costs.json`, which `bench/costs.py` writes.
 
 ### Speed
 

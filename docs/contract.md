@@ -51,7 +51,7 @@ class Hypothesis:
 - a `str`: `tokenizer(data)`, each item made a `Token`;
 - any other iterable: each item that is a `Token` is kept, each other item becomes `Token(item)`.
 
-`meta` holds caller data, for example the time span of a segment. The engine never reads it. `Hypothesis.of` keeps the `meta` of a given `Hypothesis`.
+`meta` holds caller data, for example the time span of a segment. The engine reads only `meta["start"]` and `meta["end"]`, and only with `segment_bounds=True` ([Output times](#output-times)). `Hypothesis.of` keeps the `meta` of a given `Hypothesis`.
 
 `weight=None` keeps the weight of a given `Hypothesis`, else 1.0. A weight must be a finite real number greater than 0, else `ValueError`. A `bool`, a string or a `Decimal` is not a real number here. The sum of the weights of the sources must be a finite float: an engine and `Network` raise `ValueError` otherwise.
 
@@ -385,9 +385,11 @@ the cat sat
 the cot sat
 ```
 
-**Classes that take `voter=`.** `ROVER`, `CrowdKitROVER`, `SplitMergeROVER` and `TimeROVER`. `CrowdKitROVER` and `SplitMergeROVER` build a voter from `mbr` and `null_penalty` when `voter` is `None`. With a `voter`, a value of `mbr` or `null_penalty` that is not the default raises `ValueError`: give them to the voter. The voter also brings its own `tie_break`, and the default tie chain of the class does not apply. `FrequencyVoter(tie_break=("score", "length", "text_desc"))` gives the default chain with `mbr` 0. `MinRiskVoter(mbr, null_penalty)` gives the default chain with `mbr` greater than 0. For `SplitMergeROVER(align21=True)`, the voter that gives the default output is `MinRiskVoter(mbr, null_penalty, join="")`.
+**Classes that take `voter=`.** `ROVER`, `TimeROVER`, `StarROVER`, `IterativeROVER`, `CrowdKitROVER`, `SplitMergeROVER`, `LMROVER`, `CharROVER`, `TwoLevelROVER`, `ConsensusMT` and `POAROVER`. `CrowdKitROVER` and `SplitMergeROVER` build a voter from `mbr` and `null_penalty` when `voter` is `None`. With a `voter`, a value of `mbr` or `null_penalty` that is not the default raises `ValueError`: give them to the voter. The voter also brings its own `tie_break`, and the default tie chain of the class does not apply. `FrequencyVoter(tie_break=("score", "length", "text_desc"))` gives the default chain with `mbr` 0. `MinRiskVoter(mbr, null_penalty)` gives the default chain with `mbr` greater than 0. For `SplitMergeROVER(align21=True)`, the voter that gives the default output is `MinRiskVoter(mbr, null_penalty, join="")`.
 
-**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `BayesROVER`, `NaiveBayesROVER`, `DawidSkeneROVER`, `IROVER`, `LVROVER`, `OracleROVER` and `CharROVER(region="left")` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote. `BayesROVER` and `DawidSkeneROVER` build a `ReliabilityVoter` from their accuracies, and they raise `TypeError` for `weights` too: "the accuracies are the weights". `NaiveBayesROVER` builds a `NaiveBayesVoter` from its counts, and it raises `TypeError` for `weights` and `gaps` too. `OracleROVER` does not vote: it raises `ValueError` for `policies` as well.
+**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `AcousticROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `NBestROVER`, `BayesROVER`, `AgreementROVER`, `ClassAwareROVER`, `NaiveBayesROVER`, `DawidSkeneROVER`, `IROVER`, `LabelROVER`, `StackedROVER`, `TagPairROVER`, `WPDVROVER`, `LVROVER`, `OracleROVER` and `CharROVER(region="left")` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote. `BayesROVER`, `AgreementROVER`, `ClassAwareROVER` and `DawidSkeneROVER` build a voter from their accuracies, and they raise `TypeError` for `weights` too: "the accuracies are the weights". `NaiveBayesROVER` builds a `NaiveBayesVoter` from its counts, and it raises `TypeError` for `weights` and `gaps` too. `OracleROVER` does not vote: it raises `ValueError` for `policies` as well.
+
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`.
 
 ## 6. Result (`pyrover/result.py`)
 
@@ -498,6 +500,6 @@ class ROVER:
 
 - No result depends on the iteration order of a `set`, or on `PYTHONHASHSEED`.
 - Floats are summed in merge order, added one by one. The result does not depend on the Python version: `sum` is compensated since Python 3.12.
-- Every module starts with `from __future__ import annotations`.
+- Every module starts with `from __future__ import annotations`, except `__main__.py` and `version.py`.
 - Python 3.11 or later.
 - The package imports only the standard library.

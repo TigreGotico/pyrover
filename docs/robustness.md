@@ -71,7 +71,7 @@ The run prints the refused share of each class. The command fails when a class w
 | `HybridSelect`, `MajoritySelect` | 0.08 |
 | every other class | 0 |
 
-The fuzz prints the catalogue classes that it does not run: `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `EmbeddingSelect`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `EmbeddingSelect`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
 
 A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 

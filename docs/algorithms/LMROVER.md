@@ -35,7 +35,7 @@ The LM score of a path is the sum of the log10 probabilities of the chosen value
 
 The values that the LM scores for a candidate are the key when it is not a tuple, and the elements of the key in order when it is a tuple (a `Span` key, for example). The null candidate scores no value: it keeps the state and adds `-null_penalty`.
 
-A state is the tuple of the last `lm.order - 1` output values. The start state is `(lm.bos,)`. The search is an exact Viterbi search over the states: for each state, it keeps the best path.
+A state is the tuple of the last `lm.order - 1` output values. The start state is `(lm.bos,)`, and `()` for a model of order 1. The search is an exact Viterbi search over the states: for each state, it keeps the best path.
 
 - The states are visited in the order of their first insertion, and the options in the rank of the vote. A path replaces another path to the same state only when its score is strictly higher.
 - At the end, the state with the best final score wins. The first in insertion order wins on equal scores.

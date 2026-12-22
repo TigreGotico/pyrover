@@ -49,7 +49,7 @@ print([d.key for d in result.decisions])  # ['red', 'cat', 'jumps']
 
 - It uses the reference, so it is not a combiner for use.
 - It is a lower bound for every output that takes one cell form per slot. `Abstain(outcome="null")` and the mask token of `Abstain` and `Protect` can go below it. See [metrics](../metrics.md).
-- Ties: see the tie rule of `oracle_wer`. The first form in the first-support order wins.
+- Ties: see the tie rule of `oracle_wer`. The first form in the [first-support order](../contract.md#25-slot-pyrovernetworkpy) wins.
 
 ## Source
 

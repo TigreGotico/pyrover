@@ -9,10 +9,11 @@ from pathlib import Path
 
 from speed import sources
 
-from pyrover import CharCost, CrowdKitROVER, Hypothesis, TimeCost, Token, ZeroOne, edit_counts
+from pyrover import CharCost, CrowdKitROVER, Hypothesis, TimeCost, Token, ZeroOne, edit_counts, paired_bootstrap
 from pyrover.sim import Channel, simulate
 
 GOLDEN = Path(__file__).parent.parent / "tests" / "data" / "golden_weighted_crowdkit.jsonl"
+OUT = Path(__file__).parent.parent / "docs" / "data" / "costs.json"
 CASES, SOURCES, LENGTH, VOCABULARY = 300, 5, 30, 500
 
 
@@ -63,13 +64,14 @@ def close_sources(reference, rate, rng):
     return out
 
 
-def wer_table():
+def wer_cases(cases=CASES):
+    """The edit errors of each case for each cost, one row for each variant and substitution rate."""
     costs = {"ZeroOne": ZeroOne(), "CharCost": CharCost()}
     rows = []
     for variant in ("simulator", "close spellings"):
         for rate in (0.10, 0.25):
             scores = {name: [] for name in costs}
-            for seed in range(CASES):
+            for seed in range(cases):
                 rng = random.Random(f"{variant}:{rate}:{seed}")
                 vocabulary = words(rng)
                 reference = rng.choices(vocabulary, k=LENGTH)
@@ -80,11 +82,23 @@ def wer_table():
                     texts = close_sources(reference, rate, rng)
                 for name, cost in costs.items():
                     out = rover(cost).combine([" ".join(t) for t in texts]).text.split()
-                    scores[name].append(edit_counts(reference, out).errors / LENGTH)
-            zero, char = scores["ZeroOne"], scores["CharCost"]
-            rows.append((variant, rate, sum(zero) / CASES, sum(char) / CASES,
-                         sum(c < z for z, c in zip(zero, char)), sum(z < c for z, c in zip(zero, char))))
+                    scores[name].append(edit_counts(reference, out).errors)
+            rows.append({"variant": variant, "rate": rate, "errors": scores})
     return rows
+
+
+def wer_table(rows):
+    """Mean WER of each cost, the cases where each is better, and the 95 % interval of the difference."""
+    table = []
+    for row in rows:
+        zero, char = row["errors"]["ZeroOne"], row["errors"]["CharCost"]
+        counts = [[(LENGTH, errors) for errors in side] for side in (char, zero)]
+        table.append((
+            row["variant"], row["rate"], sum(zero) / LENGTH / len(zero), sum(char) / LENGTH / len(char),
+            sum(c < z for z, c in zip(zero, char)), sum(z < c for z, c in zip(zero, char)),
+            paired_bootstrap(*counts, B=1000, alpha=0.025, seed=0),
+        ))
+    return table
 
 
 def combines_per_second(cost):
@@ -142,8 +156,10 @@ if __name__ == "__main__":
     total, changed = golden_changes()
     print(f"golden rows that change with CharCost: {len(changed)} of {total}: {changed}")
     print("variant, error rate, mean WER ZeroOne, mean WER CharCost, CharCost better, ZeroOne better")
-    for row in wer_table():
-        print(f"{row[0]}, {row[1]:.2f}, {row[2]:.4f}, {row[3]:.4f}, {row[4]}, {row[5]} (of {CASES})", flush=True)
+    cases = wer_cases()
+    OUT.write_text(json.dumps(cases) + "\n")
+    for row in wer_table(cases):
+        print(f"{row[0]}, {row[1]:.2f}, {row[2]:.4f}, {row[3]:.4f}, {row[4]}, {row[5]} (of {CASES}), CharCost minus ZeroOne {row[6].delta:+.4f} [{row[6].low:+.4f}, {row[6].high:+.4f}]", flush=True)
     for name, cost in (("ZeroOne", ZeroOne()), ("CharCost", CharCost())):
         print(f"{name}: {combines_per_second(cost):.0f} combines per second (5 x 30); "
               f"{seconds_long(cost):.2f} s (5 x 2,000)", flush=True)

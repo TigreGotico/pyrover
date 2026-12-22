@@ -541,7 +541,7 @@ def test_dover_beats_the_mean_source_and_is_compared_with_the_best(seed):
     mean_source = sum(per_source) / n_src
     assert dover < mean_source
     best = min(range(n_src), key=per_source.__getitem__)
-    delta = paired_bootstrap([d for _, d in rows], [c[best] for c, _ in rows], B=1000, alpha=0.05, seed=seed)
+    delta = paired_bootstrap([d for _, d in rows], [c[best] for c, _ in rows], B=1000, alpha=0.025, seed=seed)
     print(f"seed {seed}: mean source {mean_source:.4f}, best source {per_source[best]:.4f}, DOVER {dover:.4f}, "
           f"delta {delta.delta:+.4f} [{delta.low:+.4f}, {delta.high:+.4f}], P(delta < 0) {delta.poi:.3f}")
 

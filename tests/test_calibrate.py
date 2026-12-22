@@ -591,7 +591,7 @@ def test_avg_confidence_rover_is_better_on_calibrated_confidences():
         cooked = [rover(cal.apply(h)) for h in test]
         a = segment_counts(test_refs, raw)
         b = segment_counts(test_refs, cooked)
-        pi = paired_bootstrap(a, b, B=500, alpha=0.05, seed=seed)
+        pi = paired_bootstrap(a, b, B=500, alpha=0.025, seed=seed)
         rows.append((sum(e for _, e in a) / sum(n for n, _ in a), sum(e for _, e in b) / sum(n for n, _ in b), pi))
         print(f"seed {seed}: WER raw {rows[-1][0]:.4f} calibrated {rows[-1][1]:.4f} "
               f"delta {pi.delta:+.4f} [{pi.low:+.4f}, {pi.high:+.4f}]")

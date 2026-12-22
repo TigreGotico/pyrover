@@ -634,9 +634,20 @@ def test_informative_confidence_gives_a_lower_wer_than_rover():
     train, test = split_run(1, MIXED)
     iro = counts(fit_irover(train), test)
     base = counts(ROVER(), test)
-    interval = paired_bootstrap(iro, base, B=1000, alpha=0.05, seed=0)
+    interval = paired_bootstrap(iro, base, B=1000, alpha=0.025, seed=0)
     print("informative", wer(iro), wer(base), interval.delta, interval.low, interval.high)
     assert interval.high < 0
+
+
+def points(a, b):
+    """The difference of the WER of `a` and `b` and its 95 % interval, as the docs tables write them."""
+    i = paired_bootstrap(a, b, B=1000, alpha=0.025, seed=0)
+    return f"{100 * i.delta:+.2f} [{100 * i.low:+.2f}, {100 * i.high:+.2f}]"
+
+
+def docs_row(*cells):
+    page = (ROOT / "docs" / "algorithms" / "IROVER.md").read_text()
+    assert "| " + " | ".join(str(c) for c in cells) + " |" in page
 
 
 def strip_confidence(items):
@@ -651,9 +662,13 @@ def test_noise_confidence_with_equal_sources_adds_nothing_to_the_vote_features()
     gaps = []
     for seed in (21, 22, 23, 24, 25, 26):
         train, test = split_run(seed, equal)
-        noisy = wer(counts(fit_irover(train), test))
+        noisy_counts = counts(fit_irover(train), test)
+        noisy = wer(noisy_counts)
         plain = wer(counts(fit_irover(strip_confidence(train)), strip_confidence(test)))
-        base = wer(counts(ROVER(), test))
+        base_counts = counts(ROVER(), test)
+        base = wer(base_counts)
+        interval = points(noisy_counts, base_counts)
+        docs_row(seed, f"{100 * base:.2f}", f"{100 * noisy:.2f}", f"{100 * plain:.2f}", interval)
         print("noise", seed, noisy, plain, base)
         assert noisy < base and plain < base
         gaps.append(noisy - plain)
@@ -668,7 +683,7 @@ def test_noise_confidence_with_unequal_sources_gains_through_the_source_indicato
     train, test = split_run(3, noisy)
     iro = counts(fit_irover(train), test)
     base = counts(ROVER(), test)
-    interval = paired_bootstrap(iro, base, B=1000, alpha=0.05, seed=0)
+    interval = paired_bootstrap(iro, base, B=1000, alpha=0.025, seed=0)
     print("noise unequal", wer(iro), wer(base), interval.delta, interval.low, interval.high)
     assert interval.high < 0
 
@@ -680,11 +695,15 @@ def test_unequal_sources_without_confidence(seed):
         for s in (0.05, 0.12, 0.2, 0.3, 0.4)
     ]
     train, test = split_run(seed, channels)
-    iro = wer(counts(fit_irover(train), test))
-    rover = wer(counts(ROVER(), test))
-    bayes = wer(counts(BayesROVER().fit([s for s, _ in train], [r for _, r in train]), test))
+    counted = [
+        counts(engine, test)
+        for engine in (fit_irover(train), ROVER(), BayesROVER().fit([s for s, _ in train], [r for _, r in train]))
+    ]
+    iro, rover, bayes = map(wer, counted)
     print("unequal", seed, "IROVER", iro, "ROVER", rover, "Bayes", bayes)
     assert iro < rover and iro < bayes
+    docs_row(seed, f"{100 * iro:.2f}", f"{100 * rover:.2f}", f"{100 * bayes:.2f}",
+             points(counted[0], counted[1]), points(counted[0], counted[2]))
 
 
 # --- 6. tune ------------------------------------------------------------------------------------
@@ -795,16 +814,29 @@ def test_a_null_penalty_chosen_on_the_training_part_is_as_good_without_confidenc
     chosen = min(PENALTIES, key=lambda p: (wer(counts(penalised(p), train)), abs(p - 1)))
     assert chosen == penalty
     assert round(100 * wer(counts(penalised(chosen), test)), 2) == base_wer
-    assert round(100 * wer(counts(fit_irover(train), test)), 2) == irover_wer
+    iro, base = counts(fit_irover(train), test), counts(penalised(chosen), test)
+    assert round(100 * wer(iro), 2) == irover_wer
+    sources = "Equal, noise confidence" if channels is EQUAL_NOISE else "Unequal, no confidence"
+    docs_row(sources, seed, chosen, f"{base_wer:.2f}", f"{irover_wer:.2f}", points(iro, base))
 
 
-def test_informative_confidence_beats_max_confidence_rover():
+def test_max_confidence_rover_table_of_the_docs():
+    """The `MaxConfidenceROVER` table of docs/algorithms/IROVER.md."""
     train, test = split_run(1, MIXED)
     iro = counts(fit_irover(train), test)
-    best = counts(pyrover.MaxConfidenceROVER(), test)
-    interval = paired_bootstrap(iro, best, B=1000, alpha=0.05, seed=0)
-    assert round(100 * wer(best), 2) == 2.23
-    assert (round(100 * interval.delta, 2), round(100 * interval.low, 2), round(100 * interval.high, 2)) == (-0.30, -0.50, -0.10)
+    rule = pyrover.MaxConfidenceROVER
+    _, alpha, null_conf = min(
+        (wer(counts(rule(alpha=a, null_conf=n), train)), a, n)
+        for a in (0.1, 0.3, 0.5, 0.7, 0.9) for n in (0.2, 0.4, 0.6, 0.8)
+    )
+    assert (alpha, null_conf) == (0.5, 0.4)
+    page = (ROOT / "docs" / "algorithms" / "IROVER.md").read_text()
+    for label, engine in (
+        ("defaults, `alpha=0.7`, `null_conf=0.6`", rule()),
+        (f"chosen on the training part, `alpha={alpha}`, `null_conf={null_conf}`", rule(alpha=alpha, null_conf=null_conf)),
+    ):
+        base = counts(engine, test)
+        assert f"| {label} | {100 * wer(base):.2f} | {points(iro, base)} |" in page
 
 
 @pytest.mark.parametrize("threshold", [0.0, 1.0])

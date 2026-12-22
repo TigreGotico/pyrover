@@ -106,22 +106,22 @@ In the stretch from 20 to 30, the label x is in all three sources and y is in tw
 
 The test `test_dover_lap_beats_the_mean_source_and_is_compared_with_dover_and_the_best` builds a reference of 600 units with 4 labels. One speaker has the turn, and a second speaker talks inside 75% of the turns of 12 units or more. The overlap is 15% of the speech time (measured: 0.15 on the mean of 100 items). Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. Sources 0 to 2 keep 60% of the overlapping stretches. Sources 3 and 4 have none. For each seed there are 20 items. The rate is the summed errors over the summed reference time, with `interval_error` against the overlapping reference.
 
-DOVER cannot take overlap. It gets the same 5 sources with the overlap removed: in each stretch with two or more labels, it keeps the label that has the longest total time in the source, and the first label on a tie. The paired bootstrap (B = 1000) is over the 20 items of a seed, on counts in units of 0.01. A negative difference means a lower error for the first system.
+DOVER cannot take overlap. It gets the same 5 sources with the overlap removed: in each stretch with two or more labels, it keeps the label that has the longest total time in the source, and the first label on a tie. The paired bootstrap (B = 1000, alpha = 0.025, so a 95 % interval) is over the 20 items of a seed, on counts in units of 0.01. A negative difference means a lower error for the first system.
 
 | Seed | Mean source | Best source | DOVER | DOVERLap | DOVERLap, centroid | DOVERLap minus best, 95% interval | DOVERLap minus DOVER, 95% interval |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 0 | 0.3907 | 0.3691 | 0.2273 | 0.2131 | 0.2107 | -0.1561 [-0.1761, -0.1373] | -0.0143 [-0.0196, -0.0096] |
-| 1 | 0.3792 | 0.3549 | 0.2254 | 0.2137 | 0.2091 | -0.1412 [-0.1608, -0.1212] | -0.0117 [-0.0185, -0.0046] |
-| 2 | 0.3650 | 0.3459 | 0.2216 | 0.2060 | 0.2093 | -0.1399 [-0.1635, -0.1169] | -0.0156 [-0.0217, -0.0102] |
-| 3 | 0.3820 | 0.3597 | 0.2131 | 0.2065 | 0.2053 | -0.1532 [-0.1748, -0.1308] | -0.0066 [-0.0145, +0.0012] |
-| 4 | 0.3871 | 0.3684 | 0.2155 | 0.2013 | 0.2023 | -0.1671 [-0.1897, -0.1444] | -0.0142 [-0.0192, -0.0089] |
+| 0 | 0.3907 | 0.3691 | 0.2273 | 0.2131 | 0.2107 | -0.1561 [-0.1793, -0.1332] | -0.0143 [-0.0210, -0.0086] |
+| 1 | 0.3792 | 0.3549 | 0.2254 | 0.2137 | 0.2091 | -0.1412 [-0.1647, -0.1179] | -0.0117 [-0.0198, -0.0033] |
+| 2 | 0.3650 | 0.3459 | 0.2216 | 0.2060 | 0.2093 | -0.1399 [-0.1706, -0.1137] | -0.0156 [-0.0230, -0.0093] |
+| 3 | 0.3820 | 0.3597 | 0.2131 | 0.2065 | 0.2053 | -0.1532 [-0.1787, -0.1282] | -0.0066 [-0.0160, +0.0025] |
+| 4 | 0.3871 | 0.3684 | 0.2155 | 0.2013 | 0.2023 | -0.1671 [-0.1948, -0.1398] | -0.0142 [-0.0202, -0.0079] |
 
-DOVERLap has a lower rate than the best source in all seeds. It has a lower rate than DOVER in all seeds, and the interval of seed 3 includes 0. The two rank options differ by at most 0.005 in the rate. For the difference of `rank="paper"` and `rank="centroid"`, the interval includes 0 in all 5 seeds (the closest is seed 1, from -0.0001 to +0.0100). The data do not show that one rank option is better. The sources have independent noise. With sources that share errors, a vote gains less.
+DOVERLap has a lower rate than the best source in all seeds. It has a lower rate than DOVER in all seeds, and the interval of seed 3 includes 0. The two rank options differ by at most 0.005 in the rate. For the difference of `rank="paper"` and `rank="centroid"`, the interval includes 0 in all 5 seeds (the closest is seed 1, from -0.0008 to +0.0109). The data do not show that one rank option is better. The sources have independent noise. With sources that share errors, a vote gains less.
 
-## Checks against other programs
+## Relation to other programs
 
-- The code of the paper (commit 0166e2d) was run from the saved files in a scratch environment with numpy and scipy, which are not dependencies of pyrover. With `overlap="iou"`, `tie="keep"` and sigma 0.01, 1000 random cases of 3 to 5 sources agree with pyrover in the label mapping, the weights and the output when `np.argsort` is made stable. With the default sort of numpy, 995 of 1000 cases agree. The other 5 cases are ties in the cost tensor.
-- `interval_error` against `md-eval.pl` v22 (key `nist_md_eval`) on 198 random overlapping cases, with the hypothesis cut to the span of the reference: the rates agree to 0.005 percentage points, the rounding of `md-eval.pl`. With a collar, the cases where two maps have the same joint time can give different numbers. In each such case the value of `md-eval.pl` is the value of one of the best maps.
+- With `overlap="iou"` and `tie="keep"`, the cost tensor, the label mapping and the weights follow the code of the paper (commit 0166e2d, key `doverlap_code`). That code sorts the tensor with the default `np.argsort`, which is not stable. With equal costs in the tensor, it can give another mapping than pyrover. The repository runs no comparison with that code, because it needs numpy and scipy.
+- `tests/test_doverlap.py` compares `interval_error` with a count of frames of 0.01 s on 200 random cases with overlap, with and without a collar. The count follows the rules of `md-eval.pl` v22 (key `nist_md_eval`). With a collar, the maps with the same joint time can give different numbers, and the test accepts each of them.
 
 ## Limits
 

@@ -48,7 +48,7 @@ The shrinkage is a choice of pyrover. A class with few slots gets an accuracy cl
 
 The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`. `class_of(key)` gives the class of a key.
 
-With one class of values that holds every word, or with a very large `k`, the accuracies become p_i and the output equals that of `BayesROVER` fitted on the same data. The test suite asserts this with `k=1e12`. For a finite `k` the class accuracy of a class that holds all slots is (hits + k p_i) / (n + k), which is not p_i.
+With a very large `k`, the accuracies become p_i and the output equals that of `BayesROVER` fitted on the same data. The test suite asserts this with `k=1e12`. For a finite `k` the class accuracy of a class that holds all slots is (hits + k p_i) / (n + k), which is not p_i.
 
 ## Example
 

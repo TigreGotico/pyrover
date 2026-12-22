@@ -72,6 +72,8 @@ Word error rate in percent, mean over recordings. All numbers are in `docs/data/
 | RASA (published) | 7.50 | 14.21 | 8.60 | 15.67 |
 | HRRASA (published) | 7.45 | 14.20 | 8.59 | 15.66 |
 
+RASA and HRRASA are published methods that choose one worker answer for each item. RASA (reliability-aware sequence aggregation) embeds each answer and estimates one reliability for each worker. It takes the answer closest to the weighted mean embedding. HRRASA also uses a local reliability, from the distance of an answer to the other answers of the item (Pavlichenko et al. 2021, section 6.1).
+
 Published numbers: Table 4 of Pavlichenko et al. 2021, page 9. Each split has the recordings and answers of Table 2: 2703 and 18921 (dev-clean), 2864 and 20048 (dev-other), 2620 and 18340 (test-clean), 2939 and 20573 (test-other). No reference is empty after normalisation.
 
 Pooled word error rate (errors over all reference words), in percent:
@@ -119,7 +121,7 @@ Reading of the table:
 - `HybridSelect` differs from `ROVER()` by at most 0.01 point of pooled word error rate.
 - `MajoritySelect` is far worse. In dev-clean, 1657 of 2703 recordings have two or more workers with the same string. In the other recordings all answers tie and the first answer wins, which is a random answer.
 - `CharROVER` and `TwoLevelROVER` are worse than `ROVER()` on all four splits.
-- `ROVER()`, `ROVER(centroid)`, `CrowdKitROVER`, `MBRSelect` and `HybridSelect` are below the published RASA and HRRASA on all four splits.
+- `ROVER()`, `ROVER(centroid)`, `CrowdKitROVER`, `MBRSelect` and `HybridSelect` are below the published RASA and HRRASA on all four splits. These are comparisons of means: the paper gives no result for each recording, so no paired interval is possible.
 - `ROVER()` is 0.18 to 0.50 point above the published ROVER on each split. `CrowdKitROVER` is within 0.14 point of it.
 - No class closes the gap to the Oracle.
 
@@ -175,7 +177,7 @@ The sweep of the prior k on dev-clean, mean word error rate in percent. `DawidSk
 
 Reading of the tables:
 
-- `DawidSkeneROVER` and `AgreementROVER` beat `ROVER()` and `CrowdKitROVER` on all four splits: no interval holds 0. They are below the published ROVER, RASA and HRRASA on all four splits. They differ from each other by at most 0.03 point of the mean.
+- `DawidSkeneROVER` and `AgreementROVER` beat `ROVER()` and `CrowdKitROVER` on all four splits: no interval holds 0. Their means are below the published means of ROVER, RASA and HRRASA on all four splits, with no paired interval. They differ from each other by at most 0.03 point of the mean.
 - `BayesROVER` beats `ROVER()` on the three splits. Against `CrowdKitROVER` it is higher on dev-other and test-other, and its interval holds 0 on test-clean. The workers of dev-clean give 28 to 49 percent of the answers of the other splits, and the other answers get the pooled accuracy.
 - The prior changes the mean by at most 0.08 point over k from 0 to 100 for `DawidSkeneROVER` and `AgreementROVER`. A large k gives all workers nearly the same accuracy, which is a plain vote, so the word error rate rises with k. The cross-fitted `BayesROVER` has its lowest value at k = 1 and its highest at k = 100.
 - Time of the fit and the vote on one split: `DawidSkeneROVER` 12 to 14 seconds, `AgreementROVER` 65 to 118 seconds. The vote of `BayesROVER` takes 6 seconds, and its fit on dev-clean takes 5 seconds.

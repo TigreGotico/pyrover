@@ -106,9 +106,4 @@ A segment can have `n_i = 0` (an empty reference). A sample that contains only s
 
 ## Speed
 
-One replication is one call to `random.choices` and one `sum` over packed integers. The measurement used `B = 1000`, one thread, CPython, and invented counts:
-
-| Segments | `bootstrap_wer` | `paired_bootstrap` |
-| :--- | :--- | :--- |
-| 1,000 | 0.06 s | 0.05 s |
-| 10,000 | 0.57 s | 0.56 s |
+One replication is one call to `random.choices` and one `sum` over packed integers.

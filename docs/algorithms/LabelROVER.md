@@ -36,7 +36,7 @@ The vote does not use the number of supporters to break a tie. A single accurate
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `scheme` | `"majority"` | `majority`, `tot_precision`, `tag_precision` or `precision_recall`. |
-| `qualities` | `None` | A `LabelQualities`, or the result of `fit`. |
+| `qualities` | `None` | A `LabelQualities`, for example the attribute `qualities` of a fitted `LabelROVER`. |
 | `ties` | `"accuracy"` | `accuracy` or `order`. |
 
 The other keyword arguments go to `ROVER`. The class sets its own voter and aligner, and it takes no `weights`, `order`, `cost` or `gaps`.

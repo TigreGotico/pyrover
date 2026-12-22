@@ -18,7 +18,7 @@ Peak memory comes from `tracemalloc`. The memory of `edit_counts` depends on the
 
 ## Anchor size against alphabet
 
-A short n-gram is unique by chance when the alphabet is small. The input is 400 tokens over 4 letters with a repeated phrase, 20 % substitutions, 10 % deletions and 10 % insertions. Each row has 100 inputs. `exact_cells=1`.
+A short n-gram is unique by chance when the alphabet is small. The input is 400 tokens over 4 letters with a repeated phrase, 20 % substitutions, 10 % deletions and 10 % insertions. Each row has 100 inputs. `exact_cells=1`. The script of both tables of anchors is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
 
 | `anchor` | Optimal alignments of 100 |
 | :--- | :--- |
@@ -29,16 +29,16 @@ A short n-gram is unique by chance when the alphabet is small. The input is 400 
 | 11 | 100 |
 | `"auto"` (n = 11) | 100 |
 
-With 26 letters and the same noise, `anchor="auto"` (n = 5) gives at least 99 of 100. Use `anchor="auto"` unless the alphabet is known.
+With 26 letters and the same noise, `anchor="auto"` (n = 5) gives 99 of 100. Use `anchor="auto"` unless the alphabet is known.
 
 ## Limits of anchors
 
-An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`) is the reference. Each row is `anchor="auto"` with `exact_cells=1`, on 26 letters.
+An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`) is the reference. Each row is `anchor="auto"` with `exact_cells=1`, on 26 letters. An input of the second row is at the exact cost when each of its 3 merges is at the exact cost of that merge. The excess is that of one merge.
 
 | Case | Alignments at the exact cost | Largest excess |
 | :--- | :--- | :--- |
-| 600 tokens, 300 tokens deleted in the middle, 10 % substitutions, 200 inputs | 84 of 200 | 4 edits |
-| 4 sources of 250 tokens, 25 % noise, all 3 merges, 150 inputs | 142 of 150 | not measured |
+| 600 tokens, 300 tokens deleted in the middle, 10 % substitutions, 200 inputs | 82 of 200 | 4 edits |
+| 4 sources of 250 tokens, 25 % noise, all 3 merges, 150 inputs | 145 of 150 | 1 edit |
 
 With 300 words instead of 26 letters, the second row is 139 of 150. Use the exact DP when a result must be optimal.
 

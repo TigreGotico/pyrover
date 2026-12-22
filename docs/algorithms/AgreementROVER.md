@@ -2,7 +2,7 @@
 
 `AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies until the consensus stops changing.
 
-Original to pyrover. The class is a hard-consensus analogue of [DawidSkeneROVER](DawidSkeneROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by less than `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
+Original to pyrover. The class is a hard-consensus analogue of [DawidSkeneROVER](DawidSkeneROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by at most `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
 
 ## Algorithm
 
@@ -97,7 +97,7 @@ The protocol is in the [benchmark](../benchmark.md): the development part fits t
 | mTEDx | 3 | 3 | +0.00 [+0.00, +0.00] |
 | VoxPopuli | 3 | 3 | +0.00 [+0.00, +0.00] |
 
-No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes. The class has the WER of `DawidSkeneROVER` on five sets, and is better than it on VoxPopuli.
+No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes. The class has the same difference to `ROVER()` as `DawidSkeneROVER` on five sets. On VoxPopuli, its WER is 0.28 points lower than that of `DawidSkeneROVER`. On VoxPopuli, the difference of `AgreementROVER` to `ROVER()` is 0 with the interval [+0.00, +0.00], so it has the errors of `ROVER()` in these groups. The interval of `DawidSkeneROVER` against `ROVER()`, +0.28 [+0.11, +0.48], is thus also its interval against `AgreementROVER`.
 
 ## Limits
 

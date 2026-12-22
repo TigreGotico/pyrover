@@ -783,9 +783,9 @@ def test_dover_lap_beats_the_mean_source_and_is_compared_with_dover_and_the_best
     mean_source = sum(per_source) / 5
     best = min(range(5), key=per_source.__getitem__)
     assert paper < mean_source and centroid < mean_source
-    d_best = paired_bootstrap([r[2] for r in rows], [r[0][best] for r in rows], B=1000, alpha=0.05, seed=seed)
-    d_dover = paired_bootstrap([r[2] for r in rows], [r[1] for r in rows], B=1000, alpha=0.05, seed=seed)
-    d_rank = paired_bootstrap([r[2] for r in rows], [r[3] for r in rows], B=1000, alpha=0.05, seed=seed)
+    d_best = paired_bootstrap([r[2] for r in rows], [r[0][best] for r in rows], B=1000, alpha=0.025, seed=seed)
+    d_dover = paired_bootstrap([r[2] for r in rows], [r[1] for r in rows], B=1000, alpha=0.025, seed=seed)
+    d_rank = paired_bootstrap([r[2] for r in rows], [r[3] for r in rows], B=1000, alpha=0.025, seed=seed)
     print(
         f"seed {seed}: mean {mean_source:.4f} best {per_source[best]:.4f} DOVER {dover:.4f} paper {paper:.4f} centroid {centroid:.4f} "
         f"paper-best {d_best.delta:+.4f} [{d_best.low:+.4f}, {d_best.high:+.4f}] "

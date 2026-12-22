@@ -1,6 +1,6 @@
 # Readers and joins
 
-`pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
+`pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM and RTTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
 
 A file that is not valid in its encoding raises `ValueError` with the path and the line number.
 

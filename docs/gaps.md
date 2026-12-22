@@ -25,7 +25,7 @@ A source with no tokens is null in every slot. It is a gap when the network has 
 
 In a gap slot:
 
-- The vote sees the slot without the cell of the silent source. The weights of the slot are summed again for the other sources, in first-support order. The network does not change.
+- The vote sees the slot without the cell of the silent source. The weights of the slot are summed again for the other sources, in [first-support order](contract.md#25-slot-pyrovernetworkpy). The network does not change.
 - The totals that the voters divide by stay the totals of the whole network. The silent source still counts in `agreement` and in the share of a candidate.
 - `Decision.cells` keeps the full cells.
 - The output times use the reduced slot. A silent source has no tokens there, so they do not change.

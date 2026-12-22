@@ -28,7 +28,7 @@ Dawid and Skene say: "The EM algorithm is only guaranteed to converge to a local
 A slot of the network is an item. A label is the key of a candidate, and the null candidate is a label. `labels` sets k.
 
 1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
-2. Each slot becomes a pattern: the tuple of the label numbers of the sources, in the order of the caller. The numbers follow the first appearance. A source without a cell in the slot has `None`. A `MemberGaps` rule makes a source silent.
+2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs. The numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. With `by="source"`, the pair holds the worker name. A `MemberGaps` rule makes a source silent.
 3. EM needs only how often each pattern occurs. The engine counts the patterns, so the cost of one round does not grow with the number of slots.
 4. The start value of q is the vote share in each pattern. A label that no source gave starts at 0.
 5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6]. The clip is a choice of pyrover. A source that is silent in some slots is divided by the number of slots where it has a cell.

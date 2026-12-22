@@ -60,7 +60,7 @@ The paper gives a greedy search: "A greedy search is used to find the set of shi
 
 A shift costs 1 edit. A shift that reduces the distance by exactly 1 has no net gain, but the paper takes it: "we still adopt the shift, because we find that the alignment is more correct subjectively and often results in slightly lower edit distance later on." For example `ter("b d d a", "d a d b")` has 2 edits. The first shift ("d a" to the front) reduces the distance from 3 to 2, and the second reaches 0. Without it, the edits would be 3.
 
-With several references, the reference with the fewest edits wins ("the closest one counts"). A tie goes to the first reference (`TER.java` line 391, strict comparison). `words` is the mean length of the references (line 398).
+With several references, the reference with the fewest edits wins: "we only measure the number of edits to the closest reference" (Snover et al. 2006, p. 225). A tie goes to the first reference (`TER.java` line 391, strict comparison). `words` is the mean length of the references (line 398).
 
 ### Rules that pyrover takes from tercom
 

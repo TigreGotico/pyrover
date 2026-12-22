@@ -75,15 +75,15 @@ for i in result.intervals:
 
 ## Simulation
 
-The test `test_dover_beats_the_mean_source_and_is_compared_with_the_best` builds a reference of 600 units with 4 labels. Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. For each seed, 20 items. The rate is the summed errors over the summed reference time. The paired bootstrap (B = 1000) compares DOVER with the best source.
+The test `test_dover_beats_the_mean_source_and_is_compared_with_the_best` builds a reference of 600 units with 4 labels. Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. For each seed, 20 items. The rate is the summed errors over the summed reference time. The paired bootstrap (B = 1000, alpha = 0.025, so a 95 % interval) compares DOVER with the best source.
 
 | Seed | Mean source | Best source | DOVER | DOVER minus best, 95% interval |
 | :--- | :--- | :--- | :--- | :--- |
-| 0 | 0.2801 | 0.2681 | 0.1002 | -0.1679 [-0.1951, -0.1419] |
-| 1 | 0.2602 | 0.2362 | 0.0942 | -0.1419 [-0.1664, -0.1199] |
-| 2 | 0.2763 | 0.2685 | 0.0940 | -0.1745 [-0.2021, -0.1481] |
-| 3 | 0.2836 | 0.2607 | 0.1042 | -0.1564 [-0.1843, -0.1295] |
-| 4 | 0.2703 | 0.2576 | 0.0975 | -0.1600 [-0.1847, -0.1366] |
+| 0 | 0.2801 | 0.2681 | 0.1002 | -0.1679 [-0.2007, -0.1386] |
+| 1 | 0.2602 | 0.2362 | 0.0942 | -0.1419 [-0.1719, -0.1173] |
+| 2 | 0.2763 | 0.2685 | 0.0940 | -0.1745 [-0.2068, -0.1434] |
+| 3 | 0.2836 | 0.2607 | 0.1042 | -0.1564 [-0.1886, -0.1241] |
+| 4 | 0.2703 | 0.2576 | 0.0975 | -0.1600 [-0.1887, -0.1321] |
 
 The simulation has independent noise in each source. With sources that share errors, a vote gains less.
 

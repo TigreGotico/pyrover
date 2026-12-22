@@ -142,7 +142,7 @@ The item "f f f" has no disagreement, so it does not train. The other 8 items ea
 
 ## Simulation
 
-The numbers come from `tests/test_irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples.
+The numbers come from `tests/test_irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples and alpha 0.025, so they are 95 % intervals.
 
 **Informative confidence.** Sources with the substitution rates 0.12, 0.15, 0.18, 0.20 and 0.25. The confidence is `"informative"`.
 
@@ -151,22 +151,29 @@ The numbers come from `tests/test_irover.py`. The sources are made with `pyrover
 | `ROVER()` | 3.23 |
 | `IROVER` | 1.93 |
 
-The difference is -1.30 points, with the interval -1.63 to -0.97. The interval is below 0.
+The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The interval is below 0.
 
-`ROVER()` does not read the confidence. `MaxConfidenceROVER` reads it and needs no training: it has 2.23 %. Against it, the difference of `IROVER` is -0.30 points, with the interval -0.50 to -0.10. So `IROVER` uses the informative confidence better than the best fixed confidence rule.
+`ROVER()` does not read the confidence. `MaxConfidenceROVER` reads it and needs no classifier. It has two settings, `alpha` and `null_conf`. The second row of the next table takes the pair with the lowest WER on the 200 training items, from `alpha` 0.1, 0.3, 0.5, 0.7 and 0.9 and `null_conf` 0.2, 0.4, 0.6 and 0.8.
+
+| `MaxConfidenceROVER` | WER (%) | `IROVER` minus it, points, 95 % interval |
+| :--- | ---: | :--- |
+| defaults, `alpha=0.7`, `null_conf=0.6` | 2.23 | -0.30 [-0.53, -0.07] |
+| chosen on the training part, `alpha=0.5`, `null_conf=0.4` | 1.60 | +0.33 [+0.00, +0.67] |
+
+`IROVER` has fewer errors than the rule with its default settings. The rule with settings chosen on the training part has a lower WER than `IROVER`, but the interval holds 0. These data do not show that either is better. Try the two settings before you train a classifier.
 
 **Noise confidence, equal sources.** Five equal sources with the substitution rate 0.2 and the confidence `"noise"`. The test repeats this on 6 seeds, and it also trains and tests `IROVER` with the confidences removed.
 
-| Seed | `ROVER()` | `IROVER` | `IROVER`, no confidence |
-| :--- | :--- | :--- | :--- |
-| 21 | 4.93 | 3.87 | 3.70 |
-| 22 | 4.77 | 4.40 | 4.33 |
-| 23 | 4.33 | 3.20 | 3.10 |
-| 24 | 4.80 | 3.77 | 3.83 |
-| 25 | 4.20 | 3.60 | 3.53 |
-| 26 | 4.67 | 3.70 | 3.87 |
+| Seed | `ROVER()` | `IROVER` | `IROVER`, no confidence | `IROVER` minus `ROVER()`, 95 % interval |
+| :--- | :--- | :--- | :--- | :--- |
+| 21 | 4.93 | 3.87 | 3.70 | -1.07 [-1.53, -0.63] |
+| 22 | 4.77 | 4.40 | 4.33 | -0.37 [-0.77, +0.07] |
+| 23 | 4.33 | 3.20 | 3.10 | -1.13 [-1.63, -0.67] |
+| 24 | 4.80 | 3.77 | 3.83 | -1.03 [-1.47, -0.60] |
+| 25 | 4.20 | 3.60 | 3.53 | -0.60 [-1.00, -0.20] |
+| 26 | 4.67 | 3.70 | 3.87 | -0.97 [-1.47, -0.53] |
 
-`IROVER` is better than `ROVER()` in every seed, by 0.9 points on average. It does the same with no confidence: the mean difference between the two columns of `IROVER` is 0.03 points. So the gain does not come from the noise. It comes from the features of the vote. On seed 21 without confidence, `IROVER` changes 48 decisions of `ROVER()`, and the errors go from 148 to 111:
+`IROVER` has a lower WER than `ROVER()` in every seed, by 0.9 points on average. The interval is below 0 on 5 seeds. On seed 22, it holds 0. `IROVER` has the same gain with no confidence: the mean difference between the two columns of `IROVER` is 0.03 points. So the gain does not come from the noise. It comes from the features of the vote. On seed 21 without confidence, `IROVER` changes 48 decisions of `ROVER()`, and the errors go from 148 to 111:
 
 | Slot in `ROVER()` | Votes | `ROVER()` gives | `IROVER` gives | Decisions |
 | :--- | :--- | :--- | :--- | ---: |
@@ -177,37 +184,37 @@ The difference is -1.30 points, with the interval -1.63 to -0.97. The interval i
 
 43 of the 48 changes are ties, which `ROVER()` gives to the earliest supporter in merge order. `IROVER` learns a better rule for ties, mostly a word against the null. A null penalty chosen on the training part takes most of this gain with no classifier: see the baseline below. The test asserts that `IROVER` is better than `ROVER()` and that the confidence adds nothing.
 
-**Noise confidence, unequal sources.** Substitution rates 0.05, 0.15, 0.30, 0.40 and 0.50. The WER is 4.13 % for `IROVER` and 4.43 % for `ROVER()`. The difference is -0.30 points, with the interval -0.47 to -0.13. The confidence has no information, so the gain comes from the source indicators and the vote features.
+**Noise confidence, unequal sources.** Substitution rates 0.05, 0.15, 0.30, 0.40 and 0.50. The WER is 4.13 % for `IROVER` and 4.43 % for `ROVER()`. The difference is -0.30 points, with the 95 % interval -0.50 to -0.13. The confidence has no information, so the gain comes from the source indicators and the vote features.
 
 **Unequal sources, no confidence.** Substitution rates 0.05, 0.12, 0.20, 0.30 and 0.40, with `BayesROVER` fitted on the same training part. WER in percent:
 
-| Seed | `IROVER` | `ROVER()` | `BayesROVER` |
-| :--- | :--- | :--- | :--- |
-| 11 | 2.33 | 2.67 | 2.83 |
-| 12 | 2.00 | 2.37 | 2.33 |
-| 13 | 2.50 | 3.13 | 3.03 |
-| 14 | 2.53 | 3.13 | 3.07 |
-| 15 | 1.93 | 2.37 | 2.27 |
+| Seed | `IROVER` | `ROVER()` | `BayesROVER` | `IROVER` minus `ROVER()`, 95 % interval | `IROVER` minus `BayesROVER`, 95 % interval |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 11 | 2.33 | 2.67 | 2.83 | -0.33 [-0.57, -0.13] | -0.50 [-0.73, -0.27] |
+| 12 | 2.00 | 2.37 | 2.33 | -0.37 [-0.60, -0.13] | -0.33 [-0.60, -0.13] |
+| 13 | 2.50 | 3.13 | 3.03 | -0.63 [-0.97, -0.33] | -0.53 [-0.83, -0.20] |
+| 14 | 2.53 | 3.13 | 3.07 | -0.60 [-0.90, -0.30] | -0.53 [-0.87, -0.20] |
+| 15 | 1.93 | 2.37 | 2.27 | -0.43 [-0.70, -0.20] | -0.33 [-0.60, -0.07] |
 
-`IROVER` has a lower WER than `ROVER()` and `BayesROVER` in each of the 5 seeds. These sources make independent errors.
+`IROVER` has a lower WER than `ROVER()` and `BayesROVER` in each of the 5 seeds, and every interval is below 0. These sources make independent errors.
 
-**Baseline with a null penalty.** Most of the gain without informative confidence comes from the null. `ROVER(voter=FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`. For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. WER in percent on the test part:
+**Baseline with a null penalty.** Most of the gain without informative confidence comes from the null. `ROVER(voter=FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`. For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. On a tie, the largest `p` wins. WER in percent on the test part:
 
-| Sources | Seed | Chosen `p` | `ROVER`, null penalty `p` | `IROVER` |
-| :--- | ---: | ---: | ---: | ---: |
-| Equal, noise confidence | 21 | 0.6 | 3.67 | 3.87 |
-| Equal, noise confidence | 22 | 0.6 | 4.20 | 4.40 |
-| Equal, noise confidence | 23 | 0.6 | 3.60 | 3.20 |
-| Equal, noise confidence | 24 | 0.6 | 3.97 | 3.77 |
-| Equal, noise confidence | 25 | 0.6 | 3.63 | 3.60 |
-| Equal, noise confidence | 26 | 0.9 | 4.30 | 3.70 |
-| Unequal, no confidence | 11 | 0.6 | 2.07 | 2.33 |
-| Unequal, no confidence | 12 | 0.9 | 2.00 | 2.00 |
-| Unequal, no confidence | 13 | 0.6 | 2.50 | 2.50 |
-| Unequal, no confidence | 14 | 0.6 | 2.57 | 2.53 |
-| Unequal, no confidence | 15 | 0.6 | 1.90 | 1.93 |
+| Sources | Seed | Chosen `p` | `ROVER`, null penalty `p` | `IROVER` | `IROVER` minus the penalty, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Equal, noise confidence | 21 | 0.6 | 3.67 | 3.87 | +0.20 [-0.20, +0.60] |
+| Equal, noise confidence | 22 | 0.6 | 4.20 | 4.40 | +0.20 [-0.30, +0.67] |
+| Equal, noise confidence | 23 | 0.6 | 3.60 | 3.20 | -0.40 [-0.77, -0.03] |
+| Equal, noise confidence | 24 | 0.6 | 3.97 | 3.77 | -0.20 [-0.53, +0.17] |
+| Equal, noise confidence | 25 | 0.6 | 3.63 | 3.60 | -0.03 [-0.40, +0.33] |
+| Equal, noise confidence | 26 | 0.9 | 4.30 | 3.70 | -0.60 [-0.97, -0.23] |
+| Unequal, no confidence | 11 | 0.6 | 2.07 | 2.33 | +0.27 [+0.00, +0.53] |
+| Unequal, no confidence | 12 | 0.9 | 2.00 | 2.00 | +0.00 [+0.00, +0.00] |
+| Unequal, no confidence | 13 | 0.6 | 2.50 | 2.50 | +0.00 [-0.27, +0.27] |
+| Unequal, no confidence | 14 | 0.6 | 2.57 | 2.53 | -0.03 [-0.30, +0.23] |
+| Unequal, no confidence | 15 | 0.6 | 1.90 | 1.93 | +0.03 [-0.27, +0.30] |
 
-The means are 3.90 % against 3.76 % for the equal sources, and 2.21 % against 2.26 % for the unequal sources. Without informative confidence, `IROVER` and a chosen null penalty give about the same WER. Try the null penalty first: it has one parameter and no classifier.
+The means are 3.90 % against 3.76 % for the equal sources, and 2.21 % against 2.26 % for the unequal sources. The interval of the difference is below 0 on seeds 23 and 26, where `IROVER` has fewer errors. On seed 23, the upper end is close to 0. The interval holds 0 on the other 9 seeds. Without informative confidence, these data do not show that one of the two is better. Try the null penalty first: it has one parameter and no classifier.
 
 ## Limits
 
