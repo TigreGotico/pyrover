@@ -16,6 +16,7 @@ EXPECTED = {
     "WeightedROVER": "original",
     "StarROVER": "shamir_lec05",
     "IterativeROVER": "barton1987",
+    "POAROVER": "lee2002",
     "MinRiskROVER": "original",
     "CrowdKitROVER": "pavlichenko2021",
     "SplitMergeROVER": "original",

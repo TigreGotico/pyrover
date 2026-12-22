@@ -41,6 +41,7 @@ MIN_CASES = 200  # a class with fewer cases is too small for a share
 CLASSES = sorted(set(accepted_classes("text")) | set(accepted_classes("ctm")))
 ORDERS = ("given", "weight", "canonical", "centroid")
 ALIGNERS = ("progressive", "anchored", "exact", "unit", "positional")
+POA_COSTS = {"zero_one": pyrover.ZeroOne(), "char": pyrover.CharCost(), "time": pyrover.TimeCost(untimed=1.0)}
 KINDS = ("equal", "one", "edits", "random")
 # Classes that build forms: their output tokens need not be a value of the slot (docs/contract.md, flags).
 FORM_FLAGS = {"unproposed", "joined", "convention", "split_merge"}
@@ -187,6 +188,8 @@ def generate_spec(rng, vocab, nsrc):
         return ("fit", rng.choice(FIT_CLASSES), rng.randrange(10**6), tuple(vocab))
     if r < 0.75:
         return ("rover", rng.choice(ORDERS), rng.choice(ALIGNERS), rng.choice([2, 3]))
+    if r < 0.80:
+        return ("poa", rng.choice(sorted(POA_COSTS)), rng.choice(["path", "vote"]))
     policies = []
     for _ in range(rng.randint(1, 3)):
         p = rng.choice(["abstain", "protect", "blend", "arbitrate"])
@@ -281,6 +284,9 @@ def build_engine(spec, nsrc=0):
         if aligner == "positional":
             return ROVER(aligner=PositionalAligner())
         return ROVER(aligner=_aligner(aligner, order, span))
+    if spec[0] == "poa":
+        cost = POA_COSTS[spec[1]]
+        return pyrover.POAROVER(cost=cost) if spec[2] == "path" else ROVER(aligner=pyrover.POAligner(cost))
     _, base, order, policies = spec
     made = []
     for p in policies:
@@ -305,6 +311,8 @@ def label(spec):
         return f"{spec[1]}(fit)"
     if spec[0] == "rover":
         return f"ROVER[order={spec[1]},aligner={spec[2]}]" if spec[2] != "positional" else "ROVER[aligner=positional]"
+    if spec[0] == "poa":
+        return f"POAROVER[cost={spec[1]}]" if spec[2] == "path" else f"ROVER[aligner=poa,cost={spec[1]}]"
     return f"{spec[1]}+{'+'.join(p[0].capitalize() for p in spec[3])}"
 
 
@@ -398,7 +406,7 @@ def check_result(result, spec):
 
 
 FLAGS = {"tie", "abstained", "kept_anchor", "time_borrowed", "time_interpolated", "split_merge",
-         "convention", "joined", "lm_choice", "classifier_choice", "approximate", "member_gap", "single_support",
+         "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "approximate", "member_gap", "single_support",
          "oracle", "unproposed", "char_vote", "arbitrated", "critical_disagreement", "critical_override", "scorer_blocked", "scorer_tiebreak", "scorer_override"}
 
 

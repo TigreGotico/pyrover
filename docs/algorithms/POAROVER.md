@@ -1,0 +1,118 @@
+# POAROVER
+<!-- agent-hint
+covers: how partial order alignment builds the network and how the heaviest-link path chooses the output
+source: pyrover/poa.py:POAligner, pyrover/poa.py:POAROVER
+generated: no
+verify: .venv/bin/python -m pytest tests/test_poa.py -q
+see: alignment-compared.md
+-->
+
+`POAROVER` aligns the sources to a partial order graph, and its output is a path through that graph. `ROVER` votes in each slot alone. `POAROVER` follows the links between neighbouring tokens, so it never joins two tokens that no source has side by side.
+
+On simulated sources, `POAROVER` has a lower word error rate than `ROVER` when the sources drop many words, and a higher one on substitutions and on mixed errors. See [Alignment compared](alignment-compared.md).
+
+**Risk.** When the sources differ a lot from each other, one source with a long extra part can win against all the others. Do not use `POAROVER` for such sources, for example when one recogniser can add text that nobody said. `ROVER` gives `go home` here:
+
+```python
+from pyrover import POAROVER
+
+print(POAROVER()(["go home", "go hom", "go hone", "go houm", "go houme thanks for watching bye"]))
+```
+
+```text
+go houme thanks for watching bye
+```
+
+Each source has another second word, so each link after `go` has the weight of one source. All these links tie, and the heavier path wins the tie. That is the longest path. The extra part loses when two or more sources of the same weight share the link that competes with it.
+
+## The graph
+
+Lee, Grasso and Sharlow (2002) describe the graph and the alignment. A node holds a token, and a link joins two tokens that are neighbours in a source. pyrover follows these steps:
+
+1. The first source is a path with one node for each token.
+2. Each later source, in caller order, is aligned to the graph with the lowest cost. The moves are a pair, a deletion of a node and an insertion of a token, with the costs of `cost`. A node can have several predecessors, and the dynamic program looks at all of them.
+3. A token that is paired with a node of the same key joins that node. When the keys differ, the token joins the node of its key among the nodes that are aligned to the paired node. When there is none, the token gets a node of its own, aligned to the paired node.
+4. Each group of aligned nodes becomes one slot of the `Network`, in topological order.
+
+In this example, the `y` of the third source is paired with `b`. It joins the `y` of the second source, which is aligned to `b`:
+
+```python
+from pyrover import Hypothesis, POAligner
+
+print(POAligner().build([Hypothesis.of(s) for s in ("a b c", "d y e", "a y c")]).pretty())
+```
+
+```text
+a b c
+d y e
+a y c
+```
+
+## The path
+
+The consensus is the heaviest bundle of Lee (2003). The weight of a link is the summed weight of the sources that use it.
+
+1. Each node keeps its heaviest incoming link. On a tie, it keeps the link with the heavier path behind it, then the link of the earliest source.
+2. The path follows the kept links back from the end.
+
+The rule is the one of the author's own description of the program: "at each node the heaviest link is chosen". A path with the largest sum of all links is another rule. That rule prefers long paths, so one source with a long insertion would win even against sources that all agree.
+
+`POAROVER` takes the token of the path in each slot, and the null candidate in a slot that the path skips. The frequency vote still ranks the candidates and sets their scores. A decision whose winner is not the vote winner has the flag `poa_choice`, and a policy that replaces the winner removes the flag. The path is computed from the network in each `vote`, so it follows a network that `Network.remove` or `Network.merge` changed.
+
+```python
+from pyrover import POAROVER
+
+print(POAROVER()(["a c", "a c", "a x y c"]))
+result = POAROVER().combine(["a b c", "d y e", "a y c"])
+print(result.text, result.decisions[1].flags)
+```
+
+```text
+a c
+a b c {'poa_choice'}
+```
+
+In the second case, `y` has two votes and `b` has one. The links from `b` to `c` and from `y` to `c` have one source each, and the two paths weigh the same, so the first source decides.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `cost` | `None` | The alignment cost, `ZeroOne()` when `None`. Its `span` must be 1, because a node holds one token. |
+| `key` | `None` | The key function of the network, `default_key` when `None`. |
+| `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `segment_bounds` | | As in [ROVER](ROVER.md). |
+
+- `order` and `aligner` raise `TypeError`, because `POAROVER` builds its own aligner.
+- `gaps` raises `ValueError`. [Member gaps](../gaps.md) take the null vote of a silent source out of a slot. The path has no votes in slots, and its links can still skip that slot, so the rules of member gaps name no winner for it.
+- `ROVER(aligner=POAligner(cost, key))` gives the plain vote on the same network. It takes `gaps`.
+
+A cost sees a node as a `Slot` with only the sources that pass through the node. Thus the slot never holds a null, and `ZeroOne` always charges 1 for its deletion. A skip that an earlier source made is a link of the graph and costs nothing.
+
+## Differences from the paper
+
+- The paper uses local alignment, which does not charge the unaligned ends. pyrover aligns the whole source.
+- The paper maximises a score. pyrover minimises a cost.
+- Heaviest bundling can give several consensus sequences. `POAROVER` gives one.
+- The path of pyrover runs from the start to the end of the sources. The links from the start and into the end have weights like the others. An extra start or end of one source thus loses to other sources that share a link with a higher weight. It can win a tie, as in the example at the top.
+
+## Limits
+
+- Each alignment is exact, but the graph depends on the source order. See the order sensitivity in [Alignment compared](alignment-compared.md).
+- The votes for one token can be split over several links, as in the second example. The path can then miss a token that has the most votes.
+- On a tie of links, the heavier path wins, and this is often the longest one. The tie can be between two sources, as `a c` and `a x c` give `a x c`, or between many sources that all differ, as in the example at the top.
+- Time and memory grow with the number of tokens times the number of nodes. There is no anchor option. The table shows 5 sources with about 10 % errors on one core under Python 3.11. The memory is the peak of the whole process, and the interpreter alone is part of it.
+
+| Tokens | `ROVER` | `POAROVER` |
+| ---: | :--- | :--- |
+| 500 | 0.5 s, 24 MB | 1.1 s, 23 MB |
+| 1,000 | 1.8 s, 31 MB | 4.6 s, 28 MB |
+| 2,000 | 7.1 s, 60 MB | 18.9 s, 51 MB |
+
+## Source
+
+Keys `lee2002` and `lee2003`. The graph, the fusion and the dynamic program come from the authors' draft of Lee, Grasso and Sharlow (2002), dated September 24, 2001. The published article is not read, and it can differ from the draft. The draft only names the heaviest bundle and leaves its method to another paper. Of that paper, Lee (2003), only the abstract is read. It does not state the rule.
+
+The rule of the heaviest link comes from a quoted sentence of the POA program of Lee. No code of that program is used. The tie rule after the path weight, the weighted start and end, the slots and the flag are pyrover's own. See [sources](../sources.md).
+
+---
+[← IterativeROVER](IterativeROVER.md) · [Home](../index.md) · [MinRiskROVER →](MinRiskROVER.md)

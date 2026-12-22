@@ -64,6 +64,7 @@ from pyrover.metrics import (
     wer,
 )
 from pyrover.oracle import OracleROVER
+from pyrover.poa import POAligner, POAROVER
 from pyrover.naive_bayes import NaiveBayesROVER, NaiveBayesVoter
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.mt import TER, ConsensusMT, Shift, ter
@@ -129,6 +130,7 @@ def catalogue() -> dict[str, str]:
         "WeightedROVER": "original",
         "StarROVER": "shamir_lec05",
         "IterativeROVER": "barton1987",
+        "POAROVER": "lee2002",
         "MinRiskROVER": "original",
         "CrowdKitROVER": "pavlichenko2021",
         "SplitMergeROVER": "original",
@@ -263,6 +265,8 @@ __all__ = [
     "StarROVER",
     "IterativeAligner",
     "IterativeROVER",
+    "POAligner",
+    "POAROVER",
     "sum_of_pairs",
     "Slot",
     "SplitMergeCost",

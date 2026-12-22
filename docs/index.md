@@ -21,6 +21,7 @@
 18. [Command line](cli.md): `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` work on files, with no Python code.
 19. [Robustness](robustness.md): the fuzz of the network invariants, its inputs, its invariants and its result.
 20. [Aligners](aligners.md): `given`, `centroid`, centre-star, iterative and positional alignment, compared on sum-of-pairs, order sensitivity and word error rate.
+    - [Alignment compared](algorithms/alignment-compared.md): progressive, iterative, star and POA alignment on simulated sources, with paired intervals.
 21. [Cross-scoring](cross-scoring.md): `cross_posteriors` changes a matrix of model scores into source weights, and the effect in a simulation.
 22. Algorithms:
    - [ROVER](algorithms/ROVER.md): frequency vote.
@@ -32,6 +33,7 @@
    - [WeightedROVER](algorithms/WeightedROVER.md): frequency vote with source weights.
    - [StarROVER](algorithms/StarROVER.md): the centre-star alignment: every source is aligned to the most central source.
    - [IterativeROVER](algorithms/IterativeROVER.md): a base alignment, refined by the realignment of each source with the others.
+   - [POAROVER](algorithms/POAROVER.md): partial order alignment and the heaviest-link consensus path.
    - [MinRiskROVER](algorithms/MinRiskROVER.md): lowest expected edit distance.
    - [CrowdKitROVER](algorithms/CrowdKitROVER.md): the ROVER of Crowd-Kit, with weights and minimum risk.
    - [SplitMergeROVER](algorithms/SplitMergeROVER.md): the Crowd-Kit vote with a repair of split and merged words.

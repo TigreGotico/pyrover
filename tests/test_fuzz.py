@@ -46,7 +46,7 @@ def test_permutation_of_sources_gives_the_same_output():
 
 
 def test_digest_is_the_same_under_two_hash_seeds():
-    n, differ = fuzz.hash_seed_check(150, 0)  # a tie key of hash(str(key)) % 7 differs in 10 of these cases
+    n, differ = fuzz.hash_seed_check(150, 0)  # a tie key of hash(str(key)) % 7 differs in 16 of these cases
     assert (n, differ) == (150, [])
 
 
@@ -58,7 +58,7 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 PLAIN = {
     "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
     "HybridSelect", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
-    "IterativeROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
+    "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
 }
 FITTED = {"BayesROVER", "IROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER"}
 NOT_FUZZED = {

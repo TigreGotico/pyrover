@@ -13,7 +13,7 @@ from pyrover.voting import Candidate, _add, total_weight
 
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
-REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice", "unproposed", "char_vote"}
+REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "unproposed", "char_vote"}
 # a decision with one of these flags was settled by a policy, and no later policy changes it
 FINAL_FLAGS = {"abstained", "kept_anchor", "arbitrated"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]

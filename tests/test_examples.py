@@ -33,6 +33,7 @@ NOT_RUN = {
         'class PositionalAligner:',
         'class StarAligner:',
         'class IterativeAligner:',
+        'class POAligner:',
         '@dataclass(slots=True)',
         'class Voter:',
         '@dataclass(slots=True)',
