@@ -16,6 +16,7 @@ from pyrover.chars import CharROVER, TwoLevelROVER
 from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombination, PosteriorVoter
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, DistanceCost, TimeCost, ZeroOne
+from pyrover.cross import cross_posteriors
 from pyrover.diagnostics import Contest, PairAgreement, PairErrors, agreement, contested, error_overlap
 from pyrover.gaps import MemberGaps
 from pyrover.intervals import (
@@ -246,6 +247,7 @@ __all__ = [
     "union_segments",
     "catalogue",
     "sample_weights",
+    "cross_posteriors",
     "rank",
     "ClassCounts",
     "EditCounts",

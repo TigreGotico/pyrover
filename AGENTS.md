@@ -12,6 +12,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/voting.py` | Voters and the tie chain |
 | `pyrover/result.py`, `pyrover/policies.py` | `Decision`, `Result`, policies |
 | `pyrover/rover.py` | `ROVER` and the network-vote classes |
+| `pyrover/cross.py` | `cross_posteriors`: model scores of each hypothesis to `weights=` |
 | `pyrover/metrics.py`, `pyrover/io.py` | Edit counts, alignment, class counts, oracle WER, readers and writers |
 | `pyrover/intervals.py` | `Interval`, `Labelling`, `IntervalVote`, `DOVER`, `DOVERLap`, `interval_error` |
 | `pyrover/tune.py` | `tune.select`: cross-validated choice of sources and parameters |
