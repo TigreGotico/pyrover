@@ -15,7 +15,7 @@ score(k) = W(k) / W        times null_penalty when k is None
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `weights` | required | One weight for each source. Each weight is finite and greater than 0. `combine(weights=...)` wins over this value. |
-| `null_penalty` | 1.0 | Factor on the score of the null candidate. |
+| `null_penalty` | 1.0 | Factor on the score of the null candidate, finite and 0 or greater. |
 
 Other keyword arguments go to `ROVER`.
 

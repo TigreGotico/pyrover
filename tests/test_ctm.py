@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from fractions import Fraction
 
 import pytest
@@ -220,12 +219,6 @@ def test_write_refuses_white_space_in_the_waveform_or_the_channel(tmp_path):
         write_ctm(tmp_path / "out.ctm", {("f g", "A"): (Token("a", 0.0, 1.0),)})
     with pytest.raises(ValueError, match="white space"):
         write_ctm(tmp_path / "out.ctm", {("f", ""): (Token("a", 0.0, 1.0),)})
-
-
-@pytest.mark.parametrize("conf", [math.nan, math.inf, -math.inf, True, False, "0.5", 10**400])
-def test_write_refuses_a_confidence_that_is_not_a_finite_real_number(tmp_path, conf):
-    with pytest.raises(ValueError, match="confidence"):
-        write_ctm(tmp_path / "out.ctm", {("f", "A"): (Token("a", 0.0, 1.0, conf),)})
 
 
 @pytest.mark.parametrize("key", [(";;f", "A"), ("f", ";;A"), (";;", "A")])

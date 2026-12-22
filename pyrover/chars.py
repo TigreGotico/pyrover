@@ -7,7 +7,7 @@ from pyrover.network import Network, Slot
 from pyrover.policies import _switch
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse_voter
-from pyrover.tokens import Hypothesis, Token
+from pyrover.tokens import Hypothesis, Token, _source_list
 from pyrover.voting import Candidate, FrequencyVoter, _add, form, total_weight
 
 REGIONS = ("aligned", "left")
@@ -48,7 +48,7 @@ class CharROVER(ROVER):
         self.word_conf = word_conf
 
     def _sources(self, hyps, weights):
-        return super()._sources([self._explode(h) if isinstance(h, Hypothesis) else h for h in hyps], weights)
+        return super()._sources([self._explode(h) if isinstance(h, Hypothesis) else h for h in _source_list(hyps)], weights)
 
     def _explode(self, hyp: Hypothesis) -> Hypothesis:
         """A hypothesis of words as a hypothesis of characters. A character has the confidence and the times of its word.
@@ -152,7 +152,7 @@ class TwoLevelROVER(ROVER):
     def _is_contested(self, d) -> bool:
         if self.contested == "tie":
             return "tie" in d.flags
-        winner = next(c for c in d.candidates if c.key == d.key)
+        winner = {c.key: c for c in d.candidates}[d.key]  # by hash: NaN is not equal to itself
         return winner.weight <= _add(c.weight for c in d.candidates) / 2
 
     def _char_vote(self, d, network: Network, total: float) -> None:

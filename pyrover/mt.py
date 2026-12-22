@@ -11,6 +11,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER
+from pyrover.tokens import _source_list
 
 MAX_SHIFT = 10
 MAX_DISTANCE = 50
@@ -344,7 +345,7 @@ class ConsensusMT(ROVER):
 
         The entry of rank r (counted from 1) of list i has the weight `weights[i] / (1 + r)`. Only the rank-1 entries
         can be the skeleton, and an int `skeleton` counts lists."""
-        lists = [list(entries) for entries in lists]
+        lists = [_source_list(entries) for entries in _source_list(lists)]
         if any(not entries for entries in lists):
             raise ValueError("an N-best list needs at least one hypothesis")
         system = self.weights if weights is None else weights

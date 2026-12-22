@@ -8,7 +8,7 @@ from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
-from pyrover.tokens import Hypothesis, Token, _is_number
+from pyrover.tokens import Hypothesis, Token, _check_total, _is_number, _source_list
 from pyrover.voting import (
     AcousticVoter,
     Candidate,
@@ -60,13 +60,14 @@ class ROVER:
 
     def _sources(self, hyps, weights: Sequence[float] | None) -> list[Hypothesis]:
         weights = weights if weights is not None else self.weights
-        hyps = list(hyps)
+        hyps = _source_list(hyps)
         if weights is not None and len(weights) != len(hyps):
             raise ValueError(f"{len(weights)} weights for {len(hyps)} sources")
         sources = [
             Hypothesis.of(h, weight=None if weights is None else weights[i], tokenizer=self.tokenizer)
             for i, h in enumerate(hyps)
         ]
+        _check_total(sources)
         if self.normalizer is not None:
             sources = [
                 dataclasses.replace(h, tokens=tuple(self.normalizer(t) for t in h.tokens))

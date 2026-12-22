@@ -186,7 +186,7 @@ def _time_kind(d: Decision) -> str | None:
 
 
 def _decision_record(d: Decision, network: Network, total: float) -> dict:
-    winner = next((c for c in d.candidates if c.key == d.key), None)
+    winner = {c.key: c for c in d.candidates}.get(d.key)  # by hash: NaN is not equal to itself
     return {
         "index": d.index,
         "form": _form(d.key),

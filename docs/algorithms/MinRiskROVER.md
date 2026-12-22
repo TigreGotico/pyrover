@@ -19,7 +19,7 @@ Ties go, in order, to the higher weight `w'` (the weight in the risk, with `null
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `mbr` | 0.5 | Weight of the distance in the risk, from 0 to 1. Another value raises `ValueError`. |
-| `null_penalty` | 0.8 | Factor on the weight of the null candidate. |
+| `null_penalty` | 0.8 | Factor on the weight of the null candidate, finite and 0 or greater. |
 
 `MinRiskVoter` also takes `distance(form_a, form_b)` for another distance and `tie_break` (`"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"`, `"text_desc"`). Other keyword arguments of `MinRiskROVER` go to `ROVER`.
 

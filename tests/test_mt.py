@@ -119,9 +119,9 @@ def test_constraint_3_reference_words_that_match_already_are_not_a_destination()
 # ---------- TER: the zero-gain rule, the tie rule and the limits
 
 def test_a_huge_max_shift_costs_nothing():
-    start = time.perf_counter()
+    start = time.process_time()  # CPU time leaves out the wait for a core
     assert ter("a b c", "c a b", max_shift=10**8).edits == 1
-    assert time.perf_counter() - start < 0.5
+    assert time.process_time() - start < 0.5
 
 
 def test_the_block_moves_to_the_word_that_the_alignment_pairs_with_the_reference_word():

@@ -5,6 +5,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 from pyrover.network import Network, Slot, Span
+from pyrover.tokens import _is_number
 
 
 @dataclass(slots=True)
@@ -77,6 +78,11 @@ def _add(values) -> float:
     return total
 
 
+def _check_null_penalty(null_penalty) -> None:
+    if not (_is_number(null_penalty) and null_penalty >= 0):
+        raise ValueError(f"null_penalty must be a finite number, 0 or greater, got {null_penalty!r}")
+
+
 def total_weight(net: Network) -> float:
     return _add(net.weight(s) for s in net.order)
 
@@ -84,6 +90,7 @@ def total_weight(net: Network) -> float:
 class FrequencyVoter(Voter):
     def __init__(self, null_penalty: float = 1.0, tie_break=None):
         super().__init__(tie_break)
+        _check_null_penalty(null_penalty)
         self.null_penalty = null_penalty
 
     def vote_weight(self, candidate: Candidate, slot: Slot, net: Network) -> float:
@@ -138,6 +145,12 @@ class ConfidenceVoter(Voter):
             raise ValueError(f"mode must be 'avg', 'max' or 'share', got {mode!r}")
         if null_conf_mode not in ("fixed", "fraction"):
             raise ValueError(f"null_conf_mode must be 'fixed' or 'fraction', got {null_conf_mode!r}")
+        if not (_is_number(alpha) and 0 <= alpha <= 1):
+            raise ValueError(f"alpha must be in [0, 1], got {alpha!r}")
+        if not _is_number(null_conf):
+            raise ValueError(f"null_conf must be a finite number, got {null_conf!r}")
+        if default_conf is not None and not _is_number(default_conf):
+            raise ValueError(f"default_conf must be None or a finite number, got {default_conf!r}")
         self.mode = mode
         self.alpha = alpha
         self.null_conf = null_conf
@@ -194,6 +207,7 @@ class MinRiskVoter(Voter):
         super().__init__(tie_break)
         if not 0 <= mbr <= 1:
             raise ValueError(f"mbr must be in [0, 1], got {mbr}")
+        _check_null_penalty(null_penalty)
         self.mbr = mbr
         self.null_penalty = null_penalty
         self.distance = distance or edit_distance
@@ -238,8 +252,8 @@ class AcousticVoter(Voter):
     score is NaN or positive infinity, when all scores are negative infinity, or when the best outside score leads
     the second by less than `margin`. One negative-infinity score remains usable and gets zero acoustic weight when
     another score is finite. With `null_first`, the slot also falls back when no word has a finite score. The null
-    candidate is then decided first: null against the best word, by the same mix over two classes (word share = the
-    share of all words); the words are then ranked among themselves, and the best word gets the score of the word
+    candidate is then decided first: null against the best word, by the same mix over two classes (the null keeps
+    its own share, the word share is the share of all words); the words are then ranked among themselves, and the best word gets the score of the word
     class. The candidate scores are ranking scores and do not sum to 1."""
 
     def __init__(
@@ -298,7 +312,7 @@ class AcousticVoter(Voter):
         p_word = softmax([outside[best], outside[null]], self.temperature)[0]
         share_word = _add(shares[i] for i in words)
         word_class = self.alpha * share_word + (1 - self.alpha) * p_word
-        candidates[null].score = 1 - word_class
+        candidates[null].score = self.alpha * shares[null] + (1 - self.alpha) * (1 - p_word)
         within = softmax([outside[i] for i in words], self.temperature)
         mixed = [self.alpha * shares[i] / share_word + (1 - self.alpha) * p for i, p in zip(words, within)]
         top_mixed = max(mixed)

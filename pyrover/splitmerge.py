@@ -36,7 +36,7 @@ def distance(a: str, b: str) -> float:
 
 
 class JoinSplits:
-    """Join runs of 2 to `max_n` tokens of one source that another source wrote as one token.
+    """Join runs of 2 to `max_n` `str` tokens of one source that another source wrote as one `str` token.
 
     `convention` maps a form to its canonical form. A run whose form is a key is joined whatever the
     other sources wrote, and the joined value is the canonical form.
@@ -63,7 +63,7 @@ class JoinSplits:
 
     def join(self, hypotheses: Sequence[Hypothesis]) -> list[Hypothesis]:
         """The hypotheses with the joins applied. A joined token is a `_Joined`."""
-        vocab = [{str(t.value) for t in h.tokens} for h in hypotheses]
+        vocab = [{t.value for t in h.tokens if isinstance(t.value, str)} for h in hypotheses]
         joined = []
         for i, hyp in enumerate(hypotheses):
             others = set().union(*(v for j, v in enumerate(vocab) if j != i)) - vocab[i]
@@ -76,11 +76,11 @@ class JoinSplits:
 
         A token that the table produced takes no part: the table writes its slot.
         """
-        values = {str(t.value) for h in joined for t in h.tokens if _is_joined(t) and not t.tabled}
+        values = {t.value for h in joined for t in h.tokens if _is_joined(t) and not t.tabled}
         forms: dict[str, dict[str, float]] = {v: {} for v in values}
         for hyp in joined:
             for t in hyp.tokens:
-                value = str(t.value)
+                value = t.value
                 if value in values and not (_is_joined(t) and t.tabled):
                     form = t.form if _is_joined(t) else value
                     forms[value][form] = forms[value].get(form, 0.0) + hyp.weight
@@ -94,14 +94,14 @@ class JoinSplits:
         while k < len(tokens):
             for n in range(self.max_n, 1, -1):
                 run = tokens[k : k + n]
-                if len(run) < n:
+                if len(run) < n or not all(isinstance(t.value, str) for t in run):
                     continue
-                form = " ".join(str(t.value) for t in run)
+                form = " ".join(t.value for t in run)
                 if form in self.convention:
                     out.append(_join_tokens(self.convention[form], run, form, tabled=True))
                 elif form in self._canonical:
                     out.append(_join_tokens(form, run, form, tabled=True))
-                elif (value := "".join(str(t.value) for t in run)) in others:
+                elif (value := "".join(t.value for t in run)) in others:
                     out.append(_join_tokens(self.convention.get(value, value), run, form, tabled=value in self.convention))
                 else:
                     continue
@@ -109,8 +109,8 @@ class JoinSplits:
                 break
             else:
                 token = tokens[k]
-                if str(token.value) in self.convention:
-                    token = _join_tokens(self.convention[str(token.value)], (token,), str(token.value), tabled=True)
+                if isinstance(token.value, str) and token.value in self.convention:
+                    token = _join_tokens(self.convention[token.value], (token,), token.value, tabled=True)
                 out.append(token)
                 k += 1
         return dataclasses.replace(hyp, tokens=tuple(out))
@@ -162,12 +162,15 @@ class SplitMergeCost(Cost):
         if len(tokens) == 1:
             if net.key((tokens[0].value,)) in slot.weights:
                 return 0.0
-            return self._nearest(str(tokens[0].value), slot)
-        form = " ".join(str(t.value) for t in tokens)
-        if any(_word(k) == form for k in slot.weights):
+            return self._nearest(str(tokens[0].value), slot.weights)
+        if not all(isinstance(t.value, str) for t in tokens):
+            return None
+        keys = [k for k in slot.weights if all(isinstance(v, str) for v in (k if isinstance(k, Span) else (k,)))]
+        form = " ".join(t.value for t in tokens)
+        if any(_word(k) == form for k in keys):
             c = 0.0
         else:
-            c = self._nearest(form, slot)
+            c = self._nearest(form, keys)
         return c + 0.5 if c <= self.max21 else None
 
     def split(self, token, slots, net):
@@ -180,8 +183,8 @@ class SplitMergeCost(Cost):
         return 0.0 if None in slot.weights else 1.0
 
     @staticmethod
-    def _nearest(word: str, slot: Slot) -> float:
-        return min((distance(word, _word(k)) for k in slot.weights if k is not None), default=1.0)
+    def _nearest(word: str, keys) -> float:
+        return min((distance(word, _word(k)) for k in keys if k is not None), default=1.0)
 
 
 class SplitMergeROVER(CrowdKitROVER):
@@ -232,7 +235,7 @@ class SplitMergeROVER(CrowdKitROVER):
 
 def _supported_by_join(decision, network: Network) -> bool:
     """True when a supporter of the winning key has a token joined from 2 or more tokens, or a cell of 2 or more tokens."""
-    winner = next(c for c in decision.candidates if c.key == decision.key)
+    winner = {c.key: c for c in decision.candidates}[decision.key]  # by hash: NaN is not equal to itself
     return any(
         len(cell) > 1 or any(isinstance(t, _Joined) and len(t.parts) > 1 for t in cell)
         for cell in (network.tokens(decision.index, s) for s in winner.sources)
@@ -241,7 +244,7 @@ def _supported_by_join(decision, network: Network) -> bool:
 
 def _supported_by_table(decision, network: Network) -> bool:
     """True when a source that supports the winning key wrote a token that the table produced."""
-    winner = next(c for c in decision.candidates if c.key == decision.key)
+    winner = {c.key: c for c in decision.candidates}[decision.key]  # by hash: NaN is not equal to itself
     return any(is_tabled(network.tokens(decision.index, s)) for s in winner.sources)
 
 

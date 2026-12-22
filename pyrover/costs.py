@@ -170,7 +170,7 @@ class TimeCost(Cost):
             raise ValueError(f"untimed must be None, or finite and 0 or more, got {untimed!r}")
         self.mismatch = mismatch
         self.untimed = untimed
-        self._memo = weakref.WeakKeyDictionary()  # network -> (merge order, {id(slot): (slot, timed cells)}); dies with the network
+        self._memo = weakref.WeakKeyDictionary()  # network -> ((change count, merge order), {id(slot): (slot, timed cells)}); dies with the network
 
     def match(self, tokens, slot, net):
         if len(tokens) > 1:
@@ -237,10 +237,11 @@ class TimeCost(Cost):
 
     def _cells(self, slots, net):
         """`_timed_cells` of each slot. The row of every token of one alignment reads the same cells,
-        and a merge changes `net.order`, so the memo is kept until then."""
+        so the memo is kept until the next `seed`, `merge` or `remove`, or another `net.order` (`POAligner` sets it)."""
         entry = self._memo.get(net)
-        if entry is None or entry[0] != net.order:
-            entry = self._memo[net] = (net.order, {})
+        state = net._changes, net.order
+        if entry is None or entry[0] != state:
+            entry = self._memo[net] = (state, {})
         found = entry[1]
         cells = []
         for slot in slots:

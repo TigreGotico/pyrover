@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pyrover.align import PositionalAligner
 from pyrover.network import Network
 from pyrover.rover import ROVER, _refuse_voter
-from pyrover.tokens import _is_number
+from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter, _add
 
 SCHEMES = ("majority", "tot_precision", "tag_precision", "precision_recall")
@@ -172,7 +172,7 @@ def read_items(rover: ROVER, hyps_list, references):
     """Check the items of a `fit` and read their tags, with the normalizer of the rover.
 
     Returns the number of sources and, for each item, the tag lists of its sources and its reference tags."""
-    items = [list(hyps) for hyps in hyps_list]
+    items = [_source_list(hyps) for hyps in hyps_list]
     references = list(references)
     if not items:
         raise ValueError("hyps_list is empty")

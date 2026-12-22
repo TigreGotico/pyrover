@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.metrics import edit_counts
-from pyrover.tokens import Hypothesis
+from pyrover.tokens import Hypothesis, _source_list
 
 MAX_ALL = 12
 
@@ -79,8 +79,8 @@ def _combined_values(engine, sources, words: bool) -> list:
 def _check(items: Sequence[Item], ks, grid, subsets) -> tuple[int, tuple[int, ...]]:
     if not items:
         raise ValueError("no items")
-    n = len(items[0].sources)
-    if any(len(it.sources) != n for it in items):
+    n = len(_source_list(items[0].sources))
+    if any(len(_source_list(it.sources)) != n for it in items):
         raise ValueError("the items have different numbers of sources")
     if subsets not in ("prefix", "all"):
         raise ValueError(f"unknown subsets {subsets!r}")

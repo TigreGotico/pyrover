@@ -14,8 +14,8 @@ score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `alpha` | 0.7 | Weight of the vote share. |
-| `null_conf` | 0.6 | Confidence of a null cell. |
+| `alpha` | 0.7 | Weight of the vote share, from 0 to 1. |
+| `null_conf` | 0.6 | Confidence of a null cell, a finite number. |
 | `default_conf` | `None` | Confidence for a token without `conf`. With `None`, a missing confidence raises `ValueError`. |
 
 Other keyword arguments go to `ROVER`.

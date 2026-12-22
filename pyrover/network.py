@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass, field
 
-from pyrover.tokens import Hypothesis, Token
+from pyrover.tokens import Hypothesis, Token, _check_total
 
 
 class Span(tuple):
@@ -44,10 +44,12 @@ class Network:
         if key(()) is not None:
             raise ValueError("key(()) must be None: the empty cell is the null candidate")
         self.sources = tuple(sources)
+        _check_total(self.sources)
         self.order: tuple[int, ...] = ()
         self.slots: list[Slot] = []
         self.key = key
         self.approximate = False
+        self._changes = 0  # counts the changes of the slots, for caches of a cost
         self.dropped: tuple[Hypothesis, ...] = ()
 
     def values(self, slot: int, source: int) -> tuple:
@@ -120,6 +122,7 @@ class Network:
         )
 
     def _reweigh(self) -> None:
+        self._changes += 1
         for j, slot in enumerate(self.slots):
             weights: dict[Hashable, float] = {}
             for s in self.order:

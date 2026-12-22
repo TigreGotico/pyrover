@@ -4,10 +4,10 @@
 
 ## Part 1: join the splits
 
-`JoinSplits` runs before alignment. It is always on. Let `V_i` be the set of token values of source `i`. Let `O_i` be the union of `V_j` for every other source `j`, minus `V_i`.
+`JoinSplits` runs before alignment. It is always on. It joins only a run of `str` tokens, and only to a `str` value of another source. A value that is not a `str` is never joined and never changed. Let `V_i` be the set of `str` token values of source `i`. Let `O_i` be the union of `V_j` for every other source `j`, minus `V_i`.
 
 1. Scan source `i` from left to right with index `k`.
-2. At `k`, try `n = 3`, then `n = 2`. When the tokens `k` to `k + n - 1` joined with no separator are in `O_i`, replace them by one token with the joined value. Record the occurrence of the form (the `n` tokens joined with one space). Move `k` on by `n`. Otherwise keep the token and move `k` on by 1.
+2. At `k`, try `n = 3`, then `n = 2`. Skip a run that holds a value that is not a `str`. When the tokens `k` to `k + n - 1` joined with no separator are in `O_i`, replace them by one token with the joined value. Record the occurrence of the form (the `n` tokens joined with one space). Move `k` on by `n`. Otherwise keep the token and move `k` on by 1.
 3. After all sources are scanned, look at each token of each new token list. When its value is a joined value and it is also a token of the original list of the same source, record the occurrence of the merged form (the value itself).
 4. Vote on the new token lists as `CrowdKitROVER` does.
 5. The spelling of a joined value is the recorded form with the largest key `(summed weight, length, form)`. Each occurrence adds the weight of its source. A winning token that holds a joined value is written with the spelling.
@@ -30,6 +30,8 @@ With `align21=True`, the alignment cost changes. The normalised distance of two 
 | Insert | 1. |
 | Split | not allowed. |
 
+The 2:1 move needs two `str` values. It compares them only with the candidates that are `str` values, and with the cells that hold only `str` values.
+
 The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this order. The cell of a 2:1 move holds two tokens. Its key is `Span((a, b))`, with the form "a b". It is a different candidate from "ab". Part 1 runs before Part 2. With `align21=True` and `mbr > 0`, the risk distance joins the two words of a `Span` key without a space, so "porta bagagli" is measured as "portabagagli". A custom voter for this case passes `join=""`.
 
 ## Part 3: the convention table
@@ -37,7 +39,7 @@ The boundary is `unit`. Ties go to the pair, delete, insert, merge, in this orde
 Sources can write one word in several ways that the vote does not see as one word, for example "sopra tutto" and "sopratutto". The option `convention` is a mapping from a form to its canonical form. A form is one token value, or several token values joined with one space (the form that Part 1 records). Example: `{"sopra tutto": "soprattutto", "sopratutto": "soprattutto"}`.
 
 1. Part 1 tries each run of 2 to `max_n` tokens. When the form of the run is a key of the table, or is a canonical form that has spaces, the run is joined, even when no other source wrote it as one token. The joined value is the canonical form. A run that is equal to a canonical form with spaces is joined and flagged as well, so a table `{"soprattutto": "sopra tutto"}` gives the decision the flag `convention` when all sources wrote "sopra tutto". A run that Part 1 joins because another source wrote its letters as one token is mapped too: when that one token is a key, the joined value is the canonical form.
-2. A single token whose value is a key becomes a joined token with the canonical form as its value. It keeps the times and the confidence of the token.
+2. A single token whose value is a `str` and a key becomes a joined token with the canonical form as its value. It keeps the times and the confidence of the token.
 3. A decision is written with the canonical form, whatever the weights of the forms, when a source that supports the winning value wrote a token that the table produced. The flag is set for each decision on its own: a decision where all sources wrote the canonical form themselves has no flag. When the canonical form has spaces, the decision gets one token for each word, with the rules of Part 1 for the times. The decision gets the flag `convention`, and not the flag `split_merge`.
 4. A form that is not in the table is not changed. With `convention=None`, the output is the same as without Part 3.
 

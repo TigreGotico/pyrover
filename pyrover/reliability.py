@@ -8,7 +8,7 @@ from collections.abc import Callable, Hashable, Mapping, Sequence
 
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse_voter
-from pyrover.tokens import Hypothesis, _is_number
+from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
 CLIP = 1e-6  # fit keeps each accuracy in [CLIP, 1 - CLIP]
@@ -174,7 +174,7 @@ class _Fitted:
     by = "index"
 
     def _items(self, hyps_list) -> list[list]:
-        items = [list(hyps) for hyps in hyps_list]
+        items = [_source_list(hyps) for hyps in hyps_list]
         if not items:
             raise ValueError("hyps_list is empty")
         if not items[0]:

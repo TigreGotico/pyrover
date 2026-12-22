@@ -88,9 +88,9 @@ def test_consensus_mt_equals_the_build_with_the_plain_search(monkeypatch):
 
 def test_the_fuzz_case_that_took_31_seconds_gives_the_same_text_in_a_few():
     kind, hyps, spec = fuzz.generate(random.Random(FUZZ_SEED))
-    start = time.perf_counter()
+    start = time.process_time()  # CPU time leaves out the wait for a core
     result = fuzz.build_engine(spec, len(hyps)).combine(hyps)
-    seconds = time.perf_counter() - start
+    seconds = time.process_time() - start
     assert result.text == FUZZ_TEXT
-    # 3.7 s on the development laptop; the fuzz alarm is 20 s.
+    # 3.7 s of CPU on an idle laptop, about 8 s when other processes share the cores; the fuzz alarm is 20 s.
     assert seconds < 15

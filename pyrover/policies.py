@@ -352,16 +352,18 @@ class Protect:
                 continue
             has_reference = reference is not None and reference not in silent.get(decision.index, ())
             ref_key = network.key(network.values(decision.index, reference)) if has_reference else None
-            if has_reference and ref_key not in {c.key for c in decision.candidates}:
+            candidates = {c.key: c for c in decision.candidates}  # by hash: NaN is not equal to itself
+            if has_reference and ref_key not in candidates:
                 # LVROVER counts only the tokens on the path: the reference token can be off it
                 has_reference = False
-            if has_reference and ref_key != decision.key and self.action != "keep_anchor":
+            overrides = has_reference and candidates[ref_key] is not candidates.get(decision.key)
+            if overrides and self.action != "keep_anchor":
                 decision.flags.add("critical_override")
             if self.action == "abstain":
                 _mask_decision(decision, network, self.mask)
             elif self.action == "keep_anchor" and has_reference:
-                if ref_key != decision.key:
-                    _switch(decision, next(c for c in decision.candidates if c.key == ref_key), network)
+                if overrides:
+                    _switch(decision, candidates[ref_key], network)
                 decision.flags.add("kept_anchor")
 
     def _reference(self, result: Result) -> int | None:

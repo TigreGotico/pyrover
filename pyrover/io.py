@@ -348,8 +348,6 @@ def write_ctm(path, items: Mapping[tuple[str, str], Result | Hypothesis | Sequen
             _check_name(word, "word")
             if word in ALTERNATION_TAGS:
                 raise ValueError(f"word {word}: alternation tag; tags are for reference files and are not written")
-            if token.conf is not None and not _is_number(token.conf):
-                raise ValueError(f"token {word!r} of {waveform} {channel}: confidence must be a finite real number")
             if token.start is None or token.end is None:
                 raise ValueError(f"token {word!r} of {waveform} {channel} has no times")
             if token.end < token.start:

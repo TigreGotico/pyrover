@@ -168,7 +168,7 @@ def contested(results: Sequence[Result]) -> Contest:
             if len(d.candidates) < 2:
                 continue
             many += 1
-            winner = None if "abstained" in d.flags else next((c for c in d.candidates if c.key == d.key), None)
+            winner = None if "abstained" in d.flags else {c.key: c for c in d.candidates}.get(d.key)  # by hash: NaN is not equal to itself
             if winner is None or not winner.sources:
                 unmatched += 1
                 continue

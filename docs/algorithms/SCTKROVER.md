@@ -31,7 +31,7 @@ With unit weights, `"meth1"`, `"avgconf"` and `"maxconf"` are the formulas of th
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `method` | `"avgconf"` | One of the four methods above. |
-| `alpha` | 1.0 | Weight of the vote share. With 1.0 the score ignores confidences. |
+| `alpha` | 1.0 | Weight of the vote share, from 0 to 1. With 1.0 the score ignores confidences. |
 | `null_conf` | 0.0 | Confidence of a null cell for the fixed methods. |
 | `default_conf` | `None` | Confidence for a token without `conf`. With `alpha = 1.0` no confidence is read, so sources without confidences work. |
 | `time_align` | `False` | `True` aligns with `TimeCost()`, as `rover -T` does (key `sctk_time_distance`). The sources need word times. Giving `cost` as well raises `ValueError`. See [costs](../costs.md). |

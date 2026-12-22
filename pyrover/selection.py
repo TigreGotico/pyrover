@@ -11,7 +11,7 @@ from pyrover.metrics import edit_counts
 from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.splitmerge import _unjoin
-from pyrover.tokens import Hypothesis, Token, _is_number
+from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
 from pyrover.voting import _add
 
 TIE = 1e-12
@@ -119,6 +119,8 @@ class ConfidenceSelect(Select):
     """The source with the highest mean token confidence times its weight."""
 
     def __init__(self, default_conf: float | None = None, **kwargs):
+        if default_conf is not None and not _is_number(default_conf):
+            raise ValueError(f"default_conf must be None or a finite number, got {default_conf!r}")
         super().__init__(**kwargs)
         self.default_conf = default_conf
 
@@ -219,7 +221,7 @@ class HybridSelect(Select):
         self.min_agreement = min_agreement
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Selection:
-        hyps = list(hyps)
+        hyps = _source_list(hyps)
         if not hyps:
             raise ValueError("no source to choose from")
         result = self.rover.combine(hyps, weights)

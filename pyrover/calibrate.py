@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pyrover.metrics import alignment
-from pyrover.tokens import Hypothesis, Token, _is_number
+from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
 
 FLOOR = 1e-7  # sclite clamps a confidence to [FLOOR, 1 - FLOOR]
 CEILING = 1 - FLOOR
@@ -240,7 +240,7 @@ class Calibrate:
 
     def fit(self, hyps_list, references, *, tokenizer: Callable[[str], list] = str.split) -> Calibrate:
         """`hyps_list[j]` holds the sources of item j and `references[j]` its reference."""
-        items = [[Hypothesis.of(h) for h in hyps] for hyps in hyps_list]
+        items = [[Hypothesis.of(h) for h in _source_list(hyps)] for hyps in hyps_list]
         references = list(references)
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")
@@ -283,7 +283,7 @@ class Calibrate:
         """New hypotheses with calibrated `conf`. A token without `conf` and a source without calibrator stay as they are."""
         if self.calibrators is None:
             raise ValueError("call fit() first")
-        hyps = [Hypothesis.of(h) for h in hyps]
+        hyps = [Hypothesis.of(h) for h in _source_list(hyps)]
         if len(hyps) != len(self.calibrators):
             raise ValueError(f"{len(hyps)} sources, but {len(self.calibrators)} at fit")
         out = []

@@ -4,6 +4,7 @@ import dataclasses
 import math
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass, field
+from fractions import Fraction
 from numbers import Real
 from typing import Any
 
@@ -20,6 +21,18 @@ def _is_number(x) -> bool:
         return False
 
 
+def _source_list(hyps) -> list:
+    """A list of sources as a `list`. A `str` is refused: it would be one source per character."""
+    if isinstance(hyps, str):
+        raise TypeError(f"expected a list of sources, got the str {hyps!r}: pass a list, for example [text]")
+    return list(hyps)
+
+
+def _check_total(sources) -> None:
+    if not math.isfinite(sum(float(h.weight) for h in sources)):
+        raise ValueError("the sum of the source weights is too large for a float")
+
+
 @dataclass(frozen=True, slots=True)
 class Token:
     value: Hashable
@@ -31,7 +44,7 @@ class Token:
     def __post_init__(self):
         if self.value is None:
             raise ValueError("Token.value must not be None")
-        for name in ("start", "end"):
+        for name in ("start", "end", "conf"):
             x = getattr(self, name)
             if x is not None and not _is_number(x):
                 raise ValueError(f"Token.{name} must be a finite number or None, got {x!r}")
@@ -45,8 +58,11 @@ class Hypothesis:
     meta: dict | None = field(default=None, compare=False, hash=False)
 
     def __post_init__(self):
-        if not (math.isfinite(self.weight) and self.weight > 0):
+        if not (_is_number(self.weight) and self.weight > 0):
             raise ValueError(f"weight must be finite and greater than 0, got {self.weight!r}")
+        if not isinstance(self.weight, (int, Fraction)):
+            # a narrow float type, such as numpy.float32, would overflow in the sums of the vote
+            object.__setattr__(self, "weight", float(self.weight))
 
     @classmethod
     def of(

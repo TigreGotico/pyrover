@@ -6,14 +6,14 @@ from collections.abc import Sequence
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse_voter
-from pyrover.tokens import Hypothesis, _is_number
+from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import FrequencyVoter
 
 class NBestList:
     """The N-best hypotheses of one system with their log scores s_j(h|X)."""
 
     def __init__(self, hypotheses, scores: Sequence[Sequence[float]], lambdas: Sequence[float] | None = None, source: str = ""):
-        hypotheses = list(hypotheses)
+        hypotheses = _source_list(hypotheses)
         scores = [list(row) for row in scores]
         if not hypotheses:
             raise ValueError("an N-best list needs at least one hypothesis")
@@ -58,7 +58,7 @@ class NBestROVER(ROVER):
         super().__init__(voter=FrequencyVoter(), order=order, weights=weights, **rover_kwargs)
 
     def align(self, nbest_lists, weights: Sequence[float] | None = None) -> Network:
-        kept, dropped = self._split(list(nbest_lists), weights)
+        kept, dropped = self._split(_source_list(nbest_lists), weights)
         network = self.aligner.build(self.prepare(kept))
         network.dropped = dropped
         return network

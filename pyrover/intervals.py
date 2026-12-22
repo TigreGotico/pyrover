@@ -6,9 +6,10 @@ import itertools
 import math
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any, NamedTuple
 
-from pyrover.tokens import _is_number
+from pyrover.tokens import _is_number, _source_list
 
 SPEECH_RULES = ("total", "winner")
 RANK_EXPONENT = 0.1
@@ -380,7 +381,7 @@ def _check_speech(speech: str) -> None:
 
 
 def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelling]:
-    sources = [Labelling.of(x) for x in labellings]
+    sources = [Labelling.of(x) for x in _source_list(labellings)]
     if any(s.overlap for s in sources):
         raise ValueError(f"{who} needs sources with no overlap; use DOVERLap for Labelling(overlap=True)")
     return sources
@@ -394,7 +395,12 @@ def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | Non
         raise ValueError(f"{len(weights)} weights for {len(sources)} sources")
     for w in weights:
         _check_weight(w, "a weight")
-    return [s.weight * w for s, w in zip(sources, weights)]
+    # A product of int, float and Fraction is safe. Of two narrow types, such as numpy.uint8, it would wrap.
+    safe = {int, float, Fraction}
+    return [
+        s.weight * w if {type(s.weight), type(w)} <= safe else float(s.weight) * float(w)
+        for s, w in zip(sources, weights)
+    ]
 
 
 class IntervalVote:
@@ -688,7 +694,7 @@ class DOVERLap:
         self.weights, self.overlap, self.tie, self.rank, self.max_tuples = weights, overlap, tie, rank, max_tuples
 
     def combine(self, labellings: Iterable[Any]) -> IntervalResult:
-        sources = [Labelling.of(x, overlap=True) for x in labellings]
+        sources = [Labelling.of(x, overlap=True) for x in _source_list(labellings)]
         if not sources:
             return IntervalResult((), (), (), (), ())
         names = [_labels(s.intervals) for s in sources]

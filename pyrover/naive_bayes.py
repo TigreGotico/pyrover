@@ -6,7 +6,7 @@ from collections.abc import Hashable
 
 from pyrover.reliability import _Fitted
 from pyrover.rover import ROVER, _refuse_voter
-from pyrover.tokens import _is_number
+from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
 ORDERS = ("accuracy", "given")
@@ -75,7 +75,7 @@ class NaiveBayesROVER(_Fitted, ROVER):
     def align(self, hyps, weights=None):
         if weights is not None:
             raise TypeError(f"{type(self).__name__} takes no weights")
-        hyps = list(hyps)
+        hyps = _source_list(hyps)
         if self.accuracies is not None and not self._fitting and len(hyps) != len(self.accuracies):
             raise ValueError(f"fitted with {len(self.accuracies)} sources, {len(hyps)} sources given")
         return super().align(hyps)

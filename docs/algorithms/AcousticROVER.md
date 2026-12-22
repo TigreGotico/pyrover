@@ -21,7 +21,7 @@ The vote falls back to the plain share `W(k) / W` in these cases:
 
 One negative-infinity score remains usable. It gets zero acoustic weight when another score is finite. A scorer list with a length different from the candidate count raises `ValueError`.
 
-With `null_first=True`, the vote decides null against a word first (`zhang2006`). The word class has the share of all words and the outside score of the best word. When the word class wins, the words are ranked by the same formula among themselves, and the best word gets the score of the word class. The candidate scores are ranking scores and do not sum to 1.
+With `null_first=True`, the vote decides null against a word first (`zhang2006`). The word class has the share of all words and the outside score of the best word. The two classes use the formula above: the null has `alpha` times its own share, and the word class has `alpha` times the share of all words. With [member gaps](../gaps.md), a silent source adds to neither share, so the two shares sum to less than 1. When the word class wins, the words are ranked by the same formula among themselves, and the best word gets the score of the word class. The candidate scores are ranking scores and do not sum to 1.
 
 The candidates are only the words that the sources wrote. More alternatives give more false choices (`hoffmeister2008`).
 

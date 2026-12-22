@@ -10,7 +10,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot
 from pyrover.rover import ROVER
-from pyrover.tokens import Hypothesis, Token, _is_number
+from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
 from pyrover.voting import Candidate, Voter, _add, build_candidates, total_weight
 
 SUM_TOLERANCE = 1e-6
@@ -113,7 +113,7 @@ class BinCost(Cost):
     anchors = False  # two equal bins cost more than 0 in a slot of other bins
 
     def __init__(self):
-        self._memo = None  # (network, merge order, {id(slot): (slot, mean)}), valid until the next merge
+        self._memo = None  # (network, (change count, merge order), {id(slot): (slot, mean)})
 
     def match(self, tokens, slot, net):
         return self._row(tokens[0], (slot,), net)[0]
@@ -144,8 +144,9 @@ class BinCost(Cost):
 
     def _mean(self, slot, net) -> dict:
         memo = self._memo
-        if memo is None or memo[0] is not net or memo[1] != net.order:
-            memo = self._memo = (net, net.order, {})
+        state = net._changes, net.order
+        if memo is None or memo[0] is not net or memo[1] != state:
+            memo = self._memo = (net, state, {})
         found = memo[2]
         entry = found.get(id(slot))
         if entry is None:
@@ -204,7 +205,7 @@ class ConfusionNetworkCombination(ROVER):
 
     def _sources(self, hyps, weights: Sequence[float] | None) -> list[Hypothesis]:
         weights = weights if weights is not None else self.weights
-        hyps = list(hyps)
+        hyps = _source_list(hyps)
         if weights is not None and len(weights) != len(hyps):
             raise ValueError(f"{len(weights)} weights for {len(hyps)} sources")
         sources = []
