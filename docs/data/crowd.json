@@ -4,6 +4,93 @@
   "alpha": 0.025,
   "metric": "mean per-recording WER in percent"
  },
+ "prior": 10,
+ "prior_sweep_dev_clean": {
+  "0": {
+   "AgreementROVER(by=source)": {
+    "mean_wer": 6.341020061967248,
+    "pooled_wer": 5.676261902135951
+   },
+   "BayesROVER(by=source)": {
+    "mean_wer": 6.290384313405729,
+    "pooled_wer": 5.599058858130216
+   },
+   "DawidSkeneROVER(by=source)": {
+    "mean_wer": 6.343559861954327,
+    "pooled_wer": 5.672585566707107
+   }
+  },
+  "1": {
+   "AgreementROVER(by=source)": {
+    "mean_wer": 6.342561559069233,
+    "pooled_wer": 5.678100069850373
+   },
+   "BayesROVER(by=source)": {
+    "mean_wer": 6.2628788034310094,
+    "pooled_wer": 5.578839013271571
+   },
+   "DawidSkeneROVER(by=source)": {
+    "mean_wer": 6.340476867750358,
+    "pooled_wer": 5.672585566707107
+   }
+  },
+  "10": {
+   "AgreementROVER(by=source)": {
+    "mean_wer": 6.360679204844213,
+    "pooled_wer": 5.698319914709018
+   },
+   "BayesROVER(by=source)": {
+    "mean_wer": 6.273478192937605,
+    "pooled_wer": 5.6045733612734825
+   },
+   "DawidSkeneROVER(by=source)": {
+    "mean_wer": 6.349940284474044,
+    "pooled_wer": 5.685452740708063
+   }
+  },
+  "100": {
+   "AgreementROVER(by=source)": {
+    "mean_wer": 6.413513549455286,
+    "pooled_wer": 5.742435939855152
+   },
+   "BayesROVER(by=source)": {
+    "mean_wer": 6.3739833968145625,
+    "pooled_wer": 5.698319914709018
+   },
+   "DawidSkeneROVER(by=source)": {
+    "mean_wer": 6.409663848589148,
+    "pooled_wer": 5.74059777214073
+   }
+  },
+  "3": {
+   "AgreementROVER(by=source)": {
+    "mean_wer": 6.346965836503477,
+    "pooled_wer": 5.6817764052792175
+   },
+   "BayesROVER(by=source)": {
+    "mean_wer": 6.27501036337981,
+    "pooled_wer": 5.588029851843682
+   },
+   "DawidSkeneROVER(by=source)": {
+    "mean_wer": 6.344331632718252,
+    "pooled_wer": 5.678100069850373
+   }
+  },
+  "30": {
+   "AgreementROVER(by=source)": {
+    "mean_wer": 6.3878140540480395,
+    "pooled_wer": 5.7148634241388185
+   },
+   "BayesROVER(by=source)": {
+    "mean_wer": 6.311390711849012,
+    "pooled_wer": 5.64317488327635
+   },
+   "DawidSkeneROVER(by=source)": {
+    "mean_wer": 6.383656856243891,
+    "pooled_wer": 5.716701591853241
+   }
+  }
+ },
  "splits": {
   "dev-clean": {
    "B": 2000,
@@ -96,7 +183,47 @@
    "empty_answers": 11,
    "empty_references": 0,
    "recordings": 2703,
-   "seed": 0
+   "seed": 0,
+   "worker_classes": {
+    "AgreementROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.2794014925921841,
+      "high": -0.19193857965451055,
+      "low": -0.37151348879743945
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.5588029851843682,
+      "high": -0.44917257683215134,
+      "low": -0.6682203852736608
+     },
+     "mean_wer": 6.360679204844213,
+     "pooled_wer": 5.698319914709018,
+     "seconds": 65.37796613696264
+    },
+    "DawidSkeneROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.29226866659314,
+      "high": -0.20041567695961998,
+      "low": -0.3944993393996911
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.571670159185324,
+      "high": -0.45540933051242516,
+      "low": -0.6902233614060784
+     },
+     "mean_wer": 6.349940284474044,
+     "pooled_wer": 5.685452740708063,
+     "seconds": 12.33050810097484
+    }
+   },
+   "workers": {
+    "answers_per_worker": {
+     "median": 13.0,
+     "q1": 6.0,
+     "q3": 28.0
+    },
+    "workers": 748
+   }
   },
   "dev-other": {
    "B": 2000,
@@ -189,7 +316,64 @@
    "empty_answers": 10,
    "empty_references": 0,
    "recordings": 2864,
-   "seed": 0
+   "seed": 0,
+   "worker_classes": {
+    "AgreementROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.5221009656905079,
+      "high": -0.3974068201433073,
+      "low": -0.6470542515156226
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -1.1325272827196358,
+      "high": -0.9780664229602551,
+      "low": -1.297055387235391
+     },
+     "mean_wer": 12.692473335623784,
+     "pooled_wer": 11.517625814556018,
+     "seconds": 117.79486003599595
+    },
+    "BayesROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": 0.14328334772709428,
+      "high": 0.26172386179417567,
+      "low": 0.02746983223781026
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.4671429693020334,
+      "high": -0.3588398824897967,
+      "low": -0.5777041681454316
+     },
+     "fit_seconds": 5.060049013001844,
+     "mean_wer": 13.24611294029829,
+     "pooled_wer": 12.18301012797362,
+     "seconds": 6.038934706011787
+    },
+    "DawidSkeneROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.5750961764936798,
+      "high": -0.44658949813754156,
+      "low": -0.713507085521752
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -1.1855224935228077,
+      "high": -1.018066262578709,
+      "low": -1.3609455818435698
+     },
+     "mean_wer": 12.666376500545411,
+     "pooled_wer": 11.464630603752846,
+     "seconds": 13.582792401954066
+    }
+   },
+   "workers": {
+    "answers_per_worker": {
+     "median": 7.0,
+     "q1": 6.0,
+     "q3": 15.0
+    },
+    "share_of_answers_by_workers_of_dev_clean": 0.27878092577813246,
+    "workers": 1353
+   }
   },
   "test-clean": {
    "B": 2000,
@@ -282,7 +466,64 @@
    "empty_answers": 1,
    "empty_references": 0,
    "recordings": 2620,
-   "seed": 0
+   "seed": 0,
+   "worker_classes": {
+    "AgreementROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.2833992696287279,
+      "high": -0.19269679159841988,
+      "low": -0.3728813559322034
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.644780888618381,
+      "high": -0.5391354577837681,
+      "low": -0.7494297816878462
+     },
+     "mean_wer": 6.930933361786868,
+     "pooled_wer": 6.0084449178332315,
+     "seconds": 68.69266257603886
+    },
+    "BayesROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.01902008520998174,
+      "high": 0.0647816477402637,
+      "low": -0.10436234606553955
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.3804017041996348,
+      "high": -0.2978032178217822,
+      "low": -0.4689331770222743
+     },
+     "fit_seconds": 5.060049013001844,
+     "mean_wer": 7.152828981237017,
+     "pooled_wer": 6.272824102251978,
+     "seconds": 6.07191271497868
+    },
+    "DawidSkeneROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.2929093122337188,
+      "high": -0.201436661472388,
+      "low": -0.38566076544479544
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.6542909312233719,
+      "high": -0.5450678011167243,
+      "low": -0.763890195488156
+     },
+     "mean_wer": 6.919968926232193,
+     "pooled_wer": 5.998934875228241,
+     "seconds": 12.484195705037564
+    }
+   },
+   "workers": {
+    "answers_per_worker": {
+     "median": 13.0,
+     "q1": 7.0,
+     "q3": 29.0
+    },
+    "share_of_answers_by_workers_of_dev_clean": 0.49443838604143947,
+    "workers": 769
+   }
   },
   "test-other": {
    "B": 2000,
@@ -375,7 +616,64 @@
    "empty_answers": 4,
    "empty_references": 0,
    "recordings": 2939,
-   "seed": 0
+   "seed": 0,
+   "worker_classes": {
+    "AgreementROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.40884167892554873,
+      "high": -0.2869748555364673,
+      "low": -0.5230904335541513
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -1.073687025963357,
+      "high": -0.9087138494023603,
+      "low": -1.2383257080198133
+     },
+     "mean_wer": 12.933713585796557,
+     "pooled_wer": 11.18965286666794,
+     "seconds": 88.83576633402845
+    },
+    "BayesROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": 0.1547484859484554,
+      "high": 0.2595448561218732,
+      "low": 0.044619473490212815
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -0.5100968610893529,
+      "high": -0.3855153630749166,
+      "low": -0.6317517272970187
+     },
+     "fit_seconds": 5.060049013001844,
+     "mean_wer": 13.48716641343714,
+     "pooled_wer": 11.753243031541944,
+     "seconds": 6.060520919971168
+    },
+    "DawidSkeneROVER(by=source)": {
+     "delta_pooled_vs_CrowdKitROVER": {
+      "delta": -0.45660355730470165,
+      "high": -0.3327851407565057,
+      "low": -0.570608089208794
+     },
+     "delta_pooled_vs_ROVER": {
+      "delta": -1.12144890434251,
+      "high": -0.9520398160018099,
+      "low": -1.2912318122952693
+     },
+     "mean_wer": 12.905128978635801,
+     "pooled_wer": 11.141890988288788,
+     "seconds": 14.009154590021353
+    }
+   },
+   "workers": {
+    "answers_per_worker": {
+     "median": 7.0,
+     "q1": 6.0,
+     "q3": 15.0
+    },
+    "share_of_answers_by_workers_of_dev_clean": 0.39231030962912555,
+    "workers": 1441
+   }
   }
  }
 }

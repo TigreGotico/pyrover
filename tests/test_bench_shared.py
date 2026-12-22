@@ -255,9 +255,9 @@ def test_the_example_of_the_page_with_the_accuracies_of_fit():
     # source 0 gives A, sources 1 and 2 give B, sources 3 and 4 give two other words: the odds of B against A
     from pyrover.reliability import _posterior
 
-    q, _ = _posterior([0, 1, 1, 2, 3], fit.accuracies, 10)
+    q, _ = _posterior(list(enumerate([0, 1, 1, 2, 3])), fit.accuracies, 10)
     assert q[1] / q[0] == pytest.approx(15.9, abs=0.05)
-    q, _ = _posterior([0, 1, 2, 3, 4], fit.accuracies, 10)  # one source of 0.831 against the good one
+    q, _ = _posterior(list(enumerate([0, 1, 2, 3, 4])), fit.accuracies, 10)  # one source of 0.831 against the good one
     assert q[0] > q[1]
 
 

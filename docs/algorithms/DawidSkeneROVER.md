@@ -46,7 +46,7 @@ After `fit`, these attributes hold the outcome:
 | `converged` | `True` when the loop stopped because of `tol`. |
 | `log_likelihood` | The sum over the slots of log of the sum over the labels of (1/k) times the product of the likelihoods of the sources. The prior is uniform. |
 
-`fit` returns the engine. A second `fit` replaces the accuracies. Every item must have the same number of sources, else `ValueError` names the index of the item. An empty list raises `ValueError`. A source that has no cell in any slot raises `ValueError`, because its accuracy has no data.
+`fit` returns the engine. A second `fit` replaces the accuracies. With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item. An empty list raises `ValueError`. A source that has no cell in any slot raises `ValueError`, because its accuracy has no data.
 
 The voter is `ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
 
@@ -62,6 +62,22 @@ The voter is `ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
 The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights".
 
 The default `labels=10` is a choice of pyrover. No source gives it. A small `labels` makes one good source win against two weak sources that agree. A large `labels` makes an agreement strong evidence. See [BayesROVER](BayesROVER.md).
+
+## Worker key
+
+`by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md). Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker, so a worker name is the key of their models. The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key).
+
+With `by="source"`:
+
+- The items of a fit may have different numbers of sources, at least one each. Two sources of one item with the same name raise `ValueError`.
+- A pattern of a slot is the tuple of the pairs (worker, label) of the workers that have a cell, in the order of the sorted names. The number of cells of a pattern is the number of workers of the slot, so the cost does not grow with the number of workers of the whole set. The labels are numbered by first appearance in the order of the caller.
+- In each M step, h_w is the sum of q over the slots where worker w has a cell, n_w is the number of those slots, and H and N are the sums over all workers. The accuracy of w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) and k = `prior`, kept in [1e-6, 1 - 1e-6]. With k = 0 it is the M step of the section above.
+- After `fit`, `default` is p of the last M step. A worker that the table lacks gets it.
+- A worker whose cells are all silenced by a `MemberGaps` rule is not in the table.
+- With k = 0 and the same names at every index, the accuracies, `iterations`, `converged` and `log_likelihood` equal those of `by="index"` bit for bit. The sums use `math.fsum`, so the order of the terms does not change them.
+- The prior is a choice of pyrover. A sparse worker moves toward p in each M step.
+
+With `by="index"` the class is the class of the sections above, bit for bit.
 
 ## Example
 

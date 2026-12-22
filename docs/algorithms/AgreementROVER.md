@@ -22,7 +22,7 @@ After `fit`, `rounds_run` is the number of rounds, and `converged` is `True` whe
 | `rounds` | 10 | The largest number of rounds. An integer of at least 1. |
 | `labels` | 10 | The number k of labels of a slot. An integer of at least 2. See [BayesROVER](BayesROVER.md). |
 
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`: "the accuracies are the weights". Every item must have the same number of sources, else `ValueError` names the index of the item.
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`: "the accuracies are the weights". With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item.
 
 ## Example
 
@@ -43,6 +43,32 @@ print(rover(["x", "y", "y"]))                    # x
 ```
 
 By hand: round 0 votes y on the last item, so the first source agrees on 6 of 7 slots, and 7/9. The others agree on 4 of 7, and 5/9. With these accuracies, x has 7/9 * (2/9)^2 and y has (5/9)^2 * 1/9, so x wins, and round 2 counts 8/9, 4/9 and 4/9. The vote then keeps x.
+
+## Worker key
+
+`by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md). The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key). Dawid and Skene (1979) model one error rate for each observer, and Zhang et al. (2016) one accuracy for each worker, so a worker name is the key of their models.
+
+With `by="source"`:
+
+- The count of each round is against the consensus. In each round, h_w is the number of slots where worker w has the key of the consensus, n_w is the number of slots where w has a cell, and H and N are the sums over all workers. The accuracy of w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) and k = `prior`, kept in [1e-6, 1 - 1e-6]. `default` is p of the last round.
+- The prior is a choice of pyrover. A worker with few answers moves toward p.
+- The items of a fit may have different numbers of sources, at least one each. Two sources of one item with the same name raise `ValueError`.
+
+Example. Three workers, three items, in a different order each time. The consensus of round 0 is x, x and y. Workers a and b agree in 3 slots of 3, and c in 0 of 3, so H = 6, N = 9 and p = 7/11. With k = 2, a and b have (3 + 2 * 7/11) / 5 = 47/55, and c has (0 + 2 * 7/11) / 5 = 14/55. The vote with these accuracies keeps the consensus, so `rounds_run` is 1 and `converged` is `True`.
+
+```python
+from pyrover import AgreementROVER, Hypothesis
+
+def item(*pairs):
+    return [Hypothesis.of(w, source=n) for n, w in (p.split(":") for p in pairs)]
+
+items = [item("a:x", "b:x", "c:y"), item("c:y", "b:x", "a:x"), item("a:y", "b:y", "c:x")]
+rover = AgreementROVER(by="source", prior=2).fit(items)
+print({n: round(p, 4) for n, p in rover.accuracies.items()})   # {'a': 0.8545, 'b': 0.8545, 'c': 0.2545}
+print(rover.rounds_run, rover.converged)                       # 1 True
+```
+
+With `by="index"` the class is the class of the sections above, bit for bit.
 
 ## Simulation
 

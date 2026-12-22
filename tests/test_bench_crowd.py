@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from pyrover import Hypothesis
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "bench"))
 spec = importlib.util.spec_from_file_location("crowd", ROOT / "bench" / "crowd.py")
@@ -74,7 +76,7 @@ def test_the_stored_counts_are_those_of_table_2():
 def test_every_cell_of_every_page_table_is_the_stored_value():
     splits = json.loads((ROOT / "docs" / "data" / "crowd.json").read_text())["splits"]
     names = list(crowd.SPLITS)
-    tables = page_tables()
+    tables = page_tables()[:4]
     assert [t[0][0] for t in tables] == ["System", "Class", "Class", "Class"]
     assert all(t[0][1:] == names for t in tables)
     results, pooled, delta, seconds = (t[1] for t in tables)
@@ -102,3 +104,54 @@ def test_every_cell_of_every_page_table_is_the_stored_value():
             d = c["classes"][n]["delta_pooled_vs_ROVER"]
             return f"{d['delta']:+.2f} [{d['low']:+.2f}, {d['high']:+.2f}]"
         assert delta[label(n)] == cells(interval)
+
+
+def worker_tables():
+    return page_tables()[4:]
+
+
+def test_the_tables_of_the_worker_keyed_classes_are_the_stored_values():
+    data = json.loads((ROOT / "docs" / "data" / "crowd.json").read_text())
+    splits = data["splits"]
+    names = list(crowd.SPLITS)
+    tables = worker_tables()
+    assert [t[0][0] for t in tables] == ["Worker-keyed class", "Worker-keyed class", "Worker-keyed class", "Workers", "Prior k"]
+    results, vs_rover, vs_kit = (t[1] for t in tables[:3])
+    assert all(t[0][1:] == names for t in tables[:4])
+    for name in crowd.WORKER_CLASSES:
+        label = name.replace("=source", '="source"')
+        stored = [splits[n]["worker_classes"].get(name) for n in names]
+        assert results[label] == [f"{c['mean_wer']:.2f}" if c else "-" for c in stored]
+        for rows, key in ((vs_rover, "ROVER"), (vs_kit, "CrowdKitROVER")):
+            cells = []
+            for c in stored:
+                d = c and c[f"delta_pooled_vs_{key}"]
+                cells.append(f"{d['delta']:+.2f} [{d['low']:+.2f}, {d['high']:+.2f}]" if c else "-")
+            assert rows[label] == cells
+    sweep = data["prior_sweep_dev_clean"]
+    assert tables[4][0][1:] == ["`" + n.replace("=source", '="source"') + "`" for n in crowd.WORKER_CLASSES]
+    assert list(tables[4][1]) == [str(k) for k in crowd.PRIORS]
+    assert set(sweep) == set(tables[4][1])
+    for k, cells in tables[4][1].items():
+        assert cells == [f"{sweep[k][n]['mean_wer']:.2f}" for n in crowd.WORKER_CLASSES]
+    stats = tables[3][1]
+    assert data["prior"] == crowd.PRIOR
+    assert stats["Workers"] == [str(splits[n]["workers"]["workers"]) for n in names]
+    apw = [splits[n]["workers"]["answers_per_worker"] for n in names]
+    assert stats["Answers per worker, median [Q1, Q3]"] == [f"{a['median']:g} [{a['q1']:g}, {a['q3']:g}]" for a in apw]
+    share = [splits[n]["workers"].get("share_of_answers_by_workers_of_dev_clean") for n in names]
+    assert stats["Share of answers by workers of dev-clean, in percent"] == ["-" if x is None else f"{100 * x:.1f}" for x in share]
+
+
+def test_worker_statistics_by_hand():
+    items = {"r1": [H("w1"), H("w2")], "r2": [H("w1"), H("w3")], "r3": [H("w1"), H("w2")], "r4": [H("w4")]}
+    # answers per worker: w1 3, w2 2, w3 1, w4 1; sorted 1 1 2 3: inclusive quartiles 1, 1.5, 2.25
+    stats = crowd.worker_statistics(items, seen={"w1", "w2"})
+    assert stats["workers"] == 4
+    assert stats["answers_per_worker"] == {"median": 1.5, "q1": 1.0, "q3": 2.25}
+    assert stats["share_of_answers_by_workers_of_dev_clean"] == 5 / 7
+    assert "share_of_answers_by_workers_of_dev_clean" not in crowd.worker_statistics(items)
+
+
+def H(source):
+    return Hypothesis.of("x", source=source)

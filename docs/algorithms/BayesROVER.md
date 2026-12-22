@@ -20,9 +20,10 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 
 ## The voter
 
-`ReliabilityVoter(accuracies, labels=10, tie_break=None)` computes the score. `BayesROVER` and `DawidSkeneROVER` build it, and `ROVER(voter=ReliabilityVoter(...))` can use it.
+`ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` computes the score. `BayesROVER` and `DawidSkeneROVER` build it, and `ROVER(voter=ReliabilityVoter(...))` can use it.
 
 - The score of a candidate is its q_jl, with `accuracies[i]` for the source at index i of the caller. The index is the position in the list that the caller gives, not the position in the merge order.
+- `accuracies` can be a mapping from a source name to an accuracy instead. The voter then reads the accuracy of a source through `Hypothesis.source`, and gives a name that the mapping lacks the accuracy `default`. With `default=None`, such a name raises `ValueError` that names it. Two sources of one vote with the same name raise `ValueError`. `default` needs a mapping. See [Worker key](#worker-key).
 - Only the sources that have a cell in the slot vote. A source that a `MemberGaps` rule silences has no cell, so it does not count.
 - A slot has k = max(`labels`, c) labels, with c the number of candidates. The k - c labels that no source gave are in the sum that normalises the scores. When c is larger than `labels`, the slot uses k = c.
 - The logarithms are added with `math.fsum`. Thus the score does not depend on the order of the sources, and an even split between sources with equal accuracies is an exact tie.
@@ -37,7 +38,7 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 3. `hits_i` is the number of slots where source i has that key. `n_i` is the number of slots where source i has a cell.
 4. The accuracy is `(hits_i + 1) / (n_i + 2)`. The add-one smoothing is a choice of pyrover. It keeps each accuracy between 0 and 1.
 
-`fit` returns the engine and sets `accuracies`, a tuple of floats in the order of the sources. A second `fit` replaces the accuracies. Every item must have the same number of sources, else `ValueError` names the index of the item. An empty list, or a number of references that differs from the number of items, raises `ValueError`.
+`fit` returns the engine and sets `accuracies`, a tuple of floats in the order of the sources. A second `fit` replaces the accuracies. With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item. An empty list, or a number of references that differs from the number of items, raises `ValueError`.
 
 With a `MemberGaps` rule, a source that is silent in a slot has no cell there, so the slot is not in its `n_i`. The reference is never silent. A word that only the reference has makes no slot in a vote, so it does not count in the length of a gap.
 
@@ -81,6 +82,40 @@ print(rover(["y", "x", "z"]))           # x
 ```
 
 By hand: the first source has 7 hits in 10 slots, and (7 + 1) / (10 + 2) = 2/3. The second has 9 hits, and (9 + 1) / 12 = 5/6. The third has 8 hits, and (8 + 1) / 12 = 3/4.
+
+## Worker key
+
+By default the accuracies belong to the index of a source in the list of the caller. `by="source"` keys them by the name of the source instead, `Hypothesis.source`. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md): a worker is one source, whatever its position. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker, so the name of a worker is the key of their models. The index is the case where the observers are fixed systems.
+
+```python
+from pyrover import BayesROVER, Hypothesis
+
+def item(*pairs):
+    return [Hypothesis.of(w, source=n) for n, w in (p.split(":") for p in pairs)]
+
+items = [item("a:x", "b:x", "c:y"), item("c:x", "b:z", "a:x"), item("b:x", "a:w")]
+rover = BayesROVER(by="source", prior=2).fit(items, ["x", "x", "x"])
+print(rover.accuracies)   # {'a': 0.64, 'b': 0.64, 'c': 0.55}
+print(rover.default)      # 0.6
+```
+
+By hand: worker a has 2 hits in 3 slots, b has 2 in 3 and c has 1 in 2. So H = 5 and N = 8, and the pooled accuracy is (5 + 1) / (8 + 2) = 3/5. With k = 2, a has (2 + 2 * 3/5) / (3 + 2) = 0.64 and c has (1 + 2 * 3/5) / (2 + 2) = 0.55.
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `by` | `"index"` | `"index"` or `"source"`. Another value raises `ValueError`. |
+| `accuracies` | `None` | With `by="source"`, a mapping from a source name to an accuracy. |
+| `default` | `None` | With `by="source"`, the accuracy of a name that `accuracies` lacks. `fit` sets it to the pooled accuracy. With `None`, a vote over a name that the table lacks raises `ValueError` that names it. |
+| `prior` | 10 | With `by="source"`, the weight k of the pooled accuracy. A number of at least 0, else `ValueError`. With `by="index"`, a value other than 10 raises `TypeError`. |
+
+With `by="source"`:
+
+- The accuracy of worker w is (h_w + k p) / (n_w + k). Here h_w is the number of slots where w has the key of the reference, n_w is the number of slots where w has a cell, and p = (H + 1) / (N + 2) with H and N the sums of h_w and n_w over all workers. A worker with few answers moves toward p. A worker with many answers keeps its own rate. With k = 0, the accuracy is h_w / n_w. For every k, the value is kept in [1e-6, 1 - 1e-6] as in `ClassAwareROVER`.
+- The prior is a choice of pyrover. The sparse-worker rule has the same role as `k` of [ClassAwareROVER](ClassAwareROVER.md): no source gives the value 10.
+- The items of a fit may have different numbers of sources, at least one each.
+- Two sources of one item with the same name raise `ValueError` that names the item and the name. A vote does the same. A source without a name has the name `""`, so two of them raise it too.
+- `accuracies` is a dict that follows the sorted names. `ReliabilityVoter` takes the same mapping and `default`: `ReliabilityVoter({"a": 0.9}, default=0.6)`.
+- With `by="index"` the class is the class of the sections above, bit for bit.
 
 ## Limits
 

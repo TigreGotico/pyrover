@@ -11,13 +11,18 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import statistics
 import time
+from collections import Counter
 from pathlib import Path
 
 from pyrover import (
     ROVER,
+    AgreementROVER,
+    BayesROVER,
     CharROVER,
     CrowdKitROVER,
+    DawidSkeneROVER,
     HybridSelect,
     MajoritySelect,
     MBRSelect,
@@ -43,6 +48,8 @@ CLASSES = {
     "CharROVER": lambda: CharROVER(),
     "TwoLevelROVER": lambda: TwoLevelROVER(),
 }
+WORKER_CLASSES = ("DawidSkeneROVER(by=source)", "AgreementROVER(by=source)", "BayesROVER(by=source)")
+PRIOR, PRIORS = 10, (0, 1, 3, 10, 30, 100)  # the prior of the page; the sweep on dev-clean
 PUBLISHED = {  # Table 4 of the paper, WER in percent
     "dev-clean": {"Oracle": 3.81, "Random": 17.39, "ROVER": 6.76, "RASA": 7.50, "HRRASA": 7.45},
     "dev-other": {"Oracle": 8.26, "Random": 27.73, "ROVER": 13.19, "RASA": 14.21, "HRRASA": 14.20},
@@ -103,6 +110,80 @@ def run_class(make, crowd, truth) -> tuple[list[tuple[int, int]], float]:
     return counts, time.perf_counter() - start
 
 
+def fit_unsupervised(cls, crowd, prior):
+    """The crowd answers of the split are the fit data; there is no reference, as in crowd-kit."""
+    return cls(by="source", prior=prior).fit(list(crowd.values()))
+
+
+def fit_bayes(crowd, truth, names, prior):
+    return BayesROVER(by="source", prior=prior).fit([crowd[n] for n in names], [truth[n] for n in names])
+
+
+def worker_statistics(crowd, seen=None) -> dict:
+    """The workers of a split and their answers; `seen` is the set of workers of dev-clean."""
+    answers = Counter(h.source for hyps in crowd.values() for h in hyps)
+    q1, median, q3 = statistics.quantiles(answers.values(), n=4, method="inclusive")
+    stats = {"workers": len(answers), "answers_per_worker": {"median": median, "q1": q1, "q3": q3}}
+    if seen is not None:
+        stats["share_of_answers_by_workers_of_dev_clean"] = sum(n for w, n in answers.items() if w in seen) / sum(answers.values())
+    return stats
+
+
+def worker_report(data: Path, splits: list[str]) -> dict:
+    """The worker-keyed classes. `DawidSkeneROVER` and `AgreementROVER` are fitted on the crowd answers of the
+    split they vote on. `BayesROVER` is fitted with the references of dev-clean and votes on the other splits;
+    a worker that dev-clean does not have gets the pooled accuracy."""
+    clean, clean_truth = read_split(data, "dev-clean")
+    seen = {h.source for hyps in clean.values() for h in hyps}
+    start = time.perf_counter()
+    bayes = fit_bayes(clean, clean_truth, list(clean), PRIOR)
+    bayes_fit_seconds = time.perf_counter() - start
+    out = {}
+    for split in splits:
+        crowd, truth = read_split(data, split)
+        baselines = {n: run_class(CLASSES[n], crowd, truth)[0] for n in ("ROVER", "CrowdKitROVER")}
+        report = {"workers": worker_statistics(crowd, None if split == "dev-clean" else seen), "classes": {}}
+        systems = {
+            WORKER_CLASSES[0]: lambda: fit_unsupervised(DawidSkeneROVER, crowd, PRIOR),
+            WORKER_CLASSES[1]: lambda: fit_unsupervised(AgreementROVER, crowd, PRIOR),
+        }
+        if split != "dev-clean":
+            systems[WORKER_CLASSES[2]] = lambda: bayes
+        for name, make in systems.items():
+            counts, seconds = run_class(make, crowd, truth)
+            mean, pooled = score(counts)
+            cell = {"mean_wer": mean, "pooled_wer": pooled, "seconds": seconds}
+            for base, base_counts in baselines.items():
+                p = paired_bootstrap(counts, base_counts, B=B, alpha=ALPHA, seed=SEED)
+                cell[f"delta_pooled_vs_{base}"] = {"delta": 100 * p.delta, "low": 100 * p.low, "high": 100 * p.high}
+            report["classes"][name] = cell
+        if split != "dev-clean":
+            report["classes"][WORKER_CLASSES[2]]["fit_seconds"] = bayes_fit_seconds
+        out[split] = report
+    return out
+
+
+def prior_sweep(data: Path) -> dict:
+    """Mean and pooled WER on dev-clean for each prior. The two unsupervised classes are fitted on the split.
+    `BayesROVER` has a reference, so it is cross-fitted: the recordings sorted by name, even ones fit and odd
+    ones vote, then the other way round."""
+    crowd, truth = read_split(data, "dev-clean")
+    names = sorted(crowd)
+    folds = (names[0::2], names[1::2])
+    sweep = {}
+    for k in PRIORS:
+        row = {}
+        for name, cls in zip(WORKER_CLASSES[:2], (DawidSkeneROVER, AgreementROVER)):
+            row[name] = dict(zip(("mean_wer", "pooled_wer"), score(run_class(lambda: fit_unsupervised(cls, crowd, k), crowd, truth)[0])))
+        counts = []
+        for fit_names, vote_names in (folds, folds[::-1]):
+            system = fit_bayes(crowd, truth, fit_names, k)
+            counts += [(len(truth[n]), errors(truth[n], system(crowd[n]).split())) for n in vote_names]
+        row[WORKER_CLASSES[2]] = dict(zip(("mean_wer", "pooled_wer"), score(counts)))
+        sweep[str(k)] = row
+    return sweep
+
+
 def split_report(data: Path, split: str, names: list[str]) -> dict:
     crowd, truth = read_split(data, split)
     assert set(crowd) == set(truth)
@@ -147,9 +228,16 @@ def main() -> None:
     ap.add_argument("--splits", default=",".join(SPLITS))
     ap.add_argument("--classes", default=",".join(CLASSES))
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--skip-workers", action="store_true", help="skip the worker-keyed classes and the prior sweep")
+    ap.add_argument("--workers-only", action="store_true", help="add the worker-keyed results to the splits of the file --out")
     args = ap.parse_args()
-    result = {"design": {"B": B, "alpha": ALPHA, "metric": "mean per-recording WER in percent"}, "splits": {}}
-    for split in args.splits.split(","):
+    if args.workers_only:
+        result = json.loads(args.out.read_text())
+        splits = [s for s in args.splits.split(",") if s in result["splits"]]
+    else:
+        result = {"design": {"B": B, "alpha": ALPHA, "metric": "mean per-recording WER in percent"}, "splits": {}}
+        splits = args.splits.split(",")
+    for split in [] if args.workers_only else splits:
         r = split_report(args.data, split, args.classes.split(","))
         result["splits"][split] = r
         print(f"{split}: {r['recordings']} recordings, {r['answers']} answers, {r['empty_references']} empty references")
@@ -158,6 +246,17 @@ def main() -> None:
             d = c.get("delta_pooled_vs_ROVER")
             diff = f"  delta {d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]" if d else ""
             print(f"  {name:16s} mean {c['mean_wer']:.2f} pooled {c['pooled_wer']:.2f} {c['seconds']:.1f}s{diff}")
+    if not args.skip_workers:
+        for split, report in worker_report(args.data, splits).items():
+            result["splits"][split]["worker_classes"] = report["classes"]
+            result["splits"][split]["workers"] = report["workers"]
+            print(f"{split} workers: {report['workers']}")
+            for name, c in report["classes"].items():
+                d = c["delta_pooled_vs_ROVER"]
+                print(f"  {name:28s} mean {c['mean_wer']:.2f} pooled {c['pooled_wer']:.2f} {c['seconds']:.1f}s  delta {d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]")
+        result["prior"] = PRIOR
+        result["prior_sweep_dev_clean"] = prior_sweep(args.data)
+        print(json.dumps(result["prior_sweep_dev_clean"], indent=1))
     args.out.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
 
 
