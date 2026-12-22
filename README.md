@@ -20,9 +20,9 @@ pyrover combine a.txt b.txt c.txt
 pyrover score ref.txt hyp.txt
 ```
 
-See [docs/cli.md](docs/cli.md) for all commands.
+See [docs/cli.md](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) for all commands.
 
-The documentation starts at [docs/index.md](docs/index.md).
+The documentation starts at [docs/index.md](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md).
 
 ## Licence
 

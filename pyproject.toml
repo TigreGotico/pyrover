@@ -12,15 +12,26 @@ license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
 dependencies = []
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Text Processing :: Linguistic",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Operating System :: OS Independent",
 ]
 keywords = ["rover", "system-combination", "asr", "ocr", "ensemble", "consensus", "alignment", "voting"]
+
+[project.urls]
+Homepage = "https://github.com/TigreGotico/pyrover"
+Documentation = "https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md"
+Issues = "https://github.com/TigreGotico/pyrover/issues"
 
 [project.scripts]
 pyrover = "pyrover.cli:main"
