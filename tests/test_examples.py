@@ -45,6 +45,7 @@ NOT_RUN = {
     "docs/policies.md": [
         'Abstain(min_margin=0.0, min_agreement=None, outcome="mask", mask="<?>", anchor=0)',
         'Protect(classes, action="flag", anchor="heaviest", mask="<?>")',
+        'Arbitrate(judge, min_margin=0.0, min_agreement=None, context=3, free_form=False)',
         'Blend(scorer, threshold=5.0, protect=None)',
     ],
     "docs/tune.md": [

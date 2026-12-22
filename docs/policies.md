@@ -85,6 +85,170 @@ The flags describe the vote. The policy sets them before the action changes the 
 
 A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate come from its output form, and keep their own times when a supporter of that form has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined` and `unproposed` of the old winner do not stay. A switch to a candidate with no source (see [contract](contract.md)) sets `unproposed`. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
 
+## Arbitrate
+
+`pyrover.Arbitrate` lets a judge of the caller choose the words of each run of contested slots. The judge can be a person, a rule or a language model. The library calls no model. Original to pyrover. The code is in `pyrover/policies.py`.
+
+```python no-run: a signature, not a program
+Arbitrate(judge, min_margin=0.0, min_agreement=None, context=3, free_form=False)
+```
+
+### Spans
+
+A slot is contested by the [rule of `Abstain`](#contested-slot), with the same `min_margin` and `min_agreement`. Each run of adjacent contested decisions is one span. A decision with a [final flag](#policy-order) is not part of a span, and it ends the run. The policy calls `judge(span)` once for each span, from left to right. `span` is a `ContestedSpan`, a frozen dataclass:
+
+| Field | Value |
+| :--- | :--- |
+| `left` | The last `context` token values of the output before the span |
+| `right` | The first `context` token values of the output after the span |
+| `forms` | A tuple of `SpanForm(values, sources, weight)` |
+
+The context is the current output. It holds the masks of earlier policies and the answers of the judge for the spans on the left. `context` is an `int` of 0 or more, else `ValueError`.
+
+A form is the tuple of the words that the slots of the span hold for a source. A source that wrote nothing there gives the empty tuple. Sources with equal words share one `SpanForm`. `sources` holds indexes of `network.sources` in merge order, and `weight` is their summed weight. The forms are in the order of weight, heaviest first, then merge order. A source that is silent in one slot of the span (a member gap, see [Member gaps](gaps.md)) gives no form. Thus `forms` can be empty. Then the policy calls the judge only with `free_form=True`, and otherwise the vote stays. Under `CharROVER(region="left")`, a form holds only the characters of the voted rounds, so it can be a part of the text of the source. Under `SplitMergeROVER`, the words of a form are the words that the source wrote, as in [keep_anchor](#keep_anchor). A form can be a word sequence that the vote does not give, and the vote can give a sequence that no form holds.
+
+### Answers
+
+| The judge returns | Result |
+| :--- | :--- |
+| `None` | The vote stays. No decision changes and no decision gets a flag. |
+| The `values` of a form | Each decision of the span gets the words of one source of the form. |
+| Another tuple, with `free_form=True` | The tuple is a free form. |
+| Another tuple with `free_form=False`, an object that is not a tuple, or a free form with `None` in it | `ValueError`, and no slot of the span changes |
+
+Each decision of an answered span gets the flag `arbitrated`. An answer that equals the words of the current output changes no token. A decision whose key and words are those of the answer keeps its tokens, times and flags, and gets only `arbitrated`.
+
+**A source form.** The policy takes the cells of the source of the form with the largest weight, then the first in merge order. Each changed decision gets the words of that cell, with its own times or borrowed times, by the rules of [keep_anchor](#keep_anchor). Its key is the key of the cell, and a null cell gives a decision with no tokens.
+
+**A free form.** The words go to the slots of the span in order. With `n` slots and `k` words, slot `i` (from 0) takes the words `ceil(i * k / n)` to `ceil((i + 1) * k / n) - 1`. One word for three slots goes to the first slot. Five words for three slots go 2, 2 and 1. The key of a decision is the key of its words. Each changed decision gets `unproposed`, because no source wrote the form. Its tokens have no confidence. They share the span of the timed cell of their slot with the largest weight, in equal parts, and the decision gets `time_borrowed`. A slot with no timed cell gives tokens with no times.
+
+The policy changes only output tokens, keys, flags and `time_source`. `candidates`, `score`, `margin`, `agreement`, `weight`, `cells` and the network stay as the vote left them. Each source still reads back from the network. The times that the vote interpolated are not computed again, and the output starts can decrease, as after [a switch](#output-times-after-a-switch).
+
+`arbitrated` is a final flag. The judge saw the context, which the votes of one slot do not show, so a later `Abstain` or `Blend` must not undo the answer. A span that the judge left (`None`) is not final.
+
+### Example
+
+Three sources write a name in three ways, so three adjacent slots make one span. `min_margin=0.4` also selects the last slot, with two votes against one, and the judge leaves that span.
+
+```python
+from pyrover import ROVER, Arbitrate
+
+sources = [
+    "please call doctor Ann Lee at nine",
+    "please call Dr. Anne Leigh at nine",
+    "please call the Annie Li at night",
+]
+
+
+def judge(span):
+    print(span.left, [" ".join(f.values) for f in span.forms], span.right)
+    if "Dr. Anne Leigh" in [" ".join(f.values) for f in span.forms]:
+        return ("Dr.", "Anne", "Leigh")
+    return None
+
+
+result = ROVER(policies=[Arbitrate(judge, min_margin=0.4)]).combine(sources)
+print(result.text)
+print([sorted(d.flags) for d in result.decisions])
+```
+
+Output:
+
+```text
+('please', 'call') ['doctor Ann Lee', 'Dr. Anne Leigh', 'the Annie Li'] ('at', 'nine')
+('Anne', 'Leigh', 'at') ['nine', 'night'] ()
+please call Dr. Anne Leigh at nine
+[[], [], ['arbitrated', 'tie'], ['arbitrated', 'tie'], ['arbitrated', 'tie'], [], []]
+```
+
+### A judge with a language model
+
+A prompt recipe: give the model the context and a numbered list of the forms, and ask for one number. Ask for 0 when the model is not sure. Map every other reply to `None`, so that a bad reply keeps the vote. `ask` is a function of the caller that sends a prompt and returns the reply text. The stub below replaces it.
+
+```python
+from pyrover import ROVER, Arbitrate
+
+PROMPT = """Several transcribers wrote the same speech. They differ at [?].
+
+Text: {left} [?] {right}
+
+Choices for [?]:
+{choices}
+
+Reply with the number of the choice that fits. Reply 0 if you cannot tell. Reply with the number only."""
+
+
+def make_judge(ask):
+    def judge(span):
+        choices = "\n".join(
+            f"{i}. {' '.join(map(str, f.values)) or '(nothing)'}" for i, f in enumerate(span.forms, 1)
+        )
+        prompt = PROMPT.format(left=" ".join(map(str, span.left)), right=" ".join(map(str, span.right)), choices=choices)
+        reply = ask(prompt).strip()
+        if reply.isdigit() and 1 <= int(reply) <= len(span.forms):
+            return span.forms[int(reply) - 1].values
+        return None
+
+    return judge
+
+
+def stub(prompt):
+    print(prompt)
+    return "2"
+
+
+rover = ROVER(policies=[Arbitrate(make_judge(stub))])
+print(rover(["the cat sat", "the hat sat", "the mat sat"]))
+```
+
+Output:
+
+```text
+Several transcribers wrote the same speech. They differ at [?].
+
+Text: the [?] sat
+
+Choices for [?]:
+1. cat
+2. hat
+3. mat
+
+Reply with the number of the choice that fits. Reply 0 if you cannot tell. Reply with the number only.
+the hat sat
+```
+
+The prompt does not give the weights or the number of sources for each form. Add them to measure whether they help.
+
+### What to expect
+
+pyrover has no measurement of `Arbitrate` with a language model or any other judge. Ma et al. 2024 (arXiv:2409.09554v2) measured zero-shot correction of recognised speech with GPT-4, on whole sentences. No result below is for spans.
+
+Several recognisers (Table XI, LibriSpeech test other): the input is a list of five hypotheses from two recognisers. The baseline is ROVER on that list. "Closest" lets GPT-4 write freely, then takes the hypothesis of the list with the smallest edit distance to the reply. "Free" keeps the reply.
+
+| Input, word error rate in % | ROVER | GPT-4, closest | GPT-4, free |
+| :--- | ---: | ---: | ---: |
+| Whisper small.en and a Transducer | 5.95 | 5.00 | 4.72 |
+| Whisper small and small.en | 6.82 | 5.80 | 5.70 |
+
+"Closest" gives 16 % and 15 % fewer errors than ROVER.
+
+One recogniser (Table IV): here GPT-4 must select one hypothesis of the N-best list. The baseline is the first hypothesis.
+
+| Test set, word error rate in % | Transducer | Transducer with GPT-4 | Whisper small.en | Whisper small.en with GPT-4 |
+| :--- | ---: | ---: | ---: | ---: |
+| LibriSpeech test other | 6.90 | 6.55 | 7.37 | 7.17 |
+| TED-LIUM3 | 13.53 | 11.91 | 3.89 | 4.58 |
+| Artie Bias | 23.67 | 20.97 | 9.03 | 8.46 |
+
+Limits of these numbers:
+
+- The judge of the paper sees whole sentences. `Arbitrate` shows it a span and a context of a few words.
+- Table XI has one test set, and the order of the hypotheses in each list was chosen by its ROVER result.
+- The model can have seen test text in its training. Section VI-E of the paper finds some such contamination for GPT-4 on LibriSpeech and TED-LIUM3.
+- A judge can make the output worse, as for Whisper small.en on TED-LIUM3.
+
+Measure the judge on your data with [`edit_counts`](metrics.md) and the [paired bootstrap](evaluation.md) against the vote without the policy. A free form also lets the judge write words that no source heard.
+
 ## Blend
 
 `pyrover.Blend` lets an external scorer, such as a language model, change the vote under rules.
@@ -109,7 +273,7 @@ A switch sets the times and the time flags as `Protect` does.
 
 ### Policy order
 
-A `ROVER` runs its policies in the order of the `policies` list. Put `Protect` before `Blend`. Then the word that `Protect` keeps is final, and `protect` guards the same words in the slots that `Protect` only flags. A decision with the flag `abstained` (a mask or a null) or `kept_anchor` (the word of an anchor) from an earlier policy is final: `Abstain`, `Protect` and `Blend` do not change it. `Protect` still adds `critical_disagreement` to a final decision. A switch by `Protect` or `Blend` does not change `weight`.
+A `ROVER` runs its policies in the order of the `policies` list. Put `Protect` before `Blend`. Then the word that `Protect` keeps is final, and `protect` guards the same words in the slots that `Protect` only flags. A decision with the flag `abstained` (a mask or a null), `kept_anchor` (the word of an anchor) or `arbitrated` (the answer of a judge) from an earlier policy is final: `Abstain`, `Protect`, `Arbitrate` and `Blend` do not change it. `Protect` still adds `critical_disagreement` to a final decision. `Arbitrate` can change a word that `Protect` only flags, so use the action `"keep_anchor"` or `"abstain"` to guard it. `Abstain` after `Arbitrate` masks the contested slots that the judge left. A switch by `Protect` or `Blend` does not change `weight`.
 
 ## Examples
 

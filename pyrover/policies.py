@@ -1,19 +1,21 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Hashable, Mapping
+from dataclasses import dataclass
+from itertools import groupby, islice
 
 from pyrover.network import Network, Span
 from pyrover.result import Decision, Result
 from pyrover.rover import ROVER, _retime, _timed
 from pyrover.splitmerge import _Joined, _spell, is_tabled
 from pyrover.tokens import Token
-from pyrover.voting import Candidate, total_weight
+from pyrover.voting import Candidate, _add, total_weight
 
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
 REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice", "unproposed", "char_vote"}
 # a decision with one of these flags was settled by a policy, and no later policy changes it
-FINAL_FLAGS = {"abstained", "kept_anchor"}
+FINAL_FLAGS = {"abstained", "kept_anchor", "arbitrated"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]
 
 
@@ -38,6 +40,20 @@ def _silent_sources(result: Result) -> dict[int, set[int]]:
         for j in range(first, last + 1):
             silent.setdefault(j, set()).add(source)
     return silent
+
+
+def _contested(decision: Decision, total: float, min_margin: float, min_agreement: float | None) -> bool:
+    """The two strongest candidates are close in support, or the strongest has a small part of the total weight."""
+    if len(decision.candidates) < 2:
+        return False
+    w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
+    return (w1 - w2) / total <= min_margin or (min_agreement is not None and w1 / total < min_agreement)
+
+
+def _donor(cells: Mapping[int, tuple[Token, ...]], network: Network) -> int | None:
+    """The source of the timed cell with the largest weight, then the earliest in merge order."""
+    timed = (s for s in network.order if cells[s] and _timed(cells[s]))
+    return max(timed, key=network.weight, default=None)
 
 
 def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
@@ -134,13 +150,7 @@ class Abstain:
         anchor = _source_index(result, self.anchor) if keep else None
         silent = _silent_sources(result)
         for decision in result.decisions:
-            if len(decision.candidates) < 2 or decision.flags & FINAL_FLAGS:
-                continue
-            w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
-            contested = (w1 - w2) / total <= self.min_margin or (
-                self.min_agreement is not None and w1 / total < self.min_agreement
-            )
-            if not contested:
+            if decision.flags & FINAL_FLAGS or not _contested(decision, total, self.min_margin, self.min_agreement):
                 continue
             if self.outcome == "mask":
                 _mask_decision(decision, network, self.mask)
@@ -175,15 +185,137 @@ def take_cell(decision, source, cells, network) -> None:
     decision.time_source = source if own and _timed(own) else None
     if not own or _timed(own):
         return
-    donors = sorted(
-        (s for s in network.order if cells[s] and _timed(cells[s])),
-        key=lambda s: -network.weight(s),
-    )
-    if donors:
-        donor = cells[donors[0]]
-        decision.tokens = _retime(own, donor[0].start, donor[-1].end)
-        decision.time_source = donors[0]
+    _borrow(decision, own, cells, network)
+
+
+def _borrow(decision, tokens, cells, network) -> None:
+    """Give the untimed `tokens` of the decision the span of the donor cell, when the slot has a timed cell."""
+    donor = _donor(cells, network)
+    if donor is not None:
+        decision.tokens = _retime(tokens, cells[donor][0].start, cells[donor][-1].end)
+        decision.time_source = donor
         decision.flags.add("time_borrowed")
+
+
+@dataclass(frozen=True, slots=True)
+class SpanForm:
+    """The words that one or more sources wrote over a whole span."""
+
+    values: tuple
+    sources: tuple[int, ...]  # indexes into network.sources, in merge order
+    weight: float  # summed source weight
+
+
+@dataclass(frozen=True, slots=True)
+class ContestedSpan:
+    """A run of contested slots, as the judge of `Arbitrate` sees it."""
+
+    left: tuple  # token values of the output before the span
+    right: tuple  # token values of the output after the span
+    forms: tuple[SpanForm, ...]  # heaviest first, then merge order
+
+
+class Arbitrate:
+    """Let a judge choose the words of each run of contested slots.
+
+    `judge(span)` returns the values of one form of `span.forms`, or None to keep the vote. With
+    `free_form`, it can return any tuple of values. Without `free_form`, a span with no form is not judged.
+    """
+
+    def __init__(
+        self,
+        judge: Callable[[ContestedSpan], tuple | None],
+        min_margin: float = 0.0,
+        min_agreement: float | None = None,
+        context: int = 3,
+        free_form: bool = False,
+    ):
+        if isinstance(context, bool) or not isinstance(context, int) or context < 0:
+            raise ValueError(f"context must be an int of at least 0, got {context!r}")
+        self.judge = judge
+        self.min_margin = min_margin
+        self.min_agreement = min_agreement
+        self.context = context
+        self.free_form = free_form
+
+    def __call__(self, result: Result) -> None:
+        total = total_weight(result.network)
+        silent = _silent_sources(result)
+
+        def open_to_judge(decision):
+            return not decision.flags & FINAL_FLAGS and _contested(decision, total, self.min_margin, self.min_agreement)
+
+        for contested, run in groupby(result.decisions, open_to_judge):
+            if contested:
+                self._settle(result, list(run), silent)
+
+    def _settle(self, result: Result, run: list[Decision], silent: dict[int, set[int]]) -> None:
+        network = result.network
+        forms = self._forms(network, run, silent)
+        if not forms and not self.free_form:
+            return
+        decisions = result.decisions
+        before = (t.value for j in range(run[0].index - 1, -1, -1) for t in reversed(decisions[j].tokens))
+        after = (t.value for j in range(run[-1].index + 1, len(decisions)) for t in decisions[j].tokens)
+        left = tuple(islice(before, self.context))[::-1]
+        answer = self.judge(ContestedSpan(left, tuple(islice(after, self.context)), forms))
+        if answer is None:
+            return
+        if not isinstance(answer, tuple):
+            raise ValueError(f"the judge must return a tuple of values or None, got {answer!r}")
+        chosen = next((f for f in forms if f.values == answer), None)
+        if chosen is None and not self.free_form:
+            raise ValueError(f"the judge returned {answer!r}, which is not an offered form or None")
+        if answer != tuple(t.value for d in run for t in d.tokens):
+            if chosen is None:
+                self._write_free(run, answer, network)
+            else:
+                self._write_source(run, max(chosen.sources, key=network.weight), network)
+        for decision in run:
+            decision.flags.add("arbitrated")
+
+    @staticmethod
+    def _forms(network: Network, run: list[Decision], silent: dict[int, set[int]]) -> tuple[SpanForm, ...]:
+        supporters: dict[tuple, list[int]] = {}
+        for s in network.order:
+            if any(s in silent.get(d.index, ()) for d in run):
+                continue
+            values = tuple(t.value for d in run for t in _own_words(network.tokens(d.index, s)))
+            supporters.setdefault(values, []).append(s)
+        forms = [SpanForm(v, tuple(group), _add(network.weight(s) for s in group)) for v, group in supporters.items()]
+        return tuple(sorted(forms, key=lambda f: -f.weight))  # a stable sort keeps the merge order
+
+    @staticmethod
+    def _write_source(run: list[Decision], source: int, network: Network) -> None:
+        """Each decision takes the cell of `source` in its slot, when that changes its key or words."""
+        for decision in run:
+            cells = {s: network.tokens(decision.index, s) for s in network.order}
+            words = tuple(t.value for t in _own_words(cells[source]))
+            key = network.key(tuple(t.value for t in cells[source]))
+            if key == decision.key and words == tuple(t.value for t in decision.tokens):
+                continue
+            decision.flags -= REPLACED_FLAGS
+            take_cell(decision, source, cells, network)
+
+    @staticmethod
+    def _write_free(run: list[Decision], words: tuple, network: Network) -> None:
+        """Slot i of n takes the words ceil(i * k / n) to ceil((i + 1) * k / n) - 1 of the k words."""
+        n, k = len(run), len(words)
+        cuts = [-(-i * k // n) for i in range(n + 1)]
+        pieces = [words[a:b] for a, b in zip(cuts, cuts[1:])]
+        # every key and token is made before a slot changes, so a bad value leaves the result whole
+        made = [(network.key(piece), tuple(Token(w) for w in piece)) for piece in pieces]
+        for decision, piece, (key, tokens) in zip(run, pieces, made):
+            if key == decision.key and piece == tuple(t.value for t in decision.tokens):
+                continue
+            decision.flags -= REPLACED_FLAGS
+            decision.flags.add("unproposed")
+            decision.key = key
+            decision.tokens = tokens
+            decision.time_source = None
+            if piece:
+                cells = {s: network.tokens(decision.index, s) for s in network.order}
+                _borrow(decision, decision.tokens, cells, network)
 
 
 class Protect:

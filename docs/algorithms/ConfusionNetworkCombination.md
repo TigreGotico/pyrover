@@ -108,7 +108,7 @@ This measurement does not show that one alignment is better than the other in ge
 ## Limits
 
 - No lattice input. The caller gives the bins.
-- No policies. `Abstain`, `Protect` and `Blend` read the source tokens and the source weights of a candidate, and the token of a confusion network is a `Bin`, so the class does not take `policies`. Do not set the attribute `policies` after the construction.
+- No policies. `Abstain`, `Protect`, `Arbitrate` and `Blend` read the source tokens and the source weights of a candidate, and the token of a confusion network is a `Bin`, so the class does not take `policies`. Do not set the attribute `policies` after the construction.
 - `agreement` and `supporters` count every source whose bin has the word with a posterior above 0, whatever the posterior. The posterior is in `score`.
 - The `normalizer`, `gaps` and `segment_bounds` options of `ROVER` are not available.
 - The alignment cost is original to pyrover. Evermann and Woodland 2000 is not read, so the cost may differ from the method of Hoffmeister et al.

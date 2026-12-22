@@ -68,7 +68,7 @@ from pyrover.naive_bayes import NaiveBayesROVER, NaiveBayesVoter
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.mt import TER, ConsensusMT, Shift, ter
 from pyrover.network import Network, Slot, Span, default_key
-from pyrover.policies import Abstain, Blend, Protect
+from pyrover.policies import Abstain, Arbitrate, Blend, ContestedSpan, Protect, SpanForm
 from pyrover.reliability import (
     AgreementROVER,
     BayesROVER,
@@ -197,7 +197,10 @@ __all__ = [
     "ConfusionNetwork",
     "ConfusionNetworkCombination",
     "PosteriorVoter",
+    "Arbitrate",
     "Blend",
+    "ContestedSpan",
+    "SpanForm",
     "Protect",
     "PREFER",
     "ROVER",

@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 import pyrover  # noqa: E402
 import pyrover.cli  # noqa: E402
 from pyrover import (  # noqa: E402
-    ROVER, Abstain, Blend, Hypothesis, PositionalAligner, ProgressiveAligner, Protect, Token,
+    ROVER, Abstain, Arbitrate, Blend, Hypothesis, PositionalAligner, ProgressiveAligner, Protect, Token,
 )
 from pyrover.cli import accepted_classes
 from pyrover.cn import Bin  # noqa: E402
@@ -189,7 +189,7 @@ def generate_spec(rng, vocab, nsrc):
         return ("rover", rng.choice(ORDERS), rng.choice(ALIGNERS), rng.choice([2, 3]))
     policies = []
     for _ in range(rng.randint(1, 3)):
-        p = rng.choice(["abstain", "protect", "blend"])
+        p = rng.choice(["abstain", "protect", "blend", "arbitrate"])
         if p == "abstain":
             policies.append((p, rng.choice([0.0, 0.1, 0.5, 1.0]), rng.choice([None, 0.5, 0.9]),
                              rng.choice(["mask", "null", "keep_anchor"]), rng.choice([0, 0, 1, 1, 2, 5, "s0", "s1"])))
@@ -197,6 +197,10 @@ def generate_spec(rng, vocab, nsrc):
             members = tuple(rng.sample(vocab, rng.randint(0, min(3, len(vocab)))))
             policies.append((p, members, rng.choice(["flag", "keep_anchor", "abstain"]),
                              rng.choice(["heaviest", 0, 1, 4])))
+        elif p == "arbitrate":
+            free = tuple(vocab) if rng.random() < 0.5 else ()
+            policies.append((p, rng.randrange(1000), rng.choice([0.0, 0.5, 1.0]), rng.choice([None, 0.9]),
+                             rng.choice([0, 1, 3]), free))
         else:
             policies.append((p, rng.randrange(1000), rng.choice([0.0, 1.0, 5.0]), rng.random() < 0.3))
     return ("policy", rng.choice(["ROVER", "MinRiskROVER"]), rng.choice(ORDERS), tuple(policies))
@@ -216,6 +220,16 @@ def _scorer(seed):
     def score(decision, network):
         return {c.key: (zlib.crc32(repr(c.key).encode()) ^ seed) % 9 for c in decision.candidates}
     return score
+
+
+def _judge(seed, free):
+    """Keeps the vote, returns an offered form or, with words in `free`, a free form. The choice follows the span."""
+    def judge(span):
+        rng = random.Random(zlib.crc32(repr(span).encode()) ^ seed)
+        if free and rng.random() < 0.5:
+            return tuple(rng.choice(free) for _ in range(rng.randint(0, 6)))
+        return rng.choice([None, *(f.values for f in span.forms)])
+    return judge
 
 
 def train_items(spec, nsrc):
@@ -274,6 +288,8 @@ def build_engine(spec, nsrc=0):
             made.append(Abstain(p[1], p[2], p[3], anchor=p[4]))
         elif p[0] == "protect":
             made.append(Protect({"c": set(p[1])}, p[2], anchor=p[3]))
+        elif p[0] == "arbitrate":
+            made.append(Arbitrate(_judge(p[1], p[5]), p[2], p[3], p[4], free_form=bool(p[5])))
         else:
             protect = {"c": {"a", 1}} if p[3] else None
             made.append(Blend(_scorer(p[1]), p[2], protect))
@@ -383,7 +399,7 @@ def check_result(result, spec):
 
 FLAGS = {"tie", "abstained", "kept_anchor", "time_borrowed", "time_interpolated", "split_merge",
          "convention", "joined", "lm_choice", "classifier_choice", "approximate", "member_gap", "single_support",
-         "oracle", "unproposed", "char_vote", "critical_disagreement", "critical_override", "scorer_blocked", "scorer_tiebreak", "scorer_override"}
+         "oracle", "unproposed", "char_vote", "arbitrated", "critical_disagreement", "critical_override", "scorer_blocked", "scorer_tiebreak", "scorer_override"}
 
 
 def check_record(result):
