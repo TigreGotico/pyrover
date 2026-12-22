@@ -42,11 +42,11 @@ def items(channel: str):
         yield reference, sources, order
 
 
-def measure(engine, reference, sources, order) -> tuple[int, int, int]:
-    """Word errors, sum of pairs, and 1 when the other source order changes the output."""
+def measure(engine, reference, sources, order=None) -> tuple[int, int, int]:
+    """Word errors, sum of pairs, and 1 when the other source order changes the output (0 with no other order)."""
     result = engine.combine(sources)
-    moved = engine.combine([sources[i] for i in order]).values
-    return edit_counts(reference, result.values).errors, sum_of_pairs(result.network), int(moved != result.values)
+    changed = order is not None and engine.combine([sources[i] for i in order]).values != result.values
+    return edit_counts(reference, result.values).errors, sum_of_pairs(result.network), int(changed)
 
 
 def main() -> None:

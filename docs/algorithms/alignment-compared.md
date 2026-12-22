@@ -1,24 +1,88 @@
 # Alignment compared
 <!-- agent-hint
-covers: how progressive, iterative, star and partial order alignment compare on simulated sources
-source: docs/data/alignment-compared.json, bench/alignment_compared.py
+covers: how progressive, iterative, star and partial order alignment compare on public speech and on simulated sources
+source: docs/data/alignment-public.json, bench/alignment_public.py, docs/data/alignment-compared.json, bench/alignment_compared.py
 generated: the tables only
 verify: .venv/bin/python bench/report_alignment_compared.py --check
 see: ../aligners.md
 -->
 
-This page compares four aligners and two ways to read the partial order graph, on simulated sources with four kinds of errors.
+This page compares four aligners and two ways to read the partial order graph, on six public speech sets and on simulated sources.
 
-`POAROVER` is better than `ROVER` on sources that drop many words. It is worse on substitutions and on mixed errors. On insertions, no difference is shown. Use `ROVER` or `IterativeROVER` unless the sources mostly drop words, and measure on your own data.
+**`POAROVER` is worse than `ROVER` on real speech in two of the six sets, MINDS-14 and VoxPopuli, and it is not shown to be better on any set. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** On MINDS-14, one call of 28 words gives 19 of the 35 extra errors. On a sample of 2,000 of the 7,564 test utterances of Common Voice, the main comparison, it is not shown that either is better. Use `ROVER` for the outputs of speech recognisers. `POAROVER` has a clear gain only on simulated sources that drop many words.
 
-![Difference in WER to progressive ROVER, with 95 % intervals. POAROVER is 5.0 points lower on deletions, 0.2 points higher on substitutions and 0.8 points higher on mixed errors. Its interval on insertions holds 0.](../img/alignment-compared.png)
+![Difference in WER to progressive ROVER on six public sets, with 95 % intervals. POAROVER is 0.5 points higher on MINDS-14 and 1.1 points higher on VoxPopuli. Its intervals on the other four sets hold 0. Common Voice is a sample of 2,000 of 7,564 utterances.](../img/alignment-public.png)
 
 ## Measures
 
 - WER is the word error rate of the combined text against the reference.
-- The difference is the WER of the row minus the WER of `ROVER`, in points. Its 95 % interval is a paired bootstrap over the items with 2,000 samples. When the interval holds 0, no difference is shown.
+- The difference is the WER of the row minus the WER of `ROVER`, in points. Its 95 % interval is a paired bootstrap. When the interval holds 0, it is not shown that either is better.
 - Sum of pairs (`sum_of_pairs`) is the mean over the items. It counts the slots where the keys of two sources differ, over all pairs of sources. A lower score is a tighter alignment.
 - Order sensitivity is the share of items where one random other order of the sources changes the output text.
+
+## Public speech
+
+The sets, the outputs of the recognisers, the cleaning and the test parts are those of the [benchmark](../benchmark.md). Each aligner gets the same sources, best first. The development part chose their number for `ROVER`. The rows of Common Voice are a random sample of 2,000 of the 7,564 utterances of its test part, so their WER differs from the one of the benchmark.
+
+<!-- table:public -->
+| Set | Sources | Aligner | Errors | WER (%) | Difference (points) | 95 % interval | Sum of pairs | Order sensitivity (%) |
+| :--- | ---: | :--- | ---: | ---: | ---: | :--- | ---: | ---: |
+| Common Voice 17 | 13 | Progressive (`ROVER`) | 575 | 2.96 | | | 53.69 | 2.3 |
+| Common Voice 17 | 13 | Iterative (`IterativeROVER`) | 578 | 2.97 | +0.02 | [+0.00, +0.04] | 53.74 | 2.3 |
+| Common Voice 17 | 13 | Star (`StarROVER`) | 575 | 2.96 | +0.00 | [-0.07, +0.07] | 53.58 | 0.3 |
+| Common Voice 17 | 13 | POA, heaviest link (`POAROVER`) | 591 | 3.04 | +0.08 | [-0.03, +0.19] | 53.92 | 0.7 |
+| Common Voice 17 | 13 | POA, plain vote (`ROVER(aligner=POAligner())`) | 577 | 2.97 | +0.01 | [-0.03, +0.05] | 53.92 | 2.0 |
+| FLEURS | 5 | Progressive (`ROVER`) | 160 | 1.53 | | | 6.72 | 4.0 |
+| FLEURS | 5 | Iterative (`IterativeROVER`) | 160 | 1.53 | +0.00 | [+0.00, +0.00] | 6.71 | 4.0 |
+| FLEURS | 5 | Star (`StarROVER`) | 164 | 1.57 | +0.04 | [-0.02, +0.10] | 6.73 | 0.0 |
+| FLEURS | 5 | POA, heaviest link (`POAROVER`) | 161 | 1.54 | +0.01 | [-0.07, +0.08] | 6.74 | 2.7 |
+| FLEURS | 5 | POA, plain vote (`ROVER(aligner=POAligner())`) | 163 | 1.56 | +0.03 | [+0.00, +0.07] | 6.74 | 4.3 |
+| MINDS-14 | 3 | Progressive (`ROVER`) | 670 | 10.15 | | | 3.89 | 9.3 |
+| MINDS-14 | 3 | Iterative (`IterativeROVER`) | 668 | 10.12 | -0.03 | [-0.09, +0.03] | 3.87 | 7.0 |
+| MINDS-14 | 3 | Star (`StarROVER`) | 665 | 10.08 | -0.08 | [-0.20, +0.05] | 3.89 | 0.0 |
+| MINDS-14 | 3 | POA, heaviest link (`POAROVER`) | 705 | 10.68 | +0.53 | [+0.09, +1.25] | 3.91 | 7.7 |
+| MINDS-14 | 3 | POA, plain vote (`ROVER(aligner=POAligner())`) | 669 | 10.14 | -0.02 | [-0.05, +0.00] | 3.91 | 9.7 |
+| MLS | 9 | Progressive (`ROVER`) | 2008 | 8.97 | | | 133.71 | 18.3 |
+| MLS | 9 | Iterative (`IterativeROVER`) | 2009 | 8.98 | +0.00 | [-0.01, +0.02] | 133.61 | 17.0 |
+| MLS | 9 | Star (`StarROVER`) | 2004 | 8.96 | -0.02 | [-0.06, +0.03] | 134.18 | 1.3 |
+| MLS | 9 | POA, heaviest link (`POAROVER`) | 2044 | 9.13 | +0.16 | [+0.00, +0.33] | 134.67 | 6.3 |
+| MLS | 9 | POA, plain vote (`ROVER(aligner=POAligner())`) | 2010 | 8.98 | +0.01 | [-0.03, +0.05] | 134.67 | 22.3 |
+| mTEDx | 3 | Progressive (`ROVER`) | 814 | 9.05 | | | 2.21 | 7.3 |
+| mTEDx | 3 | Iterative (`IterativeROVER`) | 815 | 9.06 | +0.01 | [+0.00, +0.03] | 2.20 | 7.0 |
+| mTEDx | 3 | Star (`StarROVER`) | 809 | 9.00 | -0.06 | [-0.11, -0.02] | 2.21 | 0.0 |
+| mTEDx | 3 | POA, heaviest link (`POAROVER`) | 818 | 9.10 | +0.04 | [-0.17, +0.18] | 2.22 | 5.3 |
+| mTEDx | 3 | POA, plain vote (`ROVER(aligner=POAligner())`) | 813 | 9.04 | -0.01 | [-0.03, +0.00] | 2.22 | 7.3 |
+| VoxPopuli | 3 | Progressive (`ROVER`) | 2770 | 15.43 | | | 9.50 | 28.0 |
+| VoxPopuli | 3 | Iterative (`IterativeROVER`) | 2767 | 15.41 | -0.02 | [-0.06, +0.04] | 9.46 | 21.7 |
+| VoxPopuli | 3 | Star (`StarROVER`) | 2817 | 15.69 | +0.26 | [+0.10, +0.45] | 9.49 | 0.0 |
+| VoxPopuli | 3 | POA, heaviest link (`POAROVER`) | 2963 | 16.50 | +1.08 | [+0.68, +1.56] | 9.73 | 11.0 |
+| VoxPopuli | 3 | POA, plain vote (`ROVER(aligner=POAligner())`) | 2769 | 15.42 | -0.01 | [-0.10, +0.09] | 9.73 | 28.0 |
+<!-- end:public -->
+
+The main comparison is `POAROVER` against `ROVER` on Common Voice. It was fixed before the first score. The size of the Common Voice sample was fixed after the scores of MINDS-14 and before any score of Common Voice. The other 23 comparisons are exploratory.
+
+- On Common Voice, it is not shown that `POAROVER` or `ROVER` is better.
+- `POAROVER` is worse than `ROVER` on MINDS-14 and on VoxPopuli. On MINDS-14, one call has 9 errors with `ROVER` and 28 with `POAROVER`.
+- `StarROVER` is worse than `ROVER` on VoxPopuli. On mTEDx it has 5 fewer errors in 4 talks, which is too few talks to show a difference.
+- For `IterativeROVER` and for the plain vote on the POA network, no set shows that they are better or worse than `ROVER`.
+
+### How it is measured
+
+- The sample of Common Voice has 1,293 speakers. The other sets give the full test part.
+- The intervals come from 10,000 bootstrap samples of speakers (Common Voice, MLS), sessions (VoxPopuli), talks (mTEDx), calls (MINDS-14) or utterances (FLEURS). MLS has 5 speakers and mTEDx has 4 talks in the test part, so their intervals are weak. The plot shows them with open circles.
+- The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
+- The order sensitivity comes from a random sample of 300 utterances of each set.
+- `docs/data/alignment-public.json` holds the reference words, the errors, the sum of pairs and the order changes of each speaker, session, talk, call or utterance.
+
+## Simulated sources
+
+The next four sections use sources with one known kind of error, or with a mix.
+
+- `POAROVER` is better than `ROVER` on sources that drop many words.
+- `POAROVER` is worse on substitutions and on mixed errors.
+- On insertions, it is not shown that either is better.
+
+![Difference in WER to progressive ROVER, with 95 % intervals. POAROVER is 5.0 points lower on deletions, 0.2 points higher on substitutions and 0.8 points higher on mixed errors. Its interval on insertions holds 0.](../img/alignment-compared.png)
 
 ## Substitutions
 
@@ -76,38 +140,40 @@ Each source drops 5 % of the words, replaces 10 % of the others, and adds a rand
 | POA, plain vote (`ROVER(aligner=POAligner())`) | 155 | 2.53 | +0.70 | [+0.40, +1.03] | 75.86 | 40.0 |
 <!-- end:mixed -->
 
-## Reading
+## Reading of the simulation
 
 - The two POA rows share one network, so the difference between them is the difference between the two ways to choose the output. With deletions, the heaviest link has 291 errors and the plain vote has 665. With substitutions and insertions, the plain vote has fewer errors.
 - The gain of `POAROVER` on deletions thus comes from the heaviest-link path, not from the network. With the plain vote, the POA network is worse than the progressive network on deletions and on mixed errors, and better on insertions.
 - The sums of pairs are comparable, because aligned tokens share one slot in each network. The sum of POA is higher than that of `ROVER` for every kind of error but substitutions, where all rows are equal.
 - `IterativeROVER` is better than `ROVER` on insertions and on mixed errors.
 
-## Measurement
+## Measurement of the simulation
 
-Each kind of error has 300 items. A reference has 10 to 30 random words from a vocabulary of 200, and `pyrover.sim.corrupt` makes 5 sources from it with a fixed seed. All aligners get the same sources and the same other order. The error rates are choices of the script.
+Each kind of error has 300 items. A reference has 10 to 30 random words from a vocabulary of 200, and `pyrover.sim.corrupt` makes 5 sources from it with a fixed seed. All aligners get the same sources and the same other order. The error rates are choices of the script. The intervals come from 2,000 bootstrap samples of the items.
 
 `docs/data/alignment-compared.json` holds the reference length, the errors, the sum of pairs and the order change of every item.
 
 ## Limits
 
-- The sources are simulated, and their errors are independent of each other. Real recognisers share errors. No speech output is measured here.
-- The words are random, so a wrong word seldom looks like a right one. All sources have the same quality.
+- The public sets are Italian speech, with 3 to 13 recognisers. Another language or another kind of source can behave differently.
+- The development part chose the number of sources for `ROVER`, not for each aligner. This can favour `ROVER`.
+- The errors of the simulated sources are independent of each other, and real recognisers share errors. The simulated words are random, so a wrong word seldom looks like a right one. All simulated sources have the same quality.
 - The intervals are not corrected for the number of comparisons.
 
 ## Reproduce
 
 ```bash
+python bench/alignment_public.py --refs REFS --outputs OUTPUTS --work WORK
 python bench/alignment_compared.py
 python bench/report_alignment_compared.py
 python docs/img/plot_alignment_compared.py
 ```
 
-The first script takes about 80 s of processor time. The plot needs matplotlib in the environment that runs it. The other scripts need only pyrover.
+The first script needs the references and the outputs of the recognisers, which are not in this repository, and the library text2spoken. `--work` is a folder for its cache. The second script takes about 80 s of processor time. The plot needs matplotlib in the environment that runs it. The second and third scripts need only pyrover.
 
 ## Source
 
-The algorithm sources are `fiscus1997` for progressive alignment and the frequency vote, `barton1987` for iterative refinement, `shamir_lec05` for centre-star alignment, `lee2002` for partial order alignment and `lee2003` for the heaviest-bundle consensus. The bootstrap is from `bisani2004`. The comparison is pyrover's own. See [sources](../sources.md).
+The algorithm sources are `fiscus1997` for progressive alignment and the frequency vote, `barton1987` for iterative refinement, `shamir_lec05` for centre-star alignment, `lee2002` for partial order alignment and `lee2003` for the heaviest-bundle consensus. The bootstrap is from `bisani2004`. The [benchmark](../benchmark.md#sources) names the sources of the sets. The comparison is pyrover's own. See [sources](../sources.md).
 
 ---
 [← Aligners](../aligners.md) · [Home](../index.md) · [POAROVER →](POAROVER.md)

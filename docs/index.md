@@ -152,7 +152,7 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | Page | What you get there |
 | :--- | :--- |
 | [Aligners](aligners.md) | Six aligners compared on sum-of-pairs, order sensitivity and word error rate |
-| [Alignment compared](algorithms/alignment-compared.md) | Progressive, iterative, star and partial order alignment on simulated sources, with paired intervals |
+| [Alignment compared](algorithms/alignment-compared.md) | Progressive, iterative, star and partial order alignment on public speech and simulated sources, with paired intervals |
 | [Alignment costs](costs.md) | `ZeroOne`, `CharCost`, `DistanceCost` and `TimeCost`, and when each one helps |
 | [DistanceCost](algorithms/DistanceCost.md) | The alignment cost with a distance from the caller |
 | [Source order](order.md) | The merge orders, and how to make the output independent of the caller order |

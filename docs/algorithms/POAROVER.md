@@ -9,6 +9,8 @@ see: alignment-compared.md
 
 `POAROVER` aligns the sources to a partial order graph, and its output is a path through that graph. `ROVER` votes in each slot alone. `POAROVER` follows the links between neighbouring tokens, so it never joins two tokens that no source has side by side.
 
+**On real speech, `POAROVER` is worse than `ROVER` in two of six public sets, and it is not shown to be better in any of them. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** The word error rate is 0.5 points higher on MINDS-14 and 1.1 points higher on VoxPopuli. See [Alignment compared](alignment-compared.md#public-speech). Use `ROVER` for the outputs of speech recognisers.
+
 On simulated sources, `POAROVER` has a lower word error rate than `ROVER` when the sources drop many words, and a higher one on substitutions and on mixed errors. See [Alignment compared](alignment-compared.md).
 
 **Risk.** When the sources differ a lot from each other, one source with a long extra part can win against all the others. Do not use `POAROVER` for such sources, for example when one recogniser can add text that nobody said. `ROVER` gives `go home` here:
