@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import importlib
 import random
+import sys
+from pathlib import Path
+
+import pytest
 
 from pyrover import Hypothesis, ProgressiveAligner, Span, ZeroOne
 from pyrover.sim import Channel, simulate
@@ -114,3 +119,20 @@ def class_items(accuracies, seed, items=100, length=20):
             texts.append(" ".join(words))
         out.append((reference, texts))
     return out
+
+
+def bench(name):
+    """The module bench/<name>.py. The scripts import each other by name."""
+    path = str(Path(__file__).resolve().parent.parent / "bench")
+    if path not in sys.path:
+        sys.path.append(path)
+    return importlib.import_module(name)
+
+
+def close(a, b) -> bool:
+    """Equal in structure, with floats that agree to 12 digits: `sum` rounds differently between versions of Python."""
+    if isinstance(a, dict):
+        return isinstance(b, dict) and list(map(str, a)) == list(map(str, b)) and all(map(close, a.values(), b.values()))
+    if isinstance(a, (list, tuple)):
+        return isinstance(b, (list, tuple)) and len(a) == len(b) and all(map(close, a, b))
+    return a == pytest.approx(b, rel=1e-12, abs=1e-12) if isinstance(a, float) else a == b

@@ -5,10 +5,10 @@
 ## Command
 
 ```
-python bench/fuzz.py --cases 100000 --seed 0
+python bench/fuzz.py --cases 100000 --seed 0 --out docs/data/fuzz.json
 ```
 
-The command prints the number of cases in and out, the number of cases for each class, and each failure. A failure has its case seed and a minimal repro. The shrinker removes sources and tokens, then times, confidences and weights, while the failure holds. Options: `--hash-cases N` sets the size of the `PYTHONHASHSEED` check (default 1,000, 0 skips it). `--perm-every N` checks the permutation of sources on each N-th case (default 10, 0 skips it).
+The command prints the number of cases in and out, the number of cases for each class, and each failure. A failure has its case seed and a minimal repro. The shrinker removes sources and tokens, then times, confidences and weights, while the failure holds. With `--out`, it also writes the counts of each engine to a JSON file. Options: `--hash-cases N` sets the size of the `PYTHONHASHSEED` check (default 1,000, 0 skips it). `--perm-every N` checks the permutation of sources on each N-th case (default 10, 0 skips it).
 
 ## Inputs
 
@@ -53,9 +53,13 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,421 cases ran and passed. 9,579 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,133, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 3,308, `CharROVER` in 3,293 and `IterativeROVER` in 1,717. On a machine with a high load, a slow `ConsensusMT` case can pass the limit of 20 s of wall time, and the command counts it as a failure.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,421 cases ran and passed. 9,579 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,133, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 3,308, `CharROVER` in 3,293 and `IterativeROVER` in 1,717.
 
 The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.38 (`TagPairROVER`), and the margin is 0.12. A class that refuses more than the ceiling no longer tests its output.
+
+![TagPairROVER refuses the largest share of its cases, 0.38. The ceiling of the fuzz is 0.50.](img/fuzz.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/fuzz.json`.
 
 | Class | Refused share |
 | :--- | ---: |

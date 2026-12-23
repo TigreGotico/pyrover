@@ -1,0 +1,33 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "Mean over 5 seeds",
+   "kind": "bars",
+   "x": "CER, %",
+   "series": {
+    "independent": {
+     "best engine": 4.122778687452885,
+     "ROVER": 0.6649282474648713,
+     "CharROVER aligned": 0.6649282474648713,
+     "CharROVER left": 0.6779092370829848,
+     "TwoLevelROVER": 0.8030523082727882,
+     "BayesROVER": 0.6675435434716421,
+     "NaiveBayesROVER 0": 1.4175584657989742,
+     "NaiveBayesROVER 1": 0.06821072770811128
+    },
+    "shared": {
+     "best engine": 4.229854372477277,
+     "ROVER": 1.2463725850442111,
+     "CharROVER aligned": 1.2463725850442111,
+     "CharROVER left": 1.2384417716426037,
+     "TwoLevelROVER": 1.35961510186932,
+     "BayesROVER": 1.2411273713017512,
+     "NaiveBayesROVER 0": 1.5907086684786655,
+     "NaiveBayesROVER 1": 0.06030608689880291
+    }
+   },
+   "format": ".2f"
+  }
+ ]
+}

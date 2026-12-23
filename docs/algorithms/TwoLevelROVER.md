@@ -86,7 +86,11 @@ rq
 
 It helps when the sources fail in different positions of a word and the word vote has no winner, as with numbers. The words that the word vote decides stay as they are. `CharROVER` votes on every character, and a character that sources share can win slots that the word vote would keep right.
 
-The simulation in `tests/test_chars.py` is the one of [CharROVER](CharROVER.md). Mean word error and character error (in percent) over 5 seeds:
+The simulation is the one of [CharROVER](CharROVER.md), with the script `bench/chars.py`. Mean word error and character error (in percent) over 5 seeds:
+
+![With independent errors, every character vote has a word error rate of at most 1.73 %, against 10.21 % for ROVER. With shared errors, only TwoLevelROVER with contested="tie" has a lower word error rate than ROVER, 22.00 % against 23.36 %, and its 95 % interval is below 0 in 5 of 5 seeds.](../img/chars.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/chars.json`.
 
 | System | Independent: word | Independent: char | Shared: word | Shared: char |
 | :--- | ---: | ---: | ---: | ---: |

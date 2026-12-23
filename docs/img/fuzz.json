@@ -1,0 +1,28 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "Classes that refuse a case",
+   "kind": "bars",
+   "x": "refused share of the cases",
+   "series": {
+    "class": {
+     "TagPairROVER": 0.3779697624190065,
+     "WPDVROVER": 0.37366167023554603,
+     "IROVER": 0.36958934517203107,
+     "LabelROVER": 0.3606356968215159,
+     "ConfidenceSelect": 0.2044392523364486,
+     "MinRiskROVER": 0.19133885438233264,
+     "TimeROVER": 0.1188118811881188,
+     "MaxConfidenceROVER": 0.11012956419316844,
+     "AvgConfidenceROVER": 0.10426829268292682,
+     "ROVER": 0.09564088793412101,
+     "MBRSelect": 0.08597807270628967,
+     "MajoritySelect": 0.08355398646660783,
+     "HybridSelect": 0.07885304659498207
+    }
+   },
+   "format": ".2f"
+  }
+ ]
+}

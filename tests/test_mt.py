@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
+from helpers import bench, close
 from pyrover import ROVER, ConsensusMT, Hypothesis, Token, ter
 from pyrover.bootstrap import paired_bootstrap, segment_counts
 from pyrover.metrics import edit_counts
@@ -657,6 +658,7 @@ def check_simulation(seed, setting):
     # the whole interval of (all - ROVER) is below 0 for the TER, and the WER of "all" is lower in the mean
     assert rows["all"]["TER"][2] < 0 and rows["all"]["WER"][0] < rows["ROVER"]["WER"][0]
     assert rows["mbr"]["TER"][0] < rows["ROVER"]["TER"][0]
+    assert close(bench("consensus_mt").run(seed, setting), bench("results").load("consensus-mt")[setting][seed])
     return rows
 
 

@@ -104,11 +104,15 @@ if len(a) == len(b):
 - **Methods.** The best single engine on the training lines (always engine 0), `ROVER` on characters, `CharROVER` with `region="aligned"` and `region="left"`, `TwoLevelROVER` on words, `BayesROVER` on characters, and `NaiveBayesROVER` on characters with `smoothing` 0 and 1 (in the tables, `NaiveBayesROVER 0` and `NaiveBayesROVER 1`). `BayesROVER` and `NaiveBayesROVER` are fitted on the 200 training lines. The class `ROVER` is the baseline of the paired bootstrap.
 - **Measure.** Character error rate on the 200 test lines: the edit distance on characters, summed over the lines, divided by the number of reference characters. The paired bootstrap against `ROVER` uses B = 2,000 and a two-sided 95 % interval (`pyrover.bootstrap`), with the seed of the run as bootstrap seed. Delta is the rate of the method minus the rate of `ROVER`, so a negative delta is better. `poi` is the share of bootstrap samples with a negative delta.
 
-Run `python bench/ocr.py`. The run takes about 20 seconds. The output is the same for any `PYTHONHASHSEED`.
+Run `python bench/ocr.py`. The run takes about 20 seconds. It writes `docs/data/ocr.json` and prints the tables. The output is the same for any `PYTHONHASHSEED`.
 
 ### Result
 
 Mean over the 5 seeds (0 to 4). Each cell is the mean CER, the mean delta against `ROVER` in brackets, then the number of seeds where the interval is below 0 and where it is above 0.
+
+![NaiveBayesROVER with smoothing=1 has the lowest mean character error rate: 0.07 % against 0.66 % for ROVER with independent errors, and 0.06 % against 1.25 % with the shared confusion.](../img/ocr-mean.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/ocr.json`.
 
 | Method | CER independent (delta vs ROVER; seeds below / above 0) | CER shared (same) |
 | :--- | :--- | :--- |
@@ -122,6 +126,10 @@ Mean over the 5 seeds (0 to 4). Each cell is the mean CER, the mean delta agains
 | NaiveBayesROVER 1 | 0.0007 (-0.0060); 5 / 0 | 0.0006 (-0.0119); 5 / 0 |
 
 Per seed:
+
+![Against ROVER, NaiveBayesROVER with smoothing=1 is the only method with a 95 % interval below 0 in all 10 runs, at -0.50 to -1.31 points.](../img/ocr-seeds.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/ocr.json`.
 
 | Setting | Seed | Method | CER | Delta vs ROVER | 95 % interval | poi |
 | :--- | ---: | :--- | ---: | ---: | :--- | ---: |

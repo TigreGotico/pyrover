@@ -32,9 +32,13 @@ The sources are noisy copies of one reference (10 % disagreement) from the `benc
 
 `ROVER` ranks the candidates of a slot by score, then by weight, then by the position in merge order of the first supporter. A tie in score and weight goes to the candidate whose first supporter is earliest in merge order. Thus the order decides ties as well as the alignment. With `order="given"` and the sources in rank order, best first, a tie goes to the tied candidate that the best-ranked source among its supporters supports first. With `order="centroid"`, a tie goes to the source with the smallest summed distance, which can be a weak source. Tiny rank weights, for example `weights=[1 - 1e-6 * i for i in range(k)]`, change the scores under any order. Of two candidates with the same number of votes, the candidate whose supporters have the smaller sum of rank positions wins. This is not always the candidate of the best source. With 5 sources that give a, b, b, c and a, the candidate b (positions 1 and 2) wins against a (positions 0 and 4), and without the weights the tie goes to a. Two sums that are equal in exact arithmetic can differ after the rounding of floats, for example positions 1 and 4 against 2 and 3. The rounding then decides the slot, and the decision has no flag `tie`.
 
-The tables come from `bench/ties.py` on the six public sets of [the benchmark](benchmark.md). The sources are the `k` best systems of the development part, in rank order. `k` is 3, 5 and the value that the development part chose for `ROVER`. All numbers are on the test part. A tied slot is a slot with the flag `tie` in `Decision.flags`.
+The tables come from `bench/ties.py` on the six public sets of [the benchmark](benchmark.md). The outputs of the systems are not in this repository. The sources are the `k` best systems of the development part, in rank order. `k` is 3, 5 and the value that the development part chose for `ROVER`. All numbers are on the test part. A tied slot is a slot with the flag `tie` in `Decision.flags`.
 
 Tied slots are 2.1 % to 11.1 % of the slots with 2 or more candidates. With 3 sources, the share is 8.2 % to 11.1 %. With more sources, the share is smaller. With rank weights, at most 57 tied slots remain in one row, and with 3 sources none remain.
+
+![The share of tied slots falls on every set when more sources vote: 8.2 to 11.1 % with 3 sources, and 2.1 % with 13 sources on Common Voice 17.](img/ties-share.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/ties.json`.
 
 | Set | Sources | Slots with 2 or more candidates | Tied slots | Tied, % | Tied slots with rank weights |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -52,6 +56,10 @@ Tied slots are 2.1 % to 11.1 % of the slots with 2 or more candidates. With 3 so
 | mTEDx | 5 | 776 | 41 | 5.3 | 2 |
 | VoxPopuli | 3 | 2,682 | 298 | 11.1 | 0 |
 | VoxPopuli | 5 | 3,772 | 132 | 3.5 | 34 |
+
+![WER of three orders minus the WER of best first, on 14 rows of set and number of sources. The 95 % interval is above 0 in 3 rows of worst first and in 3 rows of centroid, and below 0 in 1 and 1. With rank weights every interval holds 0.](img/ties-difference.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/ties.json`.
 
 The WER in %, for the four variants. Worst first is `ROVER()` with the sources in reverse rank order.
 

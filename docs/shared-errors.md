@@ -4,7 +4,7 @@ Real recognisers make the same errors far more often than chance. See [shared er
 
 On five simulated sources, `ROVER` is better than the best single source when the correlation is 0.3 or less. At a correlation of 0.5 it is worse. No other class holds up better against shared errors, except the confidence classes. They win because the simulator makes the confidence informative.
 
-![WER of the best single source, ROVER and MaxConfidenceROVER on three scenarios, by correlation](img/shared-errors.png)
+![In the scenario one good/weak, the WER of ROVER is below the 7.48 % of the best single source up to a correlation of 0.3, and above it at 0.5, with 8.82 %. MaxConfidenceROVER is below ROVER in every cell. No 95 % interval of these differences holds 0.](img/shared-errors.png)
 
 WER in percent on the test part, pooled over 5 seeds. The learned classes (`WeightedROVER`, `BayesROVER`, `DawidSkeneROVER`) lie on the line of `ROVER`. The largest difference between one of them and `ROVER` is 0.064 points of WER, over all 15 cells.
 
@@ -39,6 +39,10 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 
 ## All scenarios
 
+![Both measures of shared errors rise with the correlation. The joint errors go from 1.0 to 5.7 times the value for independent errors, and the same wrong output from 2 to 89 %.](img/shared-errors-overlap.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/shared.json`.
+
 | Scenario | Correlation | Best single source | `ROVER` | `BayesROVER` | `DawidSkeneROVER` | Joint errors against chance | Same wrong output, % |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | equal/all | 0.0 | 11.30 | 0.33 | 0.28 | 0.26 | 1.0 | 4 |
@@ -64,6 +68,10 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 - In "one good / weak", the result is that of the main comparison.
 
 ## All classes
+
+![The learned classes stay within 0.064 points of ROVER in every cell. At a correlation of 0.5 in the scenario one good/weak, MaxConfidenceROVER is -4.28 points from ROVER and AvgConfidenceROVER -3.64.](img/shared-errors-classes.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/shared.json`.
 
 Difference to the best single source, in points. Below 0 is better. A star marks an interval that excludes 0.
 
@@ -153,6 +161,10 @@ The ratio depends on the error rate. P(both wrong) cannot be more than the small
 
 `ROVER` aligns the sources one by one. The table gives the WER for the given order and the lowest and the highest WER for 10 random orders. Each reference has its own random order.
 
+![A random order of the sources changes the WER of ROVER by at most 0.17 points in the 15 cells.](img/shared-errors-order.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/shared.json`.
+
 | Scenario | Correlation | Given order | 10 random orders |
 | :--- | ---: | ---: | ---: |
 | equal/all | 0.0 | 0.33 | 0.27 to 0.34 |
@@ -184,4 +196,4 @@ The largest difference between the lowest and the highest WER is 0.15 points, in
 
 ## Reproduce
 
-`python bench/shared.py` writes `docs/data/shared.json`, and `--plot` writes `docs/img/shared-errors.png`. The run takes about 15 minutes on one core. `bench/report_shared.py` prints the tables of this page.
+`python bench/shared.py` writes `docs/data/shared.json`. The run takes about 15 minutes on one core. `bench/report_shared.py` prints the tables of this page, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.

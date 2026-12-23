@@ -1,10 +1,19 @@
-"""Accuracy of 6 ways to choose an answer among m sampled language model outputs, in 3 settings. Run: python bench/llm.py"""
+"""Accuracy of 6 ways to choose an answer among m sampled language model outputs, in 3 settings.
+
+Run: python bench/llm.py
+The script writes docs/data/llm.json and prints the table of docs/domains/llm.md.
+"""
 from __future__ import annotations
 
 import random
+import sys
+from pathlib import Path
 
 from pyrover import Hypothesis, MajoritySelect, sample_weights
 from pyrover.bootstrap import paired_bootstrap
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from results import load, report, save, table  # noqa: E402
 
 B, ALPHA, SEEDS = 2000, 0.025, range(5)
 QUESTIONS, SAMPLES = 400, (5, 10, 20)
@@ -73,20 +82,32 @@ def rows(seed: int, m: int, setting: str) -> dict:
     return out
 
 
+def decimals(count: int, total: int) -> str:
+    """`count / total` with 3 decimals. A half goes away from 0. `format` rounds the binary float, so its halves go both ways."""
+    thousandths = (2000 * abs(count) + total) // (2 * total)
+    return f"{'-' if count < 0 else ''}{thousandths // 1000}.{thousandths % 1000:03}"
+
+
+def cell(name: str, runs: list[dict]) -> str:
+    """The mean accuracy, and for a method other than the vote the mean difference and the seeds above and below 0."""
+    def right(method: str) -> int:
+        return sum(round(QUESTIONS * r[method]["acc"]) for r in runs)
+
+    total = QUESTIONS * len(runs)
+    accuracy = decimals(right(name), total)
+    if name == "majority":
+        return accuracy
+    gain = right(name) - right("majority")
+    delta = "+" * (gain > 0) + decimals(gain, total)
+    return f"{accuracy} ({delta}, {sum(r[name]['low'] > 0 for r in runs)}/{sum(r[name]['high'] < 0 for r in runs)})"
+
+
+def tables(data: dict) -> dict[str, str]:
+    header = ["Setting", "m", "first", "majority", "sum norm.", "sum unnorm.", "mean norm.", "mean unnorm."]
+    return {"accuracy": table(header, "llllllll", [
+        [f"`{setting}`", m, *(cell(name, runs) for name in METHODS)] for setting, row in data.items() for m, runs in row.items()])}
+
+
 if __name__ == "__main__":
-    for setting in SETTINGS:
-        for m in SAMPLES:
-            print(f"setting {setting}, m = {m}: accuracy, then the accuracy minus the accuracy of the majority vote [95% interval]")
-            print(f"{'seed':<5} " + " ".join(f"{n:<26}" for n in METHODS))
-            table = {seed: rows(seed, m, setting) for seed in SEEDS}
-            for seed, r in table.items():
-                print(f"{seed:<5} " + " ".join(
-                    f"{r[n]['acc']:.3f} {r[n]['delta']:+.3f} [{r[n]['low']:+.3f},{r[n]['high']:+.3f}]".ljust(26)
-                    for n in METHODS))
-            print(f"{'mean':<5} " + " ".join(
-                f"{sum(t[n]['acc'] for t in table.values()) / len(table):.3f} "
-                f"{sum(t[n]['delta'] for t in table.values()) / len(table):+.3f}".ljust(26) for n in METHODS))
-            print(f"{'above':<5} " + " ".join(
-                f"{sum(t[n]['low'] > 0 for t in table.values())} above 0, "
-                f"{sum(t[n]['high'] < 0 for t in table.values())} below".ljust(26) for n in METHODS))
-            print()
+    save("llm", {setting: {m: [rows(seed, m, setting) for seed in SEEDS] for m in SAMPLES} for setting in SETTINGS})
+    report(tables(load("llm")))

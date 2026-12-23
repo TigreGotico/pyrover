@@ -1,0 +1,18 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "ConfusionNetworkCombination on random cases",
+   "kind": "bars",
+   "x": "% of 2,000 cases",
+   "series": {
+    "cases": {
+     "other slot layout than ROVER": 44.55,
+     "other text than ROVER": 32.7,
+     "other text than WeightedROVER": 33.75
+    }
+   },
+   "format": ".1f"
+  }
+ ]
+}

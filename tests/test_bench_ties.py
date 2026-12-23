@@ -127,7 +127,8 @@ def test_the_numbers_in_the_text_come_from_the_json():
 
 
 def test_the_section_cites_no_number_that_is_not_checked():
-    prose = re.sub(r"\|.*\|", "", SECTION)
+    # tests/test_results.py checks the alt text of the figures
+    prose = re.sub(r"\|.*\||!\[.*\]", "", SECTION)
     numbers = set(re.findall(r"\d+(?:\.\d+)?", re.sub(r"`[^`]*`", "", prose)))
     assert numbers == {"2.1", "11.1", "3", "8.2", "57", "1", "4", "5", "9", "95", "0", "2"}
 

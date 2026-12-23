@@ -35,9 +35,10 @@ from pyrover.sim import Channel, corrupt  # noqa: E402
 
 CASE_SECONDS = 20
 # The ceiling for the share of refused cases of one class is our own choice, not a rule of the contract:
-# the largest measured share is 0.38 (WPDVROVER), and the margin is 0.12.
+# the largest measured share is 0.38 (TagPairROVER), and the margin is 0.12.
 REFUSED_CEILING = 0.5
 MIN_CASES = 200  # a class with fewer cases is too small for a share
+FIRST = 300  # the result file names the refused cases among the first ones, and tests/test_fuzz.py runs these cases again
 CLASSES = sorted(set(accepted_classes("text")) | set(accepted_classes("ctm")))
 ORDERS = ("given", "weight", "canonical", "centroid")
 ALIGNERS = ("progressive", "anchored", "exact", "unit", "positional")
@@ -635,6 +636,16 @@ def _perm_digest(result):
              d.agreement, [(c.key, c.weight, c.score) for c in d.candidates]) for d in result.decisions]
 
 
+def by_class(engines):
+    """[cases, refused cases] of each class, summed over its settings and policies."""
+    groups = {}
+    for name, (n, count) in engines.items():
+        total = groups.setdefault(re.split(r"[+(\[]", name)[0], [0, 0])
+        total[0] += n
+        total[1] += count
+    return groups
+
+
 # ---- main ----------------------------------------------------------------------------------------------------
 
 def main(argv=None):
@@ -644,6 +655,7 @@ def main(argv=None):
     ap.add_argument("--hash-cases", type=int, default=1000, help="cases for the PYTHONHASHSEED check; 0 skips it")
     ap.add_argument("--perm-every", type=int, default=10, help="check I8 on every n-th case; 0 skips it")
     ap.add_argument("--digest", action="store_true", help="print one hash per case (used by the hash seed check)")
+    ap.add_argument("--out", type=Path, help="write the counts to this JSON file (docs/data/fuzz.json)")
     ap.add_argument("--max-print", type=int, default=3, help="failures to print for each signature")
     args = ap.parse_args(argv)
     if args.digest:
@@ -653,7 +665,7 @@ def main(argv=None):
     rng = random.Random(args.seed)
     per_class, per_status, per_refused = Counter(), Counter(), Counter()
     failures: dict[tuple, list] = {}
-    perm_fail = []
+    perm_fail, first_refused = [], []
     for i in range(args.cases):
         case_seed = rng.randrange(2**62)
         crng = random.Random(case_seed)
@@ -662,6 +674,8 @@ def main(argv=None):
         per_class[label(spec)] += 1
         per_status[status] += 1
         per_refused[label(spec)] += status == "refused"
+        if status == "refused" and i < FIRST:
+            first_refused.append(i)
         if status == "fail":
             failures.setdefault((label(spec).split("[")[0].split("+")[0], sig), []).append((i, case_seed, kind, hyps, spec, message))
         if args.perm_every and i % args.perm_every == 0:
@@ -676,16 +690,12 @@ def main(argv=None):
     print("cases per class:")
     for name, n in sorted(per_class.items()):
         print(f"  {n:6d}  {name}  (refused {per_refused[name]})")
-    groups_n, groups_refused = Counter(), Counter()
-    for name, n in per_class.items():
-        group = name.split("[")[0].split("+")[0].split("(")[0]
-        groups_n[group] += n
-        groups_refused[group] += per_refused[name]
+    groups = by_class({name: [n, per_refused[name]] for name, n in per_class.items()})
     print(f"refused share per class (ceiling {REFUSED_CEILING}, set by the fuzz, for classes with {MIN_CASES} cases or more):")
     over = []
-    for group, n in sorted(groups_n.items()):
-        share = groups_refused[group] / n
-        print(f"  {share:5.2f}  {group}  ({groups_refused[group]} of {n})")
+    for group, (n, count) in sorted(groups.items()):
+        share = count / n
+        print(f"  {share:5.2f}  {group}  ({count} of {n})")
         if n >= MIN_CASES and share > REFUSED_CEILING:
             over.append(group)
     unfuzzed = sorted(set(pyrover.catalogue()) - set(CLASSES) - set(FIT_CLASSES))
@@ -711,6 +721,13 @@ def main(argv=None):
     if args.hash_cases:
         n, hash_diffs = hash_seed_check(args.hash_cases, args.seed)
         print(f"I7 PYTHONHASHSEED 0 vs 1: {n} cases, {len(hash_diffs)} differ {hash_diffs[:10]}")
+    if args.out:
+        args.out.write_text(json.dumps({
+            "cases": args.cases, "seed": args.seed, "first_refused": first_refused,
+            "engines": {name: [n, per_refused[name]] for name, n in sorted(per_class.items())},
+            "status": dict(sorted(per_status.items())), "permutation_failures": len(perm_fail),
+            "hash_cases": args.hash_cases, "hash_differences": len(hash_diffs),
+        }, indent=1) + "\n")
     print(f"time: {time.time() - started:.1f} s")
     return 1 if failures or perm_fail or hash_diffs or over else 0
 

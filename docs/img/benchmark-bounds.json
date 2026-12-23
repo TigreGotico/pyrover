@@ -1,0 +1,37 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "WER with a choice that sees the reference",
+   "kind": "bars",
+   "x": "WER, %",
+   "series": {
+    "ROVER": {
+     "Common Voice 17": 3.186139755675647,
+     "FLEURS": 1.5293442936341044,
+     "MINDS-14": 10.151515151515152,
+     "MLS": 8.973499575456941,
+     "mTEDx": 9.05148448793506,
+     "VoxPopuli": 15.429176182253663
+    },
+    "best source of each utterance": {
+     "Common Voice 17": 1.4308127606506376,
+     "FLEURS": 0.8315809596635443,
+     "MINDS-14": 8.696969696969697,
+     "MLS": 6.421772355543639,
+     "mTEDx": 7.883909707550317,
+     "VoxPopuli": 13.585473179969922
+    },
+    "best path of the network": {
+     "Common Voice 17": 1.1116623979188178,
+     "FLEURS": 0.6690881284649207,
+     "MINDS-14": 7.666666666666667,
+     "MLS": 3.5572239352907005,
+     "mTEDx": 7.4502390748359835,
+     "VoxPopuli": 12.315490447279005
+    }
+   },
+   "format": ".2f"
+  }
+ ]
+}

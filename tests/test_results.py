@@ -1,0 +1,270 @@
+"""The docs tables of simulated results, their files in docs/data and the bench scripts agree.
+
+The page shows the table of the file, and the script gives a small part of the file again. The simulations of
+class-aware, chars, consensus-mt, labels and fuzz are in the test file of their classes, which runs them again.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "bench"), str(ROOT / "docs" / "img")]
+
+import aligners  # noqa: E402
+import cnc  # noqa: E402
+import fuzz  # noqa: E402
+import g2p  # noqa: E402
+import iterative  # noqa: E402
+import llm  # noqa: E402
+import ocr  # noqa: E402
+import report_public  # noqa: E402
+import results  # noqa: E402
+from helpers import close  # noqa: E402
+from plot_results import FIGURES  # noqa: E402
+
+DOCS = ROOT / "docs"
+ALGORITHMS = "algorithms/"
+PAGES = {
+    "aligners": {"*": ["aligners"]},
+    "chars": {"CharROVER": [ALGORITHMS + "CharROVER"], "TwoLevelROVER": [ALGORITHMS + "TwoLevelROVER"]},
+    "class_aware": {"*": [ALGORITHMS + "ClassAwareROVER"]},
+    "cnc": {"*": [ALGORITHMS + "ConfusionNetworkCombination"]},
+    "consensus_mt": {"*": [ALGORITHMS + "ConsensusMT"]},
+    "g2p": {"*": ["domains/g2p"]},
+    "iterative": {"*": [ALGORITHMS + "IterativeROVER"]},
+    "labels": {
+        "weights, error rates": [ALGORITHMS + "LabelROVER"], "weights, differences": [ALGORITHMS + "LabelROVER"],
+        "stacked, error rates": [ALGORITHMS + "TagPairROVER", ALGORITHMS + "WPDVROVER"],
+        "stacked, differences": [ALGORITHMS + "TagPairROVER", ALGORITHMS + "WPDVROVER"],
+    },
+    "llm": {"*": ["domains/llm"]},
+    "ocr": {"*": ["domains/ocr"]},
+}
+
+
+def page(name: str) -> str:
+    return (DOCS / f"{name}.md").read_text(encoding="utf-8")
+
+
+# ---- the pages show the files -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("script", PAGES)
+def test_the_tables_of_the_page_are_those_of_the_file(script):
+    module = importlib.import_module(script)
+    for name, text in module.tables(results.load(script.replace("_", "-"))).items():
+        pages = PAGES[script].get(name) or PAGES[script]["*"]
+        for p in pages:
+            assert text in page(p), f"{name} of {p}: run bench/{script}.py and copy the table that it prints"
+
+
+def test_the_split_and_merge_table_is_that_of_the_file():
+    assert report_public.split_merge_table(report_public.load()) in page(ALGORITHMS + "SplitMergeROVER")
+
+
+def test_the_counts_of_the_split_and_merge_text_come_from_the_file():
+    sets = report_public.load()
+    dev = [round(x, 9) for r in sets.values() for x in report_public.against_crowdkit(r)[1]]
+    counts = sum(x > 0 for x in dev), len(dev), sum(x < 0 for x in dev), dev.count(0)
+    assert "it is worse in {} of {} cases, better in {} and equal in {}".format(*counts) in page(ALGORITHMS + "SplitMergeROVER")
+
+
+def test_the_rendering_by_hand():
+    assert results.table(["A", "B"], "lr", [["x", 1]]) == "| A | B |\n| :--- | ---: |\n| x | 1 |"
+    assert results.difference({"delta": 0.01234, "low": -0.005, "high": 0.02}) == "+1.23 [-0.50, +2.00]"
+    assert results.difference({"delta": 0.01234, "low": -0.005, "high": 0.02}, 4, 1) == "+0.0123 [-0.0050, +0.0200]"
+    # 2 errors in 10 words against 1 in 10 in every group: each bootstrap sample has the difference 0.1
+    assert results.against([(10, 2)] * 5, [(10, 1)] * 5, seed=0) == pytest.approx({"delta": 0.1, "low": 0.1, "high": 0.1})
+
+
+def test_the_cells_of_the_aligner_page_follow_from_the_counts():
+    text = page("aligners")
+    for setting, data in results.load("aligners").items():
+        words = sum(map(sum, data["words"]))
+        assert [len(w) for w in data["words"]] == [200] * 5
+        for name, x in data["aligners"].items():
+            assert all(len(seed) == 200 for key in ("errors", "sum_of_pairs", "changed") for seed in x[key])
+            pairs, changed = sum(map(sum, x["sum_of_pairs"])) / 1000, sum(map(sum, x["changed"])) / 3000
+            assert f"| `{name}` | {pairs:.2f} | {changed:.4f} | " in text, (setting, name)
+            for key, base in (("pooled", "given"), ("against_centroid", "centroid")):
+                delta = (sum(map(sum, x["errors"])) - sum(map(sum, data["aligners"][base]["errors"]))) / words
+                assert x[key]["delta"] == pytest.approx(delta, abs=1e-12)
+
+
+def test_the_table_of_the_comparison_with_tercom():
+    # tests/test_ter_tercom.py compares `ter` with every pair of the file, for the first three rows
+    lines = (ROOT / "tests" / "data" / "tercom_golden.jsonl").read_text(encoding="utf-8").splitlines()
+    pairs = [json.loads(line) for line in lines]
+    rows = re.findall(r"^\| .+ \| ([\d,]+) \| ([\d,]+) \|$", page("ter").split("| Check | Pairs equal | Pairs |")[1], re.M)
+    beams = sum(p["beam20"] == p["beam1000"] for p in pairs)
+    assert rows == [(f"{len(pairs):,}",) * 2] * 3 + [(f"{beams:,}", f"{len(pairs):,}")]
+
+
+def test_the_pooled_intervals_of_the_refinement_page_are_those_of_the_aligners():
+    text, data = page(ALGORITHMS + "IterativeROVER"), results.load("aligners")["mixed"]
+    words = sum(map(sum, data["words"]))
+    x = data["aligners"]
+
+    def wer(name):
+        return f"{sum(map(sum, x[name]['errors'])) / words:.4f}"
+
+    def pooled(name, key):
+        return results.difference(x[name][key], 4, 1)
+
+    first, better = (pooled(n, "pooled").split(" ", 1) for n in ("iterative", "iter_better"))
+    assert (f"the pooled WER is {wer('given')} for `given`, {wer('iterative')} for the default iteration (delta {first[0]}, interval {first[1]}) "
+            f"and {wer('iter_better')} for `keep=\"better\"` (delta {better[0]}, interval {better[1]}). With a `centroid` base the WER is {wer('iter_centroid')}. "
+            f"Against plain `order=\"centroid\"` (WER {wer('centroid')})") in text
+    assert (f"(`iterative` {pooled('iterative', 'against_centroid')}, `keep=\"better\"` {pooled('iter_better', 'against_centroid')}, "
+            f"centroid base {pooled('iter_centroid', 'against_centroid')})") in text
+
+
+# ---- the scripts give the files ------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("setting", aligners.SETTINGS)
+def test_the_first_items_of_the_aligners(setting):
+    channel, names = aligners.SETTINGS[setting]
+    data = results.load("aligners")[setting]
+    references, sources = aligners.simulate(0, channel)
+    assert data["words"][0] == [len(r) for r in references]
+    assert list(data["aligners"]) == list(names)
+    for name, x in data["aligners"].items():
+        found = zip(*aligners.measure(name, references[:6], sources[:6], 0))
+        assert [list(c) for c in found] == [x[key][0][:6] for key in ("errors", "sum_of_pairs", "changed")], name
+
+
+def test_one_interval_of_the_aligners():
+    data = results.load("aligners")["mixed"]
+    counts = {n: list(zip(data["words"][1], data["aligners"][n]["errors"][1])) for n in ("centroid", "given")}
+    assert close(results.against(counts["centroid"], counts["given"], seed=1), data["aligners"]["centroid"]["per_seed"][1])
+
+
+def test_the_first_cases_of_the_confusion_networks():
+    data = results.load("cnc")
+    n = 60
+    assert [list(c) for c in zip(*cnc.random_cases(n))] == [data["random"][k][:n] for k in ("layout", "text", "weighted_text")]
+    assert [len(v) for v in data["random"].values()] == [2000] * 3
+    for i, rate in enumerate(cnc.RATES):
+        found = zip(*cnc.simulated(rate, range(3)))
+        assert [list(c) for c in found] == [rows[i][:3] for rows in data["errors"].values()]
+
+
+def test_an_equal_layout_gives_an_equal_text():
+    cases = results.load("cnc")["random"]
+    differ = sum(text and not layout for layout, text in zip(cases["layout"], cases["text"]))
+    assert f"where the two slot layouts are equal, the texts are equal: {differ} cases differ." in page(ALGORITHMS + "ConfusionNetworkCombination")
+
+
+def test_the_intervals_of_the_confusion_networks_follow_from_the_errors():
+    data = results.load("cnc")
+    assert close(cnc.intervals(data["errors"]), data["against"])
+
+
+def test_the_seeds_that_the_text_about_character_votes_counts():
+    shared, text = results.load("chars")["shared"], page(ALGORITHMS + "CharROVER")
+    aligned, left = ([r[f"CharROVER {region}"]["word_vs_rover"] for r in shared] for region in ("aligned", "left"))
+    assert all(x["delta"] > 0 for x in aligned) and not any(x["delta"] < 0 for x in left)
+    assert f"above that of `ROVER` on every seed, with an interval above 0 on {sum(x['low'] > 0 for x in aligned)} of 5 seeds" in text
+    assert f"not below that of `ROVER` on any seed, with an interval above 0 on {sum(x['low'] > 0 for x in left)} of 5 seeds" in text
+
+
+def test_a_half_goes_away_from_0():
+    # 1 / 2000 = 0.0005 and 835 / 2000 = 0.4175 are halves, 834 / 2000 = 0.417 is not
+    assert [llm.decimals(n, 2000) for n in (1, -1, 835, 834, 2000, 0)] == ["0.001", "-0.001", "0.418", "0.417", "1.000", "0.000"]
+
+
+def test_the_first_cases_of_the_refinement():
+    data = results.load("iterative")
+    for kind, cases in iterative.cases().items():
+        assert {len(xs) for xs in data[kind].values()} == {len(cases)}
+        found = zip(*map(iterative.changes, cases[:12]))
+        assert [list(c) for c in found] == [xs[:12] for xs in data[kind].values()]
+
+
+def test_one_seed_of_the_phones():
+    assert close(g2p.rows(4), results.load("g2p")[4])
+
+
+def test_one_seed_of_the_language_model_samples():
+    assert close(llm.rows(2, 5, "long-correct"), results.load("llm")["long-correct"]["5"][2])
+
+
+def test_one_run_of_the_ocr_engines():
+    stored = results.load("ocr")["shared"][3]
+    references, sources, systems = ocr.fitted(3, "shared")
+    assert stored["characters"] == [len(r) for r in references]
+    assert list(systems) == list(stored["methods"])
+    base = stored["methods"]["ROVER"]["errors"]
+    for name, method in systems.items():
+        x = stored["methods"][name]
+        assert ocr.errors(references[:20], sources[:20], method) == x["errors"][:20], name
+        assert close({**ocr.rates(stored["characters"], x["errors"], base, 3), "errors": x["errors"]}, x)
+
+
+def test_the_ocr_rates_follow_from_the_errors_of_the_lines():
+    for runs in results.load("ocr").values():
+        for r in runs:
+            total, base = sum(r["characters"]), sum(r["methods"]["ROVER"]["errors"])
+            assert len(r["characters"]) == 200
+            for x in r["methods"].values():
+                assert len(x["errors"]) == 200
+                assert (x["cer"], x["delta"]) == pytest.approx((sum(x["errors"]) / total, (sum(x["errors"]) - base) / total), abs=1e-12)
+
+
+def test_the_statement_about_equal_accuracies_of_the_classes():
+    flat = results.load("class-aware")["flat"]
+    assert flat["ROVER"]["errors"] == flat["BayesROVER"]["errors"] == flat["ClassAwareROVER"]["errors"]
+
+
+# ---- the fuzz ------------------------------------------------------------------------------------------------
+
+def test_the_page_of_the_fuzz_has_the_numbers_of_the_file():
+    text, data = page("robustness"), results.load("fuzz")
+    engines, groups = data["engines"], fuzz.by_class(data["engines"])
+    ran, refused = data["status"]["ok"], data["status"]["refused"]
+    assert ran + refused == data["cases"] == sum(n for n, _ in engines.values()) == 100_000
+    assert refused == sum(r for _, r in engines.values())
+    assert data["permutation_failures"] == data["hash_differences"] == 0 and data["hash_cases"] == 1000
+    assert f"{ran:,} cases ran and passed. {refused:,} cases ended in a refusal" in text
+
+    def cases(*starts):
+        return f"{sum(n for name, (n, _) in engines.items() if name.startswith(starts)):,}"
+
+    fitted = f"{sum(n for name, (n, _) in engines.items() if name.endswith('(fit)')):,}"
+    assert (f"The fit classes ran in {fitted} cases, `POAROVER` in {cases('POAROVER')}, `ROVER` with `POAligner` in {cases('ROVER[aligner=poa')}, "
+            f"`TwoLevelROVER` in {cases('TwoLevelROVER')}, `CharROVER` in {cases('CharROVER')} and `IterativeROVER` in {cases('IterativeROVER')}.") in text
+
+    rows = re.findall(r"^\| (.+?) \| (0(?:\.\d\d)?) \|$", text.split("| Class | Refused share |")[1].split("\n\n")[0], re.M)
+    shown = {name: share for names, share in rows for name in re.findall(r"`(\w+)`", names)}
+    assert rows[-1] == ("every other class", "0")
+    assert shown == {name: f"{r / n:.2f}" for name, (n, r) in groups.items() if r}
+
+
+# ---- the figures ---------------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def images():
+    """Figure name -> the alt texts of its images in the docs."""
+    out: dict[str, set[str]] = {}
+    for path in DOCS.rglob("*.md"):
+        for alt, target in re.findall(r"!\[(.*?)\]\((\S+?\.png)\)", path.read_text(encoding="utf-8")):
+            image = (path.parent / target).resolve()
+            assert image.parent == DOCS / "img" and image.exists(), (path, target)
+            out.setdefault(image.stem, set()).add(alt)
+    return out
+
+
+@pytest.mark.parametrize("name", FIGURES)
+def test_the_figure_shows_the_file_and_its_alt_text_is_on_the_page(name, images):
+    data, _, alt = FIGURES[name]()
+    assert json.loads(json.dumps(data)) == json.loads((DOCS / "img" / f"{name}.json").read_text(encoding="utf-8"))
+    assert images[name] == {alt}
+
+
+def test_every_image_has_a_script(images):
+    assert set(images) == {*FIGURES, "alignment-compared", "alignment-public"} == {p.stem for p in (DOCS / "img").glob("*.png")}

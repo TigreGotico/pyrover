@@ -1,0 +1,87 @@
+{
+ "columns": 4,
+ "sharey": true,
+ "sharex": true,
+ "panels": [
+  {
+   "title": "dev-clean",
+   "kind": "bars",
+   "x": "mean WER, %",
+   "series": {
+    "system": {
+     "Oracle": 3.8122840102740687,
+     "ROVER(centroid)": 6.613889057875619,
+     "CrowdKitROVER": 6.706063165575311,
+     "MBRSelect": 6.734279332679259,
+     "HybridSelect": 6.920213302963171,
+     "ROVER": 6.941794262390969,
+     "TwoLevelROVER": 7.203705497178063,
+     "CharROVER": 8.170250758712049,
+     "MajoritySelect": 11.878401041636966,
+     "Random, expected value": 17.303618055046268
+    }
+   },
+   "format": ".2f"
+  },
+  {
+   "title": "dev-other",
+   "kind": "bars",
+   "x": "mean WER, %",
+   "series": {
+    "system": {
+     "Oracle": 8.260500565903222,
+     "ROVER(centroid)": 12.992323454335597,
+     "CrowdKitROVER": 13.193501127703197,
+     "MBRSelect": 13.236058246010401,
+     "HybridSelect": 13.689345069947544,
+     "ROVER": 13.692545721716632,
+     "TwoLevelROVER": 14.42713610192776,
+     "CharROVER": 16.43012255242053,
+     "MajoritySelect": 21.633268742360222,
+     "Random, expected value": 27.194871723365782
+    }
+   },
+   "format": ".2f"
+  },
+  {
+   "title": "test-clean",
+   "kind": "bars",
+   "x": "mean WER, %",
+   "series": {
+    "system": {
+     "Oracle": 4.323905710161117,
+     "ROVER(centroid)": 7.199331383899779,
+     "CrowdKitROVER": 7.145980230457851,
+     "MBRSelect": 7.523916814107398,
+     "HybridSelect": 7.556450451800244,
+     "ROVER": 7.524643836024163,
+     "TwoLevelROVER": 7.898130852384312,
+     "CharROVER": 8.902937048791044,
+     "MajoritySelect": 13.593317646493238,
+     "Random, expected value": 19.003565868339916
+    }
+   },
+   "format": ".2f"
+  },
+  {
+   "title": "test-other",
+   "kind": "bars",
+   "x": "mean WER, %",
+   "series": {
+    "system": {
+     "Oracle": 8.498721187298141,
+     "ROVER(centroid)": 13.25216961470824,
+     "CrowdKitROVER": 13.351341333436299,
+     "MBRSelect": 13.655401501350392,
+     "HybridSelect": 13.899764738351841,
+     "ROVER": 13.883046706002244,
+     "TwoLevelROVER": 14.642280913624393,
+     "CharROVER": 16.578433188048525,
+     "MajoritySelect": 21.09083904938206,
+     "Random, expected value": 27.41019858666011
+    }
+   },
+   "format": ".2f"
+  }
+ ]
+}

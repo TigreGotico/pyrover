@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import os
 import random
 import subprocess
@@ -9,6 +10,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
+from helpers import bench, close
 from pyrover import LabelQualities, LabelROVER, LabelVoter, ROVER, interval, paired_bootstrap
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -377,6 +379,7 @@ def counts(truth, pred):
     return [(SEGMENT, sum(a != b for a, b in zip(truth[k:k + SEGMENT], pred[k:k + SEGMENT]))) for k in range(0, len(truth), SEGMENT)]
 
 
+@functools.lru_cache(maxsize=None)
 def simulate(seed, strong=STRONG, good=0.95, bad=0.6, fit_size=2000, test_size=5000):
     rng = random.Random(seed)
     fit_truth, fit_hyps = sample(rng, fit_size, strong, good, bad)
@@ -399,6 +402,11 @@ def test_simulation_precision_recall_beats_majority_and_every_tagger_on_every_se
         p = paired_bootstrap(r["precision_recall"], r["majority"], B=2000, alpha=0.025, seed=seed)
         assert p.high < 0, (seed, p)
         assert rate(r["precision_recall"]) < min(rate(r[f"tagger {i}"]) for i in range(3))
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_simulation_gives_the_result_file(seed):
+    assert close(bench("labels").run("weights", seed), bench("results").load("labels")["weights"][seed])
 
 
 def test_simulation_tot_precision_gives_the_output_of_majority_with_three_sources():

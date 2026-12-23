@@ -78,7 +78,11 @@ In the first slot, two taggers say V and one says N. In the second and the third
 
 ## Simulation
 
-Three taggers over a tagset of 5 tags. Tagger 0 is right on 0.95 of the tokens with the true tag A or B, tagger 1 on C or D, and tagger 2 on E. On every other token a tagger is right in 0.6 of the cases. A wrong tag is one of the 4 other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent.
+Three taggers over a tagset of 5 tags. Tagger 0 is right on 0.95 of the tokens with the true tag A or B, tagger 1 on C or D, and tagger 2 on E. On every other token a tagger is right in 0.6 of the cases. A wrong tag is one of the 4 other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_label_rover.py`.
+
+![precision_recall has the lowest mean error rate, 9.90 % against 12.82 % for majority, and its 95 % interval is below 0 in every seed. The interval of tag_precision is above 0 in one seed.](../img/label-rover.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/labels.json`.
 
 | Seed | Tagger 0 | Tagger 1 | Tagger 2 | `majority` | `tot_precision` | `tag_precision` | `precision_recall` |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

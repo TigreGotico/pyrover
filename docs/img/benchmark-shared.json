@@ -1,0 +1,38 @@
+{
+ "columns": 2,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "Same wrong output",
+   "kind": "bars",
+   "x": "% of the words that both get wrong",
+   "series": {
+    "median": {
+     "Common Voice 17": 51.75287206469361,
+     "FLEURS": 57.845202053442144,
+     "MINDS-14": 73.44020851651803,
+     "MLS": 60.90962447487278,
+     "mTEDx": 75.12786374190196,
+     "VoxPopuli": 74.05689394148325
+    }
+   },
+   "format": ".0f"
+  },
+  {
+   "title": "Joint errors against chance",
+   "kind": "bars",
+   "x": "times the value for independent errors",
+   "series": {
+    "median": {
+     "Common Voice 17": 11.351542949704974,
+     "FLEURS": 13.983999385119901,
+     "MINDS-14": 6.547512035351168,
+     "MLS": 5.2691389698862645,
+     "mTEDx": 8.720786162102923,
+     "VoxPopuli": 6.17479503708608
+    }
+   },
+   "format": ".1f"
+  }
+ ]
+}

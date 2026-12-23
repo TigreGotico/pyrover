@@ -85,6 +85,10 @@ Each row gives the word error rate without weights, then the change of the word 
 
 The table holds 48 comparisons. The intervals have no correction for this number, so a bold cell near 0 can be chance. The noise is independent between the models. Real models can share errors, and this simulation does not show that case.
 
+![With a strong link between score and errors, the posteriors change the WER of MBRSelect by -0.56 to -1.55 points. With no link, 15 of 16 intervals are above 0, up to +4.08 points.](img/cross-scoring.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/cross.json`.
+
 | Link | Bias | Method | No weights | mean, T=1 | mean, T=0.1 | product, T=0.1 | mean, T=0.1, own score None |
 | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
 | strong | 0 | `MBRSelect` | 10.06 | **-0.56 [-0.73, -0.42]** | **-1.54 [-1.79, -1.31]** | **-1.55 [-1.80, -1.31]** | **-1.46 [-1.70, -1.22]** |

@@ -4,7 +4,7 @@ Six public Italian speech sets, 13 speech recognisers and the classes of pyrover
 
 On all six sets, `ROVER()` has a lower word error rate (WER) than the best single system. On Common Voice, the WER is 3.19 % against 4.01 %.
 
-![WER of ROVER minus WER of the best single system on six sets, with 95 % intervals](img/benchmark.png)
+![WER of ROVER minus WER of the best single recogniser, in points: Common Voice -0.82, FLEURS -0.59, MINDS-14 -0.91, MLS -1.29, mTEDx -0.33, VoxPopuli -0.87.](img/benchmark.png)
 
 ## Result
 
@@ -66,6 +66,10 @@ The Vosk model is on the model page of alphacephei.com. All other models are on 
 
 Difference to the best single system, in WER points. Below 0 is better than the best single system.
 
+![Difference to the best single system. 7 of 14 classes have a 95 % interval below 0 on all six sets. No interval is above 0. On MINDS-14 and VoxPopuli the estimate of LVROVER is above 0, and both intervals hold 0.](img/benchmark-best.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
+
 | Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `AgreementROVER` | -0.81 | -0.61 | -0.91 | -1.03 | -0.33 | -0.87 |
@@ -94,6 +98,10 @@ The intervals of each class are in `docs/data/public.json`.
 ## Classes against `ROVER()`
 
 Difference to `ROVER()`, in WER points, on the test part. Each class has the number of sources that the development part chose for it. Below 0 is better than `ROVER()`. Bold: the 95 % interval does not contain 0.
+
+![Difference to ROVER. No class has a 95 % interval below 0 on all six sets, and none has one on Common Voice 17, the largest set. The largest loss there is +0.11 points.](img/benchmark-rover.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
 
 | Class | Common Voice 17 | FLEURS | MINDS-14 | MLS | mTEDx | VoxPopuli |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -160,6 +168,10 @@ Use `ROVER()` with a chosen number of sources for systems like these. The learne
 
 WER of `ROVER()` on the development part, by the number of systems. The systems join in the order of their WER.
 
+![WER of ROVER by the number of systems, on the development part, without intervals. The lowest value is at 13 systems on Common Voice 17, 5 systems on FLEURS, 3 systems on MINDS-14, 9 systems on MLS, 3 systems on mTEDx and 3 systems on VoxPopuli.](img/benchmark-sources.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
+
 | Set | Best single | 3 | 5 | 7 | 9 | 11 | 13 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Common Voice 17 | 3.95 | 3.77 | 3.49 | 3.29 | 3.29 | 3.30 | 3.24 |
@@ -169,11 +181,15 @@ WER of `ROVER()` on the development part, by the number of systems. The systems 
 | mTEDx | 6.64 | 6.22 | 6.31 | 6.28 | 6.30 | 6.45 | 6.39 |
 | VoxPopuli | 12.41 | 11.76 | 11.87 | 12.03 | 12.10 | 12.56 | 12.73 |
 
-On VoxPopuli, a vote of 11 or 13 systems has a higher WER than the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems. Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`. Choose the number of sources on a development set.
+These are point estimates on the development part, and `docs/data/public.json` has no interval for them. On VoxPopuli, the value for 11 and 13 systems is above that of the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems. Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`. Choose the number of sources on a development set.
 
 ## Shared errors
 
 A vote removes errors that the sources do not share. Real systems share many errors. The table gives the median over the 78 pairs of systems. It comes from `error_overlap` (see [diagnostics](diagnostics.md)).
+
+![Two systems that get the same word wrong give the same wrong output in 52 to 75 % of the cases. They are wrong together 5.3 to 14.0 times more often than independent systems.](img/benchmark-shared.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
 
 | Set | Same wrong output, % | Joint errors against chance |
 | :--- | ---: | ---: |
@@ -190,6 +206,10 @@ A vote removes errors that the sources do not share. Real systems share many err
 ## Order of the sources
 
 `ROVER()` aligns the sources one by one, so their order can change the output. The columns compare the best-first order with 10 random orders, and the same for `order="centroid"`. "Texts that change" is the share of the utterances whose text changes in at least one of the 10 orders.
+
+![A random order of the sources changes the WER by at most 0.37 points, and it changes the text in 5.1 to 34.7 % of the utterances. With centroid order no text changes.](img/benchmark-order.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
 
 | Set | Best first | 10 random orders | Texts that change, % | `centroid` | Texts that change, % |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -208,6 +228,10 @@ The order also decides the exact ties between candidates: see [ties](order.md#ti
 
 These choices look at the reference, so no real system can make them. They show how much a better choice can gain with the same sources.
 
+![On every set the best path of the network has the lowest WER, 0.86 to 5.42 points below ROVER. The best source of each utterance is between the two.](img/benchmark-bounds.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
+
 | Set | Sources | `ROVER` | Best source of each utterance | Best path of the network |
 | :--- | ---: | ---: | ---: | ---: |
 | Common Voice 17 | 13 | 3.19 | 1.43 | 1.11 |
@@ -225,7 +249,7 @@ These choices look at the reference, so no real system can make them. They show 
 
 ## Reproduce
 
-`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, and `--plot` draws the figure.
+`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
 
 ## Sources
 

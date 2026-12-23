@@ -1,0 +1,949 @@
+{
+ "cases": 100000,
+ "seed": 0,
+ "first_refused": [
+  2,
+  21,
+  29,
+  34,
+  49,
+  73,
+  80,
+  91,
+  93,
+  102,
+  103,
+  118,
+  153,
+  155,
+  163,
+  172,
+  177,
+  194,
+  195,
+  200,
+  219,
+  221,
+  225,
+  230,
+  238,
+  244,
+  263,
+  264,
+  267,
+  272,
+  277,
+  280,
+  281,
+  298
+ ],
+ "engines": {
+  "AvgConfidenceROVER": [
+   1640,
+   171
+  ],
+  "BayesROVER(fit)": [
+   894,
+   0
+  ],
+  "CharROVER": [
+   1588,
+   0
+  ],
+  "CharROVER[region=left]": [
+   1705,
+   0
+  ],
+  "ConfidenceSelect": [
+   1712,
+   350
+  ],
+  "ConfusionNetworkCombination": [
+   1661,
+   0
+  ],
+  "ConsensusMT": [
+   1607,
+   0
+  ],
+  "CrowdKitROVER": [
+   1711,
+   0
+  ],
+  "HybridSelect": [
+   1674,
+   132
+  ],
+  "IROVER(fit)": [
+   901,
+   333
+  ],
+  "IterativeROVER": [
+   1717,
+   0
+  ],
+  "LVROVER": [
+   1670,
+   0
+  ],
+  "LabelROVER": [
+   1636,
+   590
+  ],
+  "MBRSelect": [
+   1733,
+   149
+  ],
+  "MajoritySelect": [
+   1702,
+   126
+  ],
+  "MajoritySelect[aggregate=mean]": [
+   1697,
+   158
+  ],
+  "MaxConfidenceROVER": [
+   1698,
+   187
+  ],
+  "MinRiskROVER": [
+   1680,
+   0
+  ],
+  "MinRiskROVER+Abstain": [
+   842,
+   111
+  ],
+  "MinRiskROVER+Abstain+Abstain": [
+   212,
+   60
+  ],
+  "MinRiskROVER+Abstain+Abstain+Abstain": [
+   70,
+   22
+  ],
+  "MinRiskROVER+Abstain+Abstain+Arbitrate": [
+   57,
+   18
+  ],
+  "MinRiskROVER+Abstain+Abstain+Blend": [
+   46,
+   12
+  ],
+  "MinRiskROVER+Abstain+Abstain+Protect": [
+   69,
+   30
+  ],
+  "MinRiskROVER+Abstain+Arbitrate": [
+   190,
+   22
+  ],
+  "MinRiskROVER+Abstain+Arbitrate+Abstain": [
+   45,
+   16
+  ],
+  "MinRiskROVER+Abstain+Arbitrate+Arbitrate": [
+   56,
+   9
+  ],
+  "MinRiskROVER+Abstain+Arbitrate+Blend": [
+   58,
+   6
+  ],
+  "MinRiskROVER+Abstain+Arbitrate+Protect": [
+   54,
+   22
+  ],
+  "MinRiskROVER+Abstain+Blend": [
+   205,
+   36
+  ],
+  "MinRiskROVER+Abstain+Blend+Abstain": [
+   47,
+   12
+  ],
+  "MinRiskROVER+Abstain+Blend+Arbitrate": [
+   48,
+   7
+  ],
+  "MinRiskROVER+Abstain+Blend+Blend": [
+   50,
+   8
+  ],
+  "MinRiskROVER+Abstain+Blend+Protect": [
+   52,
+   26
+  ],
+  "MinRiskROVER+Abstain+Protect": [
+   208,
+   90
+  ],
+  "MinRiskROVER+Abstain+Protect+Abstain": [
+   59,
+   26
+  ],
+  "MinRiskROVER+Abstain+Protect+Arbitrate": [
+   55,
+   20
+  ],
+  "MinRiskROVER+Abstain+Protect+Blend": [
+   48,
+   18
+  ],
+  "MinRiskROVER+Abstain+Protect+Protect": [
+   39,
+   19
+  ],
+  "MinRiskROVER+Arbitrate": [
+   840,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Abstain": [
+   173,
+   29
+  ],
+  "MinRiskROVER+Arbitrate+Abstain+Abstain": [
+   39,
+   13
+  ],
+  "MinRiskROVER+Arbitrate+Abstain+Arbitrate": [
+   67,
+   12
+  ],
+  "MinRiskROVER+Arbitrate+Abstain+Blend": [
+   58,
+   7
+  ],
+  "MinRiskROVER+Arbitrate+Abstain+Protect": [
+   57,
+   21
+  ],
+  "MinRiskROVER+Arbitrate+Arbitrate": [
+   205,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Arbitrate+Abstain": [
+   44,
+   9
+  ],
+  "MinRiskROVER+Arbitrate+Arbitrate+Arbitrate": [
+   55,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Arbitrate+Blend": [
+   50,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Arbitrate+Protect": [
+   40,
+   9
+  ],
+  "MinRiskROVER+Arbitrate+Blend": [
+   163,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Blend+Abstain": [
+   59,
+   12
+  ],
+  "MinRiskROVER+Arbitrate+Blend+Arbitrate": [
+   42,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Blend+Blend": [
+   49,
+   0
+  ],
+  "MinRiskROVER+Arbitrate+Blend+Protect": [
+   59,
+   21
+  ],
+  "MinRiskROVER+Arbitrate+Protect": [
+   208,
+   67
+  ],
+  "MinRiskROVER+Arbitrate+Protect+Abstain": [
+   42,
+   16
+  ],
+  "MinRiskROVER+Arbitrate+Protect+Arbitrate": [
+   52,
+   18
+  ],
+  "MinRiskROVER+Arbitrate+Protect+Blend": [
+   47,
+   17
+  ],
+  "MinRiskROVER+Arbitrate+Protect+Protect": [
+   56,
+   21
+  ],
+  "MinRiskROVER+Blend": [
+   804,
+   0
+  ],
+  "MinRiskROVER+Blend+Abstain": [
+   198,
+   27
+  ],
+  "MinRiskROVER+Blend+Abstain+Abstain": [
+   52,
+   13
+  ],
+  "MinRiskROVER+Blend+Abstain+Arbitrate": [
+   53,
+   11
+  ],
+  "MinRiskROVER+Blend+Abstain+Blend": [
+   72,
+   10
+  ],
+  "MinRiskROVER+Blend+Abstain+Protect": [
+   51,
+   23
+  ],
+  "MinRiskROVER+Blend+Arbitrate": [
+   228,
+   0
+  ],
+  "MinRiskROVER+Blend+Arbitrate+Abstain": [
+   54,
+   8
+  ],
+  "MinRiskROVER+Blend+Arbitrate+Arbitrate": [
+   61,
+   0
+  ],
+  "MinRiskROVER+Blend+Arbitrate+Blend": [
+   55,
+   0
+  ],
+  "MinRiskROVER+Blend+Arbitrate+Protect": [
+   52,
+   23
+  ],
+  "MinRiskROVER+Blend+Blend": [
+   181,
+   0
+  ],
+  "MinRiskROVER+Blend+Blend+Abstain": [
+   56,
+   9
+  ],
+  "MinRiskROVER+Blend+Blend+Arbitrate": [
+   62,
+   0
+  ],
+  "MinRiskROVER+Blend+Blend+Blend": [
+   43,
+   0
+  ],
+  "MinRiskROVER+Blend+Blend+Protect": [
+   50,
+   17
+  ],
+  "MinRiskROVER+Blend+Protect": [
+   236,
+   85
+  ],
+  "MinRiskROVER+Blend+Protect+Abstain": [
+   66,
+   27
+  ],
+  "MinRiskROVER+Blend+Protect+Arbitrate": [
+   45,
+   24
+  ],
+  "MinRiskROVER+Blend+Protect+Blend": [
+   61,
+   22
+  ],
+  "MinRiskROVER+Blend+Protect+Protect": [
+   49,
+   30
+  ],
+  "MinRiskROVER+Protect": [
+   786,
+   279
+  ],
+  "MinRiskROVER+Protect+Abstain": [
+   188,
+   91
+  ],
+  "MinRiskROVER+Protect+Abstain+Abstain": [
+   43,
+   22
+  ],
+  "MinRiskROVER+Protect+Abstain+Arbitrate": [
+   46,
+   19
+  ],
+  "MinRiskROVER+Protect+Abstain+Blend": [
+   45,
+   22
+  ],
+  "MinRiskROVER+Protect+Abstain+Protect": [
+   47,
+   24
+  ],
+  "MinRiskROVER+Protect+Arbitrate": [
+   215,
+   83
+  ],
+  "MinRiskROVER+Protect+Arbitrate+Abstain": [
+   50,
+   23
+  ],
+  "MinRiskROVER+Protect+Arbitrate+Arbitrate": [
+   51,
+   18
+  ],
+  "MinRiskROVER+Protect+Arbitrate+Blend": [
+   58,
+   21
+  ],
+  "MinRiskROVER+Protect+Arbitrate+Protect": [
+   45,
+   26
+  ],
+  "MinRiskROVER+Protect+Blend": [
+   212,
+   74
+  ],
+  "MinRiskROVER+Protect+Blend+Abstain": [
+   62,
+   27
+  ],
+  "MinRiskROVER+Protect+Blend+Arbitrate": [
+   50,
+   23
+  ],
+  "MinRiskROVER+Protect+Blend+Blend": [
+   55,
+   15
+  ],
+  "MinRiskROVER+Protect+Blend+Protect": [
+   62,
+   35
+  ],
+  "MinRiskROVER+Protect+Protect": [
+   225,
+   107
+  ],
+  "MinRiskROVER+Protect+Protect+Abstain": [
+   55,
+   33
+  ],
+  "MinRiskROVER+Protect+Protect+Arbitrate": [
+   45,
+   20
+  ],
+  "MinRiskROVER+Protect+Protect+Blend": [
+   72,
+   32
+  ],
+  "MinRiskROVER+Protect+Protect+Protect": [
+   56,
+   33
+  ],
+  "NaiveBayesROVER(fit)": [
+   892,
+   0
+  ],
+  "POAROVER": [
+   1689,
+   0
+  ],
+  "POAROVER[cost=char]": [
+   810,
+   0
+  ],
+  "POAROVER[cost=time]": [
+   802,
+   0
+  ],
+  "POAROVER[cost=zero_one]": [
+   832,
+   0
+  ],
+  "ROVER": [
+   1614,
+   0
+  ],
+  "ROVER+Abstain": [
+   798,
+   115
+  ],
+  "ROVER+Abstain+Abstain": [
+   200,
+   50
+  ],
+  "ROVER+Abstain+Abstain+Abstain": [
+   42,
+   13
+  ],
+  "ROVER+Abstain+Abstain+Arbitrate": [
+   44,
+   8
+  ],
+  "ROVER+Abstain+Abstain+Blend": [
+   42,
+   14
+  ],
+  "ROVER+Abstain+Abstain+Protect": [
+   51,
+   37
+  ],
+  "ROVER+Abstain+Arbitrate": [
+   204,
+   33
+  ],
+  "ROVER+Abstain+Arbitrate+Abstain": [
+   57,
+   13
+  ],
+  "ROVER+Abstain+Arbitrate+Arbitrate": [
+   44,
+   9
+  ],
+  "ROVER+Abstain+Arbitrate+Blend": [
+   43,
+   6
+  ],
+  "ROVER+Abstain+Arbitrate+Protect": [
+   49,
+   19
+  ],
+  "ROVER+Abstain+Blend": [
+   193,
+   23
+  ],
+  "ROVER+Abstain+Blend+Abstain": [
+   57,
+   16
+  ],
+  "ROVER+Abstain+Blend+Arbitrate": [
+   67,
+   12
+  ],
+  "ROVER+Abstain+Blend+Blend": [
+   52,
+   16
+  ],
+  "ROVER+Abstain+Blend+Protect": [
+   50,
+   17
+  ],
+  "ROVER+Abstain+Protect": [
+   187,
+   73
+  ],
+  "ROVER+Abstain+Protect+Abstain": [
+   59,
+   27
+  ],
+  "ROVER+Abstain+Protect+Arbitrate": [
+   52,
+   16
+  ],
+  "ROVER+Abstain+Protect+Blend": [
+   49,
+   15
+  ],
+  "ROVER+Abstain+Protect+Protect": [
+   58,
+   35
+  ],
+  "ROVER+Arbitrate": [
+   800,
+   0
+  ],
+  "ROVER+Arbitrate+Abstain": [
+   238,
+   35
+  ],
+  "ROVER+Arbitrate+Abstain+Abstain": [
+   52,
+   16
+  ],
+  "ROVER+Arbitrate+Abstain+Arbitrate": [
+   50,
+   5
+  ],
+  "ROVER+Arbitrate+Abstain+Blend": [
+   37,
+   6
+  ],
+  "ROVER+Arbitrate+Abstain+Protect": [
+   54,
+   24
+  ],
+  "ROVER+Arbitrate+Arbitrate": [
+   217,
+   0
+  ],
+  "ROVER+Arbitrate+Arbitrate+Abstain": [
+   57,
+   4
+  ],
+  "ROVER+Arbitrate+Arbitrate+Arbitrate": [
+   53,
+   0
+  ],
+  "ROVER+Arbitrate+Arbitrate+Blend": [
+   56,
+   0
+  ],
+  "ROVER+Arbitrate+Arbitrate+Protect": [
+   62,
+   26
+  ],
+  "ROVER+Arbitrate+Blend": [
+   216,
+   0
+  ],
+  "ROVER+Arbitrate+Blend+Abstain": [
+   57,
+   9
+  ],
+  "ROVER+Arbitrate+Blend+Arbitrate": [
+   51,
+   0
+  ],
+  "ROVER+Arbitrate+Blend+Blend": [
+   54,
+   0
+  ],
+  "ROVER+Arbitrate+Blend+Protect": [
+   66,
+   29
+  ],
+  "ROVER+Arbitrate+Protect": [
+   211,
+   65
+  ],
+  "ROVER+Arbitrate+Protect+Abstain": [
+   47,
+   14
+  ],
+  "ROVER+Arbitrate+Protect+Arbitrate": [
+   51,
+   16
+  ],
+  "ROVER+Arbitrate+Protect+Blend": [
+   55,
+   20
+  ],
+  "ROVER+Arbitrate+Protect+Protect": [
+   60,
+   31
+  ],
+  "ROVER+Blend": [
+   832,
+   0
+  ],
+  "ROVER+Blend+Abstain": [
+   205,
+   29
+  ],
+  "ROVER+Blend+Abstain+Abstain": [
+   53,
+   16
+  ],
+  "ROVER+Blend+Abstain+Arbitrate": [
+   44,
+   6
+  ],
+  "ROVER+Blend+Abstain+Blend": [
+   43,
+   11
+  ],
+  "ROVER+Blend+Abstain+Protect": [
+   51,
+   19
+  ],
+  "ROVER+Blend+Arbitrate": [
+   225,
+   0
+  ],
+  "ROVER+Blend+Arbitrate+Abstain": [
+   51,
+   6
+  ],
+  "ROVER+Blend+Arbitrate+Arbitrate": [
+   42,
+   0
+  ],
+  "ROVER+Blend+Arbitrate+Blend": [
+   48,
+   0
+  ],
+  "ROVER+Blend+Arbitrate+Protect": [
+   52,
+   17
+  ],
+  "ROVER+Blend+Blend": [
+   220,
+   0
+  ],
+  "ROVER+Blend+Blend+Abstain": [
+   60,
+   6
+  ],
+  "ROVER+Blend+Blend+Arbitrate": [
+   64,
+   0
+  ],
+  "ROVER+Blend+Blend+Blend": [
+   65,
+   0
+  ],
+  "ROVER+Blend+Blend+Protect": [
+   56,
+   16
+  ],
+  "ROVER+Blend+Protect": [
+   185,
+   72
+  ],
+  "ROVER+Blend+Protect+Abstain": [
+   59,
+   23
+  ],
+  "ROVER+Blend+Protect+Arbitrate": [
+   55,
+   18
+  ],
+  "ROVER+Blend+Protect+Blend": [
+   29,
+   12
+  ],
+  "ROVER+Blend+Protect+Protect": [
+   57,
+   28
+  ],
+  "ROVER+Protect": [
+   850,
+   270
+  ],
+  "ROVER+Protect+Abstain": [
+   204,
+   88
+  ],
+  "ROVER+Protect+Abstain+Abstain": [
+   47,
+   23
+  ],
+  "ROVER+Protect+Abstain+Arbitrate": [
+   47,
+   21
+  ],
+  "ROVER+Protect+Abstain+Blend": [
+   53,
+   25
+  ],
+  "ROVER+Protect+Abstain+Protect": [
+   64,
+   34
+  ],
+  "ROVER+Protect+Arbitrate": [
+   194,
+   64
+  ],
+  "ROVER+Protect+Arbitrate+Abstain": [
+   45,
+   20
+  ],
+  "ROVER+Protect+Arbitrate+Arbitrate": [
+   48,
+   17
+  ],
+  "ROVER+Protect+Arbitrate+Blend": [
+   42,
+   16
+  ],
+  "ROVER+Protect+Arbitrate+Protect": [
+   50,
+   25
+  ],
+  "ROVER+Protect+Blend": [
+   187,
+   57
+  ],
+  "ROVER+Protect+Blend+Abstain": [
+   54,
+   24
+  ],
+  "ROVER+Protect+Blend+Arbitrate": [
+   59,
+   20
+  ],
+  "ROVER+Protect+Blend+Blend": [
+   47,
+   17
+  ],
+  "ROVER+Protect+Blend+Protect": [
+   51,
+   24
+  ],
+  "ROVER+Protect+Protect": [
+   214,
+   104
+  ],
+  "ROVER+Protect+Protect+Abstain": [
+   54,
+   37
+  ],
+  "ROVER+Protect+Protect+Arbitrate": [
+   58,
+   32
+  ],
+  "ROVER+Protect+Protect+Blend": [
+   47,
+   22
+  ],
+  "ROVER+Protect+Protect+Protect": [
+   63,
+   36
+  ],
+  "ROVER[aligner=poa,cost=char]": [
+   859,
+   0
+  ],
+  "ROVER[aligner=poa,cost=time]": [
+   779,
+   0
+  ],
+  "ROVER[aligner=poa,cost=zero_one]": [
+   839,
+   0
+  ],
+  "ROVER[aligner=positional]": [
+   6291,
+   2152
+  ],
+  "ROVER[order=canonical,aligner=anchored]": [
+   1566,
+   0
+  ],
+  "ROVER[order=canonical,aligner=exact]": [
+   1490,
+   0
+  ],
+  "ROVER[order=canonical,aligner=progressive]": [
+   1606,
+   0
+  ],
+  "ROVER[order=canonical,aligner=unit]": [
+   1540,
+   0
+  ],
+  "ROVER[order=centroid,aligner=anchored]": [
+   1567,
+   0
+  ],
+  "ROVER[order=centroid,aligner=exact]": [
+   1500,
+   0
+  ],
+  "ROVER[order=centroid,aligner=progressive]": [
+   1486,
+   0
+  ],
+  "ROVER[order=centroid,aligner=unit]": [
+   1539,
+   0
+  ],
+  "ROVER[order=given,aligner=anchored]": [
+   1550,
+   0
+  ],
+  "ROVER[order=given,aligner=exact]": [
+   1499,
+   0
+  ],
+  "ROVER[order=given,aligner=progressive]": [
+   1470,
+   0
+  ],
+  "ROVER[order=given,aligner=unit]": [
+   1481,
+   0
+  ],
+  "ROVER[order=weight,aligner=anchored]": [
+   1478,
+   0
+  ],
+  "ROVER[order=weight,aligner=exact]": [
+   1548,
+   0
+  ],
+  "ROVER[order=weight,aligner=progressive]": [
+   1545,
+   0
+  ],
+  "ROVER[order=weight,aligner=unit]": [
+   1525,
+   0
+  ],
+  "SCTKROVER": [
+   1702,
+   0
+  ],
+  "SplitMergeROVER": [
+   1618,
+   0
+  ],
+  "StarROVER": [
+   1645,
+   0
+  ],
+  "TagPairROVER(fit)": [
+   926,
+   350
+  ],
+  "TimeROVER": [
+   1616,
+   192
+  ],
+  "TwoLevelROVER": [
+   1643,
+   0
+  ],
+  "TwoLevelROVER[align=aligned,contested=no_majority]": [
+   291,
+   0
+  ],
+  "TwoLevelROVER[align=aligned,contested=tie]": [
+   261,
+   0
+  ],
+  "TwoLevelROVER[align=left,contested=no_majority]": [
+   242,
+   0
+  ],
+  "TwoLevelROVER[align=left,contested=tie]": [
+   291,
+   0
+  ],
+  "TwoLevelROVER[align=right,contested=no_majority]": [
+   308,
+   0
+  ],
+  "TwoLevelROVER[align=right,contested=tie]": [
+   272,
+   0
+  ],
+  "WPDVROVER(fit)": [
+   934,
+   349
+  ]
+ },
+ "status": {
+  "ok": 90421,
+  "refused": 9579
+ },
+ "permutation_failures": 0,
+ "hash_cases": 1000,
+ "hash_differences": 0
+}

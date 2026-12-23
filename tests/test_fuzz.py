@@ -1,6 +1,7 @@
 """The fuzz of bench/fuzz.py on a fixed seed, and checks that its invariants catch a broken result."""
 import dataclasses
 import importlib.util
+import json
 import random
 import subprocess
 import sys
@@ -17,7 +18,7 @@ fuzz = importlib.util.module_from_spec(spec)
 sys.modules["fuzz"] = fuzz
 spec.loader.exec_module(fuzz)
 
-CASES = 300
+CASES = fuzz.FIRST
 
 
 def test_fixed_seed_cases_keep_the_invariants():
@@ -30,6 +31,8 @@ def test_fixed_seed_cases_keep_the_invariants():
         outcomes.append(status)
     assert len(outcomes) == CASES
     assert outcomes.count("ok") >= CASES // 2
+    refused = [i for i, status in enumerate(outcomes) if status == "refused"]
+    assert refused == json.loads((ROOT / "docs" / "data" / "fuzz.json").read_text())["first_refused"]
 
 
 def test_permutation_of_sources_gives_the_same_output():

@@ -1,7 +1,6 @@
 """Study of shared errors on simulated sources.
 
 Run: python bench/shared.py            writes docs/data/shared.json
-     python bench/shared.py --plot     also writes docs/img/shared-errors.png (needs matplotlib)
 The design is in docs/shared-errors.md.
 """
 from __future__ import annotations
@@ -188,7 +187,6 @@ def run_cell_pooled(source_set: str, sharing: str, c: float) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--plot", action="store_true")
     ap.add_argument("--out", type=Path, default=OUT)
     a = ap.parse_args()
     results = {
@@ -207,10 +205,6 @@ def main() -> None:
                   f"({time.perf_counter() - t0:.0f} s)")
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n")
-    if a.plot:
-        from report_shared import plot
-
-        plot(results, a.out.parent.parent / "img" / "shared-errors.png")
 
 
 if __name__ == "__main__":

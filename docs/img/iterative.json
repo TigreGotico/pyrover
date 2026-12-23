@@ -1,0 +1,52 @@
+{
+ "columns": 2,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "500 random cases",
+   "kind": "bars",
+   "x": "% of the cases",
+   "series": {
+    "lower": {
+     "keep=\"always\", 2 rounds": 8.2,
+     "keep=\"better\", 2 rounds": 9.6,
+     "keep=\"always\", 10 rounds, stable": 8.0
+    },
+    "equal": {
+     "keep=\"always\", 2 rounds": 75.2,
+     "keep=\"better\", 2 rounds": 90.4,
+     "keep=\"always\", 10 rounds, stable": 75.6
+    },
+    "higher": {
+     "keep=\"always\", 2 rounds": 16.6,
+     "keep=\"better\", 2 rounds": 0.0,
+     "keep=\"always\", 10 rounds, stable": 16.4
+    }
+   },
+   "format": ".1f"
+  },
+  {
+   "title": "1,000 simulated cases",
+   "kind": "bars",
+   "x": "% of the cases",
+   "series": {
+    "lower": {
+     "keep=\"always\", 2 rounds": 27.3,
+     "keep=\"better\", 2 rounds": 28.3,
+     "keep=\"always\", 10 rounds, stable": 27.3
+    },
+    "equal": {
+     "keep=\"always\", 2 rounds": 60.8,
+     "keep=\"better\", 2 rounds": 71.7,
+     "keep=\"always\", 10 rounds, stable": 60.8
+    },
+    "higher": {
+     "keep=\"always\", 2 rounds": 11.9,
+     "keep=\"better\", 2 rounds": 0.0,
+     "keep=\"always\", 10 rounds, stable": 11.9
+    }
+   },
+   "format": ".1f"
+  }
+ ]
+}

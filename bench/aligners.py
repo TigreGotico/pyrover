@@ -1,13 +1,17 @@
-"""Sum-of-pairs, order sensitivity and WER of the aligners on 5 simulated sources. Run: python bench/aligners.py"""
+"""Sum of pairs, order sensitivity and WER of the aligners on 5 simulated sources.
+
+Run: python bench/aligners.py
+The script writes docs/data/aligners.json and prints the tables of docs/aligners.md.
+"""
 from __future__ import annotations
 
 import random
 
-from pyrover import ROVER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, sum_of_pairs
-from pyrover.bootstrap import paired_bootstrap, segment_counts
+from pyrover import ROVER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, edit_counts, sum_of_pairs
 from pyrover.sim import Channel, corrupt
+from results import against, difference, load, mean, report, save, table
 
-B, ALPHA, SEEDS = 2000, 0.025, range(5)
+SEEDS = range(5)
 ITEMS, SOURCES, PERMUTATIONS = 200, 5, 3
 VOCABULARY = [f"w{i}" for i in range(50)]
 CHANNEL = Channel(substitution=0.12, deletion=0.05, insertion=0.05, confidence="none")  # rates are choices of the script
@@ -25,6 +29,10 @@ ALIGNERS = {
     "iter_centroid": lambda: IterativeAligner(ProgressiveAligner(order="centroid")),
 }
 ITERATIVE = ("iterative", "iter_better", "iter_stable", "iter_centroid")
+SETTINGS = {
+    "mixed": (CHANNEL, ("given", "centroid", "star", *ITERATIVE)),
+    "substitutions": (SUBSTITUTIONS, ("given", "centroid", "star", "positional", *ITERATIVE)),
+}
 
 
 def simulate(seed: int, channel: Channel) -> tuple[list[list[str]], list[list[list[str]]]]:
@@ -42,77 +50,70 @@ def vote(name: str, item: list[list[str]]) -> tuple[str, int]:
     return rover.vote(network).text, sum_of_pairs(network)
 
 
-def run(name: str, sources, seed: int):
-    """Output texts, mean sum of pairs, and the share of (item, permutation) pairs with another text."""
+def measure(name: str, references, sources, seed: int):
+    """For each item: word errors, sum of pairs, and the number of permutations that give another text."""
     rng = random.Random(f"{seed}:permutations")
-    texts, scores, changed = [], [], 0
-    for item in sources:
+    for reference, item in zip(references, sources):
         text, score = vote(name, item)
-        texts.append(text)
-        scores.append(score)
+        changed = 0
         for _ in range(PERMUTATIONS):
             order = list(range(SOURCES))
             rng.shuffle(order)
             changed += vote(name, [item[i] for i in order])[0] != text
-    return texts, sum(scores) / len(sources), changed / (PERMUTATIONS * len(sources))
+        yield edit_counts(reference, text.split()).errors, score, changed
 
 
-def rows(seed: int, channel: Channel, names) -> dict:
-    references, sources = simulate(seed, channel)
-    joined = [" ".join(r) for r in references]
-    out = {}
-    for name in names:
-        texts, sp, sensitivity = run(name, sources, seed)
-        out[name] = {"sp": sp, "sensitivity": sensitivity, "counts": segment_counts(joined, texts)}
-    for x in out.values():
-        c = x["counts"]
-        pair = paired_bootstrap(c, out["given"]["counts"], B=B, alpha=ALPHA, seed=seed)
-        x |= {"wer": sum(e for _, e in c) / sum(n for n, _ in c), "delta": pair.delta, "low": pair.low, "high": pair.high}
-    return out
-
-
-def pooled(per_seed: list[dict]) -> dict:
-    """One paired bootstrap over the items of all seeds."""
-    counts = {name: [c for r in per_seed for c in r[name]["counts"]] for name in per_seed[0]}
-    out = {}
-    for name, c in counts.items():
-        pair = paired_bootstrap(c, counts["given"], B=B, alpha=ALPHA, seed=0)
-        out[name] = (sum(e for _, e in c) / sum(n for n, _ in c), pair.delta, pair.low, pair.high)
-    return out
-
-
-def against_centroid(per_seed: list[dict]) -> dict:
-    """One paired bootstrap over the items of all seeds, each aligner against `centroid`."""
-    counts = {name: [c for r in per_seed for c in r[name]["counts"]] for name in per_seed[0]}
-    out = {}
-    for name, c in counts.items():
-        pair = paired_bootstrap(c, counts["centroid"], B=B, alpha=ALPHA, seed=0)
-        out[name] = (pair.delta, pair.low, pair.high)
-    return out
-
-
-def report(title: str, channel: Channel, names) -> None:
-    results = [rows(seed, channel, names) for seed in SEEDS]
-    print(title)
-    print("seed  aligner       SP      sensitivity  WER      delta vs given  95% interval")
-    for seed, r in zip(SEEDS, results):
+def run(channel: Channel, names) -> dict:
+    """The counts of every item in one list for each seed, and the paired intervals."""
+    data = {"words": [], "aligners": {name: {"errors": [], "sum_of_pairs": [], "changed": []} for name in names}}
+    for seed in SEEDS:
+        references, sources = simulate(seed, channel)
+        data["words"].append([len(r) for r in references])
         for name in names:
-            x = r[name]
-            print(f"{seed:<5} {name:<14} {x['sp']:7.2f}  {x['sensitivity']:.4f}      {x['wer']:.4f}   {x['delta']:+.4f}         "
-                  f"[{x['low']:+.4f}, {x['high']:+.4f}]")
-    print("mean over seeds")
-    for name in names:
-        xs = [r[name] for r in results]
-        print(f"      {name:<14} {sum(x['sp'] for x in xs) / 5:7.2f}  {sum(x['sensitivity'] for x in xs) / 5:.4f}      "
-              f"{sum(x['wer'] for x in xs) / 5:.4f}   {sum(x['delta'] for x in xs) / 5:+.4f}")
-    print("pooled over the 5 seeds (1000 items): WER, delta vs given, interval")
-    for name, (wer, delta, low, high) in pooled(results).items():
-        print(f"      {name:<14} {wer:.4f}   {delta:+.4f}  [{low:+.4f}, {high:+.4f}]")
-    print("pooled over the 5 seeds: delta vs centroid, interval")
-    for name, (delta, low, high) in against_centroid(results).items():
-        print(f"      {name:<14} {delta:+.4f}  [{low:+.4f}, {high:+.4f}]")
+            columns = zip(*measure(name, references, sources, seed))
+            for key, column in zip(("errors", "sum_of_pairs", "changed"), columns):
+                data["aligners"][name][key].append(list(column))
+        print("seed", seed, flush=True)
+
+    def counts(name: str, seeds) -> list[tuple[int, int]]:
+        return [c for s in seeds for c in zip(data["words"][s], data["aligners"][name]["errors"][s])]
+
+    for name, x in data["aligners"].items():
+        x["per_seed"] = [against(counts(name, [s]), counts("given", [s]), seed=s) for s in SEEDS]
+        x["pooled"], x["against_centroid"] = (against(counts(name, SEEDS), counts(base, SEEDS), seed=0) for base in ("given", "centroid"))
+    return data
+
+
+def rates(data: dict, name: str, seed: int) -> tuple[float, float, float]:
+    """Mean sum of pairs, order sensitivity and WER of one seed."""
+    x = data["aligners"][name]
+    return (mean(x["sum_of_pairs"][seed]), mean(x["changed"][seed]) / PERMUTATIONS,
+            sum(x["errors"][seed]) / sum(data["words"][seed]))
+
+
+def cells(pairs: float, sensitivity: float, wer: float, d: dict) -> list[str]:
+    return [f"{pairs:.2f}", f"{sensitivity:.4f}", f"{wer:.4f}", *split(d)]
+
+
+def split(d: dict) -> list[str]:
+    return difference(d, 4, 1).split(" ", 1)
+
+
+def tables(results: dict) -> dict[str, str]:
+    out = {}
+    for setting, data in results.items():
+        names = data["aligners"]
+        out[f"{setting}, per seed"] = table(
+            ["Seed", "Aligner", "Sum of pairs", "Order sensitivity", "WER", "`delta` vs `given`", "Interval"], "rlrrrrl",
+            [[seed, f"`{n}`", *cells(*rates(data, n, seed), x["per_seed"][seed])] for seed in SEEDS for n, x in names.items()])
+        out[f"{setting}, all seeds"] = table(
+            ["Aligner", "Sum of pairs (mean)", "Order sensitivity (mean)", "WER (mean)", "Pooled `delta` vs `given`", "Pooled interval"], "lrrrrl",
+            [[f"`{n}`", *cells(*map(mean, zip(*(rates(data, n, s) for s in SEEDS))), x["pooled"])] for n, x in names.items()])
+    out["against centroid"] = table(["Aligner", "`delta` vs `centroid`", "Pooled interval"], "lrl", [
+        [f"`{n}`", *split(x["against_centroid"])] for n, x in results["mixed"]["aligners"].items() if n != "centroid"])
+    return out
 
 
 if __name__ == "__main__":
-    report("substitutions, deletions and insertions", CHANNEL, ("given", "centroid", "star", *ITERATIVE))
-    report("substitutions only (equal length)", SUBSTITUTIONS, ("given", "centroid", "star", "positional", *ITERATIVE))
+    save("aligners", {setting: run(channel, names) for setting, (channel, names) in SETTINGS.items()})
+    report(tables(load("aligners")))

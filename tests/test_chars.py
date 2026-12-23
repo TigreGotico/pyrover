@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import bench, close
 from pyrover import (
     Abstain,
     CharROVER,
@@ -636,6 +637,12 @@ def test_simulation_shared_errors_two_level_with_ties_still_beats_the_word_vote_
         row = simulate("shared", seed)["TwoLevelROVER tie"]
         assert row["word_vs_rover"].high < 0, (seed, row["word_vs_rover"])
         assert row["char_vs_rover"].high < 0, (seed, row["char_vs_rover"])
+
+
+@pytest.mark.parametrize("regime", ["independent", "shared"])
+def test_the_simulation_gives_the_result_file(regime):
+    script = bench("chars")
+    assert close([script.run(regime, seed) for seed in script.SEEDS], bench("results").load("chars")[regime])
 
 
 def test_simulation_report(capsys):

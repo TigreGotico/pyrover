@@ -1,0 +1,1736 @@
+{
+ "flat": {
+  "5": [
+   {
+    "first": {
+     "acc": 0.5449999999999999,
+     "delta": -0.1475,
+     "low": -0.2,
+     "high": -0.0975
+    },
+    "majority": {
+     "acc": 0.6925,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.6825,
+     "delta": -0.01,
+     "low": -0.035,
+     "high": 0.0125
+    },
+    "sum unnormalized": {
+     "acc": 0.595,
+     "delta": -0.0975,
+     "low": -0.1475,
+     "high": -0.05
+    },
+    "mean normalized": {
+     "acc": 0.41500000000000004,
+     "delta": -0.2775,
+     "low": -0.3375,
+     "high": -0.2225
+    },
+    "mean unnormalized": {
+     "acc": 0.525,
+     "delta": -0.1675,
+     "low": -0.2225,
+     "high": -0.115
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5425,
+     "delta": -0.1525,
+     "low": -0.1975,
+     "high": -0.11
+    },
+    "majority": {
+     "acc": 0.6950000000000001,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7,
+     "delta": 0.005,
+     "low": -0.025,
+     "high": 0.035
+    },
+    "sum unnormalized": {
+     "acc": 0.5475,
+     "delta": -0.1475,
+     "low": -0.1975,
+     "high": -0.0975
+    },
+    "mean normalized": {
+     "acc": 0.4125,
+     "delta": -0.2825,
+     "low": -0.345,
+     "high": -0.22
+    },
+    "mean unnormalized": {
+     "acc": 0.5025,
+     "delta": -0.1925,
+     "low": -0.2475,
+     "high": -0.14
+    }
+   },
+   {
+    "first": {
+     "acc": 0.54,
+     "delta": -0.1425,
+     "low": -0.1875,
+     "high": -0.0975
+    },
+    "majority": {
+     "acc": 0.6825,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.6875,
+     "delta": 0.005,
+     "low": -0.02,
+     "high": 0.03
+    },
+    "sum unnormalized": {
+     "acc": 0.5675,
+     "delta": -0.115,
+     "low": -0.1625,
+     "high": -0.065
+    },
+    "mean normalized": {
+     "acc": 0.4225,
+     "delta": -0.26,
+     "low": -0.3225,
+     "high": -0.2
+    },
+    "mean unnormalized": {
+     "acc": 0.49750000000000005,
+     "delta": -0.185,
+     "low": -0.2425,
+     "high": -0.1275
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5225,
+     "delta": -0.135,
+     "low": -0.1825,
+     "high": -0.085
+    },
+    "majority": {
+     "acc": 0.6575,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.65,
+     "delta": -0.0075,
+     "low": -0.03,
+     "high": 0.015
+    },
+    "sum unnormalized": {
+     "acc": 0.5575,
+     "delta": -0.1,
+     "low": -0.15,
+     "high": -0.0475
+    },
+    "mean normalized": {
+     "acc": 0.4,
+     "delta": -0.2575,
+     "low": -0.3175,
+     "high": -0.1975
+    },
+    "mean unnormalized": {
+     "acc": 0.49250000000000005,
+     "delta": -0.165,
+     "low": -0.22,
+     "high": -0.105
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5800000000000001,
+     "delta": -0.15,
+     "low": -0.1925,
+     "high": -0.1075
+    },
+    "majority": {
+     "acc": 0.73,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.735,
+     "delta": 0.005,
+     "low": -0.02,
+     "high": 0.03
+    },
+    "sum unnormalized": {
+     "acc": 0.5625,
+     "delta": -0.1675,
+     "low": -0.2125,
+     "high": -0.12
+    },
+    "mean normalized": {
+     "acc": 0.4375,
+     "delta": -0.2925,
+     "low": -0.3475,
+     "high": -0.2325
+    },
+    "mean unnormalized": {
+     "acc": 0.47,
+     "delta": -0.26,
+     "low": -0.3075,
+     "high": -0.21
+    }
+   }
+  ],
+  "10": [
+   {
+    "first": {
+     "acc": 0.5449999999999999,
+     "delta": -0.2175,
+     "low": -0.2675,
+     "high": -0.1675
+    },
+    "majority": {
+     "acc": 0.7625,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.76,
+     "delta": -0.0025,
+     "low": -0.0225,
+     "high": 0.0175
+    },
+    "sum unnormalized": {
+     "acc": 0.5925,
+     "delta": -0.17,
+     "low": -0.22,
+     "high": -0.12
+    },
+    "mean normalized": {
+     "acc": 0.26249999999999996,
+     "delta": -0.5,
+     "low": -0.56,
+     "high": -0.44
+    },
+    "mean unnormalized": {
+     "acc": 0.39249999999999996,
+     "delta": -0.37,
+     "low": -0.4275,
+     "high": -0.3125
+    }
+   },
+   {
+    "first": {
+     "acc": 0.56,
+     "delta": -0.2325,
+     "low": -0.28,
+     "high": -0.1825
+    },
+    "majority": {
+     "acc": 0.7925,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8125,
+     "delta": 0.02,
+     "low": 0.0025,
+     "high": 0.0375
+    },
+    "sum unnormalized": {
+     "acc": 0.645,
+     "delta": -0.1475,
+     "low": -0.1925,
+     "high": -0.1025
+    },
+    "mean normalized": {
+     "acc": 0.2825,
+     "delta": -0.51,
+     "low": -0.5675,
+     "high": -0.4525
+    },
+    "mean unnormalized": {
+     "acc": 0.4375,
+     "delta": -0.355,
+     "low": -0.4125,
+     "high": -0.2975
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5525,
+     "delta": -0.2175,
+     "low": -0.2675,
+     "high": -0.1675
+    },
+    "majority": {
+     "acc": 0.77,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7775,
+     "delta": 0.0075,
+     "low": -0.015,
+     "high": 0.03
+    },
+    "sum unnormalized": {
+     "acc": 0.615,
+     "delta": -0.155,
+     "low": -0.205,
+     "high": -0.11
+    },
+    "mean normalized": {
+     "acc": 0.3125,
+     "delta": -0.4575,
+     "low": -0.52,
+     "high": -0.395
+    },
+    "mean unnormalized": {
+     "acc": 0.44999999999999996,
+     "delta": -0.32,
+     "low": -0.3775,
+     "high": -0.26
+    }
+   },
+   {
+    "first": {
+     "acc": 0.6025,
+     "delta": -0.185,
+     "low": -0.2375,
+     "high": -0.135
+    },
+    "majority": {
+     "acc": 0.7875,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7725,
+     "delta": -0.015,
+     "low": -0.0325,
+     "high": 0.0025
+    },
+    "sum unnormalized": {
+     "acc": 0.5825,
+     "delta": -0.205,
+     "low": -0.25,
+     "high": -0.1575
+    },
+    "mean normalized": {
+     "acc": 0.28500000000000003,
+     "delta": -0.5025,
+     "low": -0.56,
+     "high": -0.445
+    },
+    "mean unnormalized": {
+     "acc": 0.46499999999999997,
+     "delta": -0.3225,
+     "low": -0.3775,
+     "high": -0.27
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5125,
+     "delta": -0.295,
+     "low": -0.345,
+     "high": -0.245
+    },
+    "majority": {
+     "acc": 0.8075,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8025,
+     "delta": -0.005,
+     "low": -0.0175,
+     "high": 0.01
+    },
+    "sum unnormalized": {
+     "acc": 0.5974999999999999,
+     "delta": -0.21,
+     "low": -0.255,
+     "high": -0.1625
+    },
+    "mean normalized": {
+     "acc": 0.28,
+     "delta": -0.5275,
+     "low": -0.5825,
+     "high": -0.4725
+    },
+    "mean unnormalized": {
+     "acc": 0.4,
+     "delta": -0.4075,
+     "low": -0.465,
+     "high": -0.3525
+    }
+   }
+  ],
+  "20": [
+   {
+    "first": {
+     "acc": 0.5225,
+     "delta": -0.29,
+     "low": -0.34,
+     "high": -0.2375
+    },
+    "majority": {
+     "acc": 0.8125,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8125,
+     "delta": 0.0,
+     "low": -0.01,
+     "high": 0.01
+    },
+    "sum unnormalized": {
+     "acc": 0.645,
+     "delta": -0.1675,
+     "low": -0.21,
+     "high": -0.12
+    },
+    "mean normalized": {
+     "acc": 0.1725,
+     "delta": -0.64,
+     "low": -0.6925,
+     "high": -0.5875
+    },
+    "mean unnormalized": {
+     "acc": 0.31999999999999995,
+     "delta": -0.4925,
+     "low": -0.5475,
+     "high": -0.4375
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5875,
+     "delta": -0.225,
+     "low": -0.275,
+     "high": -0.175
+    },
+    "majority": {
+     "acc": 0.8125,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8175,
+     "delta": 0.005,
+     "low": -0.01,
+     "high": 0.02
+    },
+    "sum unnormalized": {
+     "acc": 0.635,
+     "delta": -0.1775,
+     "low": -0.225,
+     "high": -0.13
+    },
+    "mean normalized": {
+     "acc": 0.1975,
+     "delta": -0.615,
+     "low": -0.6675,
+     "high": -0.5575
+    },
+    "mean unnormalized": {
+     "acc": 0.35,
+     "delta": -0.4625,
+     "low": -0.52,
+     "high": -0.4025
+    }
+   },
+   {
+    "first": {
+     "acc": 0.525,
+     "delta": -0.285,
+     "low": -0.335,
+     "high": -0.235
+    },
+    "majority": {
+     "acc": 0.81,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8175,
+     "delta": 0.0075,
+     "low": -0.01,
+     "high": 0.025
+    },
+    "sum unnormalized": {
+     "acc": 0.665,
+     "delta": -0.145,
+     "low": -0.1875,
+     "high": -0.1
+    },
+    "mean normalized": {
+     "acc": 0.14749999999999996,
+     "delta": -0.6625,
+     "low": -0.7175,
+     "high": -0.6075
+    },
+    "mean unnormalized": {
+     "acc": 0.38749999999999996,
+     "delta": -0.4225,
+     "low": -0.48,
+     "high": -0.365
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5375,
+     "delta": -0.29,
+     "low": -0.345,
+     "high": -0.235
+    },
+    "majority": {
+     "acc": 0.8275,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.83,
+     "delta": 0.0025,
+     "low": -0.0175,
+     "high": 0.0225
+    },
+    "sum unnormalized": {
+     "acc": 0.605,
+     "delta": -0.2225,
+     "low": -0.275,
+     "high": -0.17
+    },
+    "mean normalized": {
+     "acc": 0.1725,
+     "delta": -0.655,
+     "low": -0.7075,
+     "high": -0.6
+    },
+    "mean unnormalized": {
+     "acc": 0.31999999999999995,
+     "delta": -0.5075,
+     "low": -0.565,
+     "high": -0.45
+    }
+   },
+   {
+    "first": {
+     "acc": 0.525,
+     "delta": -0.29,
+     "low": -0.345,
+     "high": -0.2325
+    },
+    "majority": {
+     "acc": 0.815,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8175,
+     "delta": 0.0025,
+     "low": -0.01,
+     "high": 0.015
+    },
+    "sum unnormalized": {
+     "acc": 0.635,
+     "delta": -0.18,
+     "low": -0.23,
+     "high": -0.13
+    },
+    "mean normalized": {
+     "acc": 0.16000000000000003,
+     "delta": -0.655,
+     "low": -0.705,
+     "high": -0.6025
+    },
+    "mean unnormalized": {
+     "acc": 0.35,
+     "delta": -0.465,
+     "low": -0.52,
+     "high": -0.405
+    }
+   }
+  ]
+ },
+ "informative": {
+  "5": [
+   {
+    "first": {
+     "acc": 0.5449999999999999,
+     "delta": -0.1475,
+     "low": -0.2,
+     "high": -0.0975
+    },
+    "majority": {
+     "acc": 0.6925,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7375,
+     "delta": 0.045,
+     "low": 0.0225,
+     "high": 0.07
+    },
+    "sum unnormalized": {
+     "acc": 0.6950000000000001,
+     "delta": 0.0025,
+     "low": -0.04,
+     "high": 0.045
+    },
+    "mean normalized": {
+     "acc": 0.7,
+     "delta": 0.0075,
+     "low": -0.0525,
+     "high": 0.0625
+    },
+    "mean unnormalized": {
+     "acc": 0.6699999999999999,
+     "delta": -0.0225,
+     "low": -0.075,
+     "high": 0.0275
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5425,
+     "delta": -0.1525,
+     "low": -0.1975,
+     "high": -0.11
+    },
+    "majority": {
+     "acc": 0.6950000000000001,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.745,
+     "delta": 0.05,
+     "low": 0.0225,
+     "high": 0.08
+    },
+    "sum unnormalized": {
+     "acc": 0.6875,
+     "delta": -0.0075,
+     "low": -0.0575,
+     "high": 0.04
+    },
+    "mean normalized": {
+     "acc": 0.675,
+     "delta": -0.02,
+     "low": -0.0775,
+     "high": 0.0375
+    },
+    "mean unnormalized": {
+     "acc": 0.65,
+     "delta": -0.045,
+     "low": -0.1,
+     "high": 0.0075
+    }
+   },
+   {
+    "first": {
+     "acc": 0.54,
+     "delta": -0.1425,
+     "low": -0.1875,
+     "high": -0.0975
+    },
+    "majority": {
+     "acc": 0.6825,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.73,
+     "delta": 0.0475,
+     "low": 0.0225,
+     "high": 0.075
+    },
+    "sum unnormalized": {
+     "acc": 0.72,
+     "delta": 0.0375,
+     "low": -0.0125,
+     "high": 0.085
+    },
+    "mean normalized": {
+     "acc": 0.7275,
+     "delta": 0.045,
+     "low": -0.015,
+     "high": 0.105
+    },
+    "mean unnormalized": {
+     "acc": 0.675,
+     "delta": -0.0075,
+     "low": -0.0625,
+     "high": 0.0475
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5225,
+     "delta": -0.135,
+     "low": -0.1825,
+     "high": -0.085
+    },
+    "majority": {
+     "acc": 0.6575,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.69,
+     "delta": 0.0325,
+     "low": 0.01,
+     "high": 0.055
+    },
+    "sum unnormalized": {
+     "acc": 0.6825,
+     "delta": 0.025,
+     "low": -0.025,
+     "high": 0.0725
+    },
+    "mean normalized": {
+     "acc": 0.7025,
+     "delta": 0.045,
+     "low": -0.015,
+     "high": 0.1
+    },
+    "mean unnormalized": {
+     "acc": 0.6325000000000001,
+     "delta": -0.025,
+     "low": -0.08,
+     "high": 0.0325
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5800000000000001,
+     "delta": -0.15,
+     "low": -0.1925,
+     "high": -0.1075
+    },
+    "majority": {
+     "acc": 0.73,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7775,
+     "delta": 0.0475,
+     "low": 0.025,
+     "high": 0.0725
+    },
+    "sum unnormalized": {
+     "acc": 0.6950000000000001,
+     "delta": -0.035,
+     "low": -0.0775,
+     "high": 0.01
+    },
+    "mean normalized": {
+     "acc": 0.7025,
+     "delta": -0.0275,
+     "low": -0.0825,
+     "high": 0.025
+    },
+    "mean unnormalized": {
+     "acc": 0.64,
+     "delta": -0.09,
+     "low": -0.1375,
+     "high": -0.04
+    }
+   }
+  ],
+  "10": [
+   {
+    "first": {
+     "acc": 0.5449999999999999,
+     "delta": -0.2175,
+     "low": -0.2675,
+     "high": -0.1675
+    },
+    "majority": {
+     "acc": 0.7625,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8,
+     "delta": 0.0375,
+     "low": 0.0175,
+     "high": 0.0575
+    },
+    "sum unnormalized": {
+     "acc": 0.7625,
+     "delta": 0.0,
+     "low": -0.0425,
+     "high": 0.0425
+    },
+    "mean normalized": {
+     "acc": 0.685,
+     "delta": -0.0775,
+     "low": -0.14,
+     "high": -0.015
+    },
+    "mean unnormalized": {
+     "acc": 0.6575,
+     "delta": -0.105,
+     "low": -0.165,
+     "high": -0.0475
+    }
+   },
+   {
+    "first": {
+     "acc": 0.56,
+     "delta": -0.2325,
+     "low": -0.28,
+     "high": -0.1825
+    },
+    "majority": {
+     "acc": 0.7925,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8325,
+     "delta": 0.04,
+     "low": 0.0225,
+     "high": 0.06
+    },
+    "sum unnormalized": {
+     "acc": 0.7875,
+     "delta": -0.005,
+     "low": -0.045,
+     "high": 0.035
+    },
+    "mean normalized": {
+     "acc": 0.6675,
+     "delta": -0.125,
+     "low": -0.1825,
+     "high": -0.0675
+    },
+    "mean unnormalized": {
+     "acc": 0.6875,
+     "delta": -0.105,
+     "low": -0.1575,
+     "high": -0.05
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5525,
+     "delta": -0.2175,
+     "low": -0.2675,
+     "high": -0.1675
+    },
+    "majority": {
+     "acc": 0.77,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8075,
+     "delta": 0.0375,
+     "low": 0.0175,
+     "high": 0.06
+    },
+    "sum unnormalized": {
+     "acc": 0.7825,
+     "delta": 0.0125,
+     "low": -0.03,
+     "high": 0.055
+    },
+    "mean normalized": {
+     "acc": 0.7150000000000001,
+     "delta": -0.055,
+     "low": -0.11,
+     "high": 0.0
+    },
+    "mean unnormalized": {
+     "acc": 0.6675,
+     "delta": -0.1025,
+     "low": -0.155,
+     "high": -0.0525
+    }
+   },
+   {
+    "first": {
+     "acc": 0.6025,
+     "delta": -0.185,
+     "low": -0.2375,
+     "high": -0.135
+    },
+    "majority": {
+     "acc": 0.7875,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8049999999999999,
+     "delta": 0.0175,
+     "low": 0.0,
+     "high": 0.035
+    },
+    "sum unnormalized": {
+     "acc": 0.7775,
+     "delta": -0.01,
+     "low": -0.0575,
+     "high": 0.035
+    },
+    "mean normalized": {
+     "acc": 0.7050000000000001,
+     "delta": -0.0825,
+     "low": -0.14,
+     "high": -0.0225
+    },
+    "mean unnormalized": {
+     "acc": 0.6575,
+     "delta": -0.13,
+     "low": -0.1825,
+     "high": -0.0775
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5125,
+     "delta": -0.295,
+     "low": -0.345,
+     "high": -0.245
+    },
+    "majority": {
+     "acc": 0.8075,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8325,
+     "delta": 0.025,
+     "low": 0.0125,
+     "high": 0.0425
+    },
+    "sum unnormalized": {
+     "acc": 0.775,
+     "delta": -0.0325,
+     "low": -0.075,
+     "high": 0.01
+    },
+    "mean normalized": {
+     "acc": 0.6799999999999999,
+     "delta": -0.1275,
+     "low": -0.18,
+     "high": -0.07
+    },
+    "mean unnormalized": {
+     "acc": 0.6525000000000001,
+     "delta": -0.155,
+     "low": -0.2075,
+     "high": -0.1
+    }
+   }
+  ],
+  "20": [
+   {
+    "first": {
+     "acc": 0.5225,
+     "delta": -0.29,
+     "low": -0.34,
+     "high": -0.2375
+    },
+    "majority": {
+     "acc": 0.8125,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.845,
+     "delta": 0.0325,
+     "low": 0.0175,
+     "high": 0.05
+    },
+    "sum unnormalized": {
+     "acc": 0.8200000000000001,
+     "delta": 0.0075,
+     "low": -0.0325,
+     "high": 0.05
+    },
+    "mean normalized": {
+     "acc": 0.71,
+     "delta": -0.1025,
+     "low": -0.16,
+     "high": -0.045
+    },
+    "mean unnormalized": {
+     "acc": 0.6325000000000001,
+     "delta": -0.18,
+     "low": -0.235,
+     "high": -0.1275
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5875,
+     "delta": -0.225,
+     "low": -0.275,
+     "high": -0.175
+    },
+    "majority": {
+     "acc": 0.8125,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.835,
+     "delta": 0.0225,
+     "low": 0.01,
+     "high": 0.04
+    },
+    "sum unnormalized": {
+     "acc": 0.87,
+     "delta": 0.0575,
+     "low": 0.0175,
+     "high": 0.0975
+    },
+    "mean normalized": {
+     "acc": 0.7050000000000001,
+     "delta": -0.1075,
+     "low": -0.1675,
+     "high": -0.0475
+    },
+    "mean unnormalized": {
+     "acc": 0.6625,
+     "delta": -0.15,
+     "low": -0.2075,
+     "high": -0.09
+    }
+   },
+   {
+    "first": {
+     "acc": 0.525,
+     "delta": -0.285,
+     "low": -0.335,
+     "high": -0.235
+    },
+    "majority": {
+     "acc": 0.81,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8425,
+     "delta": 0.0325,
+     "low": 0.015,
+     "high": 0.0525
+    },
+    "sum unnormalized": {
+     "acc": 0.855,
+     "delta": 0.045,
+     "low": 0.0025,
+     "high": 0.085
+    },
+    "mean normalized": {
+     "acc": 0.72,
+     "delta": -0.09,
+     "low": -0.15,
+     "high": -0.0275
+    },
+    "mean unnormalized": {
+     "acc": 0.7025,
+     "delta": -0.1075,
+     "low": -0.1625,
+     "high": -0.0525
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5375,
+     "delta": -0.29,
+     "low": -0.345,
+     "high": -0.235
+    },
+    "majority": {
+     "acc": 0.8275,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.86,
+     "delta": 0.0325,
+     "low": 0.0175,
+     "high": 0.0525
+    },
+    "sum unnormalized": {
+     "acc": 0.795,
+     "delta": -0.0325,
+     "low": -0.0775,
+     "high": 0.01
+    },
+    "mean normalized": {
+     "acc": 0.6950000000000001,
+     "delta": -0.1325,
+     "low": -0.19,
+     "high": -0.075
+    },
+    "mean unnormalized": {
+     "acc": 0.615,
+     "delta": -0.2125,
+     "low": -0.27,
+     "high": -0.1575
+    }
+   },
+   {
+    "first": {
+     "acc": 0.525,
+     "delta": -0.29,
+     "low": -0.345,
+     "high": -0.2325
+    },
+    "majority": {
+     "acc": 0.815,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8325,
+     "delta": 0.0175,
+     "low": 0.005,
+     "high": 0.03
+    },
+    "sum unnormalized": {
+     "acc": 0.835,
+     "delta": 0.02,
+     "low": -0.0225,
+     "high": 0.065
+    },
+    "mean normalized": {
+     "acc": 0.6925,
+     "delta": -0.1225,
+     "low": -0.18,
+     "high": -0.0625
+    },
+    "mean unnormalized": {
+     "acc": 0.6475,
+     "delta": -0.1675,
+     "low": -0.2225,
+     "high": -0.1075
+    }
+   }
+  ]
+ },
+ "long-correct": {
+  "5": [
+   {
+    "first": {
+     "acc": 0.5075000000000001,
+     "delta": -0.1375,
+     "low": -0.1825,
+     "high": -0.095
+    },
+    "majority": {
+     "acc": 0.645,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7150000000000001,
+     "delta": 0.07,
+     "low": 0.0425,
+     "high": 0.1
+    },
+    "sum unnormalized": {
+     "acc": 0.35250000000000004,
+     "delta": -0.2925,
+     "low": -0.345,
+     "high": -0.2425
+    },
+    "mean normalized": {
+     "acc": 0.7075,
+     "delta": 0.0625,
+     "low": 0.005,
+     "high": 0.1225
+    },
+    "mean unnormalized": {
+     "acc": 0.30500000000000005,
+     "delta": -0.34,
+     "low": -0.3975,
+     "high": -0.2875
+    }
+   },
+   {
+    "first": {
+     "acc": 0.575,
+     "delta": -0.1125,
+     "low": -0.1575,
+     "high": -0.07
+    },
+    "majority": {
+     "acc": 0.6875,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.755,
+     "delta": 0.0675,
+     "low": 0.04,
+     "high": 0.095
+    },
+    "sum unnormalized": {
+     "acc": 0.34750000000000003,
+     "delta": -0.34,
+     "low": -0.39,
+     "high": -0.2925
+    },
+    "mean normalized": {
+     "acc": 0.6925,
+     "delta": 0.005,
+     "low": -0.05,
+     "high": 0.06
+    },
+    "mean unnormalized": {
+     "acc": 0.3025,
+     "delta": -0.385,
+     "low": -0.4375,
+     "high": -0.335
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5449999999999999,
+     "delta": -0.1725,
+     "low": -0.22,
+     "high": -0.125
+    },
+    "majority": {
+     "acc": 0.7175,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.76,
+     "delta": 0.0425,
+     "low": 0.02,
+     "high": 0.0675
+    },
+    "sum unnormalized": {
+     "acc": 0.31999999999999995,
+     "delta": -0.3975,
+     "low": -0.45,
+     "high": -0.345
+    },
+    "mean normalized": {
+     "acc": 0.69,
+     "delta": -0.0275,
+     "low": -0.0825,
+     "high": 0.0275
+    },
+    "mean unnormalized": {
+     "acc": 0.2825,
+     "delta": -0.435,
+     "low": -0.4875,
+     "high": -0.38
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5325,
+     "delta": -0.1275,
+     "low": -0.1725,
+     "high": -0.0825
+    },
+    "majority": {
+     "acc": 0.6599999999999999,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7424999999999999,
+     "delta": 0.0825,
+     "low": 0.055,
+     "high": 0.1125
+    },
+    "sum unnormalized": {
+     "acc": 0.37,
+     "delta": -0.29,
+     "low": -0.345,
+     "high": -0.24
+    },
+    "mean normalized": {
+     "acc": 0.7275,
+     "delta": 0.0675,
+     "low": 0.0075,
+     "high": 0.13
+    },
+    "mean unnormalized": {
+     "acc": 0.32999999999999996,
+     "delta": -0.33,
+     "low": -0.385,
+     "high": -0.275
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5800000000000001,
+     "delta": -0.1725,
+     "low": -0.2175,
+     "high": -0.1275
+    },
+    "majority": {
+     "acc": 0.7525,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8125,
+     "delta": 0.06,
+     "low": 0.0325,
+     "high": 0.09
+    },
+    "sum unnormalized": {
+     "acc": 0.38749999999999996,
+     "delta": -0.365,
+     "low": -0.42,
+     "high": -0.3125
+    },
+    "mean normalized": {
+     "acc": 0.755,
+     "delta": 0.0025,
+     "low": -0.055,
+     "high": 0.06
+    },
+    "mean unnormalized": {
+     "acc": 0.32999999999999996,
+     "delta": -0.4225,
+     "low": -0.4775,
+     "high": -0.3675
+    }
+   }
+  ],
+  "10": [
+   {
+    "first": {
+     "acc": 0.5525,
+     "delta": -0.2225,
+     "low": -0.2725,
+     "high": -0.175
+    },
+    "majority": {
+     "acc": 0.775,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7875,
+     "delta": 0.0125,
+     "low": -0.0075,
+     "high": 0.035
+    },
+    "sum unnormalized": {
+     "acc": 0.29000000000000004,
+     "delta": -0.485,
+     "low": -0.5325,
+     "high": -0.4325
+    },
+    "mean normalized": {
+     "acc": 0.65,
+     "delta": -0.125,
+     "low": -0.185,
+     "high": -0.0625
+    },
+    "mean unnormalized": {
+     "acc": 0.19999999999999996,
+     "delta": -0.575,
+     "low": -0.625,
+     "high": -0.5225
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5425,
+     "delta": -0.22,
+     "low": -0.27,
+     "high": -0.17
+    },
+    "majority": {
+     "acc": 0.7625,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8,
+     "delta": 0.0375,
+     "low": 0.02,
+     "high": 0.0575
+    },
+    "sum unnormalized": {
+     "acc": 0.2875,
+     "delta": -0.475,
+     "low": -0.5275,
+     "high": -0.42
+    },
+    "mean normalized": {
+     "acc": 0.7275,
+     "delta": -0.035,
+     "low": -0.0925,
+     "high": 0.0225
+    },
+    "mean unnormalized": {
+     "acc": 0.16249999999999998,
+     "delta": -0.6,
+     "low": -0.6525,
+     "high": -0.5475
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5125,
+     "delta": -0.25,
+     "low": -0.2975,
+     "high": -0.2
+    },
+    "majority": {
+     "acc": 0.7625,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.79,
+     "delta": 0.0275,
+     "low": 0.01,
+     "high": 0.05
+    },
+    "sum unnormalized": {
+     "acc": 0.25249999999999995,
+     "delta": -0.51,
+     "low": -0.56,
+     "high": -0.4575
+    },
+    "mean normalized": {
+     "acc": 0.69,
+     "delta": -0.0725,
+     "low": -0.1325,
+     "high": -0.0125
+    },
+    "mean unnormalized": {
+     "acc": 0.15249999999999997,
+     "delta": -0.61,
+     "low": -0.6575,
+     "high": -0.56
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5549999999999999,
+     "delta": -0.2025,
+     "low": -0.26,
+     "high": -0.1475
+    },
+    "majority": {
+     "acc": 0.7575000000000001,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.79,
+     "delta": 0.0325,
+     "low": 0.015,
+     "high": 0.0525
+    },
+    "sum unnormalized": {
+     "acc": 0.31999999999999995,
+     "delta": -0.4375,
+     "low": -0.4925,
+     "high": -0.3875
+    },
+    "mean normalized": {
+     "acc": 0.7375,
+     "delta": -0.02,
+     "low": -0.08,
+     "high": 0.04
+    },
+    "mean unnormalized": {
+     "acc": 0.18999999999999995,
+     "delta": -0.5675,
+     "low": -0.6225,
+     "high": -0.515
+    }
+   },
+   {
+    "first": {
+     "acc": 0.54,
+     "delta": -0.2225,
+     "low": -0.2725,
+     "high": -0.175
+    },
+    "majority": {
+     "acc": 0.7625,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.7975,
+     "delta": 0.035,
+     "low": 0.0175,
+     "high": 0.055
+    },
+    "sum unnormalized": {
+     "acc": 0.27749999999999997,
+     "delta": -0.485,
+     "low": -0.5325,
+     "high": -0.435
+    },
+    "mean normalized": {
+     "acc": 0.7175,
+     "delta": -0.045,
+     "low": -0.1075,
+     "high": 0.0125
+    },
+    "mean unnormalized": {
+     "acc": 0.18000000000000005,
+     "delta": -0.5825,
+     "low": -0.635,
+     "high": -0.5325
+    }
+   }
+  ],
+  "20": [
+   {
+    "first": {
+     "acc": 0.55,
+     "delta": -0.2675,
+     "low": -0.32,
+     "high": -0.215
+    },
+    "majority": {
+     "acc": 0.8175,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8425,
+     "delta": 0.025,
+     "low": 0.01,
+     "high": 0.0425
+    },
+    "sum unnormalized": {
+     "acc": 0.29500000000000004,
+     "delta": -0.5225,
+     "low": -0.57,
+     "high": -0.47
+    },
+    "mean normalized": {
+     "acc": 0.725,
+     "delta": -0.0925,
+     "low": -0.1475,
+     "high": -0.035
+    },
+    "mean unnormalized": {
+     "acc": 0.10750000000000004,
+     "delta": -0.71,
+     "low": -0.755,
+     "high": -0.665
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5525,
+     "delta": -0.2625,
+     "low": -0.3175,
+     "high": -0.21
+    },
+    "majority": {
+     "acc": 0.815,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.84,
+     "delta": 0.025,
+     "low": 0.01,
+     "high": 0.04
+    },
+    "sum unnormalized": {
+     "acc": 0.22250000000000003,
+     "delta": -0.5925,
+     "low": -0.6425,
+     "high": -0.5425
+    },
+    "mean normalized": {
+     "acc": 0.69,
+     "delta": -0.125,
+     "low": -0.19,
+     "high": -0.0625
+    },
+    "mean unnormalized": {
+     "acc": 0.07750000000000001,
+     "delta": -0.7375,
+     "low": -0.78,
+     "high": -0.6925
+    }
+   },
+   {
+    "first": {
+     "acc": 0.575,
+     "delta": -0.2825,
+     "low": -0.335,
+     "high": -0.2325
+    },
+    "majority": {
+     "acc": 0.8575,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.885,
+     "delta": 0.0275,
+     "low": 0.0125,
+     "high": 0.045
+    },
+    "sum unnormalized": {
+     "acc": 0.31499999999999995,
+     "delta": -0.5425,
+     "low": -0.5925,
+     "high": -0.495
+    },
+    "mean normalized": {
+     "acc": 0.75,
+     "delta": -0.1075,
+     "low": -0.16,
+     "high": -0.0575
+    },
+    "mean unnormalized": {
+     "acc": 0.10750000000000004,
+     "delta": -0.75,
+     "low": -0.7925,
+     "high": -0.71
+    }
+   },
+   {
+    "first": {
+     "acc": 0.5900000000000001,
+     "delta": -0.23,
+     "low": -0.28,
+     "high": -0.18
+    },
+    "majority": {
+     "acc": 0.8200000000000001,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8525,
+     "delta": 0.0325,
+     "low": 0.015,
+     "high": 0.05
+    },
+    "sum unnormalized": {
+     "acc": 0.25249999999999995,
+     "delta": -0.5675,
+     "low": -0.6175,
+     "high": -0.52
+    },
+    "mean normalized": {
+     "acc": 0.6699999999999999,
+     "delta": -0.15,
+     "low": -0.21,
+     "high": -0.0875
+    },
+    "mean unnormalized": {
+     "acc": 0.07499999999999996,
+     "delta": -0.745,
+     "low": -0.785,
+     "high": -0.7025
+    }
+   },
+   {
+    "first": {
+     "acc": 0.575,
+     "delta": -0.2475,
+     "low": -0.2975,
+     "high": -0.195
+    },
+    "majority": {
+     "acc": 0.8225,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0
+    },
+    "sum normalized": {
+     "acc": 0.8475,
+     "delta": 0.025,
+     "low": 0.01,
+     "high": 0.0425
+    },
+    "sum unnormalized": {
+     "acc": 0.24,
+     "delta": -0.5825,
+     "low": -0.6325,
+     "high": -0.5325
+    },
+    "mean normalized": {
+     "acc": 0.72,
+     "delta": -0.1025,
+     "low": -0.16,
+     "high": -0.0475
+    },
+    "mean unnormalized": {
+     "acc": 0.08250000000000002,
+     "delta": -0.74,
+     "low": -0.7825,
+     "high": -0.695
+    }
+   }
+  ]
+ }
+}

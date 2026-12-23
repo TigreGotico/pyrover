@@ -13,7 +13,7 @@ pyrover combines several outputs for the same input into one: it aligns them int
 
 On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for the vote of 13 recognisers and 4.01 % for the best single one: a difference of -0.82 points, with a 95 % interval of [-0.94, -0.70]. The [benchmark](benchmark.md) has the method and the limits. A vote can also lose, when the sources make the same errors: see [shared errors](shared-errors.md).
 
-`bench/report_public.py` makes the figure from `docs/data/public.json`.
+`docs/img/plot_results.py` makes the figure from `docs/data/public.json`.
 
 ## Quickstart
 

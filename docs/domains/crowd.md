@@ -54,6 +54,10 @@ The published ROVER is the own implementation of the authors, not `ROVER()` of p
 
 Word error rate in percent, mean over recordings. All numbers are in `docs/data/crowd.json`. Every class uses its default settings, except `ROVER(centroid)`, which is `ROVER(order="centroid")`. The classes and the settings are pyrover's choice.
 
+![Mean WER without intervals. The lowest value of a class is that of ROVER(centroid) with 6.61 % on dev-clean, ROVER(centroid) with 12.99 % on dev-other, CrowdKitROVER with 7.15 % on test-clean and ROVER(centroid) with 13.25 % on test-other.](../img/crowd-wer.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/crowd.json`.
+
 | System | dev-clean | dev-other | test-clean | test-other |
 | :--- | ---: | ---: | ---: | ---: |
 | Oracle (pyrover) | 3.81 | 8.26 | 4.32 | 8.50 |
@@ -75,6 +79,10 @@ Word error rate in percent, mean over recordings. All numbers are in `docs/data/
 RASA and HRRASA are published methods that choose one worker answer for each item. RASA (reliability-aware sequence aggregation) embeds each answer and estimates one reliability for each worker. It takes the answer closest to the weighted mean embedding. HRRASA also uses a local reliability, from the distance of an answer to the other answers of the item (Pavlichenko et al. 2021, section 6.1).
 
 Published numbers: Table 4 of Pavlichenko et al. 2021, page 9. Each split has the recordings and answers of Table 2: 2703 and 18921 (dev-clean), 2864 and 20048 (dev-other), 2620 and 18340 (test-clean), 2939 and 20573 (test-other). No reference is empty after normalisation.
+
+![ROVER(centroid) and CrowdKitROVER have fewer errors than ROVER on all four splits, with every 95 % interval below 0. ROVER(centroid) is at -0.32 to -0.75 points.](../img/crowd-difference.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/crowd.json`.
 
 Pooled word error rate (errors over all reference words), in percent:
 
@@ -132,6 +140,10 @@ The three classes run with `by="source"` and `prior=10`. They differ in what the
 - `DawidSkeneROVER` and `AgreementROVER` fit on the crowd answers of the split that they vote on. They use no reference, as crowd-kit does for its own aggregators. The fit and the vote use the same answers.
 - `BayesROVER` fits with the references of dev-clean and votes on the other three splits, so its dev-clean cell is empty. A worker that dev-clean does not have gets the pooled accuracy of dev-clean as `default`.
 
+![DawidSkeneROVER and AgreementROVER have fewer errors than ROVER and CrowdKitROVER on all four splits, with every 95 % interval below 0. DawidSkeneROVER is at -0.57 to -1.19 points from ROVER.](../img/crowd-workers.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/crowd.json`.
+
 Word error rate in percent, mean over recordings:
 
 | Worker-keyed class | dev-clean | dev-other | test-clean | test-other |
@@ -165,6 +177,10 @@ Workers in each split. Dev-clean has no share, because it is the fit set of `Bay
 | Share of answers by workers of dev-clean, in percent | - | 27.9 | 49.4 | 39.2 |
 
 The sweep of the prior k on dev-clean, mean word error rate in percent. `DawidSkeneROVER` and `AgreementROVER` fit on the split. `BayesROVER` has a reference, so it is fitted on the even recordings and votes on the odd ones, then the other way round (the recordings sorted by name). The sweep does not choose the prior: the other tables use k = 10, the default.
+
+![The prior k from 0 to 100 changes the mean WER of a class by at most 0.11 points. Each class has its highest value at k = 100. The values have no intervals.](../img/crowd-prior.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/crowd.json`.
 
 | Prior k | `DawidSkeneROVER(by="source")` | `AgreementROVER(by="source")` | `BayesROVER(by="source")` |
 | :--- | ---: | ---: | ---: |

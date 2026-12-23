@@ -28,9 +28,13 @@ The rows of the iterative aligners in the tables are:
 
 ## Measurement
 
-The script is `bench/aligners.py`. The data are simulated. Each seed makes 200 reference sentences of 10 to 20 words from 50 invented words. A source is the reference with a substitution at 12 %, a deletion at 5 % and an insertion at 5 % of the words, drawn at random. Each item has 5 sources. These rates, the lengths and the number of words are choices of the script. The result depends on them.
+The script is `bench/aligners.py`. It writes the counts of every item to `docs/data/aligners.json` and prints the tables of this page. The data are simulated. Each seed makes 200 reference sentences of 10 to 20 words from 50 invented words. A source is the reference with a substitution at 12 %, a deletion at 5 % and an insertion at 5 % of the words, drawn at random. Each item has 5 sources. These rates, the lengths and the number of words are choices of the script. The result depends on them.
 
 ### Substitutions, deletions and insertions
+
+![Against given, every aligner except star has a 95 % interval below 0, and iter_centroid has the lowest WER, 2.03 % against 2.66 %. No aligner has an interval below 0 against centroid.](img/aligners-mixed.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/aligners.json`.
 
 | Seed | Aligner | Sum of pairs | Order sensitivity | WER | `delta` vs `given` | Interval |
 | ---: | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -108,6 +112,10 @@ No form of iteration is shown to beat `order="centroid"` on this benchmark: ever
 ### Substitutions only
 
 All sources have the length of the reference, so `PositionalAligner` applies. A source is the reference with a substitution at 12 %, and no deletion or insertion.
+
+![With substitutions only, every 95 % interval against given holds 0. The WER is 0.14 % for given and 0.11 % for centroid.](img/aligners-substitutions.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/aligners.json`.
 
 | Seed | Aligner | Sum of pairs | Order sensitivity | WER | `delta` vs `given` | Interval |
 | ---: | :--- | ---: | ---: | ---: | ---: | :--- |

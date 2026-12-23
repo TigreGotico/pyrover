@@ -84,19 +84,23 @@ The settings:
 
 In `flat` the weights carry no information. In `informative` a correct sample is a little more probable for each token. In `long-correct` the correct samples are also longer.
 
-Each cell gives the mean accuracy over the 5 seeds. For a method other than the vote, the brackets give the mean `delta`, then the seeds above and below as "above/below". An interval above 0 or below 0 excludes 0. The other seeds hold 0. The per-seed accuracy and intervals are in the output of `python bench/llm.py`.
+Each cell gives the mean accuracy over the 5 seeds. For a method other than the vote, the brackets give the mean `delta`, then the seeds above and below as "above/below". An interval above 0 or below 0 excludes 0. The other seeds hold 0. The accuracy and the interval of each seed are in `docs/data/llm.json`.
+
+![In the settings informative and long-correct, the normalized weighted sum has 2.7 to 6.5 points more accuracy than the majority vote, and the 95 % interval is above 0 in 28 of 30 runs. In long-correct, the unnormalized weighted sum falls to 26.5 %.](../img/llm.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/llm.json`.
 
 | Setting | m | first | majority | sum norm. | sum unnorm. | mean norm. | mean unnorm. |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `flat` | 5 | 0.546 (-0.146, 0/5) | 0.692 | 0.691 (0.000, 0/0) | 0.566 (-0.126, 0/5) | 0.417 (-0.274, 0/5) | 0.497 (-0.194, 0/5) |
-| `flat` | 10 | 0.554 (-0.229, 0/5) | 0.784 | 0.785 (+0.001, 1/0) | 0.606 (-0.177, 0/5) | 0.284 (-0.499, 0/5) | 0.429 (-0.355, 0/5) |
-| `flat` | 20 | 0.539 (-0.276, 0/5) | 0.815 | 0.819 (+0.004, 0/0) | 0.637 (-0.178, 0/5) | 0.170 (-0.645, 0/5) | 0.345 (-0.470, 0/5) |
-| `informative` | 5 | 0.546 (-0.146, 0/5) | 0.692 | 0.736 (+0.044, 5/0) | 0.696 (+0.004, 0/0) | 0.702 (+0.010, 0/0) | 0.653 (-0.038, 0/1) |
-| `informative` | 10 | 0.554 (-0.229, 0/5) | 0.784 | 0.815 (+0.032, 4/0) | 0.777 (-0.007, 0/0) | 0.691 (-0.093, 0/4) | 0.664 (-0.120, 0/5) |
-| `informative` | 20 | 0.539 (-0.276, 0/5) | 0.815 | 0.843 (+0.028, 5/0) | 0.835 (+0.019, 2/0) | 0.705 (-0.111, 0/5) | 0.652 (-0.164, 0/5) |
-| `long-correct` | 5 | 0.548 (-0.145, 0/5) | 0.693 | 0.757 (+0.065, 5/0) | 0.355 (-0.337, 0/5) | 0.714 (+0.022, 2/0) | 0.310 (-0.383, 0/5) |
-| `long-correct` | 10 | 0.540 (-0.223, 0/5) | 0.764 | 0.793 (+0.029, 4/0) | 0.285 (-0.479, 0/5) | 0.705 (-0.059, 0/2) | 0.177 (-0.587, 0/5) |
-| `long-correct` | 20 | 0.569 (-0.258, 0/5) | 0.827 | 0.854 (+0.027, 5/0) | 0.265 (-0.561, 0/5) | 0.711 (-0.116, 0/5) | 0.090 (-0.737, 0/5) |
+| `flat` | 5 | 0.546 (-0.146, 0/5) | 0.692 | 0.691 (-0.001, 0/0) | 0.566 (-0.126, 0/5) | 0.418 (-0.274, 0/5) | 0.498 (-0.194, 0/5) |
+| `flat` | 10 | 0.555 (-0.230, 0/5) | 0.784 | 0.785 (+0.001, 1/0) | 0.607 (-0.178, 0/5) | 0.285 (-0.500, 0/5) | 0.429 (-0.355, 0/5) |
+| `flat` | 20 | 0.540 (-0.276, 0/5) | 0.816 | 0.819 (+0.004, 0/0) | 0.637 (-0.179, 0/5) | 0.170 (-0.646, 0/5) | 0.346 (-0.470, 0/5) |
+| `informative` | 5 | 0.546 (-0.146, 0/5) | 0.692 | 0.736 (+0.045, 5/0) | 0.696 (+0.005, 0/0) | 0.702 (+0.010, 0/0) | 0.654 (-0.038, 0/1) |
+| `informative` | 10 | 0.555 (-0.230, 0/5) | 0.784 | 0.816 (+0.032, 4/0) | 0.777 (-0.007, 0/0) | 0.691 (-0.094, 0/4) | 0.665 (-0.120, 0/5) |
+| `informative` | 20 | 0.540 (-0.276, 0/5) | 0.816 | 0.843 (+0.028, 5/0) | 0.835 (+0.020, 2/0) | 0.705 (-0.111, 0/5) | 0.652 (-0.164, 0/5) |
+| `long-correct` | 5 | 0.548 (-0.145, 0/5) | 0.693 | 0.757 (+0.065, 5/0) | 0.356 (-0.337, 0/5) | 0.715 (+0.022, 2/0) | 0.310 (-0.383, 0/5) |
+| `long-correct` | 10 | 0.541 (-0.224, 0/5) | 0.764 | 0.793 (+0.029, 4/0) | 0.286 (-0.479, 0/5) | 0.705 (-0.060, 0/2) | 0.177 (-0.587, 0/5) |
+| `long-correct` | 20 | 0.569 (-0.258, 0/5) | 0.827 | 0.854 (+0.027, 5/0) | 0.265 (-0.562, 0/5) | 0.711 (-0.116, 0/5) | 0.090 (-0.737, 0/5) |
 
 - One sample is worse than the majority vote in every seed of every setting.
 - `flat`: the normalized weighted sum equals the vote within 0.004 in accuracy. The other 3 variants are much worse than the vote in all 5 seeds. With no information in the weights, they still let one heavy sample outweigh the others, and the unnormalized weights vary the most. The paper explains its own result for the normalized weighted sum (close to the vote) in the same way: "the normalized conditional probabilities P(r_i, a_i | prompt, question) are quite close to each other" (p. 3).

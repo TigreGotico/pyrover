@@ -83,6 +83,10 @@ Each line of a network is one source, and `*` is no token.
 
 The script `bench/iterative.py` counts, on 500 random cases and on the 1,000 simulated items of `bench/aligners.py`, the networks whose sum of pairs after two rounds is lower, equal or higher than that of the start network. `bench/aligners.py` measures the WER. See [aligners](../aligners.md) for the table.
 
+![With keep="always", the refinement raises the sum of pairs in 16.6 % of the random cases and in 11.9 % of the simulated ones. With keep="better", it never raises the sum.](../img/iterative.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/iterative.json`.
+
 | Cases | Setting | Lower | Equal | Higher |
 | :--- | :--- | ---: | ---: | ---: |
 | 500 random | `keep="always"`, 2 rounds | 41 | 376 | 83 |

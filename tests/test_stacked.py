@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import functools
 import os
 import random
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
+from helpers import bench, close
 from pyrover import Abstain, Blend, LabelROVER, Protect, ROVER, TagPairROVER, Token, WPDVROVER, contested, paired_bootstrap
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -491,6 +493,7 @@ def rate(c):
     return sum(e for _, e in c) / sum(n for n, _ in c)
 
 
+@functools.lru_cache(maxsize=None)
 def simulate(seed, fit_size=2000, test_size=5000):
     rng = random.Random(seed)
     fit_truth, fit_hyps = sample(rng, fit_size)
@@ -510,6 +513,11 @@ def test_simulation_stacked_voting_beats_precision_recall_on_every_seed():
             p = paired_bootstrap(r[name], r["precision_recall"], B=2000, alpha=0.025, seed=seed)
             assert p.high < 0, (seed, name, p)
             assert rate(r[name]) < min(rate(r[f"tagger {i}"]) for i in range(3))
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_simulation_gives_the_result_file(seed):
+    assert close(bench("labels").run("stacked", seed), bench("results").load("labels")["stacked"][seed])
 
 
 # ---------------------------------------------------------------- the docs

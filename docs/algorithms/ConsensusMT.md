@@ -90,11 +90,15 @@ The three sentences tie in Eq. 8 (one shift each way), so the first one is the s
 
 ## Simulation
 
-150 sentences of 8 to 14 words, 5 systems, 5 seeds. Each system replaces a word with probability 0.1 and moves one block with a probability that depends on the setting. The tables give the corpus WER and TER in per cent against the reference, and the paired bootstrap interval of the difference to `ROVER` (system minus `ROVER`; B = 2000, 0.025 for each tail, so a two-sided interval of 95 %). "best single" is the system with the lowest WER. The generator is in `tests/test_mt.py`. The setting "hard" runs in the tests only with the environment variable `PYROVER_MT_HARD=1`.
+150 sentences of 8 to 14 words, 5 systems, 5 seeds. Each system replaces a word with probability 0.1 and moves one block with a probability that depends on the setting. The tables give the corpus WER and TER in per cent against the reference, and the paired bootstrap interval of the difference to `ROVER` (system minus `ROVER`; B = 2000, 0.025 for each tail, so a two-sided interval of 95 %). "best single" is the system with the lowest WER. `bench/consensus_mt.py` writes the numbers to `docs/data/consensus-mt.json` and prints the tables. The generator is in `tests/test_mt.py`. The setting "hard" runs in the tests only with the environment variable `PYROVER_MT_HARD=1`.
 
 Limits of the simulation: the TER column uses the same `ter` that `"all"` uses to choose its output, so part of the TER lead of `"all"` comes from the method. The WER is independent of it. The generator uses distinct words in each sentence and moves one block for each system, which is easier than real output.
 
 ### Moderate: a block of 1 to 3 words moves with probability 0.3
+
+![In the moderate setting, the TER of ConsensusMT("all") is below that of ROVER in every seed, with the whole 95 % interval below 0. The mean TER is 0.17 %, against 0.73 % for "mbr" and 1.36 % for ROVER.](../img/consensus-mt-moderate.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/consensus-mt.json`.
 
 WER (per cent):
 
@@ -121,6 +125,10 @@ TER (per cent):
 `ROVER` already has a WER of 1 to 2 %, because each system moves a block in only 30 % of the sentences and the vote outvotes it. `ConsensusMT("mbr")` lowers the TER in every seed (mean 0.73 against 1.36), and the interval excludes 0 in seeds 0, 1 and 3 (the upper end is +0.31 in seed 2 and +0.12 in seed 4). Its WER is not lower: the mean is 1.89 against 1.43, and every interval includes 0 (the interval of seed 2 is [+0.00, +2.88], and its lower end is exactly 0). A moved block is one edit in TER and up to six in the WER. `ConsensusMT("all")` has the lowest error of the three: the whole TER interval is below 0 in every seed, and the WER interval is below 0 in four seeds (the upper end is +0.06 in seed 2).
 
 ### Hard: a block of 2 to 4 words moves with probability 0.8
+
+![In the hard setting, the TER of ConsensusMT("all") is below that of ROVER in every seed, with the whole 95 % interval below 0. The mean TER is 3.70 %, against 5.25 % for "mbr" and 16.61 % for ROVER.](../img/consensus-mt-hard.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/consensus-mt.json`.
 
 WER (per cent):
 

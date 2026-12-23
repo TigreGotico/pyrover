@@ -74,7 +74,11 @@ The first source has the accuracy 0.929 on digits and 0.554 on other words, the 
 
 ## Simulation
 
-Two kinds of word, digits and letters, one word for each slot. Three sources: A is right on 0.95 of the digits and 0.55 of the letters, B on 0.55 and 0.95, C on 0.75 and 0.75. Each seed has 100 development items for `fit` and 100 test items of 20 words. WER in percent, pooled over 5 seeds (10 000 test words), with 95 % intervals of the paired bootstrap (2000 samples). The classes: `digit` (the value is made of digits).
+Two kinds of word, digits and letters, one word for each slot. Three sources: A is right on 0.95 of the digits and 0.55 of the letters, B on 0.55 and 0.95, C on 0.75 and 0.75. Each seed has 100 development items for `fit` and 100 test items of 20 words. WER in percent, pooled over 5 seeds (10 000 test words), with 95 % intervals of the paired bootstrap (2000 samples). The classes: `digit` (the value is made of digits). `bench/class_aware.py` writes the numbers to `docs/data/class-aware.json` and prints the table. The generator is in `tests/helpers.py`, and it draws each word from 100 numbers or 100 letter words.
+
+![ClassAwareROVER has a WER of 3.15 %, against 7.89 % for ROVER and 9.73 % for BayesROVER. The 95 % intervals do not overlap.](../img/class-aware.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/class-aware.json`.
 
 | Class | WER | Difference to `ROVER()` | Difference to `BayesROVER` |
 | :--- | ---: | ---: | ---: |
@@ -87,6 +91,10 @@ Two kinds of word, digits and letters, one word for each slot. Three sources: A 
 ## Benchmark
 
 The classes are defined in `bench/public.py`, not in the library: `number` (a digit, or a word that `text2spoken` writes for an integer from 0 to 1000, for 10^6 or for 10^9), `short` (3 characters or fewer) and `other`. `text2spoken` exposes no list of number words, so the list comes from its output for these integers. The development part fits the class and chooses the number of sources and `k` (1, 10 or 100), with `labels` at 10. The test part scores. Difference to `ROVER()` in WER points, with the 95 % interval, on six public Italian speech sets:
+
+![The 95 % interval of ClassAwareROVER against ROVER is below 0 on MINDS-14 only, at -0.15 points. It is above 0 on Common Voice 17 and MLS.](../img/class-aware-benchmark.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
 
 | Set | Sources | `k` | Difference to `ROVER()` |
 | :--- | ---: | ---: | ---: |

@@ -89,6 +89,10 @@ With text sources, every bin is `{word: 1.0}`. The vote is then the frequency vo
 
 Measured by `python bench/cnc.py` on 2,000 random cases (2 to 5 sources of 0 to 12 tokens from the 4 letters a to d):
 
+![The slot layout differs from that of ROVER in 44.5 % of the random cases, and the text in 32.7 %. With weights, the text differs from that of WeightedROVER in 33.8 %.](../img/cnc-cases.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/cnc.json`.
+
 | Comparison | Cases with a different text | Cases with a different slot layout |
 | :--- | :--- | :--- |
 | `ROVER` | 654 | 891 |
@@ -96,14 +100,20 @@ Measured by `python bench/cnc.py` on 2,000 random cases (2 to 5 sources of 0 to 
 
 In every case where the two slot layouts are equal, the texts are equal: 0 cases differ. All differences come from the alignment.
 
-The word error rate against a reference, on simulated sources (`pyrover.sim`, the same script): 450 cases of a 30-word reference from a 200-word vocabulary, 5 sources with error rates of 10, 20 and 30 % (substitutions 60 %, deletions and insertions 20 % each of the errors), 150 cases for each rate:
+The word error rate against a reference, on simulated sources (`pyrover.sim`, the same script): 450 cases of a 30-word reference from a 200-word vocabulary, 5 sources with error rates of 10, 20 and 30 % (substitutions 60 %, deletions and insertions 20 % each of the errors), 150 cases for each rate. The WER is in percent. The difference is the WER of the class minus the WER of `ROVER`, with the 95 % interval of the paired bootstrap (2000 samples):
 
-| Combination | WER |
-| :--- | :--- |
-| `ROVER` | 2.15 % |
-| `ConfusionNetworkCombination` | 1.93 % |
+![Of the three error rates of the sources, only 30 % has a 95 % interval below 0, at -0.49 points. The intervals at 10 and 20 % hold 0. Over all cases the difference is -0.21 points.](../img/cnc-wer.png)
 
-This measurement does not show that one alignment is better than the other in general.
+`docs/img/plot_results.py` makes this figure from `docs/data/cnc.json`.
+
+| Source errors | `ROVER` | `ConfusionNetworkCombination` | Difference, points |
+| :--- | ---: | ---: | ---: |
+| 10 % | 0.29 | 0.22 | -0.07 [-0.16, +0.00] |
+| 20 % | 1.33 | 1.24 | -0.09 [-0.22, +0.04] |
+| 30 % | 4.82 | 4.33 | -0.49 [-0.80, -0.22] |
+| all | 2.15 | 1.93 | -0.21 [-0.33, -0.10] |
+
+Only the interval of the sources with 30 % errors is below 0. At 10 and 20 % the intervals hold 0, so these data do not show a difference there. The sources are simulated. The measurement does not show that one alignment is better than the other in general.
 
 ## Limits
 

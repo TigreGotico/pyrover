@@ -88,6 +88,10 @@ The script is `bench/g2p.py`. The sources are 5 simulated systems. The data are 
 
 The table gives the phone error rate (PER) and the paired bootstrap against `ROVER()`: `delta` is the PER of the cost minus the PER of `ROVER()`, with B = 2000 and 0.025 in each tail, which is a two-sided 95 % interval.
 
+![DistanceCost has a lower phone error rate than ROVER() in all 5 seeds, by 0.19 to 1.02 points. The 95 % interval is below 0 in 3 of them.](../img/g2p.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/g2p.json`.
+
 | Seed | `ROVER()` | `CharCost` | `DistanceCost` | `delta` of `DistanceCost` | Interval |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 0 | 0.0195 | 0.0213 | 0.0148 | -0.0046 | [-0.0091, -0.0009] |

@@ -104,6 +104,10 @@ No source writes "abcdf" as one token, so Part 1 does nothing. Without Part 2, t
 
 `SplitMergeROVER` is `CrowdKitROVER` plus the repair, so the difference between these two classes is the effect of the repair. The table gives it for the six Italian speech sets of the [public benchmark](../benchmark.md), in WER points. Below 0 is better. Both classes vote with the same number of sources on each set. The last two columns compare `SplitMergeROVER` with `ROVER()`.
 
+![On the test parts the repair changes the WER of CrowdKitROVER by -0.02 to +0.08 points, without intervals. Against ROVER the 95 % interval is above 0 on Common Voice 17 and VoxPopuli and below 0 on mTEDx. The other intervals hold 0.](../img/split-merge.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
+
 | Set | Sources | Against `CrowdKitROVER`, test | Against `CrowdKitROVER`, development, 3 to 13 sources | Sources of `ROVER()` | Against `ROVER()`, test, 95 % interval |
 | :--- | ---: | ---: | :--- | ---: | :--- |
 | Common Voice 17 | 7 | +0.01 | +0.01 to +0.03 | 13 | +0.11 [+0.05, +0.17] |

@@ -1,10 +1,19 @@
-"""Phone error rate of 5 simulated g2p systems under three alignment costs. Run: python bench/g2p.py"""
+"""Phone error rate of 5 simulated g2p systems under three alignment costs.
+
+Run: python bench/g2p.py
+The script writes docs/data/g2p.json and prints the table of docs/domains/g2p.md.
+"""
 from __future__ import annotations
 
 import random
+import sys
+from pathlib import Path
 
 from pyrover import ROVER, CharCost, DistanceCost
 from pyrover.bootstrap import paired_bootstrap, segment_counts
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from results import difference, load, report, save, table  # noqa: E402
 
 B, ALPHA, SEEDS = 2000, 0.025, range(5)
 WORDS, SYSTEMS = 200, 5
@@ -71,9 +80,12 @@ def rows(seed: int) -> dict:
     return out
 
 
+def tables(data: list[dict]) -> dict[str, str]:
+    return {"per seed": table(
+        ["Seed", "`ROVER()`", "`CharCost`", "`DistanceCost`", "`delta` of `DistanceCost`", "Interval"], "llllll",
+        [[seed, *(f"{x['per']:.4f}" for x in row.values()), *difference(row["DistanceCost"], 4, 1).split(" ", 1)] for seed, row in enumerate(data)])}
+
+
 if __name__ == "__main__":
-    print("seed  cost          PER      delta vs ROVER()  95% interval        poi")
-    for seed in SEEDS:
-        for name, r in rows(seed).items():
-            print(f"{seed:<5} {name:<13} {r['per']:.4f}   {r['delta']:+.4f}           "
-                  f"[{r['low']:+.4f}, {r['high']:+.4f}]  {r['poi']:.3f}")
+    save("g2p", [rows(seed) for seed in SEEDS])
+    report(tables(load("g2p")))

@@ -1,12 +1,10 @@
-"""Tables and plot of docs/benchmark.md from docs/data/public.json.
+"""Tables of docs/benchmark.md and docs/algorithms/SplitMergeROVER.md from docs/data/public.json.
 
 Run: python bench/report_public.py            prints the tables
-     python bench/report_public.py --plot     writes docs/img/benchmark.png (needs matplotlib)
 """
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
@@ -81,40 +79,25 @@ def tables(sets: dict) -> dict[str, str]:
     }
 
 
-def plot(sets: dict, path: Path) -> None:
-    import matplotlib
+def against_crowdkit(r: dict) -> tuple[float, list[float]]:
+    """WER of `SplitMergeROVER` minus WER of `CrowdKitROVER`: on the test part, and on the development part by the number of sources."""
+    repair, base = r["classes"]["SplitMergeROVER"], r["classes"]["CrowdKitROVER"]
+    assert repair["k"] == base["k"]
+    return repair["test_wer"] - base["test_wer"], [x - base["dev_wer_by_k"][k] for k, x in repair["dev_wer_by_k"].items()]
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
 
-    ink, soft, blue = "#191919", "#666666", "#257de0"
-    fig, ax = plt.subplots(figsize=(8, 3.9), dpi=160, facecolor="white")
-    for y, (s, name) in enumerate(reversed(NAMES.items())):
-        c, weak = sets[s]["classes"]["ROVER"], sets[s]["weak_intervals"]
-        ax.plot([c["delta_low"], c["delta_high"]], [y, y], color=blue, lw=2, solid_capstyle="round", zorder=2)
-        ax.plot(c["delta"], y, "o", ms=9, color="white" if weak else blue, mec=blue, mew=2, zorder=3)
-        ax.annotate(f"{c['delta']:+.2f}", (c["delta"], y), (0, 8), textcoords="offset points", ha="center", color=ink, fontsize=9)
-    ax.axvline(0, color=soft, lw=1, zorder=1)
-    ax.text(0.03, len(NAMES) - 0.45, "best single system", color=soft, fontsize=9, va="center")
-    ax.set_yticks(range(len(NAMES)), list(reversed(NAMES.values())), color=ink, fontsize=10)
-    ax.set_xlim(-2.1, 0.45)
-    ax.set_ylim(-0.6, len(NAMES) - 0.2)
-    ax.set_xlabel("WER of ROVER minus WER of the best single system, in points (left is better)", color=soft, fontsize=9)
-    ax.tick_params(axis="x", colors=soft, labelsize=9, length=0)
-    ax.tick_params(axis="y", length=0)
-    ax.grid(axis="x", color="#e7e7e7", lw=0.8)
-    ax.set_axisbelow(True)
-    for side in ax.spines.values():
-        side.set_visible(False)
-    fig.text(0.99, 0.015, "Lines: 95 % intervals. Open circles: fewer than 10 speakers or talks in the test part, weak interval.", ha="right", color=soft, fontsize=8)
-    fig.tight_layout(rect=(0, 0.045, 1, 1))
-    path.parent.mkdir(exist_ok=True)
-    fig.savefig(path, facecolor="white")
+def split_merge_table(sets: dict) -> str:
+    """The table of docs/algorithms/SplitMergeROVER.md."""
+    rows = []
+    for s, name in NAMES.items():
+        test, dev = against_crowdkit(sets[s])
+        x = sets[s]["classes"]["SplitMergeROVER"]
+        rows.append([name, str(x["k"]), f"{test:+.2f}", f"{min(dev):+.2f} to {max(dev):+.2f}", str(sets[s]["classes"]["ROVER"]["k"]), delta(x["against_rover"])])
+    return "\n".join("| " + " | ".join(r) + " |" for r in [
+        ["Set", "Sources", "Against `CrowdKitROVER`, test", "Against `CrowdKitROVER`, development, 3 to 13 sources", "Sources of `ROVER()`", "Against `ROVER()`, test, 95 % interval"],
+        [":---", "---:", "---:", ":---", "---:", ":---"], *rows])
 
 
 if __name__ == "__main__":
-    data = load()
-    for title, text in tables(data).items():
+    for title, text in (tables(load()) | {"split and merge": split_merge_table(load())}).items():
         print(f"## {title}\n\n{text}\n")
-    if "--plot" in sys.argv:
-        plot(data, DOCS / "img" / "benchmark.png")

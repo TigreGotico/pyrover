@@ -1,4 +1,7 @@
-"""Character error rate of 4 simulated OCR engines combined by several classes. Run: python bench/ocr.py
+"""Character error rate of 4 simulated OCR engines combined by several classes.
+
+Run: python bench/ocr.py
+The script writes docs/data/ocr.json and prints the tables of docs/domains/ocr.md.
 
 Two settings: "independent" (the engines draw their confusions on their own) and "shared" (engines 0 and 2 make the
 confusion l -> 1 on the same characters, from one random number for each character).
@@ -6,9 +9,15 @@ Every rate below is a choice of this script. No OCR data is read."""
 from __future__ import annotations
 
 import random
+import re
+import sys
+from pathlib import Path
 
 from pyrover import ROVER, BayesROVER, CharROVER, NaiveBayesROVER, TwoLevelROVER
 from pyrover.bootstrap import paired_bootstrap, segment_counts
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from results import difference, load, mean, report, save, table  # noqa: E402
 
 B, ALPHA, SEEDS = 2000, 0.025, range(5)
 LINES, TRAIN = 400, 200  # lines for each seed, and the first lines that are the training part
@@ -82,39 +91,57 @@ def methods(train_sources, train_references) -> dict:
     }
 
 
-def rows(seed: int, setting: str = "independent") -> dict:
-    """The character error rate of each method on the test lines, and the paired bootstrap of each against ROVER."""
+def fitted(seed: int, setting: str = "independent") -> tuple[list[str], list[list[str]], dict]:
+    """The test references, the test sources, and each method as a function of the sources of one line."""
     references, sources = simulate(seed, setting)
     train_references, test_references = references[:TRAIN], references[TRAIN:]
     train_sources, test_sources = sources[:TRAIN], sources[TRAIN:]
     train_rates = [sum(e for _, e in c) / sum(n for n, _ in c)
                    for c in (segment_counts(train_references, [s[i] for s in train_sources], tokenizer=list) for i in range(len(ENGINES)))]
     best = min(range(len(ENGINES)), key=lambda i: (train_rates[i], i))
-    counts = {f"best engine (E{best})": segment_counts(test_references, [s[best] for s in test_sources], tokenizer=list)}
-    for name, rover in methods(train_sources, train_references).items():
-        counts[name] = segment_counts(test_references, [rover(s) for s in test_sources], tokenizer=list)
-    out = {}
-    for name, c in counts.items():
-        pair = paired_bootstrap(c, counts["ROVER"], B=B, alpha=ALPHA, seed=seed)
-        out[name] = {"cer": sum(e for _, e in c) / sum(n for n, _ in c), "delta": pair.delta, "low": pair.low,
-                     "high": pair.high, "poi": pair.poi}
-    return out
+    return test_references, test_sources, {
+        f"best engine (E{best})": lambda sources: sources[best], **methods(train_sources, train_references)}
+
+
+def errors(references: list[str], sources: list[list[str]], method) -> list[int]:
+    """The character errors of a method on each line."""
+    return [e for _, e in segment_counts(references, [method(s) for s in sources], tokenizer=list)]
+
+
+def rates(characters: list[int], errs: list[int], base: list[int], seed: int) -> dict:
+    """The character error rate, and its paired bootstrap against the errors `base`."""
+    pair = paired_bootstrap(list(zip(characters, errs)), list(zip(characters, base)), B=B, alpha=ALPHA, seed=seed)
+    return {"cer": sum(errs) / sum(characters), "delta": pair.delta, "low": pair.low, "high": pair.high, "poi": pair.poi}
+
+
+def run(seed: int, setting: str) -> dict:
+    """The characters of each test line, and for each method the errors of each line and the rates."""
+    references, sources, systems = fitted(seed, setting)
+    characters = [len(r) for r in references]
+    counts = {name: errors(references, sources, method) for name, method in systems.items()}
+    return {"characters": characters,
+            "methods": {name: {**rates(characters, c, counts["ROVER"], seed), "errors": c} for name, c in counts.items()}}
+
+
+def summary(name: str, runs: list[dict]) -> str:
+    """Mean rate, mean difference, and the seeds with the interval below 0 and above 0."""
+    xs = [r["methods"][name] for r in runs]
+    return (f"{mean(x['cer'] for x in xs):.4f} ({mean(x['delta'] for x in xs):+.4f}); "
+            f"{sum(x['high'] < 0 for x in xs)} / {sum(x['low'] > 0 for x in xs)}")
+
+
+def tables(data: dict) -> dict[str, str]:
+    names = data["independent"][0]["methods"]
+    return {
+        "mean over the seeds": table(
+            ["Method", "CER independent (delta vs ROVER; seeds below / above 0)", "CER shared (same)"], "lll",
+            [[re.sub(r" \(E\d\)", "", name), *(summary(name, data[s]) for s in SETTINGS)] for name in names]),
+        "per seed": table(["Setting", "Seed", "Method", "CER", "Delta vs ROVER", "95 % interval", "poi"], "lrlrrlr", [
+            [setting, seed, name, f"{x['cer']:.4f}", *difference(x, 4, 1).split(" ", 1), f"{x['poi']:.3f}"]
+            for setting in SETTINGS for seed, r in enumerate(data[setting]) for name, x in r["methods"].items()]),
+    }
 
 
 if __name__ == "__main__":
-    for setting in SETTINGS:
-        print(f"setting {setting}")
-        print("seed  method               CER      delta vs ROVER    95% interval        poi")
-        table: dict[str, list[dict]] = {}
-        for seed in SEEDS:
-            for name, r in rows(seed, setting).items():
-                key = "best engine" if name.startswith("best engine") else name
-                table.setdefault(key, []).append(r)
-                print(f"{seed:<5} {name:<20} {r['cer']:.4f}   {r['delta']:+.4f}           "
-                      f"[{r['low']:+.4f}, {r['high']:+.4f}]  {r['poi']:.3f}")
-        print(f"\nmean over the seeds, {setting}    CER      delta vs ROVER    seeds with the interval below 0 / above 0")
-        for name, rs in table.items():
-            n = len(rs)
-            print(f"{name:<22} {sum(r['cer'] for r in rs) / n:.4f}   {sum(r['delta'] for r in rs) / n:+.4f}           "
-                  f"{sum(r['high'] < 0 for r in rs)} / {sum(r['low'] > 0 for r in rs)}")
-        print()
+    save("ocr", {setting: [run(seed, setting) for seed in SEEDS] for setting in SETTINGS})
+    report(tables(load("ocr")))

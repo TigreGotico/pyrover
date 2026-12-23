@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import os
 import subprocess
 import sys
@@ -8,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import class_items, make_items
+from helpers import bench, class_items, close, make_items
 from pyrover import ROVER, BayesROVER, ClassAwareROVER, ClassReliabilityVoter, ReliabilityVoter, Span, edit_counts
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.reliability import CLIP
@@ -212,10 +213,11 @@ def test_the_voter_checks_its_input():
 
 # --- simulations -----------------------------------------------------------------------------------
 
-SPECIALISTS = [(0.95, 0.55), (0.55, 0.95), (0.75, 0.75)]  # source on digits, on letters
-FLAT = [(0.9, 0.9), (0.8, 0.8), (0.7, 0.7)]
+SPECIALISTS = ((0.95, 0.55), (0.55, 0.95), (0.75, 0.75))  # source on digits, on letters
+FLAT = ((0.9, 0.9), (0.8, 0.8), (0.7, 0.7))
 
 
+@functools.lru_cache(maxsize=None)
 def pooled(accuracies, k=10.0, seeds=range(5)):
     counts = {"ROVER": [], "BayesROVER": [], "ClassAwareROVER": []}
     for seed in seeds:
@@ -248,6 +250,12 @@ def test_without_a_class_effect_the_class_vote_matches_BayesROVER_within_the_int
     counts = pooled(FLAT)
     d = difference(counts, "ClassAwareROVER", "BayesROVER")
     assert d.low <= 0 <= d.high, d
+
+
+@pytest.mark.parametrize("name", ["specialists", "flat"])
+def test_the_simulation_gives_the_result_file(name):
+    script = bench("class_aware")
+    assert close(script.study(script.SETTINGS[name]), bench("results").load("class-aware")[name])
 
 
 def test_one_class_or_a_large_k_gives_the_output_of_BayesROVER_on_every_item():
