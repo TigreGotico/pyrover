@@ -579,7 +579,7 @@ def test_refused_arguments(cls):
     with pytest.raises(TypeError):
         cls(voter=object())
     for name in ("aligner", "order", "cost", "gaps"):
-        with pytest.raises(ValueError, match=f"sets its own {name}"):
+        with pytest.raises(TypeError, match=f"^{cls.__name__} sets its own {name}$"):
             cls(**{name: None})
     with pytest.raises(TypeError, match="no weights"):
         cls(weights=[1, 2])

@@ -208,7 +208,7 @@ def test_refused_arguments():
         POAROVER(order="weight")
     with pytest.raises(TypeError, match="takes no aligner"):
         POAROVER(aligner=POAligner())
-    with pytest.raises(ValueError, match="POAROVER takes no gaps"):
+    with pytest.raises(TypeError, match="POAROVER takes no gaps"):
         POAROVER(gaps=MemberGaps(5))
     assert POAROVER(gaps=None, key=None)(["a"]) == "a"
 

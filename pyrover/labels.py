@@ -8,7 +8,7 @@ from fractions import Fraction
 
 from pyrover.align import PositionalAligner
 from pyrover.network import Network
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter, _add
 
@@ -125,12 +125,9 @@ class PositionalROVER(ROVER):
     """A vote on label sequences that are already aligned: token j of each source is slot j. It takes no source weights."""
 
     def __init__(self, voter: Voter, /, **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
-        for name in ("aligner", "order", "cost", "gaps"):
-            if name in rover_kwargs:
-                raise ValueError(f"{type(self).__name__} sets its own {name}")
-        if "weights" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no weights")
+        _refuse(self, rover_kwargs, "voter")
+        _refuse(self, rover_kwargs, "aligner", "order", "cost", "gaps", why="sets its own {}")
+        _refuse(self, rover_kwargs, "weights", why="takes no {}")
         super().__init__(voter=voter, aligner=PositionalAligner(), **rover_kwargs)
 
     def align(self, hyps, weights=None):

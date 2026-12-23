@@ -8,7 +8,7 @@ from collections.abc import Callable, Hashable, Mapping, Sequence
 
 from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
@@ -258,9 +258,8 @@ class _ReliabilityROVER(_Fitted, ROVER):
     """A ROVER whose voter is a `ReliabilityVoter` and whose accuracies come from `fit` or from the caller."""
 
     def __init__(self, accuracies, labels, rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
-        if "weights" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no weights: the accuracies are the weights")
+        _refuse(self, rover_kwargs, "voter")
+        _refuse(self, rover_kwargs, "weights", why="takes no {}: the accuracies are the weights")
         super().__init__(**rover_kwargs)
         self.voter = None
         self.labels = labels

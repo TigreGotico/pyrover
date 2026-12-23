@@ -4,7 +4,7 @@ from collections.abc import Hashable, Sequence
 
 from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot
-from pyrover.rover import ROVER
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _source_list
 from pyrover.voting import _add, total_weight
 
@@ -105,9 +105,7 @@ class MBRDecoding(NBestROVER):
     low expected edit distance to all sources. It need not be one of the sources."""
 
     def __init__(self, weights: Sequence[float] | None = None, **rover_kwargs):
-        for name in ("aligner", "order", "cost", "gaps"):
-            if name in rover_kwargs:
-                raise TypeError(f"MBRDecoding takes no {name}: its loop aligns and votes")
+        _refuse(self, rover_kwargs, "aligner", "order", "cost", "gaps", why="takes no {}: its loop aligns and votes")
         super().__init__(weights, aligner=MBRAligner(), **rover_kwargs)
 
     def align(self, hyps, weights: Sequence[float] | None = None) -> Network:

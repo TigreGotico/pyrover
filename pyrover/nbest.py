@@ -5,7 +5,7 @@ from collections.abc import Sequence
 
 from pyrover.network import Network
 from pyrover.result import Result
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import FrequencyVoter
 
@@ -55,7 +55,7 @@ class NBestROVER(ROVER):
     """N-best ROVER (Stolcke et al. 2000, section 5.2): all hypotheses of all systems vote, each with weight mu_i * P_i(h)."""
 
     def __init__(self, weights: Sequence[float] | None = None, *, order=None, **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
+        _refuse(self, rover_kwargs, "voter")
         if order is None:
             order = "given" if "aligner" in rover_kwargs else "weight"
         super().__init__(voter=FrequencyVoter(), order=order, weights=weights, **rover_kwargs)

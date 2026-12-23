@@ -6,7 +6,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import _switch
 from pyrover.result import Result
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, Token, _source_list
 from pyrover.voting import Candidate, FrequencyVoter, _add, form, total_weight
 
@@ -21,17 +21,11 @@ def _agrees(slot: Slot) -> bool:
     return len(slot.weights) == 1
 
 
-def _refuse_tokenizer(engine, kwargs) -> None:
-    for name in ("tokenizer", "detokenizer"):
-        if name in kwargs:
-            raise ValueError(f"{type(engine).__name__} sets its own {name}")
-
-
 class _CharacterEngine(ROVER):
     """The tokens are the characters of the sources, the space included."""
 
     def __init__(self, *, word_conf: bool = True, **rover_kwargs):
-        _refuse_tokenizer(self, rover_kwargs)
+        _refuse(self, rover_kwargs, "tokenizer", "detokenizer", why="sets its own {}")
         super().__init__(tokenizer=list, detokenizer="".join, **rover_kwargs)
         self.word_conf = word_conf
 
@@ -62,9 +56,8 @@ class ISRIVote(_CharacterEngine):
     sources vote round by round from the left."""
 
     def __init__(self, *, reject: str | None = None, word_conf: bool = True, **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
-        if "gaps" in rover_kwargs:
-            raise ValueError("ISRIVote takes no gaps")
+        _refuse(self, rover_kwargs, "voter")
+        _refuse(self, rover_kwargs, "gaps", why="takes no {}")
         if reject is not None and not (isinstance(reject, str) and len(reject) == 1):
             raise ValueError(f"reject must be one character or None, got {reject!r}")
         super().__init__(voter=FrequencyVoter(), word_conf=word_conf, **rover_kwargs)

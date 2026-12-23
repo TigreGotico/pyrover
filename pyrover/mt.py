@@ -11,7 +11,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.edits import edit_rows, next_row
 from pyrover.network import Network
 from pyrover.result import Result
-from pyrover.rover import ROVER
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, Token, _source_list
 
 __all__ = ["ConsensusMT", "MultiSkeletonMT", "Shift", "TER", "ter"]
@@ -275,12 +275,10 @@ class _SkeletonROVER(ROVER):
     the network of the prepared sources; `firsts` are the sources that can be the skeleton."""
 
     def __init__(self, *, max_shift: int = MAX_SHIFT, max_distance: int = MAX_DISTANCE, **rover_kwargs):
-        name = type(self).__name__
-        for argument in ("order", "cost", "aligner"):
-            if argument in rover_kwargs:
-                raise ValueError(f"{name} takes no {argument}: the skeleton seeds the network and the others merge in caller order")
+        _refuse(self, rover_kwargs, "order", "cost", "aligner",
+                why="takes no {}: the skeleton seeds the network and the others merge in caller order")
         if rover_kwargs.get("tokenizer", str.split) is not str.split:
-            raise ValueError(f"{name} takes no tokenizer other than str.split")
+            raise TypeError(f"{type(self).__name__} takes no tokenizer other than str.split")
         _check_limit("max_shift", max_shift)
         _check_limit("max_distance", max_distance)
         super().__init__(**rover_kwargs)

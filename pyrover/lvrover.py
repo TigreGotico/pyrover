@@ -6,7 +6,7 @@ from collections.abc import Callable, Container
 from pyrover.align import PositionalAligner
 from pyrover.network import Network
 from pyrover.result import Decision, Result
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis
 from pyrover.voting import Candidate, total_weight
 
@@ -17,12 +17,9 @@ class LVROVER(ROVER):
     """LV-ROVER (Stuner et al. 2017): count vote, positional alignment, lexicon-verified path vote."""
 
     def __init__(self, lexicon: Container | Callable | None = None, *, weights=None, **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
-        if "aligner" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no aligner: its aligner is part of the cited method")
-        for name in ("order", "cost", "gaps"):
-            if name in rover_kwargs:
-                raise ValueError(f"LVROVER sets its own {name}")
+        _refuse(self, rover_kwargs, "voter")
+        _refuse(self, rover_kwargs, "aligner", why="takes no {}: its aligner is part of the cited method")
+        _refuse(self, rover_kwargs, "order", "cost", "gaps", why="sets its own {}")
         super().__init__(aligner=PositionalAligner(), weights=weights, **rover_kwargs)
         self.lexicon = lexicon
 

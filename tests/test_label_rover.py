@@ -366,7 +366,7 @@ def test_fit_with_mismatched_references():
 def test_the_class_sets_its_own_voter_aligner_and_weights():
     with pytest.raises(TypeError):
         LabelROVER(voter=LabelVoter())
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         LabelROVER(aligner=None, order="weight")
     with pytest.raises(TypeError):
         LabelROVER(weights=[1, 2])

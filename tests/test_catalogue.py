@@ -1,6 +1,7 @@
 """The table of `pyrover.algorithms` against the classes, the command line and the docs."""
 from __future__ import annotations
 
+import inspect
 import re
 from dataclasses import replace
 from itertools import groupby
@@ -10,10 +11,14 @@ import pytest
 from helpers import public_objects
 
 import pyrover
-from pyrover import ArpaLM, Hypothesis, Interval, Labelling, NBestList, Token
+from pyrover import (
+    ROVER, Abstain, ArpaLM, HybridSelect, Hypothesis, Interval, Labelling, MemberGaps, NBestList,
+    ProgressiveAligner, Token, ZeroOne,
+)
 from pyrover.io import write_ctm
 from pyrover.algorithms import FAMILIES, NEEDS, catalogue
 from pyrover.selection import Select
+from pyrover.voting import FrequencyVoter
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 
@@ -132,8 +137,12 @@ def inputs(given):
     return [NBestList([h], [[0.0]]) for h in sources] if "nbest" in given else sources
 
 
+def required(given):
+    return {name: value for need in ARGUMENTS if need in given for name, value in ARGUMENTS[need].items()}
+
+
 def attempt(cls, given, **options):
-    engine = cls(**{name: value for need in ARGUMENTS if need in given for name, value in ARGUMENTS[need].items()})
+    engine = cls(**required(given))
     if "fit" in given:
         engine.fit(TRAIN, REFERENCES, **({"words": REFERENCES} if "words" in given else {}))
     if "fit-unlabelled" in given:
@@ -192,6 +201,88 @@ def test_each_class_needs_what_its_row_says(name, tmp_path):
 ])
 def test_a_wrong_row_is_found(name, change, found, tmp_path):
     assert found in wrong_facts(replace(catalogue()[name], **change), tmp_path / "out.ctm")
+
+
+# --- the arguments that a class does not take ---------------------------------------------------
+
+VALUES = {
+    "voter": FrequencyVoter(), "aligner": ProgressiveAligner(), "order": "given", "cost": ZeroOne(),
+    "policies": [Abstain()], "weights": [1.0, 1.0], "gaps": MemberGaps(), "segment_bounds": True,
+    "tokenizer": list, "detokenizer": "".join, "normalizer": str.lower,
+}
+NO_VOTE_ON_SLOTS = "voter aligner order cost policies gaps segment_bounds"
+LABELS = "voter aligner order cost weights gaps"
+INTERVALS = NO_VOTE_ON_SLOTS + " tokenizer detokenizer normalizer"
+NOT_TAKEN = {
+    **dict.fromkeys(("SCTKROVER", "WeightedROVER", "MinRiskROVER", "AvgConfidenceROVER", "MaxConfidenceROVER",
+                     "SystemWeightedConfidenceROVER", "AcousticROVER", "NBestROVER", "IROVER"), "voter"),
+    **dict.fromkeys(("BayesROVER", "ClassAwareROVER", "AgreementROVER", "OneCoinROVER", "DawidSkeneROVER"), "voter weights"),
+    **dict.fromkeys(("CrowdKitROVER", "SplitMergeROVER", "IterativeROVER"), "aligner"),
+    **dict.fromkeys(("LVROVER", "MBRDecoding"), "voter aligner order cost gaps"),
+    **dict.fromkeys(("LabelROVER", "TotPrecisionROVER", "TagPrecisionROVER", "PrecisionRecallROVER", "TagPairROVER",
+                     "WPDVROVER", "WPDVWordROVER", "WPDVContextROVER", "MemoryBasedROVER"), LABELS),
+    **dict.fromkeys(("ConsensusMT", "MultiSkeletonMT"), "aligner order cost tokenizer"),
+    **dict.fromkeys(("ConfusionNetworkCombination", "MaxPosteriorCombination"),
+                    "voter aligner cost policies gaps segment_bounds normalizer"),
+    **dict.fromkeys(("FrameROVER", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect",
+                     "SequenceMajorityVoting", "SequenceMaximumSimilarity", "OracleSelect"), NO_VOTE_ON_SLOTS),
+    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "RASA"), NO_VOTE_ON_SLOTS + " weights"),
+    **dict.fromkeys(("CharVote", "WeightedCharVote"), NO_VOTE_ON_SLOTS + " weights tokenizer detokenizer"),
+    **dict.fromkeys(("IntervalVote", "MultiAnchorDOVER", "DOVERLap"), INTERVALS),
+    **dict.fromkeys(("DOVER", "GlobalMappingDOVER"), INTERVALS.replace(" order", "")),
+    "HybridSelect": INTERVALS + " weights",
+    "StarROVER": "aligner order",
+    "POAROVER": "aligner order gaps",
+    "TimeROVER": "cost",
+    "NaiveBayesROVER": "voter weights gaps",
+    "OracleROVER": "voter policies",
+    "CharROVER": "tokenizer detokenizer",
+    "ISRIVote": "voter tokenizer detokenizer gaps",
+}
+ORDER_AND_COST = {"TimeROVER", "NaiveBayesROVER"}  # these give `ROVER` an order or a cost, and it takes no aligner with them
+
+
+def test_the_values_are_all_the_arguments_of_rover():
+    assert VALUES.keys() == inspect.signature(ROVER).parameters.keys()
+
+
+@pytest.mark.parametrize("name", catalogue())
+def test_an_argument_that_a_class_does_not_take_raises_type_error(name):
+    algorithm = catalogue()[name]
+    refused = set()
+    for argument, value in VALUES.items():
+        if argument == "aligner" and name in ORDER_AND_COST:
+            with pytest.raises(ValueError, match="give order and cost to the aligner, or give no aligner"):
+                algorithm.cls(aligner=value)
+            continue
+        try:
+            algorithm.cls(**{**required(algorithm.needs), argument: value})
+        except TypeError as error:
+            assert re.search(rf"\b{argument}\b", str(error))
+            refused.add(argument)
+    assert refused == set(NOT_TAKEN.get(name, "").split())
+
+
+NO_WORD_VOTE = {
+    "FrameROVER", "ConfusionNetworkCombination", "MaxPosteriorCombination", "OracleROVER", "WPDVWordROVER",
+    "CharVote", "WeightedCharVote",
+    *(name for name, a in catalogue().items() if a.family in ("selection", "intervals")),
+}
+
+
+@pytest.mark.parametrize("name", catalogue())
+def test_hybrid_select_takes_a_rover_that_combines_or_refuses_it_at_construction(name):
+    algorithm = catalogue()[name]
+    rover = algorithm.cls(**required(algorithm.needs))
+    if name in NO_WORD_VOTE:
+        with pytest.raises(TypeError):
+            HybridSelect(rover)
+        return
+    if "fit" in algorithm.needs:
+        rover.fit(TRAIN, REFERENCES)
+    if "fit-unlabelled" in algorithm.needs:
+        rover.fit(TRAIN)
+    assert HybridSelect(rover, min_agreement=0).combine(inputs(algorithm.needs)).result is not None
 
 
 # --- the docs index ------------------------------------------------------------------------------

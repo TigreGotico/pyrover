@@ -33,7 +33,7 @@ The tokens carry the times of the chosen cell, and `time_source` is the index of
 
 ## Parameters
 
-`combine(hyps, reference, weights=None)` returns a `Result`. `OracleROVER(...)(hyps, reference, weights=None)` returns the text. The constructor takes the keyword arguments of `ROVER` except `policies` and `voter`: the output is not a vote. `voter` raises `TypeError`, as in every class that sets its own voter, and `policies` raises `ValueError`.
+`combine(hyps, reference, weights=None)` returns a `Result`. `OracleROVER(...)(hyps, reference, weights=None)` returns the text. The constructor takes the keyword arguments of `ROVER` except `policies` and `voter`: the output is not a vote. `voter` and `policies` raise `TypeError`.
 
 ## Example
 

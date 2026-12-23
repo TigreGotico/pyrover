@@ -10,7 +10,7 @@ from collections.abc import Hashable, Sequence
 
 from pyrover.costs import Cost, UntimedSource, UntimedToken, ZeroOne
 from pyrover.network import Network, Slot, default_key
-from pyrover.rover import ROVER
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis
 
 __all__ = ["POAROVER", "POAligner"]
@@ -212,12 +212,10 @@ class POAROVER(ROVER):
     choice_flag = "poa_choice"
 
     def __init__(self, *, cost: Cost | None = None, key=None, **kwargs):
-        for name in ("order", "aligner"):
-            if name in kwargs:
-                raise TypeError(f"POAROVER builds its aligner and takes no {name}")
+        _refuse(self, kwargs, "order", "aligner", why="builds its aligner and takes no {}")
         if kwargs.get("gaps") is not None:
-            raise ValueError("POAROVER takes no gaps: its output is a path, not a vote in each slot; "
-                             "use ROVER(aligner=POAligner(), gaps=...)")
+            raise TypeError("POAROVER takes no gaps: its output is a path, not a vote in each slot; "
+                            "use ROVER(aligner=POAligner(), gaps=...)")
         super().__init__(aligner=POAligner(cost, key), **kwargs)
 
     def _choose(self, ranked_by_slot, network):

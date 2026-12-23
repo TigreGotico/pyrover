@@ -164,7 +164,7 @@ def test_errors():
         WeightedCharVote()(["a"])
     for make in (CharVote, lambda **kwargs: WeightedCharVote([0], **kwargs)):
         for name, value in (("tokenizer", str.split), ("detokenizer", " ".join)):
-            with pytest.raises(ValueError, match=f"^(Weighted)?CharVote sets its own {name}$"):
+            with pytest.raises(TypeError, match=f"^(Weighted)?CharVote sets its own {name}$"):
                 make(**{name: value})
     with pytest.raises(TypeError, match="pass a list"):
         CharVote()("abc")

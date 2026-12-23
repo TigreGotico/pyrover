@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from pyrover.metrics import _oracle_forms
 from pyrover.policies import take_cell
 from pyrover.result import Result
-from pyrover.rover import ROVER, _refuse_voter, _segment_span
+from pyrover.rover import ROVER, _refuse, _segment_span
 from pyrover.tokens import own_words
 
 __all__ = ["OracleROVER"]
@@ -15,9 +15,8 @@ class OracleROVER(ROVER):
     """The path through the network with the fewest errors against a reference: a bound for evaluation."""
 
     def __init__(self, **kwargs):
-        _refuse_voter(self, kwargs)
-        if "policies" in kwargs:
-            raise ValueError("OracleROVER does not vote: it takes no policies")
+        _refuse(self, kwargs, "voter")
+        _refuse(self, kwargs, "policies", why="does not vote: it takes no {}")
         super().__init__(**kwargs)
 
     def combine(self, hyps, reference, weights: Sequence[float] | None = None) -> Result:

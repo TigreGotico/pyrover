@@ -36,7 +36,7 @@ A slot where the winner is the null candidate gives no character. A character th
 | :--- | :--- | :--- |
 | `word_conf` | `True` | A character takes the confidence of its word. |
 
-Other keyword arguments go to `ROVER`, for example `voter`, `order`, `cost`, `policies` and `weights`. `CharROVER` sets `tokenizer` and `detokenizer` itself, and a value for them raises `ValueError`.
+Other keyword arguments go to `ROVER`, for example `voter`, `order`, `cost`, `policies` and `weights`. `CharROVER` sets `tokenizer` and `detokenizer` itself, and a value for them raises `TypeError`.
 
 ## Examples
 

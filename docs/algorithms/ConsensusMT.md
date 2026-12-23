@@ -38,7 +38,7 @@ The sums use the edits, not the rates: the rate has a different divisor for each
 | `skeleton` | `"mbr"` | `"mbr"`, `"given"` or a source index. |
 | `max_shift`, `max_distance` | 10, 50 | The limits of [TER](../ter.md). |
 
-The other keyword arguments go to `ROVER` (`voter`, `policies`, `weights`, `normalizer`, `detokenizer`, `gaps`, `segment_bounds`). `order`, `cost`, `aligner` and a `tokenizer` other than `str.split` raise `ValueError` that names the argument. All parameters are keyword-only. A wrong value raises `ValueError`.
+The other keyword arguments go to `ROVER` (`voter`, `policies`, `weights`, `normalizer`, `detokenizer`, `gaps`, `segment_bounds`). `order`, `cost`, `aligner` and a `tokenizer` other than `str.split` raise `TypeError` that names the argument. All parameters are keyword-only. A wrong value raises `ValueError`.
 
 ## Example
 

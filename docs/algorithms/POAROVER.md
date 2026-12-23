@@ -85,7 +85,7 @@ In the second case, `y` has two votes and `b` has one. The links from `b` to `c`
 | `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `segment_bounds` | | As in [ROVER](ROVER.md). |
 
 - `order` and `aligner` raise `TypeError`, because `POAROVER` builds its own aligner.
-- `gaps` raises `ValueError`. [Member gaps](../gaps.md) take the null vote of a silent source out of a slot. The path has no votes in slots, and its links can still skip that slot, so the rules of member gaps name no winner for it.
+- `gaps` raises `TypeError`. [Member gaps](../gaps.md) take the null vote of a silent source out of a slot. The path has no votes in slots, and its links can still skip that slot, so the rules of member gaps name no winner for it.
 - `ROVER(aligner=POAligner(cost, key))` gives the plain vote on the same network. It takes `gaps`.
 
 A cost sees a node as a `Slot` with only the sources that pass through the node. Thus the slot never holds a null, and `ZeroOne` always charges 1 for its deletion. A skip that an earlier source made is a link of the graph and costs nothing.

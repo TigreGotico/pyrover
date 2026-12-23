@@ -53,7 +53,7 @@ Each output character is a character that a source proposed in that round. The o
 | `reject` | `None` | One character that gives no vote, compared with the character that the source wrote and not with a key. The ISRI tools use `~` (user guide, section 1.2). |
 | `word_conf` | `True` | A character takes the confidence of its word. |
 
-Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `ValueError` follows for a `tokenizer` or a `detokenizer`, for `gaps`, and for a `reject` that is not one character. `TypeError` follows for `voter`. `TimeCost` needs characters with [their own times](CharROVER.md#times).
+Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` that is not one character. `TimeCost` needs characters with [their own times](CharROVER.md#times).
 
 ## Examples
 

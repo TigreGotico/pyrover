@@ -15,11 +15,12 @@ import pytest
 import pyrover
 from pyrover import (
     ConfidenceSelect, ConfusionNetworkCombination, ConsensusMT, MultiSkeletonMT, Hypothesis, HybridSelect,
-    MajoritySelect, MBRSelect, NBestList, NBestROVER, OracleSelect, ROVER, Selection, WeightedAverageSelect,
+    MajoritySelect, MBRSelect, NBestList, NBestROVER, OracleROVER, OracleSelect, ProgressiveAligner, ROVER, Selection, WeightedAverageSelect,
     WeightedSumSelect, SequenceMajorityVoting, SequenceMaximumSimilarity, SplitMergeROVER, Token, WeightedROVER,
     WPDVWordROVER, describe,
 )
 from pyrover.selection import Select
+from pyrover.voting import FrequencyVoter
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -658,6 +659,14 @@ def test_hybrid_refuses_engines_that_cannot_share_the_sources():
         HybridSelect(rover=ConfusionNetworkCombination())
     with pytest.raises(TypeError, match="no words to give to WPDVWordROVER"):
         HybridSelect(rover=WPDVWordROVER(threshold=1).fit([["a b"]], ["P Q"], ["u v"]))
+    with pytest.raises(TypeError, match="^OracleROVER needs a reference: give a rover that votes$"):
+        HybridSelect(rover=OracleROVER())
+
+
+@pytest.mark.parametrize("rover", [5, 0, "ROVER", ROVER, FrequencyVoter(), ProgressiveAligner(), [ROVER()]])
+def test_hybrid_refuses_an_object_that_is_not_a_rover(rover):
+    with pytest.raises(TypeError, match="^rover must be a ROVER, got "):
+        HybridSelect(rover=rover)
 
 
 def test_describe_hybrid_lists_only_its_own_settings():

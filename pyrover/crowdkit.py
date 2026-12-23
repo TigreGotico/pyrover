@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pyrover.align import ProgressiveAligner
 from pyrover.result import Result
-from pyrover.rover import ROVER
+from pyrover.rover import ROVER, _refuse
 from pyrover.voting import FrequencyVoter, MinRiskVoter, Voter
 
 __all__ = ["CrowdKitROVER"]
@@ -23,8 +23,7 @@ class CrowdKitROVER(ROVER):
         key=None,
         **rover_kwargs,
     ):
-        if "aligner" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no aligner: its aligner is part of the cited method")
+        _refuse(self, rover_kwargs, "aligner", why="takes no {}: its aligner is part of the cited method")
         if not 0 <= mbr <= 1:
             raise ValueError(f"mbr must be in [0, 1], got {mbr}")
         if voter is not None:

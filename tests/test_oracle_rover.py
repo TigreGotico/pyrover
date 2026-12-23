@@ -309,12 +309,12 @@ def test_a_null_decision_has_no_times_and_no_source():
 # --- arguments and empty input ---
 
 
-def test_policies_raise_value_error_and_voter_type_error():
-    with pytest.raises(ValueError, match="takes no policies"):
+def test_policies_and_voter_raise_type_error():
+    with pytest.raises(TypeError, match="^OracleROVER does not vote: it takes no policies$"):
         OracleROVER(policies=[Abstain()])
     with pytest.raises(TypeError, match="OracleROVER sets its own voter"):
         OracleROVER(voter=FrequencyVoter())
-    with pytest.raises(ValueError):
+    with pytest.raises(TypeError):
         OracleROVER(policies=())
 
 

@@ -18,7 +18,7 @@ With the vote: `index` is `None`, `hypothesis` holds the tokens of the result, `
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` and `MaxPosteriorCombination` raise `TypeError`, because their sources are bins. `FrameROVER`, the `Select` classes and the interval classes raise it too, because they give no network. `WPDVWordROVER` raises it, because its `combine` needs the words. |
+| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` and `MaxPosteriorCombination` raise `TypeError`, because their sources are bins. `FrameROVER`, the `Select` classes and the interval classes raise it too, because they give no network. `WPDVWordROVER` raises it, because its `combine` needs the words. `OracleROVER` raises it, because it needs a reference. An object that is not a `ROVER` raises it too. |
 | `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. `CharVote`, `WeightedCharVote` and a `HybridSelect` with a `CharROVER` or an `ISRIVote` raise it too, because their output is characters and not words. An object that is not a `Select`, for example a `ROVER`, raises it too. |
 | `min_agreement` | 0.5 | From 0 to 1. Another value raises `ValueError`. |
 

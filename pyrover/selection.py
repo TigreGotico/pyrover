@@ -9,14 +9,15 @@ from dataclasses import dataclass, replace
 from itertools import zip_longest
 from typing import Any
 
-from pyrover.chars import _CharacterEngine, _refuse_tokenizer
+from pyrover.chars import _CharacterEngine
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
 from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _distinct, _Items
+from pyrover.oracle import OracleROVER
 from pyrover.result import Result
-from pyrover.rover import ROVER
+from pyrover.rover import ROVER, _refuse
 from pyrover.stacked import WPDVWordROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 from pyrover.voting import _MissingConfidence, _add
@@ -283,7 +284,7 @@ class CharVote(_PointSelect):
     texts to one length, and the blanks at the end of the output go."""
 
     def __init__(self, **kwargs):
-        _refuse_tokenizer(self, kwargs)
+        _refuse(self, kwargs, "tokenizer", "detokenizer", why="sets its own {}")
         super().__init__(tokenizer=list, detokenizer="".join, **kwargs)
 
     def _sources(self, hyps, weights):
@@ -551,8 +552,12 @@ class HybridSelect(Select):
             raise TypeError("the sources of ConfusionNetworkCombination are bins, not words: give another rover")
         if isinstance(rover, WPDVWordROVER):
             raise TypeError("HybridSelect has no words to give to WPDVWordROVER: give another rover")
+        if isinstance(rover, OracleROVER):
+            raise TypeError("OracleROVER needs a reference: give a rover that votes")
         if isinstance(rover, NO_NETWORK):
             raise TypeError(f"{type(rover).__name__} gives no network to read the agreement from: give a rover that votes on a network")
+        if rover is not None and not isinstance(rover, ROVER):
+            raise TypeError(f"rover must be a ROVER, got {rover!r}")
         self.rover = rover or ROVER()
         self.select = select or MBRSelect()
         self.min_agreement = min_agreement

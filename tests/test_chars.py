@@ -627,13 +627,13 @@ def test_bad_arguments_raise():
         with pytest.raises(ValueError, match="reject must be one character or None"):
             ISRIVote(reject=reject)
     for cls in (CharROVER, ISRIVote):
-        with pytest.raises(ValueError, match=f"{cls.__name__} sets its own tokenizer"):
+        with pytest.raises(TypeError, match=f"{cls.__name__} sets its own tokenizer"):
             cls(tokenizer=str.split)
-        with pytest.raises(ValueError, match=f"{cls.__name__} sets its own detokenizer"):
+        with pytest.raises(TypeError, match=f"{cls.__name__} sets its own detokenizer"):
             cls(detokenizer=" ".join)
     with pytest.raises(TypeError, match="ISRIVote sets its own voter"):
         ISRIVote(voter=FrequencyVoter())
-    with pytest.raises(ValueError, match="ISRIVote takes no gaps"):
+    with pytest.raises(TypeError, match="ISRIVote takes no gaps"):
         ISRIVote(gaps=MemberGaps())
     for name, value in (("region", "left"), ("reject", "?")):
         with pytest.raises(TypeError, match=f"unexpected keyword argument '{name}'"):

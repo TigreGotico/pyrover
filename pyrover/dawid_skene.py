@@ -7,7 +7,7 @@ from collections.abc import Hashable, Mapping, Sequence
 from operator import itemgetter
 
 from pyrover.reliability import _check_rounds, _distinct, _Fitted
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import _is_number
 from pyrover.voting import Candidate, Voter
 
@@ -79,7 +79,7 @@ class DawidSkeneROVER(_Fitted, ROVER):
     without references by EM."""
 
     def __init__(self, *, by: str = "index", max_iter: int = 100, tol: float = 1e-6, min_items: float = 0.5, **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
+        _refuse(self, rover_kwargs, "voter")
         if "weights" in rover_kwargs:
             raise TypeError(NO_WEIGHTS)
         if by not in ("index", "source"):

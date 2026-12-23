@@ -276,14 +276,16 @@ def _retime(tokens, start, end, own_times):
     )
 
 
-def _refuse_voter(engine, kwargs):
-    if "voter" in kwargs:
-        raise TypeError(f"{type(engine).__name__} sets its own voter; use ROVER(voter=...) for another voter")
+def _refuse(engine, kwargs, *names, why="sets its own {0}; use ROVER({0}=...) for another {0}"):
+    """An argument that the class does not take is a `TypeError`, as an unexpected keyword is in Python."""
+    for name in names:
+        if name in kwargs:
+            raise TypeError(f"{type(engine).__name__} {why.format(name)}")
 
 
 class AvgConfidenceROVER(ROVER):
     def __init__(self, alpha: float = 0.2, null_conf: float = 0.8, default_conf=None, **kwargs):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         voter = ConfidenceVoter("avg", alpha, null_conf, default_conf=default_conf)
         super().__init__(voter=voter, **kwargs)
 
@@ -293,14 +295,14 @@ class AcousticROVER(ROVER):
 
     def __init__(self, scorer, alpha: float = 0.5, temperature: float = 1.0, margin: float = 0.0,
                  null_first: bool = False, **kwargs):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         voter = AcousticVoter(scorer, alpha, temperature, margin, null_first)
         super().__init__(voter=voter, **kwargs)
 
 
 class MaxConfidenceROVER(ROVER):
     def __init__(self, alpha: float = 0.7, null_conf: float = 0.6, default_conf=None, **kwargs):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         voter = ConfidenceVoter("max", alpha, null_conf, default_conf=default_conf)
         super().__init__(voter=voter, **kwargs)
 
@@ -311,7 +313,7 @@ class SystemWeightedConfidenceROVER(ROVER):
     def __init__(
         self, system_weights: Sequence[float], alpha: float, null_conf: float, default_conf=None, **kwargs,
     ):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         voter = SystemWeightedConfidenceVoter(system_weights, alpha, null_conf, default_conf)
         super().__init__(voter=voter, **kwargs)
 
@@ -328,7 +330,7 @@ class SCTKROVER(ROVER):
         self, method: str = "avgconf", alpha: float = 1.0, null_conf: float = 0.0,
         default_conf=None, time_align: bool = False, **kwargs,
     ):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         if time_align:
             if kwargs.get("cost") is not None:
                 raise ValueError("give time_align or cost, not both")
@@ -357,13 +359,13 @@ class TimeROVER(ROVER):
 
 class WeightedROVER(ROVER):
     def __init__(self, weights: Sequence[float], null_penalty: float = 1.0, **kwargs):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         super().__init__(voter=FrequencyVoter(null_penalty), weights=weights, **kwargs)
 
 
 class MinRiskROVER(ROVER):
     def __init__(self, mbr: float = 0.5, null_penalty: float = 0.8, **kwargs):
-        _refuse_voter(self, kwargs)
+        _refuse(self, kwargs, "voter")
         super().__init__(voter=MinRiskVoter(mbr, null_penalty), **kwargs)
 
 
@@ -371,9 +373,7 @@ class StarROVER(ROVER):
     """`ROVER` on a centre-star alignment: every source is aligned to the central source (`StarAligner`)."""
 
     def __init__(self, *, cost: Cost | None = None, anchor: int | str = 0, exact_cells: int = 4_000_000, **kwargs):
-        for name in ("order", "aligner"):
-            if name in kwargs:
-                raise TypeError(f"StarROVER chooses the merge order itself and takes no {name}")
+        _refuse(self, kwargs, "order", "aligner", why="chooses the merge order itself and takes no {}")
         super().__init__(aligner=StarAligner(cost, anchor=anchor, exact_cells=exact_cells), **kwargs)
 
 
@@ -382,8 +382,7 @@ class IterativeROVER(ROVER):
 
     def __init__(self, *, base=None, rounds: int = 2, until: str = "rounds", keep: str = "always",
                  order="given", cost: Cost | None = None, **kwargs):
-        if "aligner" in kwargs:
-            raise TypeError("IterativeROVER builds its aligner: give base, or ROVER(aligner=IterativeAligner(...))")
+        _refuse(self, kwargs, "aligner", why="builds its {0}: give base, or ROVER({0}=IterativeAligner(...))")
         if base is not None and (order != "given" or cost is not None):
             raise ValueError("give order and cost to the base aligner, or give no base")
         base = base or ProgressiveAligner(cost=cost, order=order)

@@ -27,7 +27,7 @@ The thesis (p. 15) says of a tie: "the first found maximum is then chosen as the
 | :--- | :--- | :--- |
 | `normalizer` | `None` | A function from a `Token` to a `Token`. It gets one character at a time. |
 
-The class sets its own tokenizer and detokenizer: giving one raises `ValueError`. It takes no `weights`: "each source has one vote". The weight of a `Hypothesis` has no effect. For votes with points, use [WeightedCharVote](WeightedCharVote.md).
+The class sets its own tokenizer and detokenizer: giving one raises `TypeError`. It takes no `weights`: "each source has one vote". The weight of a `Hypothesis` has no effect. For votes with points, use [WeightedCharVote](WeightedCharVote.md).
 
 A `Hypothesis` of words gives the characters of its words, with one blank between two words. The output has no confidences and no times.
 

@@ -554,9 +554,9 @@ def test_permutations_of_the_sources():
 
 def test_arguments_that_ConsensusMT_does_not_take():
     for name, value in (("order", "weight"), ("cost", pyrover.ZeroOne()), ("aligner", pyrover.ProgressiveAligner())):
-        with pytest.raises(ValueError, match=name):
+        with pytest.raises(TypeError, match=f"^ConsensusMT takes no {name}: the skeleton seeds"):
             ConsensusMT(**{name: value})
-    with pytest.raises(ValueError, match="tokenizer"):
+    with pytest.raises(TypeError, match="^ConsensusMT takes no tokenizer other than str.split$"):
         ConsensusMT(tokenizer=list)
     assert ConsensusMT(tokenizer=str.split).skeleton == "mbr"
 
@@ -572,7 +572,7 @@ def test_bad_arguments():
         ConsensusMT(primary_bonus=1.0)
     with pytest.raises(TypeError, match="skeleton"):
         MultiSkeletonMT(skeleton="mbr")
-    with pytest.raises(ValueError, match="MultiSkeletonMT takes no order"):
+    with pytest.raises(TypeError, match="MultiSkeletonMT takes no order"):
         MultiSkeletonMT(order="weight")
     for name, engine in itertools.product(("max_shift", "max_distance"), (ConsensusMT, MultiSkeletonMT)):
         with pytest.raises(ValueError, match=name):

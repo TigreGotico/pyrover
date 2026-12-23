@@ -11,7 +11,7 @@ This page lists the promises that you can rely on. The [contract](contract.md) h
 
 ## The pipeline
 
-`ROVER` is a preset of four stages: input, alignment, vote and policies. You can replace the `voter`, the `aligner` and the `policies`. Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes. A class raises `TypeError` or `ValueError` for a stage that it does not take. `describe(engine)` returns the settings of an object, with its voter and aligner when it has them. See [concepts](concepts.md).
+`ROVER` is a preset of four stages: input, alignment, vote and policies. You can replace the `voter`, the `aligner` and the `policies`. Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes. A class raises `TypeError` for a stage that it does not take. `describe(engine)` returns the settings of an object, with its voter and aligner when it has them. See [concepts](concepts.md).
 
 ## What does not change
 

@@ -334,7 +334,7 @@ def test_a_name_that_matches_no_source_still_raises():
 
 @pytest.mark.parametrize("name, value", [("order", "weight"), ("cost", object()), ("gaps", object())])
 def test_arguments_that_lvrover_sets_are_refused(name, value):
-    with pytest.raises(ValueError, match=f"LVROVER sets its own {name}$"):
+    with pytest.raises(TypeError, match=f"LVROVER sets its own {name}$"):
         LVROVER(**{name: value})
 
 

@@ -9,7 +9,7 @@ from typing import NamedTuple
 from pyrover.align import ProgressiveAligner, align
 from pyrover.costs import UntimedSource, UntimedToken, ZeroOne
 from pyrover.network import Network
-from pyrover.rover import ROVER, _refuse_voter, _shallow_copy
+from pyrover.rover import ROVER, _refuse, _shallow_copy
 from pyrover.tokens import _is_number, _plain, _source_list
 from pyrover.voting import Candidate, _add, total_weight
 
@@ -135,7 +135,7 @@ class IROVER(ROVER):
         null_threshold: float | None = None,
         **rover_kwargs,
     ):
-        _refuse_voter(self, rover_kwargs)
+        _refuse(self, rover_kwargs, "voter")
         if null_threshold is not None and not (_is_number(null_threshold) and 0 <= null_threshold <= 1):
             raise ValueError(f"null_threshold must be None or a number from 0 to 1, got {null_threshold!r}")
         super().__init__(**rover_kwargs)

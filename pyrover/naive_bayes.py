@@ -7,7 +7,7 @@ from collections.abc import Hashable
 
 from pyrover.align import ProgressiveAligner
 from pyrover.reliability import _Fitted
-from pyrover.rover import ROVER, _refuse_voter, _shallow_copy
+from pyrover.rover import ROVER, _refuse, _shallow_copy
 from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
@@ -55,14 +55,12 @@ class NaiveBayesROVER(_Fitted, ROVER):
     P(x) times the product over the sources of P(key of the source | x), counted on items with a reference."""
 
     def __init__(self, *, smoothing: float = 1.0, order: str = "accuracy", **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
+        _refuse(self, rover_kwargs, "voter")
         if not _is_number(smoothing) or smoothing < 0:
             raise ValueError(f"smoothing must be a finite number of at least 0, got {smoothing!r}")
         if order not in ORDERS:
             raise ValueError(f"unknown order {order!r}; allowed: {', '.join(ORDERS)}")
-        for name in ("gaps", "weights"):
-            if name in rover_kwargs:
-                raise TypeError(f"{type(self).__name__} takes no {name}")
+        _refuse(self, rover_kwargs, "gaps", "weights", why="takes no {}")
         super().__init__(order=self._by_accuracy if order == "accuracy" else "given", **rover_kwargs)
         self.smoothing = smoothing
         self.order = order
