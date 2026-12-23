@@ -343,10 +343,10 @@ TIMED = [
 ]
 TEXT_SET = {
     "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "POAROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
-    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "TwoLevelROVER", "ConsensusMT", "MBRSelect", "MajoritySelect", "HybridSelect",
+    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "ISRIVote", "TwoLevelROVER", "ConsensusMT", "MBRSelect", "MajoritySelect", "HybridSelect",
 }
-# CharROVER writes the space between two words as a token, which a CTM record cannot hold
-CTM_SET = (TEXT_SET - {"CharROVER"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "ConfidenceSelect"}
+# CharROVER and ISRIVote write the space between two words as a token, which a CTM record cannot hold
+CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "ConfidenceSelect"}
 
 
 @pytest.mark.parametrize("fmt, hyps, expected", [("text", PLAIN, TEXT_SET), ("segments", PLAIN, TEXT_SET), ("ctm", TIMED, CTM_SET)])

@@ -12,10 +12,10 @@
   80,
   89,
   91,
-  93,
   102,
   103,
   118,
+  138,
   153,
   155,
   163,
@@ -28,10 +28,9 @@
   221,
   225,
   230,
+  232,
   238,
   244,
-  263,
-  264,
   267,
   272,
   277,
@@ -41,75 +40,75 @@
  ],
  "engines": {
   "AvgConfidenceROVER": [
-   1640,
-   171
+   1553,
+   158
   ],
   "BayesROVER(fit)": [
    560,
    0
   ],
   "CharROVER": [
-   1588,
-   0
-  ],
-  "CharROVER[region=left]": [
-   1705,
+   1521,
    0
   ],
   "ConfidenceSelect": [
-   1712,
-   350
+   1640,
+   336
   ],
   "ConfusionNetworkCombination": [
-   1661,
+   1578,
    0
   ],
   "ConsensusMT": [
-   1607,
+   1532,
    0
   ],
   "CrowdKitROVER": [
-   1711,
+   1644,
    0
   ],
   "HybridSelect": [
-   1674,
-   132
+   1602,
+   127
   ],
   "IROVER(fit)": [
    556,
    190
   ],
+  "ISRIVote": [
+   1630,
+   0
+  ],
   "IterativeROVER": [
-   1717,
+   1607,
    0
   ],
   "LVROVER": [
-   1670,
+   1558,
    0
   ],
   "LabelROVER": [
-   1636,
-   590
+   1655,
+   560
   ],
   "MBRSelect": [
-   1733,
-   149
+   1628,
+   124
   ],
   "MajoritySelect": [
-   1702,
-   126
+   1616,
+   137
   ],
   "MajoritySelect[aggregate=mean]": [
-   1697,
-   158
+   2564,
+   230
   ],
   "MaxConfidenceROVER": [
-   1698,
-   187
+   1608,
+   171
   ],
   "MinRiskROVER": [
-   1680,
+   1615,
    0
   ],
   "MinRiskROVER+Abstain": [
@@ -453,7 +452,7 @@
    0
   ],
   "POAROVER": [
-   1689,
+   1555,
    0
   ],
   "POAROVER[cost=char]": [
@@ -473,7 +472,7 @@
    218
   ],
   "ROVER": [
-   1614,
+   1629,
    0
   ],
   "ROVER+Abstain": [
@@ -893,15 +892,15 @@
    0
   ],
   "SCTKROVER": [
-   1702,
+   1551,
    0
   ],
   "SplitMergeROVER": [
-   1618,
+   1568,
    0
   ],
   "StarROVER": [
-   1645,
+   1539,
    0
   ],
   "TagPairROVER(fit)": [
@@ -913,39 +912,39 @@
    190
   ],
   "TimeROVER": [
-   1616,
-   192
+   1583,
+   178
   ],
   "TotPrecisionROVER(fit)": [
    598,
    217
   ],
   "TwoLevelROVER": [
-   1643,
+   1544,
    0
   ],
   "TwoLevelROVER[align=aligned,contested=no_majority]": [
-   291,
+   395,
    0
   ],
   "TwoLevelROVER[align=aligned,contested=tie]": [
-   261,
+   390,
    0
   ],
   "TwoLevelROVER[align=left,contested=no_majority]": [
-   242,
+   405,
    0
   ],
   "TwoLevelROVER[align=left,contested=tie]": [
-   291,
+   483,
    0
   ],
   "TwoLevelROVER[align=right,contested=no_majority]": [
-   308,
+   411,
    0
   ],
   "TwoLevelROVER[align=right,contested=tie]": [
-   272,
+   419,
    0
   ],
   "WPDVROVER(fit)": [
@@ -954,8 +953,8 @@
   ]
  },
  "status": {
-  "ok": 90203,
-  "refused": 9797
+  "ok": 90237,
+  "refused": 9763
  },
  "permutation_failures": 0,
  "hash_cases": 1000,

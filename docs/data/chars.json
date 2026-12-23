@@ -25,7 +25,7 @@
     "word": 0.088,
     "char": 0.014934057408844065
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.008,
     "char": 0.0011636927851047323,
     "word_vs_rover": {
@@ -39,7 +39,7 @@
      "high": -0.010095127159774802
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.018666666666666668,
     "char": 0.0029092319627618307,
     "word_vs_rover": {
@@ -107,7 +107,7 @@
     "word": 0.10266666666666667,
     "char": 0.017174835970667695
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.009333333333333334,
     "char": 0.001350829795445774,
     "word_vs_rover": {
@@ -121,7 +121,7 @@
      "high": -0.011950655358519661
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.012,
     "char": 0.0017367811655731378,
     "word_vs_rover": {
@@ -189,7 +189,7 @@
     "word": 0.10133333333333333,
     "char": 0.018290335001925298
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.02,
     "char": 0.002887947631882942,
     "word_vs_rover": {
@@ -203,7 +203,7 @@
      "high": -0.011562921564848718
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.024,
     "char": 0.0034655371582595304,
     "word_vs_rover": {
@@ -271,7 +271,7 @@
     "word": 0.12,
     "char": 0.02131782945736434
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.009333333333333334,
     "char": 0.0015503875968992248,
     "word_vs_rover": {
@@ -285,7 +285,7 @@
      "high": -0.015192832099727308
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.013333333333333334,
     "char": 0.002131782945736434,
     "word_vs_rover": {
@@ -353,7 +353,7 @@
     "word": 0.09866666666666667,
     "char": 0.018403719488570322
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.009333333333333334,
     "char": 0.0013560635412630763,
     "word_vs_rover": {
@@ -367,7 +367,7 @@
      "high": -0.012788219337337725
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.018666666666666668,
     "char": 0.0027121270825261525,
     "word_vs_rover": {
@@ -437,7 +437,7 @@
     "word": 0.23333333333333334,
     "char": 0.03588052754072925
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.23866666666666667,
     "char": 0.034716834755624516,
     "word_vs_rover": {
@@ -451,7 +451,7 @@
      "high": 0.0015316867700555237
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.23733333333333334,
     "char": 0.034716834755624516,
     "word_vs_rover": {
@@ -519,7 +519,7 @@
     "word": 0.20933333333333334,
     "char": 0.03222693940563489
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.21066666666666667,
     "char": 0.03049015824006175,
     "word_vs_rover": {
@@ -533,7 +533,7 @@
      "high": 0.000580046403712297
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.20933333333333334,
     "char": 0.03049015824006175,
     "word_vs_rover": {
@@ -601,7 +601,7 @@
     "word": 0.25866666666666666,
     "char": 0.03850596842510589
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.27466666666666667,
     "char": 0.039661147477859066,
     "word_vs_rover": {
@@ -615,7 +615,7 @@
      "high": 0.0031019775106630476
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.276,
     "char": 0.0398536773199846,
     "word_vs_rover": {
@@ -683,7 +683,7 @@
     "word": 0.21866666666666668,
     "char": 0.03372093023255814
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.23866666666666667,
     "char": 0.03468992248062015,
     "word_vs_rover": {
@@ -697,7 +697,7 @@
      "high": 0.0036893203883495147
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.23733333333333334,
     "char": 0.034496124031007755,
     "word_vs_rover": {
@@ -765,7 +765,7 @@
     "word": 0.248,
     "char": 0.03777605579232855
    },
-   "CharROVER aligned": {
+   "CharROVER": {
     "word": 0.26266666666666666,
     "char": 0.03816350251840372,
     "word_vs_rover": {
@@ -779,7 +779,7 @@
      "high": 0.002705836876691148
     }
    },
-   "CharROVER left": {
+   "ISRIVote": {
     "word": 0.26,
     "char": 0.03796977915536614,
     "word_vs_rover": {

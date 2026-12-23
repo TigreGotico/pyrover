@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import Abstain, CharROVER, Hypothesis, Network, Protect, ROVER, Span, Step, Token
+from pyrover import Abstain, Hypothesis, ISRIVote, Network, Protect, ROVER, Span, Step, Token
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("fuzz", ROOT / "bench" / "fuzz.py")
@@ -60,7 +60,7 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 
 PLAIN = {
     "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
-    "HybridSelect", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
+    "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
     "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
 }
 FITTED = {
@@ -302,29 +302,29 @@ def test_merge_of_a_step_with_several_items_and_several_slots():
     fuzz.check_network(net)
 
 
-LEFT = ("kw", "CharROVER", (("region", "left"),))
+ISRI = ("class", "ISRIVote")
 
 
-def _left(sources):
-    return CharROVER(region="left").combine([Hypothesis.of(t) for t in sources])
+def _rounds_of(sources):
+    return ISRIVote().combine([Hypothesis.of(t) for t in sources])
 
 
-def test_left_network_with_a_cut_region_is_accepted():
-    result = _left(["xab", "x", "x"])  # the null candidate wins round 0 of the region: "b" is cut
+def test_round_network_with_a_cut_region_is_accepted():
+    result = _rounds_of(["xab", "x", "x"])  # the null candidate wins round 0 of the region: "b" is cut
     assert result.text == "x"
     assert [s.cells[0] for s in result.network.slots] == [(0,), (1,)]
-    fuzz.check_result(result, LEFT)
+    fuzz.check_result(result, ISRI)
 
 
-def test_left_network_with_a_cut_at_the_end_and_in_the_middle_is_accepted():
-    result = _left(["xabq", "xq", "xq"])
+def test_round_network_with_a_cut_at_the_end_and_in_the_middle_is_accepted():
+    result = _rounds_of(["xabq", "xq", "xq"])
     assert [s.cells[0] for s in result.network.slots] == [(0,), (1,), (3,)]
-    fuzz.check_result(result, LEFT)
+    fuzz.check_result(result, ISRI)
 
 
 def _emptied(monkeypatch, wanted):
-    """The rounds of `CharROVER`, with the cell of source 0 emptied in the slot `wanted(slots)` finds."""
-    rounds = CharROVER._rounds
+    """The rounds of `ISRIVote`, with the cell of source 0 emptied in the slot `wanted(slots)` finds."""
+    rounds = ISRIVote._rounds
 
     def plant(network):
         net, region_of = rounds(network)
@@ -332,28 +332,28 @@ def _emptied(monkeypatch, wanted):
         net._reweigh()
         return net, region_of
 
-    monkeypatch.setattr(CharROVER, "_rounds", staticmethod(plant))
+    monkeypatch.setattr(ISRIVote, "_rounds", staticmethod(plant))
 
 
 def test_an_emptied_cell_of_an_agreement_slot_is_a_violation(monkeypatch):  # plant M15
     _emptied(monkeypatch, lambda slots, region_of: 2)
-    result = _left(["abcde"] * 3)
+    result = _rounds_of(["abcde"] * 3)
     with pytest.raises(fuzz.Violation, match="I2 cut"):
-        fuzz.check_result(result, LEFT)
+        fuzz.check_result(result, ISRI)
 
 
 def test_an_emptied_cell_of_a_round_slot_is_a_violation(monkeypatch):  # plant M14
     _emptied(monkeypatch, lambda slots, region_of: next(j for j, r in enumerate(region_of) if r is not None) + 1)
-    result = _left(["xazq", "xbwq", "xcvq"])
+    result = _rounds_of(["xazq", "xbwq", "xcvq"])
     with pytest.raises(fuzz.Violation, match="I2 cut"):
-        fuzz.check_result(result, LEFT)
+        fuzz.check_result(result, ISRI)
 
 
 def test_an_emptied_cell_before_the_null_round_is_a_violation(monkeypatch):
     _emptied(monkeypatch, lambda slots, region_of: 0)
-    result = _left(["xab", "x", "x"])
+    result = _rounds_of(["xab", "x", "x"])
     with pytest.raises(fuzz.Violation, match="I2"):
-        fuzz.check_result(result, LEFT)
+        fuzz.check_result(result, ISRI)
 
 
 def test_a_hang_is_shrunk_with_a_capped_number_of_attempts(monkeypatch):

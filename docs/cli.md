@@ -265,7 +265,7 @@ A dash stands for a ratio that has no value.
 - `--subsets prefix|all` tries the best systems of each size (`prefix`, the default), or every subset of each size (`all`, at most 12 systems).
 - `--grid NAME=V1,V2,...` gives the values of one parameter of the class. Repeat it for more parameters: every combination is tried. A value is read as JSON, so `0.5`, `3`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that is repeated, a name with no values and a name that the class does not take are errors. A value that makes the class fail, for example `gaps=x`, is an error that names the `--grid` values.
 - `--class` is the class to tune. The default is `ROVER`.
-- The errors are counted in the words of the files. The words of an output are the parts of its text between spaces, also for `CharROVER`, which votes on characters.
+- The errors are counted in the words of the files. The words of an output are the parts of its text between spaces, also for `CharROVER` and `ISRIVote`, which vote on characters.
 
 Groups:
 
@@ -382,6 +382,7 @@ LVROVER                      stuner2017
 ConfusionNetworkCombination  hoffmeister2006
 LabelROVER                   vanhalteren2001
 CharROVER                    wemhoener2013
+ISRIVote                     rice1996
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
 MBRSelect                    xu2011
@@ -389,7 +390,7 @@ MajoritySelect               wang2022
 HybridSelect                 original
 ```
 
-For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error. The list drops `CharROVER`: its output holds the space between two words as a token, and a CTM record cannot hold white space. A class is accepted for `ctm` only when its output can be written as a CTM.
+For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error. The list drops `CharROVER` and `ISRIVote`: their output holds the space between two words as a token, and a CTM record cannot hold white space. A class is accepted for `ctm` only when its output can be written as a CTM.
 
 ```text
 $ pyrover classes --format ctm
@@ -434,4 +435,4 @@ HybridSelect                 original
 | `NBestROVER` | input shape: the sources are N-best lists |
 | `IntervalVote`, `DOVER`, `DOVERLap` | input shape: the sources are labellings of intervals |
 
-For `ctm`, the confidence and times classes of the table are accepted, and `CharROVER` is refused, because its output has a token with white space. Every other class of the table is refused for `ctm` too. A class with a fit, an argument or a reference needs Python code. The error for a class name that does not exist names the closest class, when one is close.
+For `ctm`, the confidence and times classes of the table are accepted, and `CharROVER` and `ISRIVote` are refused, because their output has a token with white space. Every other class of the table is refused for `ctm` too. A class with a fit, an argument or a reference needs Python code. The error for a class name that does not exist names the closest class, when one is close.

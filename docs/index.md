@@ -122,7 +122,8 @@ The rows are in reading order.
 | [PrecisionRecallROVER](algorithms/PrecisionRecallROVER.md) | The precision for the proposed tag, and 1 minus the recall for each other candidate |
 | [TagPairROVER](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag given the two tags. A tag that no source proposed can win |
 | [WPDVROVER](algorithms/WPDVROVER.md) | The probability of each tag given each subset of the source tags, weighted by the size of the subset |
-| [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text, and the region vote of the ISRI `vote` program |
+| [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text |
+| [ISRIVote](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program on characters |
 | [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open |
 | [ConsensusMT](algorithms/ConsensusMT.md) | Translations reordered to a skeleton, then aligned and voted |
 | [IntervalVote](algorithms/IntervalVote.md) | A vote on labelled intervals of a continuous axis, with labels in one space |

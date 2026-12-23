@@ -13,7 +13,7 @@ import re
 import sys
 from pathlib import Path
 
-from pyrover import ROVER, BayesROVER, CharROVER, NaiveBayesROVER, TwoLevelROVER
+from pyrover import ROVER, BayesROVER, CharROVER, ISRIVote, NaiveBayesROVER, TwoLevelROVER
 from pyrover.bootstrap import paired_bootstrap, segment_counts
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -82,8 +82,8 @@ def methods(train_sources, train_references) -> dict:
     chars = {"tokenizer": list, "detokenizer": "".join}
     return {
         "ROVER": ROVER(**chars),
-        "CharROVER aligned": CharROVER(region="aligned"),
-        "CharROVER left": CharROVER(region="left"),
+        "CharROVER": CharROVER(),
+        "ISRIVote": ISRIVote(),
         "TwoLevelROVER": TwoLevelROVER(),
         "BayesROVER": BayesROVER(**chars).fit(train_sources, train_references),
         "NaiveBayesROVER 0": NaiveBayesROVER(smoothing=0, **chars).fit(train_sources, train_references),

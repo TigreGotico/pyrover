@@ -24,7 +24,7 @@ Each decision that step 3 decided has the flag `char_vote`, also when the charac
 | :--- | :--- |
 | `"aligned"` (default) | `ProgressiveAligner` aligns the strings with `align()`, in merge order, with the cost `ZeroOne`. |
 | `"right"` | The strings are right-aligned and padded on the left with the null character. This is the choice of Correia and Luck. |
-| `"left"` | The strings are left-aligned and padded on the right with the null character. This is the way that the ISRI `vote` program votes inside a region (see [CharROVER](CharROVER.md)). |
+| `"left"` | The strings are left-aligned and padded on the right with the null character. The ISRI `vote` program pads in this way inside a region, but it also ends the region when the null candidate wins (see [ISRIVote](ISRIVote.md)). |
 
 A tie between two characters in one position goes to the character of the first source in merge order. A tie with the null character goes to the null character when its source is first.
 

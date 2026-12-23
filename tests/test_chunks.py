@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    ROVER, Abstain, CharROVER, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, LVROVER, MemberGaps, ProgressiveAligner, TagPairROVER,
+    ROVER, Abstain, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, LVROVER, MemberGaps, ProgressiveAligner, TagPairROVER,
     Token, WPDVROVER, edit_counts, oracle_wer,
 )
 
@@ -373,7 +373,7 @@ def test_no_cut_next_to_a_word_that_lvrover_left_off_its_path():
 
 def test_no_cut_next_to_a_reject_character():
     # Slot 1 has b, b and the reject character. The reject character does not vote, but its source did not read "b".
-    rover = CharROVER(region="left", reject="~")
+    rover = ISRIVote(reject="~")
     result = rover.combine(["abcd", "abcd", "a~cd"])
     assert [len(d.candidates) for d in result.decisions] == [1, 1, 1, 1]
     assert texts(result) == ["abc", "d"]
@@ -412,7 +412,7 @@ def test_bins_with_one_word_and_other_posteriors_agree():
 def test_a_reject_character_and_its_other_case_agree_under_a_folding_key():
     # The key puts "Q" and "q" in one candidate, and the reject character is the key "q" of both.
     folded = ProgressiveAligner(key=lambda values: values[0].lower() if values else None)
-    result = CharROVER(region="left", reject="~", aligner=folded).combine(["aQc", "aqc"])
+    result = ISRIVote(reject="~", aligner=folded).combine(["aQc", "aqc"])
     assert texts(result) == ["a", "Q", "c"]
-    result = CharROVER(region="left", reject="q", aligner=folded).combine(["aQc", "aqc"])
+    result = ISRIVote(reject="q", aligner=folded).combine(["aQc", "aqc"])
     assert texts(result) == ["a", "Q", "c"]

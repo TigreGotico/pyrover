@@ -10,16 +10,16 @@
     "independent": {
      "best source": 42.586666666666666,
      "ROVER": 10.213333333333333,
-     "CharROVER, aligned": 1.1199999999999999,
-     "CharROVER, left": 1.7333333333333332,
+     "CharROVER": 1.1199999999999999,
+     "ISRIVote": 1.7333333333333332,
      "TwoLevelROVER, \"tie\"": 1.1199999999999999,
      "TwoLevelROVER, \"no_majority\"": 1.0933333333333333
     },
     "shared": {
      "best source": 25.653333333333332,
      "ROVER": 23.360000000000003,
-     "CharROVER, aligned": 24.506666666666668,
-     "CharROVER, left": 24.4,
+     "CharROVER": 24.506666666666668,
+     "ISRIVote": 24.4,
      "TwoLevelROVER, \"tie\"": 22.000000000000004,
      "TwoLevelROVER, \"no_majority\"": 24.48
     }
@@ -34,16 +34,16 @@
     "independent": {
      "best source": 7.596248863374901,
      "ROVER": 1.8024155465474347,
-     "CharROVER, aligned": 0.166178427011915,
-     "CharROVER, left": 0.2591092062971417,
+     "CharROVER": 0.166178427011915,
+     "ISRIVote": 0.2591092062971417,
      "TwoLevelROVER, \"tie\"": 0.16623508470716014,
      "TwoLevelROVER, \"no_majority\"": 0.16230245801966692
     },
     "shared": {
      "best source": 4.154041879967428,
      "ROVER": 3.5622084279271347,
-     "CharROVER, aligned": 3.554431309451385,
-     "CharROVER, left": 3.550531470040895,
+     "CharROVER": 3.554431309451385,
+     "ISRIVote": 3.550531470040895,
      "TwoLevelROVER, \"tie\"": 3.190795037268913,
      "TwoLevelROVER, \"no_majority\"": 3.550552333501035
     }

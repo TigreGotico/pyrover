@@ -36,7 +36,7 @@
        3.6678290068448924
       ]
      ],
-     "CharROVER left": [
+     "ISRIVote": [
       [
        -0.03996802557953637,
        -0.10607265977194379,
@@ -207,7 +207,7 @@
        3.546099290780142
       ]
      ],
-     "CharROVER left": [
+     "ISRIVote": [
       [
        -0.01332267519317879,
        -0.06745817593092283,
@@ -346,5 +346,5 @@
    }
   }
  ],
- "note": "One line for each seed. CharROVER aligned gives the output of ROVER and is not drawn."
+ "note": "One line for each seed. CharROVER gives the output of ROVER and is not drawn."
 }

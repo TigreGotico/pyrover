@@ -14,10 +14,10 @@ from pyrover import (
     AvgConfidenceROVER,
     BayesROVER,
     Blend,
-    CharROVER,
     CrowdKitROVER,
     FrequencyVoter,
     Hypothesis,
+    ISRIVote,
     MemberGaps,
     ProgressiveAligner,
     Protect,
@@ -1020,7 +1020,7 @@ def test_protect_actions_on_a_word_that_is_no_candidate():
 
 
 def test_protect_flags_a_protected_reject_character():
-    rover = CharROVER(region="left", reject="~", policies=[Protect({"mark": {"~"}})])
+    rover = ISRIVote(reject="~", policies=[Protect({"mark": {"~"}})])
     result = rover.combine(["ab", "ab", "a~"])
     assert (result.text, [d.flags for d in result.decisions]) == ("ab", [set(), {"critical_disagreement"}])
     # all sources gave the reject character, so it is the output

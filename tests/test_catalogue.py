@@ -37,6 +37,7 @@ EXPECTED = {
     "TagPairROVER": "vanhalteren2001",
     "WPDVROVER": "vanhalteren2001",
     "CharROVER": "wemhoener2013",
+    "ISRIVote": "rice1996",
     "TwoLevelROVER": "correia2022",
     "ConsensusMT": "rosti2007",
     "MBRSelect": "xu2011",

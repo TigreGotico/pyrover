@@ -181,7 +181,6 @@ def generate_spec(rng, vocab, nsrc):
         return ("class", rng.choice(CLASSES))
     if r < 0.40:
         return rng.choice([
-            ("kw", "CharROVER", (("region", "left"),)),
             ("kw", "MajoritySelect", (("aggregate", "mean"),)),
             ("kw", "TwoLevelROVER", (("align", rng.choice(["aligned", "right", "left"])), ("contested", rng.choice(["tie", "no_majority"])))),
         ])
@@ -333,7 +332,7 @@ class Violation(Exception):
 
 
 def check_network(net, decisions=None):
-    """I1 and I2. With `decisions`, the network is the round network of `CharROVER(region="left")`: a source lacks
+    """I1 and I2. With `decisions`, the network is the round network of `ISRIVote`: a source lacks
     exactly the characters after the round where a region ends (see `check_cut`)."""
     n = len(net.sources)
     if sorted(net.order) != list(range(n)):
@@ -377,7 +376,7 @@ def check_cut(net, decisions, s, whole):
 
 def check_result(result, spec):
     net = result.network
-    check_network(net, result.decisions if spec[:2] == ("kw", "CharROVER") else None)
+    check_network(net, result.decisions if spec[:2] == ("class", "ISRIVote") else None)
     if len(result.decisions) != len(net.slots):
         raise Violation("I3 decisions", f"{len(result.decisions)} decisions for {len(net.slots)} slots")
     for j, d in enumerate(result.decisions):

@@ -17,6 +17,7 @@ from pyrover import (
     ConfidenceVoter,
     FrequencyVoter,
     Hypothesis,
+    ISRIVote,
     MemberGaps,
     Network,
     ProgressiveAligner,
@@ -216,7 +217,7 @@ def test_two_level_takes_a_voter_and_the_other_arguments_of_rover():
 def test_isri_null_wins_round_one_and_cuts_the_longer_voter():
     # network: a | (*,*,D) | (*,*,E) | (B,C,F) | z. The region texts are "B", "C" and "DEF".
     # round 0: B, C, D one vote each, tie, B is placed first. Round 1: blank, blank, E: blank wins 2-1, the region ends.
-    result = CharROVER(region="left").combine(["aBz", "aCz", "aDEFz"])
+    result = ISRIVote().combine(["aBz", "aCz", "aDEFz"])
     assert result.text == "aBz"
     assert [d.key for d in result.decisions] == ["a", "B", None, "z"]
     first, null = result.decisions[1], result.decisions[2]
@@ -235,21 +236,21 @@ def test_isri_null_wins_round_one_and_cuts_the_longer_voter():
 
 def test_isri_source_weights_are_the_votes():
     # weights 1, 1, 3: round 0 D 3 vs B 1, C 1; round 1 E 3 vs blank 2; round 2 F 3 vs blank 2; no round 3
-    result = CharROVER(region="left").combine(["aBz", "aCz", "aDEFz"], [1, 1, 3])
+    result = ISRIVote().combine(["aBz", "aCz", "aDEFz"], [1, 1, 3])
     assert result.text == "aDEFz"
     assert [d.key for d in result.decisions] == ["a", "D", "E", "F", "z"]
 
 
 def test_isri_a_tie_goes_to_the_candidate_placed_first_not_to_the_first_in_the_alphabet():
-    assert CharROVER(region="left")(["aXz", "aBz"]) == "aXz"
-    assert CharROVER(region="left")(["aBz", "aXz"]) == "aBz"
+    assert ISRIVote()(["aXz", "aBz"]) == "aXz"
+    assert ISRIVote()(["aBz", "aXz"]) == "aBz"
     # the null candidate is placed by its voter too
-    assert CharROVER(region="left")(["aBz", "aBCz"]) == "aBz"
-    assert CharROVER(region="left")(["aBCz", "aBz"]) == "aBCz"
+    assert ISRIVote()(["aBz", "aBCz"]) == "aBz"
+    assert ISRIVote()(["aBCz", "aBz"]) == "aBCz"
 
 
 def test_isri_tie_between_two_voters_marks_the_decision_and_the_runner_up_follows():
-    result = CharROVER(region="left").combine(["aXz", "aBz"])
+    result = ISRIVote().combine(["aXz", "aBz"])
     d = result.decisions[1]
     assert d.key == "X" and d.flags == {"tie"} and d.margin == 0.0
 
@@ -259,28 +260,28 @@ def test_isri_the_vote_is_left_aligned_inside_the_region_and_can_differ_from_the
     # left: round 0 p, q, r tie -> p; round 1 q, blank, blank -> blank wins, the region ends: "apz".
     # aligned: slot 1 has blank 2-1 and slot 2 has q 2-1: "aqz".
     sources = ["apqz", "aqz", "arz"]
-    assert CharROVER(region="left")(sources) == "apz"
+    assert ISRIVote()(sources) == "apz"
     assert CharROVER()(sources) == "aqz"
 
 
 def test_isri_a_region_that_stops_does_not_stop_the_next_region():
     # region 1: texts "B", "C", "DF": round 0 tie -> B, round 1 blank wins and the region ends.
     # region 2: one slot (D, E, E): E has 2 votes.
-    result = CharROVER(region="left").combine(["aBcDz", "aCcEz", "aDFcEz"])
+    result = ISRIVote().combine(["aBcDz", "aCcEz", "aDFcEz"])
     assert result.text == "aBcEz"
     assert [d.key for d in result.decisions] == ["a", "B", None, "c", "E", "z"]
 
 
 def test_isri_two_regions_vote_alone():
-    result = CharROVER(region="left").combine(["aBcDz", "aXcDz", "aXcYz"])
+    result = ISRIVote().combine(["aBcDz", "aXcDz", "aXcYz"])
     assert result.text == "aXcDz"
     assert len(result.decisions) == 5 and all(d.flags == set() for d in result.decisions)
 
 
 def test_isri_a_reject_character_gives_no_vote():
     # slot (?, ?, X): without a reject character "?" has 2 votes; with it, X is the only vote
-    assert CharROVER(region="left")(["a?z", "a?z", "aXz"]) == "a?z"
-    result = CharROVER(region="left", reject="?").combine(["a?z", "a?z", "aXz"])
+    assert ISRIVote()(["a?z", "a?z", "aXz"]) == "a?z"
+    result = ISRIVote(reject="?").combine(["a?z", "a?z", "aXz"])
     assert result.text == "aXz"
     d = result.decisions[1]
     assert [(c.key, c.sources) for c in d.candidates] == [("X", (2,))]
@@ -289,9 +290,9 @@ def test_isri_a_reject_character_gives_no_vote():
 
 def test_isri_a_reject_character_does_not_stop_the_null_candidate_from_winning():
     # region texts "?" and "": the reject gives no vote, so blank has the only vote and the region ends
-    assert CharROVER(region="left", reject="?")(["a?z", "az"]) == "az"
+    assert ISRIVote(reject="?")(["a?z", "az"]) == "az"
     # without a reject character the tie goes to "?", the first placed
-    assert CharROVER(region="left")(["a?z", "az"]) == "a?z"
+    assert ISRIVote()(["a?z", "az"]) == "a?z"
 
 
 def test_isri_all_voters_reject_in_one_round_and_the_output_is_the_reject_character():
@@ -301,7 +302,7 @@ def test_isri_all_voters_reject_in_one_round_and_the_output_is_the_reject_charac
         [Step((0, 1), (0, 1)), Step((1, 2), (1, 1)), Step((2, 2), (1, 2)), Step((2, 3), (2, 3))],
     )
     assert [net.values(j, 0) for j in range(4)] == [("a",), (), ("?",), ("z",)]
-    result = CharROVER(region="left", reject="?").vote(net)
+    result = ISRIVote(reject="?").vote(net)
     assert result.text == "a?z"
     d = result.decisions[1]
     assert d.key == "?" and d.cells == {0: (1,), 1: (1,)}
@@ -315,19 +316,19 @@ def test_isri_one_voter_rejects_and_one_gives_a_character_in_the_same_round():
         "a?z", "aXz",
         [Step((0, 1), (0, 1)), Step((1, 2), (1, 2)), Step((2, 3), (2, 3))],
     )
-    result = CharROVER(region="left", reject="?").vote(net)
+    result = ISRIVote(reject="?").vote(net)
     assert result.text == "aXz"
 
 
 def test_isri_policies_see_the_round_network():
-    result = CharROVER(region="left", policies=[Abstain(outcome="keep_anchor", anchor=1)]).combine(["aXz", "aBz"])
+    result = ISRIVote(policies=[Abstain(outcome="keep_anchor", anchor=1)]).combine(["aXz", "aBz"])
     # the tie is contested, and the anchor is source 1
     assert result.text == "aBz"
     assert result.decisions[1].flags == {"tie", "kept_anchor"}
 
 
 def test_isri_with_one_source_returns_the_source():
-    assert CharROVER(region="left")(["abc"]) == "abc"
+    assert ISRIVote()(["abc"]) == "abc"
 
 
 # ---------------------------------------------------------------- Wemhoener 2013: a word that no source has
@@ -341,7 +342,7 @@ def test_the_character_vote_gives_a_word_that_no_source_has():
     # the word vote ties 1-1-1 on the third word and the first source wins
     assert ROVER()(WONDER) == "it was wxnderful"
     assert CharROVER()(WONDER) == "it was wonderful"
-    assert CharROVER(region="left")(WONDER) == "it was wonderful"
+    assert ISRIVote()(WONDER) == "it was wonderful"
     assert CharROVER(order="centroid")(WONDER) == "it was wonderful"
 
 
@@ -459,7 +460,7 @@ def test_to_dict_lists_the_new_candidate_without_supporters():
 
 SCRIPT = """
 import random
-from pyrover import CharROVER, TwoLevelROVER
+from pyrover import CharROVER, ISRIVote, TwoLevelROVER
 
 rng = random.Random(3)
 for _ in range(40):
@@ -467,7 +468,7 @@ for _ in range(40):
         " ".join("".join(rng.choice("abc") for _ in range(rng.randint(1, 4))) for _ in range(rng.randint(1, 3)))
         for _ in range(rng.randint(2, 5))
     ]
-    for rover in (CharROVER(), CharROVER(region="left", reject="a"), CharROVER(order="centroid"),
+    for rover in (CharROVER(), ISRIVote(reject="a"), CharROVER(order="centroid"),
                   TwoLevelROVER(), TwoLevelROVER(contested="no_majority", align="right"),
                   TwoLevelROVER(contested="no_majority", align="left"), TwoLevelROVER(contested="no_majority")):
         result = rover.combine(sources)
@@ -489,30 +490,31 @@ def test_output_does_not_depend_on_the_hash_seed():
 def test_centroid_order_makes_the_output_independent_of_the_source_order():
     for perm in itertools.permutations(WONDER):
         assert CharROVER(order="centroid")(list(perm)) == "it was wonderful"
-        assert CharROVER(order="centroid", region="left")(list(perm)) == "it was wonderful"
+        assert ISRIVote(order="centroid")(list(perm)) == "it was wonderful"
 
 
 # ---------------------------------------------------------------- errors
 
 def test_bad_arguments_raise():
-    with pytest.raises(ValueError, match="unknown region 'x'; allowed: aligned, left"):
-        CharROVER(region="x")
-    with pytest.raises(ValueError, match='reject needs region="left"'):
-        CharROVER(reject="?")
-    with pytest.raises(ValueError, match="reject must be one character or None"):
-        CharROVER(region="left", reject="ab")
-    with pytest.raises(ValueError, match="reject must be one character or None"):
-        CharROVER(region="left", reject=1)
-    with pytest.raises(ValueError, match="CharROVER sets its own tokenizer"):
-        CharROVER(tokenizer=str.split)
-    with pytest.raises(ValueError, match="CharROVER sets its own detokenizer"):
-        CharROVER(detokenizer=" ".join)
-    with pytest.raises(TypeError, match="CharROVER sets its own voter"):
-        CharROVER(region="left", voter=FrequencyVoter())
-    with pytest.raises(ValueError, match="takes no gaps"):
-        CharROVER(region="left", gaps=MemberGaps())
+    for reject in ("ab", 1):
+        with pytest.raises(ValueError, match="reject must be one character or None"):
+            ISRIVote(reject=reject)
+    for cls in (CharROVER, ISRIVote):
+        with pytest.raises(ValueError, match=f"{cls.__name__} sets its own tokenizer"):
+            cls(tokenizer=str.split)
+        with pytest.raises(ValueError, match=f"{cls.__name__} sets its own detokenizer"):
+            cls(detokenizer=" ".join)
+    with pytest.raises(TypeError, match="ISRIVote sets its own voter"):
+        ISRIVote(voter=FrequencyVoter())
+    with pytest.raises(ValueError, match="ISRIVote takes no gaps"):
+        ISRIVote(gaps=MemberGaps())
+    for name, value in (("region", "left"), ("reject", "?")):
+        with pytest.raises(TypeError, match=f"unexpected keyword argument '{name}'"):
+            CharROVER(**{name: value})
     with pytest.raises(TypeError):
         CharROVER("left")
+    with pytest.raises(TypeError):
+        ISRIVote("?")
     with pytest.raises(ValueError, match="unknown contested 'x'; allowed: tie, no_majority"):
         TwoLevelROVER(contested="x")
     with pytest.raises(ValueError, match="unknown align 'x'; allowed: aligned, right, left"):
@@ -521,9 +523,20 @@ def test_bad_arguments_raise():
         TwoLevelROVER("tie")
 
 
-def test_char_rover_aligned_takes_a_voter_and_gaps():
+def test_char_rover_takes_a_voter_and_gaps():
     assert CharROVER(voter=ConfidenceVoter("avg", 1.0), gaps=MemberGaps(3))(WONDER) == "it was wonderful"
-    assert CharROVER(region="aligned", reject=None, word_conf=False)(WONDER) == "it was wonderful"
+    assert CharROVER(word_conf=False)(WONDER) == "it was wonderful"
+
+
+def test_isri_vote_takes_word_hypotheses_and_is_not_a_char_rover():
+    h = Hypothesis((Token("ab", 1.0, 2.0, 0.9), Token("c", 2.5, 3.0, 0.5)))
+    for word_conf, conf in ((True, [0.9, 0.9, 0.9, 0.5]), (False, [None] * 4)):
+        (source,) = ISRIVote(word_conf=word_conf).align([h]).sources
+        assert [(t.value, t.start, t.end) for t in source.tokens] == [
+            ("a", 1.0, 2.0), ("b", 1.0, 2.0), (" ", 2.0, 2.0), ("c", 2.5, 3.0),
+        ]
+        assert [t.conf for t in source.tokens] == conf
+    assert not isinstance(ISRIVote(), CharROVER)
 
 
 # ---------------------------------------------------------------- the simulation
@@ -579,8 +592,8 @@ def make_corpus(seed, shared):
 def systems():
     return {
         "ROVER": ROVER(),
-        "CharROVER aligned": CharROVER(),
-        "CharROVER left": CharROVER(region="left"),
+        "CharROVER": CharROVER(),
+        "ISRIVote": ISRIVote(),
         "TwoLevelROVER tie": TwoLevelROVER(),
         "TwoLevelROVER no_majority": TwoLevelROVER(contested="no_majority"),
     }
@@ -624,7 +637,7 @@ def test_simulation_independent_errors_character_voting_beats_the_word_vote_on_e
         table = simulate("independent", seed)
         best_source = min(table[f"source {i}"]["word"] for i in range(SOURCES))
         assert table["ROVER"]["word"] < best_source
-        for name in ("CharROVER aligned", "CharROVER left", "TwoLevelROVER tie", "TwoLevelROVER no_majority"):
+        for name in ("CharROVER", "ISRIVote", "TwoLevelROVER tie", "TwoLevelROVER no_majority"):
             row = table[name]
             assert row["word_vs_rover"].high < 0, (seed, name, row["word_vs_rover"])
             assert row["char_vs_rover"].high < 0, (seed, name, row["char_vs_rover"])
@@ -632,7 +645,7 @@ def test_simulation_independent_errors_character_voting_beats_the_word_vote_on_e
 
 
 def test_simulation_shared_errors_two_level_with_ties_still_beats_the_word_vote_on_every_seed():
-    # CharROVER is not asserted here: its word error is higher than that of ROVER on 3 of the 5 seeds
+    # CharROVER and ISRIVote are not asserted here: the word error of CharROVER is higher than that of ROVER on 3 of the 5 seeds
     for seed in range(5):
         row = simulate("shared", seed)["TwoLevelROVER tie"]
         assert row["word_vs_rover"].high < 0, (seed, row["word_vs_rover"])
@@ -657,7 +670,7 @@ def blocks(page, kind):
     return [part.split("```")[0] for part in page.split(f"```{kind}\n")[1:]]
 
 
-@pytest.mark.parametrize("name", ["CharROVER", "TwoLevelROVER"])
+@pytest.mark.parametrize("name", ["CharROVER", "ISRIVote", "TwoLevelROVER"])
 def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(name, capsys):
     page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text()
     code, shown = blocks(page, "python"), blocks(page, "text")
@@ -670,7 +683,7 @@ def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(name, cap
 
 def test_the_pages_are_in_the_index_the_sources_are_listed_and_the_flag_is_in_the_contract():
     index = (ROOT / "docs" / "index.md").read_text()
-    assert "algorithms/CharROVER.md" in index and "algorithms/TwoLevelROVER.md" in index
+    assert "algorithms/CharROVER.md" in index and "algorithms/ISRIVote.md" in index and "algorithms/TwoLevelROVER.md" in index
     sources = (ROOT / "docs" / "sources.md").read_text()
     for key in ("rice1996", "isri_vote", "wemhoener2013", "hieronymus2009", "correia2022"):
         assert f"| `{key}` |" in sources
@@ -695,7 +708,7 @@ TUNE_SOURCES = [
 ]
 
 
-@pytest.mark.parametrize("make", [CharROVER, TwoLevelROVER, lambda: CharROVER(region="left")])
+@pytest.mark.parametrize("make", [CharROVER, TwoLevelROVER, ISRIVote])
 def test_tune_scores_character_output_in_words_when_the_reference_is_a_string(make):
     from pyrover import tune
 

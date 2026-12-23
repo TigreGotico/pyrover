@@ -10,7 +10,6 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis, Token, _source_list
 from pyrover.voting import Candidate, FrequencyVoter, _add, form, total_weight
 
-REGIONS = ("aligned", "left")
 CONTESTED = ("tie", "no_majority")
 ALIGNS = ("aligned", "right", "left")
 
@@ -20,31 +19,14 @@ def _agrees(slot: Slot) -> bool:
     return len(slot.weights) == 1
 
 
-class CharROVER(ROVER):
-    """ROVER on characters: the tokens are the characters of the sources, the space included.
+class _CharacterEngine(ROVER):
+    """The tokens are the characters of the sources, the space included."""
 
-    With `region="aligned"` the vote is the normal one. With `region="left"` it is the region vote of the ISRI `vote`
-    program: inside each disagreement region the sources vote round by round from the left."""
-
-    def __init__(self, *, region: str = "aligned", reject: str | None = None, word_conf: bool = True, **rover_kwargs):
-        if region not in REGIONS:
-            raise ValueError(f"unknown region {region!r}; allowed: {', '.join(REGIONS)}")
+    def __init__(self, *, word_conf: bool = True, **rover_kwargs):
         for name in ("tokenizer", "detokenizer"):
             if name in rover_kwargs:
-                raise ValueError(f"CharROVER sets its own {name}")
-        if region == "aligned":
-            if reject is not None:
-                raise ValueError('reject needs region="left"')
-        else:
-            _refuse_voter(self, rover_kwargs)
-            if "gaps" in rover_kwargs:
-                raise ValueError('CharROVER with region="left" takes no gaps')
-            if reject is not None and not (isinstance(reject, str) and len(reject) == 1):
-                raise ValueError(f"reject must be one character or None, got {reject!r}")
-            rover_kwargs["voter"] = FrequencyVoter()
+                raise ValueError(f"{type(self).__name__} sets its own {name}")
         super().__init__(tokenizer=list, detokenizer="".join, **rover_kwargs)
-        self.region = region
-        self.reject = reject
         self.word_conf = word_conf
 
     def _sources(self, hyps, weights):
@@ -62,9 +44,25 @@ class CharROVER(ROVER):
             tokens.extend(Token(c, word.start, word.end, conf) for c in str(word.value))
         return dataclasses.replace(hyp, tokens=tuple(tokens))
 
+
+class CharROVER(_CharacterEngine):
+    """ROVER on characters: the network is aligned and voted character by character."""
+
+
+class ISRIVote(_CharacterEngine):
+    """The region vote of the ISRI `vote` program: inside each disagreement region of the aligned characters, the
+    sources vote round by round from the left."""
+
+    def __init__(self, *, reject: str | None = None, word_conf: bool = True, **rover_kwargs):
+        _refuse_voter(self, rover_kwargs)
+        if "gaps" in rover_kwargs:
+            raise ValueError("ISRIVote takes no gaps")
+        if reject is not None and not (isinstance(reject, str) and len(reject) == 1):
+            raise ValueError(f"reject must be one character or None, got {reject!r}")
+        super().__init__(voter=FrequencyVoter(), word_conf=word_conf, **rover_kwargs)
+        self.reject = reject
+
     def _decide(self, network: Network) -> Result:
-        if self.region == "aligned":
-            return super()._decide(network)
         rounds, region_of = self._rounds(network)
         result = super()._decide(rounds)
         # a region ends in the round where the null candidate wins; the later rounds are not voted
@@ -113,8 +111,6 @@ class CharROVER(ROVER):
         return rounds, region_of
 
     def _candidates(self, slot, network):
-        if self.region == "aligned":
-            return super()._candidates(slot, network)
         voting: dict = {}
         rejected: dict = {}
         for s in network.order:

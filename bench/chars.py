@@ -15,8 +15,8 @@ from test_chars import SOURCES, simulate  # noqa: E402
 
 REGIMES, SEEDS = ("independent", "shared"), range(5)
 PAGES = {
-    "CharROVER": {"best source": "The best source", "ROVER": "`ROVER`", "CharROVER aligned": "`CharROVER` aligned",
-                  "CharROVER left": "`CharROVER` left"},
+    "CharROVER": {"best source": "The best source", "ROVER": "`ROVER`", "CharROVER": "`CharROVER`",
+                  "ISRIVote": "`ISRIVote`"},
     "TwoLevelROVER": {"ROVER": "`ROVER`", "TwoLevelROVER tie": '`TwoLevelROVER`, `contested="tie"`',
                       "TwoLevelROVER no_majority": '`TwoLevelROVER`, `contested="no_majority"`'},
 }

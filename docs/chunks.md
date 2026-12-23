@@ -58,7 +58,7 @@ Every other slot is contested. A contested slot is thus never next to an inner c
 The second condition is for the classes that leave out candidates. In these three cases, a decision has one candidate, but the slot is contested:
 
 - `LVROVER`: a source wrote a word that is off the path.
-- `CharROVER(region="left", reject=...)`: one source gave the reject character, and another source gave a different character. A slot where all sources gave the reject character is agreed.
+- `ISRIVote(reject=...)`: one source gave the reject character, and another source gave a different character. A slot where all sources gave the reject character is agreed.
 - `TagPairROVER` and `WPDVROVER`: a source gave a tag that the model scores 0.
 
 For `ConfusionNetworkCombination`, the first condition is enough, because each word of a bin with a posterior above 0 is a candidate.

@@ -173,7 +173,7 @@ def test_the_intervals_of_the_confusion_networks_follow_from_the_errors():
 
 def test_the_seeds_that_the_text_about_character_votes_counts():
     shared, text = results.load("chars")["shared"], page(ALGORITHMS + "CharROVER")
-    aligned, left = ([r[f"CharROVER {region}"]["word_vs_rover"] for r in shared] for region in ("aligned", "left"))
+    aligned, left = ([r[name]["word_vs_rover"] for r in shared] for name in ("CharROVER", "ISRIVote"))
     assert all(x["delta"] > 0 for x in aligned) and not any(x["delta"] < 0 for x in left)
     assert f"above that of `ROVER` on every seed, with an interval above 0 on {sum(x['low'] > 0 for x in aligned)} of 5 seeds" in text
     assert f"not below that of `ROVER` on any seed, with an interval above 0 on {sum(x['low'] > 0 for x in left)} of 5 seeds" in text
@@ -307,7 +307,7 @@ def test_the_page_of_the_fuzz_has_the_numbers_of_the_file():
 
     fitted = f"{sum(n for name, (n, _) in engines.items() if name.endswith('(fit)')):,}"
     assert (f"The fit classes ran in {fitted} cases, `POAROVER` in {cases('POAROVER')}, `ROVER` with `POAligner` in {cases('ROVER[aligner=poa')}, "
-            f"`TwoLevelROVER` in {cases('TwoLevelROVER')}, `CharROVER` in {cases('CharROVER')} and `IterativeROVER` in {cases('IterativeROVER')}.") in text
+            f"`TwoLevelROVER` in {cases('TwoLevelROVER')}, `CharROVER` in {cases('CharROVER')}, `ISRIVote` in {cases('ISRIVote')} and `IterativeROVER` in {cases('IterativeROVER')}.") in text
 
     rows = re.findall(r"^\| (.+?) \| (0(?:\.\d\d)?) \|$", text.split("| Class | Refused share |")[1].split("\n\n")[0], re.M)
     shown = {name: share for names, share in rows for name in re.findall(r"`(\w+)`", names)}

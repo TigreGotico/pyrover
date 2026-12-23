@@ -35,6 +35,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`NBestROVER`](algorithms/NBestROVER.md) | All hypotheses of the N-best lists vote, with posterior weights |
 | [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | Aligns confusion networks and adds the posteriors of each word |
 | [`CharROVER`](algorithms/CharROVER.md) | Votes on characters |
+| [`ISRIVote`](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program |
 | [`TwoLevelROVER`](algorithms/TwoLevelROVER.md) | Votes on words, then on characters in the slots that stay open |
 | [`ConsensusMT`](algorithms/ConsensusMT.md) | Reorders translations to a skeleton, then aligns and votes |
 

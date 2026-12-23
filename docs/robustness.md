@@ -19,7 +19,7 @@ A seeded `random.Random` makes each case.
 - Sources: all equal, one source, edits of one base text (made with `pyrover.sim`), or fully random.
 - Times: none, all, or a mix of timed and untimed sources. Times increase, and zero-length tokens occur. A few tokens have a `start` and no `end`.
 - Confidences: none, all, or a mix. Weights: all 1, or random in (0, 5).
-- Engines: every class that `pyrover.cli.accepted_classes` returns, the eight classes of `pyrover.cli.fit_classes` (`BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER`), each fitted on 1 to 4 generated training items with a reference and then run, `CharROVER(region="left")`, `TwoLevelROVER` with each `align` and `contested`, `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional), `POAROVER` and `ROVER(aligner=POAligner(cost))` with `ZeroOne`, `CharCost` and `TimeCost(untimed=1.0)`, and one to three of `Abstain`, `Protect`, `Blend` and `Arbitrate` with random settings on `ROVER` or `MinRiskROVER`.
+- Engines: every class that `pyrover.cli.accepted_classes` returns, the eight classes of `pyrover.cli.fit_classes` (`BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER`), each fitted on 1 to 4 generated training items with a reference and then run, `TwoLevelROVER` with each `align` and `contested`, `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional), `POAROVER` and `ROVER(aligner=POAligner(cost))` with `ZeroOne`, `CharCost` and `TimeCost(untimed=1.0)`, and one to three of `Abstain`, `Protect`, `Blend` and `Arbitrate` with random settings on `ROVER` or `MinRiskROVER`.
 
 A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts it as correct only when the message and the input fit one of these rules:
 
@@ -41,8 +41,8 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 | Id | Invariant |
 | :--- | :--- |
-| I1 | Each token of each source is in exactly one cell. Each slot has one cell for each source. For `CharROVER(region="left")`, a token is in at most one cell, and a source lacks only the characters after the round where the null candidate wins ([CharROVER](algorithms/CharROVER.md)). |
-| I2 | The cells of one source, read in slot order, give its token indexes `0 .. n - 1` in order. For `CharROVER(region="left")`, they give them in order with only runs of the tail of a region missing. Each run starts after a slot whose decision is null, which is the last slot of the region. The next slot is an agreement slot that holds the index after the run, or the network ends. |
+| I1 | Each token of each source is in exactly one cell. Each slot has one cell for each source. For `ISRIVote`, a token is in at most one cell, and a source lacks only the characters after the round where the null candidate wins ([ISRIVote](algorithms/ISRIVote.md)). |
+| I2 | The cells of one source, read in slot order, give its token indexes `0 .. n - 1` in order. For `ISRIVote`, they give them in order with only runs of the tail of a region missing. Each run starts after a slot whose decision is null, which is the last slot of the region. The next slot is an agreement slot that holds the index after the run, or the network ends. |
 | I3 | There is one decision for each slot, in slot order. A decision with key `None` has no tokens. `Result.tokens` are the tokens of the decisions. |
 | I4 | Each output token value is a value of a cell of its slot. The exceptions are a decision with the flag `joined`, `convention`, `split_merge` or `unproposed`, and the mask of a decision with the flag `abstained`. For `ConfusionNetworkCombination`, the values of a bin are the cell values. |
 | I5 | `Decision.cells` points to tokens that exist, and equals `Slot.cells`. |
@@ -53,7 +53,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,203 cases ran and passed. 9,797 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,133, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 3,308, `CharROVER` in 3,293 and `IterativeROVER` in 1,717.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,237 cases ran and passed. 9,763 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 3,999, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 4,047, `CharROVER` in 1,521, `ISRIVote` in 1,630 and `IterativeROVER` in 1,607.
 
 The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.40 (`WPDVROVER`), and the margin is 0.10. A class that refuses more than the ceiling no longer tests its output.
 
@@ -65,23 +65,22 @@ The run prints the refused share of each class. The command fails when a class w
 | :--- | ---: |
 | `WPDVROVER` | 0.40 |
 | `PrecisionRecallROVER` | 0.38 |
-| `LabelROVER`, `TagPairROVER`, `TotPrecisionROVER` | 0.36 |
-| `IROVER` | 0.34 |
+| `TagPairROVER`, `TotPrecisionROVER` | 0.36 |
+| `IROVER`, `LabelROVER` | 0.34 |
 | `TagPrecisionROVER` | 0.33 |
 | `ConfidenceSelect` | 0.20 |
 | `MinRiskROVER` (with the policies) | 0.19 |
-| `TimeROVER` | 0.12 |
-| `MaxConfidenceROVER` | 0.11 |
+| `MaxConfidenceROVER`, `TimeROVER` | 0.11 |
 | `AvgConfidenceROVER`, `ROVER` (with the aligners and policies) | 0.10 |
-| `MBRSelect` | 0.09 |
-| `HybridSelect`, `MajoritySelect` | 0.08 |
+| `MajoritySelect` | 0.09 |
+| `HybridSelect`, `MBRSelect` | 0.08 |
 | every other class | 0 |
 
 The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `EmbeddingSelect`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
 
 A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 
-The tests check the fuzz itself. A planted defect in the library fails them: a wrong refusal of a valid anchor, a tie key that depends on `hash`, a refusal of a valid named anchor, a refusal of `IROVER.fit` when the training data has a disagreement, a fit that fails on the probe data, a token that `Network.merge` drops in a merge step or a split step, a cell that `CharROVER(region="left")` empties in an agreement slot or in a round slot, and the defects that invariants I1 to I5 and I8 cover. `Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
+The tests check the fuzz itself. A planted defect in the library fails them: a wrong refusal of a valid anchor, a tie key that depends on `hash`, a refusal of a valid named anchor, a refusal of `IROVER.fit` when the training data has a disagreement, a fit that fails on the probe data, a token that `Network.merge` drops in a merge step or a split step, a cell that `ISRIVote` empties in an agreement slot or in a round slot, and the defects that invariants I1 to I5 and I8 cover. `Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
 
 ## Not checked
 

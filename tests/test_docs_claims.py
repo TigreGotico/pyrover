@@ -67,9 +67,7 @@ def test_the_voter_lists_of_the_contract():
         else:
             assert "unexpected keyword argument 'voter'" in str(error.value), name
     assert takes | refuses <= {*pyrover.catalogue(), "StackedROVER"}
-    assert takes & refuses == {"CharROVER"}
-    with pytest.raises(TypeError, match="CharROVER sets its own voter"):
-        pyrover.CharROVER(region="left", voter=pyrover.FrequencyVoter())
+    assert not takes & refuses
 
 
 # --- robustness.md: the classes that the fuzz does not run --------------------------------------

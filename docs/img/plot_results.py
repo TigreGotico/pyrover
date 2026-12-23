@@ -537,12 +537,12 @@ def ocr_mean():
 def ocr_seeds():
     panels = []
     for setting, runs in load("ocr").items():
-        rows = {_ocr_label(n): [points(r["methods"][n], 100) for r in runs] for n in runs[0]["methods"] if n not in ("ROVER", "CharROVER aligned")}
+        rows = {_ocr_label(n): [points(r["methods"][n], 100) for r in runs] for n in runs[0]["methods"] if n not in ("ROVER", "CharROVER")}
         panels.append(panel(setting, "intervals", f"CER {POINTS}", {"seed": rows}))
     bayes = [v for p in panels for v in p["series"]["seed"]["NaiveBayesROVER 1"]]
     assert all(v[2] < 0 for v in bayes)
     return {"columns": 2, "sharey": True, "sharex": True, "panels": panels,
-            "note": "One line for each seed. CharROVER aligned gives the output of ROVER and is not drawn."}, (9, 4.6), (
+            "note": "One line for each seed. CharROVER gives the output of ROVER and is not drawn."}, (9, 4.6), (
         f"Against ROVER, NaiveBayesROVER with smoothing=1 is the only method with a 95 % interval below 0 in all {len(bayes)} runs, "
         f"at {max(v[0] for v in bayes):+.2f} to {min(v[0] for v in bayes):+.2f} points.")
 
@@ -566,7 +566,7 @@ def class_aware():
 
 def chars():
     data = load("chars")
-    names = {"best source": "best source", "ROVER": "ROVER", "CharROVER aligned": "CharROVER, aligned", "CharROVER left": "CharROVER, left",
+    names = {"best source": "best source", "ROVER": "ROVER", "CharROVER": "CharROVER", "ISRIVote": "ISRIVote",
              "TwoLevelROVER tie": 'TwoLevelROVER, "tie"', "TwoLevelROVER no_majority": 'TwoLevelROVER, "no_majority"'}
 
     def rate(runs, name, unit):
