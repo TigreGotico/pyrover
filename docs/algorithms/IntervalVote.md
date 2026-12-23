@@ -74,12 +74,34 @@ for i in result.intervals:
 
 Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, which is less than half, so no label is kept. From 62 to 70 B is alone again, so the output has a gap from 60 to 70. From 70 to 75 A and B give `wear` (2 of 3), and the output continues to 100.
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+The main comparison of this section is `IntervalVote` against the best source in the rows "intervals". All other rows and comparisons are exploratory.
+
+In the rows "intervals", the five sources have one quality and independent errors, so a vote against the best source is favoured by construction. The labels of all sources are in one space, which is the case of `IntervalVote`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| intervals | `IntervalVote` | interval error | 9.80 [9.55, 10.08] | -0.128 [-0.260, +0.014] to `DOVER` | -17.362 [-18.165, -16.583] |
+| intervals | `DOVER` | interval error | 9.93 [9.69, 10.19] | - | -17.234 [-18.002, -16.479] |
+| intervals | best source | interval error | 27.16 [26.42, 27.90] | +17.234 [+16.479, +18.002] to `DOVER` | - |
+
+On simulated data, `IntervalVote` had 17.362 points fewer errors than the best source [-18.165, -16.583], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `IntervalVote` is lower. This is a main comparison of the planned runs.
+
+![Lowest error rate by point value on simulated data: IntervalVote on intervals, MultiAnchorDOVER on speakers and WPDVROVER on tags.](../img/sim-labels.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/simulations.json`.
+
 ## Limits
 
 - The sources must not overlap inside one source. A source that marks two labels at one point is not supported.
 - A tie goes to the earliest source. The order of the caller decides it.
 - The labels must be in one space. Use [DOVER](DOVER.md) for anonymous labels.
-- No measurement of this class exists.
+- The measurements of this class are on simulated data only.
 
 ## Source
 

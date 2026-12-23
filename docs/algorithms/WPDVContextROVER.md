@@ -56,7 +56,7 @@ The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared ta
 | `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
 | `WPDVContextROVER` | main | 2.72 [2.28, 3.29] | +0.033 [-0.043, +0.116] | -0.443 [-0.727, -0.176] |
 
-`WPDVContextROVER` had 0.033 points more errors than `WPDVROVER` [-0.043, +0.116], p = 0.545. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+`WPDVContextROVER` had 0.033 points more errors than `WPDVROVER()` [-0.043, +0.116], p = 0.544615. After the Holm correction over the 18 main comparisons (Holm p = 1.000000), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
 On these tags, the run gives no reason to take this class in place of [WPDVROVER](WPDVROVER.md).
 

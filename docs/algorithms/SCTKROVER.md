@@ -57,9 +57,71 @@ print(SCTKROVER(method="maxconfa", alpha=0.7).combine(sources).text)  # a b c
 
 The methods that use confidences read `conf` as a probability. To calibrate the confidences of each source first, see [calibration](../calibration.md).
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+The main comparison of this section is `SCTKROVER` against `AvgConfidenceROVER` in the rows "equal error rates". All other rows and comparisons are exploratory.
+
+The generator draws the confidences from the truth (a right word 0.3 to 1, a wrong word 0 to 0.7), so the data favours the classes that read confidences over `ROVER`.
+
+The row `SCTKROVER` is the method `avgconf`. Its default `alpha` of 1 reads no confidence, so this result needs a chosen `alpha`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| equal error rates | `SCTKROVER` | word error rate | 2.42 [2.33, 2.51] | -0.121 [-0.136, -0.106] to `ROVER` | -9.426 [-9.578, -9.273] |
+| equal error rates | `SCTKROVER` meth1 | word error rate | 2.44 [2.34, 2.54] | -0.097 [-0.115, -0.078] to `ROVER` | -9.402 [-9.552, -9.250] |
+| equal error rates | `SCTKROVER` maxconf | word error rate | 2.43 [2.34, 2.52] | -0.109 [-0.125, -0.091] to `ROVER` | -9.414 [-9.560, -9.265] |
+| equal error rates | `SCTKROVER` maxconfa | word error rate | 2.43 [2.34, 2.52] | -0.107 [-0.124, -0.091] to `ROVER` | -9.412 [-9.558, -9.264] |
+| equal error rates | `AvgConfidenceROVER` | word error rate | 2.44 [2.34, 2.54] | -0.097 [-0.115, -0.078] to `ROVER` | -9.402 [-9.552, -9.250] |
+| equal error rates | `ROVER` | word error rate | 2.54 [2.44, 2.63] | - | -9.305 [-9.456, -9.154] |
+| equal error rates | best source | word error rate | 11.84 [11.68, 11.98] | +9.305 [+9.154, +9.456] to `ROVER` | - |
+| one good source | `SCTKROVER` | word error rate | 3.34 [3.24, 3.44] | -0.481 [-0.520, -0.441] to `ROVER` | -4.329 [-4.503, -4.158] |
+| one good source | `SCTKROVER` meth1 | word error rate | 3.50 [3.39, 3.61] | -0.323 [-0.371, -0.275] to `ROVER` | -4.171 [-4.344, -4.002] |
+| one good source | `SCTKROVER` maxconf | word error rate | 3.43 [3.32, 3.54] | -0.390 [-0.472, -0.309] to `ROVER` | -4.238 [-4.423, -4.064] |
+| one good source | `SCTKROVER` maxconfa | word error rate | 2.78 [2.69, 2.88] | -1.039 [-1.120, -0.953] to `ROVER` | -4.887 [-5.067, -4.725] |
+| one good source | `AvgConfidenceROVER` | word error rate | 3.50 [3.39, 3.61] | -0.323 [-0.371, -0.275] to `ROVER` | -4.171 [-4.344, -4.002] |
+| one good source | `ROVER` | word error rate | 3.82 [3.71, 3.94] | - | -3.848 [-4.003, -3.691] |
+| one good source | best source | word error rate | 7.67 [7.47, 7.87] | +3.848 [+3.691, +4.003] to `ROVER` | - |
+| two noise sources | `SCTKROVER` | word error rate | 3.35 [3.23, 3.47] | -0.156 [-0.184, -0.129] to `ROVER` | -12.392 [-12.605, -12.184] |
+| two noise sources | `SCTKROVER` meth1 | word error rate | 3.35 [3.23, 3.48] | -0.149 [-0.177, -0.123] to `ROVER` | -12.385 [-12.599, -12.179] |
+| two noise sources | `SCTKROVER` maxconf | word error rate | 3.34 [3.22, 3.47] | -0.159 [-0.189, -0.130] to `ROVER` | -12.395 [-12.613, -12.185] |
+| two noise sources | `SCTKROVER` maxconfa | word error rate | 3.36 [3.24, 3.48] | -0.142 [-0.163, -0.121] to `ROVER` | -12.378 [-12.586, -12.175] |
+| two noise sources | `AvgConfidenceROVER` | word error rate | 3.35 [3.23, 3.48] | -0.149 [-0.177, -0.123] to `ROVER` | -12.385 [-12.599, -12.179] |
+| two noise sources | `ROVER` | word error rate | 3.50 [3.38, 3.63] | - | -12.236 [-12.442, -12.035] |
+| two noise sources | best source | word error rate | 15.74 [15.51, 15.97] | +12.236 [+12.035, +12.442] to `ROVER` | - |
+
+On simulated data, `SCTKROVER` had 0.024 points fewer errors than `AvgConfidenceROVER()` [-0.036, -0.012], p = 0.003296. After the Holm correction over the 18 main comparisons (Holm p = 0.029663), the error of `SCTKROVER` is lower. This is a main comparison of the planned runs.
+
+The grid of `alpha` is 0.2, 0.5 and 0.8, and that of `null_conf` is 0, 0.3 and 0.5. The development seed of each of the 20 seeds chooses both. Where most seeds are at an edge, a wider grid can give another setting.
+
+| Data | Class | Seeds with `alpha` at an edge | Seeds with `null_conf` at an edge |
+| :--- | ---: | ---: | ---: |
+| equal error rates | `AvgConfidenceROVER` | 15 | 15 |
+| equal error rates | `SCTKROVER` meth1 | 15 | 15 |
+| equal error rates | `SCTKROVER` | 16 | 6 |
+| equal error rates | `SCTKROVER` maxconf | 12 | 15 |
+| equal error rates | `SCTKROVER` maxconfa | 9 | 20 |
+| one good source | `AvgConfidenceROVER` | 0 | 10 |
+| one good source | `SCTKROVER` meth1 | 0 | 10 |
+| one good source | `SCTKROVER` | 20 | 0 |
+| one good source | `SCTKROVER` maxconf | 11 | 18 |
+| one good source | `SCTKROVER` maxconfa | 20 | 20 |
+| two noise sources | `AvgConfidenceROVER` | 20 | 18 |
+| two noise sources | `SCTKROVER` meth1 | 20 | 18 |
+| two noise sources | `SCTKROVER` | 18 | 17 |
+| two noise sources | `SCTKROVER` maxconf | 20 | 18 |
+| two noise sources | `SCTKROVER` maxconfa | 20 | 20 |
+
+![Lowest word error rate by point value of the confidence classes on simulated data: SCTKROVER on equal, SCTKROVER maxconfa on one good and MaxConfidenceROVER on two noise.](../img/sim-confidence.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/simulations.json`.
+
 ## Limits
 
-- No measurement of this class exists.
+- The measurements of this class are on simulated data only.
 
 ## Source
 

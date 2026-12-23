@@ -1,0 +1,133 @@
+{
+ "B": 10000,
+ "alpha": 0.025,
+ "seed": 0,
+ "group_unit": "task set",
+ "groups": 137,
+ "base": "OneCoinROVER(labels=3)",
+ "single": "mean worker",
+ "answers": 401088,
+ "tasks": 75763,
+ "em": {
+  "DawidSkeneROVER": {
+   "iterations": 100,
+   "converged": false
+  },
+  "OneCoinROVER(labels=3)": {
+   "iterations": 30,
+   "converged": true
+  },
+  "OneCoinROVER(labels=10)": {
+   "iterations": 14,
+   "converged": true
+  },
+  "AgreementROVER": {
+   "converged": true
+  }
+ },
+ "fits_at_the_limit_of_rounds": [
+  "DawidSkeneROVER"
+ ],
+ "classes": {
+  "DawidSkeneROVER": {
+   "error": 7.450866517957314,
+   "low": 5.648945724079485,
+   "high": 10.113037662909619,
+   "against_base": {
+    "delta": 4.598550743766746,
+    "low": 3.166431504150301,
+    "high": 6.801498127340825
+   },
+   "against_single": {
+    "delta": -9.135680837632979,
+    "low": -12.372922292578451,
+    "high": -5.40656054639831
+   }
+  },
+  "OneCoinROVER(labels=3)": {
+   "error": 2.852315774190568,
+   "low": 2.02869752073754,
+   "high": 3.8737311506190224,
+   "against_base": {
+    "delta": 0.0,
+    "low": 0.0,
+    "high": 0.0
+   },
+   "against_single": {
+    "delta": -13.734231581399726,
+    "low": -16.45559539513924,
+    "high": -11.362748239866937
+   }
+  },
+  "OneCoinROVER(labels=10)": {
+   "error": 3.150614416007814,
+   "low": 2.053807794126701,
+   "high": 4.424217491172135,
+   "against_base": {
+    "delta": 0.2982986418172459,
+    "low": -0.18121493957281243,
+    "high": 0.8939672946472135
+   },
+   "against_single": {
+    "delta": -13.435932939582479,
+    "low": -15.590503125206629,
+    "high": -11.488008581946834
+   }
+  },
+  "ROVER": {
+   "error": 3.753811227116138,
+   "low": 2.1568801184765136,
+   "high": 5.7052919166122225,
+   "against_base": {
+    "delta": 0.9014954529255705,
+    "low": -0.18730456038984747,
+    "high": 2.2904172514992984
+   },
+   "against_single": {
+    "delta": -12.832736128474153,
+    "low": -14.230665583627722,
+    "high": -11.433670366920252
+   }
+  },
+  "AgreementROVER": {
+   "error": 3.158533848976413,
+   "low": 2.05753208736771,
+   "high": 4.429846532173596,
+   "against_base": {
+    "delta": 0.30621807478584534,
+    "low": -0.16752363576049095,
+    "high": 0.8975731834971665
+   },
+   "against_single": {
+    "delta": -13.428013506613878,
+    "low": -15.58513303902959,
+    "high": -11.477466413272136
+   }
+  },
+  "mean worker": {
+   "error": 16.58654735559029,
+   "low": 13.902726426961767,
+   "high": 19.765346533161726,
+   "against_base": {
+    "delta": 13.734231581399726,
+    "low": 11.362748239866937,
+    "high": 16.45559539513924
+   },
+   "against_single": {
+    "delta": 0.0,
+    "low": 0.0,
+    "high": 0.0
+   }
+  }
+ },
+ "main_comparisons": {
+  "DawidSkeneROVER": {
+   "against": "OneCoinROVER(labels=3)",
+   "groups": 137,
+   "delta": 4.598550743766746,
+   "low": 3.166431504150301,
+   "high": 6.801498127340825,
+   "p": 9.99990000099999e-06
+  }
+ }
+}

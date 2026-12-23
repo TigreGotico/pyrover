@@ -78,6 +78,31 @@ It can hurt when sources share an error. The character vote then keeps the share
 
 In "independent", each source changes each character alone (5 % substitution, 2 % deletion, 2 % insertion). In "shared", sources 0, 1 and 2 write the same wrong character in a quarter of the words, and each source adds light noise. A paired bootstrap against `ROVER` (B = 2000, two-sided 95 %) puts every interval of "independent" below 0, on both measures and on every seed. In "shared", the word error of `CharROVER` is above that of `ROVER` on every seed, with an interval above 0 on 3 of 5 seeds. The word error of `ISRIVote` is not below that of `ROVER` on any seed, with an interval above 0 on 2 of 5 seeds.
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| single words, independent errors | `CharROVER` | character error rate | 0.74 [0.70, 0.79] | +0.000 [+0.000, +0.000] to `ROVER` | -4.138 [-4.331, -3.977] |
+| single words, independent errors | `ROVER` | character error rate | 0.74 [0.70, 0.79] | - | -4.138 [-4.331, -3.977] |
+| single words, independent errors | best source | character error rate | 4.88 [4.71, 5.08] | +4.138 [+3.977, +4.331] to `ROVER` | - |
+| single words, shared confusion | `CharROVER` | character error rate | 1.49 [1.43, 1.56] | +0.000 [+0.000, +0.000] to `ROVER` | -3.277 [-3.341, -3.211] |
+| single words, shared confusion | `ROVER` | character error rate | 1.49 [1.43, 1.56] | - | -3.277 [-3.341, -3.211] |
+| single words, shared confusion | best source | character error rate | 4.77 [4.68, 4.87] | +3.277 [+3.211, +3.341] to `ROVER` | - |
+| lines, independent errors | `CharROVER` | character error rate | 0.63 [0.59, 0.66] | +0.000 [+0.000, +0.000] to `ROVER` | -3.680 [-3.756, -3.606] |
+| lines, independent errors | `ROVER` | character error rate | 0.63 [0.59, 0.66] | - | -3.680 [-3.756, -3.606] |
+| lines, independent errors | best source | character error rate | 4.31 [4.23, 4.38] | +3.680 [+3.606, +3.756] to `ROVER` | - |
+| lines, shared confusion | `CharROVER` | character error rate | 1.25 [1.19, 1.31] | +0.000 [+0.000, +0.000] to `ROVER` | -3.019 [-3.149, -2.902] |
+| lines, shared confusion | `ROVER` | character error rate | 1.25 [1.19, 1.31] | - | -3.019 [-3.149, -2.902] |
+| lines, shared confusion | best source | character error rate | 4.27 [4.14, 4.41] | +3.019 [+2.902, +3.149] to `ROVER` | - |
+
 ## Source
 
 Keys `wemhoener2013` (pivot alignment and a majority vote for each character) and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).

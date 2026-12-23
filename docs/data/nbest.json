@@ -1,0 +1,122 @@
+{
+ "B": 10000,
+ "alpha": 0.025,
+ "seed": 0,
+ "group_unit": "reference text",
+ "groups": 775,
+ "utterances": 836,
+ "lists_with_one_text": 332,
+ "base": "the first hypothesis",
+ "single": "the first hypothesis",
+ "tuning_lists": 2000,
+ "lambdas": [
+  0.0,
+  0.5,
+  1.0,
+  2.0,
+  5.0,
+  10.0,
+  20.0,
+  50.0
+ ],
+ "tuning_errors": [
+  3282,
+  3281,
+  3281,
+  3276,
+  3247,
+  3223,
+  3220,
+  3209
+ ],
+ "lambda": 50.0,
+ "lambda_at_grid_edge": true,
+ "test_lists_not_sorted": 0,
+ "classes": {
+  "the first hypothesis": {
+   "error": 6.032351486896941,
+   "low": 5.218455337220183,
+   "high": 6.888641735020158,
+   "against_base": {
+    "delta": 0.0,
+    "low": 0.0,
+    "high": 0.0
+   },
+   "against_single": {
+    "delta": 0.0,
+    "low": 0.0,
+    "high": 0.0
+   }
+  },
+  "NBestROVER": {
+   "error": 6.102987921169739,
+   "low": 5.290029783009502,
+   "high": 6.961130742049471,
+   "against_base": {
+    "delta": 0.07063643427279791,
+    "low": 0.0,
+    "high": 0.1482632024851737
+   },
+   "against_single": {
+    "delta": 0.07063643427279791,
+    "low": 0.0,
+    "high": 0.1482632024851737
+   }
+  },
+  "MBRDecoding": {
+   "error": 6.102987921169739,
+   "low": 5.290029783009502,
+   "high": 6.961130742049471,
+   "against_base": {
+    "delta": 0.07063643427279791,
+    "low": 0.0,
+    "high": 0.1482632024851737
+   },
+   "against_single": {
+    "delta": 0.07063643427279791,
+    "low": 0.0,
+    "high": 0.1482632024851737
+   }
+  },
+  "MBRSelect": {
+   "error": 6.102987921169739,
+   "low": 5.290029783009502,
+   "high": 6.961130742049471,
+   "against_base": {
+    "delta": 0.07063643427279791,
+    "low": 0.0,
+    "high": 0.1482632024851737
+   },
+   "against_single": {
+    "delta": 0.07063643427279791,
+    "low": 0.0,
+    "high": 0.1482632024851737
+   }
+  },
+  "best hypothesis of the list": {
+   "error": 4.563113654022745,
+   "low": 3.8281849243427937,
+   "high": 5.355376571993783,
+   "against_base": {
+    "delta": -1.4692378328741964,
+    "low": -1.752386379826186,
+    "high": -1.1956208585422068
+   },
+   "against_single": {
+    "delta": -1.4692378328741964,
+    "low": -1.752386379826186,
+    "high": -1.1956208585422068
+   }
+  }
+ },
+ "main_comparisons": {
+  "NBestROVER": {
+   "against": "the first hypothesis",
+   "groups": 775,
+   "delta": 0.07063643427279791,
+   "low": 0.0,
+   "high": 0.1482632024851737,
+   "p": 0.0977990220097799
+  }
+ }
+}

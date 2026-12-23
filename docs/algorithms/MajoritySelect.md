@@ -39,6 +39,27 @@ print(selection.text, selection.index, selection.scores)
 # so it is 42 0 (0.75, 0.75, 0.25, 0.75)
 ```
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+The items are single words, and the engines draw their errors for each character. The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
+
+`MajoritySelect` gives a tie to the first source, so it gives ties to the best engine.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| single words, independent errors | `MajoritySelect` | character error rate | 1.52 [1.46, 1.59] | +0.779 [+0.725, +0.836] to `ROVER` | -3.359 [-3.533, -3.219] |
+| single words, independent errors | `ROVER` | character error rate | 0.74 [0.70, 0.79] | - | -4.138 [-4.331, -3.977] |
+| single words, independent errors | best source | character error rate | 4.88 [4.71, 5.08] | +4.138 [+3.977, +4.331] to `ROVER` | - |
+| single words, shared confusion | `MajoritySelect` | character error rate | 2.03 [1.96, 2.11] | +0.539 [+0.491, +0.586] to `ROVER` | -2.738 [-2.822, -2.654] |
+| single words, shared confusion | `ROVER` | character error rate | 1.49 [1.43, 1.56] | - | -3.277 [-3.341, -3.211] |
+| single words, shared confusion | best source | character error rate | 4.77 [4.68, 4.87] | +3.277 [+3.211, +3.341] to `ROVER` | - |
+
 ## Limits
 
 - With the default key, two sources count together only when all tokens are equal.

@@ -35,7 +35,7 @@ The seven workers of one recording are not the seven workers of the next recordi
 | Yes, with `by="source"` | `BayesROVER`, `OneCoinROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
 | Yes, with an embedding function | `SequenceMajorityVoting`, `SequenceMaximumSimilarity` | The choice uses the answers of one item only. |
 | Yes, with an embedding function and `by="source"` | `RASA` | It keeps one reliability for each worker name. |
-| No, for transcripts | `DawidSkeneROVER` | It is for a small set of labels, with `by="source"` for crowd workers. See [when to use it](../algorithms/DawidSkeneROVER.md#when-to-use-it). |
+| No, for transcripts | `DawidSkeneROVER` | It is for a small set of labels, with `by="source"` for crowd workers. See [when to use it](../algorithms/DawidSkeneROVER.md#when-to-use-it). On one set of crowd labels it had more errors than `OneCoinROVER`, see [Run on crowd labels](#run-on-crowd-labels). |
 | No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER`, `WeightedWordVote`, `WeightedCharVote` | They keep one accuracy, weight or rank for each source index of the caller. |
 
 By default, `accuracies[i]` of `BayesROVER`, `OneCoinROVER` and `AgreementROVER` belongs to the source at index i of the caller. Index i is a position in the list, and in CrowdSpeech position i is a different worker on each item. With `by="source"`, the key of a source is `Hypothesis.source`, which `read_crowd` sets to the worker. The accuracy of a worker is counted over all items of that worker, and the items may have different numbers of workers. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. A worker name is therefore the key of the models, and the index is the case where the observers are fixed systems.
@@ -277,7 +277,7 @@ The interval and the difference come from 10,000 bootstrap samples of 57 groups.
 
 `docs/img/plot_results.py` makes this figure from `docs/data/crowd-lm.json`.
 
-- The three rows marked "main" are main comparisons of the planned runs. The decision waits for the other runs. All other rows are exploratory.
+- The three rows marked "main" are main comparisons of the planned runs. After the Holm correction, `LMROVER` has lower error, `LMNetworkROVER` has higher error and `LMSearchROVER` has lower error. All other rows are exploratory.
 - The development part chose `null_penalty` 4 for the three language-model classes, and `lm_weight` 0.05 for `LMSearchROVER`. Both are at the edge of the grid (`null_penalty` 0, 0.5, 1, 2 and 4, `lm_weight` 0.05 to 1.6). A setting outside the grid can be better. It was not tried.
 - `OneCoinROVER` (8.56 %) and `CrowdKitROVER` (8.94 %) have a lower error than each language-model class, with no model. This compares point values: no interval of these differences exists.
 - `LMNetworkROVER` has about three times the error of `ROVER()`. The paper of the method also reports a loss (see [LMNetworkROVER](../algorithms/LMNetworkROVER.md)).
@@ -309,6 +309,25 @@ The files name no speaker. A group of the interval and of the test is a block of
 The result file has the WER of the mean answer in place of a best single source. Each recording has 7 answers, and no worker answers all recordings. Of the 1,945 test workers, 967 are also development workers.
 
 A second start reuses the results in the work folder. A change of the code of pyrover, of the script or of a setting does not reuse them.
+
+## Run on crowd labels
+
+The data is part 1 of NetEaseCrowd, with three choices for each task, and `bench/crowd_labels.py` makes these numbers. The method is in [Run on crowd labels](../algorithms/DawidSkeneROVER.md#run-on-crowd-labels).
+
+The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a group.
+
+| System | Kind | Wrong answers, percent, 95 % interval | Difference to `OneCoinROVER(labels=3)`, 95 % interval | Difference to the mean worker, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| `DawidSkeneROVER` | main | 7.45 [5.65, 10.11] | +4.599 [+3.166, +6.801] | -9.136 [-12.373, -5.407] |
+| `OneCoinROVER(labels=3)` | comparator | 2.85 [2.03, 3.87] | - | -13.734 [-16.456, -11.363] |
+| `OneCoinROVER(labels=10)` | exploratory | 3.15 [2.05, 4.42] | +0.298 [-0.181, +0.894] | -13.436 [-15.591, -11.488] |
+| `ROVER` | exploratory | 3.75 [2.16, 5.71] | +0.901 [-0.187, +2.290] | -12.833 [-14.231, -11.434] |
+| `AgreementROVER` | exploratory | 3.16 [2.06, 4.43] | +0.306 [-0.168, +0.898] | -13.428 [-15.585, -11.477] |
+| mean worker | one source | 16.59 [13.90, 19.77] | +13.734 [+11.363, +16.456] | - |
+
+`DawidSkeneROVER` had 4.599 points more errors than `OneCoinROVER(labels=3)` [+3.166, +6.801], p = 0.000010. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `DawidSkeneROVER` is higher. The Dawid-Skene fit stopped at its limit of 100 rounds without convergence. More rounds do not change the result.
+
+The model has one class prior for all items. This part of the data has task sets in which one answer is true for nearly all tasks, and most answers there come from a few workers who almost always give that answer. The model finds that such a worker carries no information and gives the worker no weight. The majority vote counts these answers, which are mostly right there.
 
 ## Data licence and attribution
 

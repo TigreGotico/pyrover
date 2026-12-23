@@ -39,6 +39,22 @@ print(selection.text, selection.index, selection.scores)
 # a d x 1 (-1.2, -1.1, -1.1)
 ```
 
+## Run on N-best lists
+
+The data is the WSJ test file of HyPoradise, with 5 hypotheses of one recogniser for each item, and `bench/nbest_lists.py` makes these numbers. The method is in [Run on N-best lists](NBestROVER.md#run-on-n-best-lists).
+
+| System | Kind | Word error rate, 95 % interval | Difference to the first hypothesis, 95 % interval |
+| :--- | ---: | ---: | ---: |
+| the first hypothesis | comparator | 6.03 [5.22, 6.89] | - |
+| `MBRSelect` | exploratory | 6.10 [5.29, 6.96] | +0.071 [+0.000, +0.148] |
+| best hypothesis of the list | bound, needs the reference | 4.56 [3.83, 5.36] | -1.469 [-1.752, -1.196] |
+
+`MBRSelect` had 0.071 points more errors than the first hypothesis [+0.000, +0.148]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
+`NBestROVER`, `MBRDecoding` and `MBRSelect` have the same word error rate, interval and difference. The file holds no outputs, so it does not show that they give the same output on each list.
+
+The factor of the score is 50, the largest value of the grid. A wider grid can give another factor.
+
 ## Limits
 
 - The cost grows with the square of the number of sources, times the product of their lengths.

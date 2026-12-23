@@ -139,9 +139,31 @@ With one label in each overlap, each output has a higher error rate: VB 25.74 % 
 
 `DOVERLap` had 4.713 points fewer errors than `DOVER` [-6.376, -3.227]. Against VB the difference is -1.654 [-2.889, -0.568]. These comparisons are exploratory.
 
-`MultiAnchorDOVER` had 0.060 points more errors than `DOVER` [+0.005, +0.127]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.109. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+`MultiAnchorDOVER` had 0.060 points more errors than `DOVER()` [+0.005, +0.127], p = 0.109375. The interval does not hold 0, but the sign-flip test with the Holm correction decides. After the Holm correction over the 18 main comparisons (Holm p = 0.586794), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
-`GlobalMappingDOVER` had the same error as `DOVER`: +0.000 [+0.000, +0.000], p = 1.000. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+`GlobalMappingDOVER` had the same error as `DOVER()`: +0.000 [+0.000, +0.000], p = 1.000000. After the Holm correction over the 18 main comparisons (Holm p = 1.000000), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
+
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+The main comparison of this section is `IntervalVote` against the best source in the rows "intervals". All other rows and comparisons are exploratory.
+
+In the rows "intervals", the five sources have one quality and independent errors, so a vote against the best source is favoured by construction. The labels of all sources are in one space, which is the case of `IntervalVote`.
+
+In the rows "other label names", each source has its own label names, which is the case of the classes that map them. The five sources have one quality and independent errors, so a vote against the best source is favoured by construction.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| intervals | `DOVER` | interval error | 9.93 [9.69, 10.19] | - | -17.234 [-18.002, -16.479] |
+| intervals | `IntervalVote` | interval error | 9.80 [9.55, 10.08] | -0.128 [-0.260, +0.014] to `DOVER` | -17.362 [-18.165, -16.583] |
+| intervals | best source | interval error | 27.16 [26.42, 27.90] | +17.234 [+16.479, +18.002] to `DOVER` | - |
+| other label names | `DOVER` | diarization error | 9.97 [9.71, 10.23] | - | -17.561 [-18.193, -16.936] |
+| other label names | `MultiAnchorDOVER` | diarization error | 9.92 [9.65, 10.19] | -0.048 [-0.270, +0.198] to `DOVER` | -17.609 [-18.310, -16.944] |
+| other label names | `GlobalMappingDOVER` | diarization error | 9.92 [9.66, 10.19] | -0.047 [-0.214, +0.090] to `DOVER` | -17.608 [-18.283, -16.963] |
+| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.561 [+16.936, +18.193] to `DOVER` | - |
 
 ## Limits
 

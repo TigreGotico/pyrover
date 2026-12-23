@@ -55,6 +55,35 @@ The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 
 
 The development part chose 3 sources on every set. With 3 sources the class gives the text of the best one, so the vote gains nothing. Its error against `ROVER()` is higher on every set. These comparisons are exploratory.
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+The main comparisons of this section are `WeightedCharVote` against `CharVote` in the rows "single words, independent errors", and `CharVote` against `CharROVER` in the rows "single words, independent errors". All other rows and comparisons are exploratory.
+
+The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`.
+
+The engines are in the order of their nominal error rates, the best one first. `CharVote` gives a tie to the first source, so it gives ties to the best engine without a development choice.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| single words, independent errors | `WeightedCharVote` | character error rate | 1.43 [1.36, 1.50] | +0.687 [+0.641, +0.733] to `ROVER` | -3.451 [-3.619, -3.312] |
+| single words, independent errors | `CharVote` | character error rate | 0.91 [0.85, 0.98] | +0.171 [+0.134, +0.213] to `ROVER` | -3.966 [-4.141, -3.817] |
+| single words, independent errors | best source | character error rate | 4.88 [4.71, 5.08] | +4.138 [+3.977, +4.331] to `ROVER` | - |
+| single words, shared confusion | `WeightedCharVote` | character error rate | 2.08 [2.00, 2.16] | +0.586 [+0.539, +0.631] to `ROVER` | -2.691 [-2.771, -2.609] |
+| single words, shared confusion | `CharVote` | character error rate | 1.59 [1.52, 1.67] | +0.100 [+0.070, +0.127] to `ROVER` | -3.177 [-3.247, -3.103] |
+| single words, shared confusion | best source | character error rate | 4.77 [4.68, 4.87] | +3.277 [+3.211, +3.341] to `ROVER` | - |
+| lines, independent errors | `WeightedCharVote` | character error rate | 3.41 [3.29, 3.54] | +2.786 [+2.665, +2.911] to `ROVER` | -0.894 [-1.007, -0.783] |
+| lines, independent errors | `CharVote` | character error rate | 2.94 [2.84, 3.04] | +2.316 [+2.216, +2.420] to `ROVER` | -1.364 [-1.475, -1.252] |
+| lines, independent errors | best source | character error rate | 4.31 [4.23, 4.38] | +3.680 [+3.606, +3.756] to `ROVER` | - |
+| lines, shared confusion | `WeightedCharVote` | character error rate | 3.86 [3.72, 4.00] | +2.607 [+2.490, +2.728] to `ROVER` | -0.412 [-0.494, -0.329] |
+| lines, shared confusion | `CharVote` | character error rate | 3.24 [3.10, 3.37] | +1.984 [+1.870, +2.112] to `ROVER` | -1.035 [-1.139, -0.942] |
+| lines, shared confusion | best source | character error rate | 4.27 [4.14, 4.41] | +3.019 [+2.902, +3.149] to `ROVER` | - |
+
+On simulated data, `WeightedCharVote` had 0.516 points more errors than `CharVote()` [+0.477, +0.551], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `WeightedCharVote` is higher. This is a main comparison of the planned runs.
+
 ## Limits
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".

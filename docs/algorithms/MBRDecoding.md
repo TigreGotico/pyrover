@@ -91,7 +91,7 @@ On the six Italian speech sets of the [benchmark](../benchmark.md), the developm
 | mTEDx | 7 | 8.77 | 3 | 9.05 | -0.28 [-0.39, -0.17] |
 | VoxPopuli | 5 | 15.13 | 3 | 15.43 | -0.30 [-0.62, -0.01] |
 
-- Common Voice, the largest set, shows no difference from `ROVER()`: -0.01 points [-0.04, +0.02]. This is a main comparison of the planned runs. The decision waits for the other runs.
+- Common Voice, the largest set, shows no difference from `ROVER()`: -0.01 points [-0.04, +0.02]. This is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 1.000000), no difference is shown. This is not proof of equality.
 - The other sets are exploratory. The interval is below 0 on mTEDx and VoxPopuli, and holds 0 on the other three.
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
@@ -104,6 +104,22 @@ On CrowdSpeech, each recording has the answers of seven workers. The numbers are
 | `MBRDecoding` | exploratory | default | 7.39 | 13.27 | 10.32 [9.22, 11.48] | +0.87 [+0.67, +1.08] |
 
 On crowd transcripts, the class has 0.87 points more errors than `ROVER()`. This comparison is exploratory.
+
+## Run on N-best lists
+
+The data is the WSJ test file of HyPoradise, with 5 hypotheses of one recogniser for each item, and `bench/nbest_lists.py` makes these numbers. The method is in [Run on N-best lists](NBestROVER.md#run-on-n-best-lists).
+
+| System | Kind | Word error rate, 95 % interval | Difference to the first hypothesis, 95 % interval |
+| :--- | ---: | ---: | ---: |
+| the first hypothesis | comparator | 6.03 [5.22, 6.89] | - |
+| `MBRDecoding` | exploratory | 6.10 [5.29, 6.96] | +0.071 [+0.000, +0.148] |
+| best hypothesis of the list | bound, needs the reference | 4.56 [3.83, 5.36] | -1.469 [-1.752, -1.196] |
+
+`MBRDecoding` had 0.071 points more errors than the first hypothesis [+0.000, +0.148]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
+`NBestROVER`, `MBRDecoding` and `MBRSelect` have the same word error rate, interval and difference. The file holds no outputs, so it does not show that they give the same output on each list.
+
+The factor of the score is 50, the largest value of the grid. A wider grid can give another factor.
 
 ## Limits
 

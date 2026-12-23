@@ -127,6 +127,27 @@ Each task is an item, and each worker who answered it is a source with one token
 
 The script writes `docs/data/crowd-labels.json`. The file names each fit that stops at its limit of rounds, and the script prints it. `WORK` keeps the answers of each class, so a second start continues the run. `--dry` runs the script on invented labels.
 
+The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a group.
+
+| System | Kind | Wrong answers, percent, 95 % interval | Difference to `OneCoinROVER(labels=3)`, 95 % interval | Difference to the mean worker, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| `DawidSkeneROVER` | main | 7.45 [5.65, 10.11] | +4.599 [+3.166, +6.801] | -9.136 [-12.373, -5.407] |
+| `OneCoinROVER(labels=3)` | comparator | 2.85 [2.03, 3.87] | - | -13.734 [-16.456, -11.363] |
+| `OneCoinROVER(labels=10)` | exploratory | 3.15 [2.05, 4.42] | +0.298 [-0.181, +0.894] | -13.436 [-15.591, -11.488] |
+| `ROVER` | exploratory | 3.75 [2.16, 5.71] | +0.901 [-0.187, +2.290] | -12.833 [-14.231, -11.434] |
+| `AgreementROVER` | exploratory | 3.16 [2.06, 4.43] | +0.306 [-0.168, +0.898] | -13.428 [-15.585, -11.477] |
+| mean worker | one source | 16.59 [13.90, 19.77] | +13.734 [+11.363, +16.456] | - |
+
+`DawidSkeneROVER` had 4.599 points more errors than `OneCoinROVER(labels=3)` [+3.166, +6.801], p = 0.000010. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `DawidSkeneROVER` is higher. The Dawid-Skene fit stopped at its limit of 100 rounds without convergence. More rounds do not change the result. This is a main comparison of the planned runs.
+
+The model has one class prior for all items. This part of the data has task sets in which one answer is true for nearly all tasks, and most answers there come from a few workers who almost always give that answer. The model finds that such a worker carries no information and gives the worker no weight. The majority vote counts these answers, which are mostly right there.
+
+The README of the data set gives the accuracy 0.952 for Dawid-Skene and 0.927 for the majority vote on the data set. This run has part 1 only, so it does not contradict these figures and does not reproduce them.
+
+![Wrong answers on NetEaseCrowd: DawidSkeneROVER 7.45 %, OneCoinROVER with 3 labels 2.85 %, and the mean worker 16.59 %.](../img/crowd-labels.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/crowd-labels.json`.
+
 ## Limits
 
 - The model assumes "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21). Sources that share their errors break it, and EM can then trust the wrong ones. See [OneCoinROVER](OneCoinROVER.md#limit-sources-that-make-the-same-errors).
@@ -136,7 +157,7 @@ The script writes `docs/data/crowd-labels.json`. The file names each fit that st
 - "For a model as highly parameterized as this, having (J- 1)(JK+ 1) parameters, it would be naive to expect any of the theoretical large sample optimality properties to hold." (p. 25). Each key needs many slots, for each source.
 - The names of the keys come from the votes. When most sources are wrong about a key in the same way, the tables learn the wrong name.
 - The policies `Abstain`, `Protect` and `Blend` count the sources. They do not read the probability.
-- No measurement of this class exists.
+- One class prior holds for all items. Groups of items with one dominant class, answered by workers who always give that class, can make the model worse than the majority vote.
 
 The test suite runs the data of Table 1 (p. 25) through the EM. The printed data gives the probabilities of Table 4 (p. 27) to 0.005. With one more response "2" of observer 2, for a patient of class 1, it gives all of them to the three printed decimals. The rate 0.22 in Table 2 also needs this response: it is 4 of 18, and Table 1 holds 3. So Table 1 probably has a misprint. The paper does not say so.
 

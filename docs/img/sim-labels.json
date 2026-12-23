@@ -1,0 +1,81 @@
+{
+ "columns": 3,
+ "panels": [
+  {
+   "title": "intervals",
+   "kind": "intervals",
+   "x": "error rate, percent, simulated",
+   "series": {
+    "system": {
+     "DOVER": [
+      9.926845527952779,
+      9.694641319467443,
+      10.188870971304867
+     ],
+     "IntervalVote": [
+      9.7992556521432,
+      9.546112690480815,
+      10.077416676603205
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "speakers",
+   "kind": "intervals",
+   "x": "error rate, percent, simulated",
+   "series": {
+    "system": {
+     "DOVER": [
+      9.96746237423126,
+      9.714628911597673,
+      10.233165767046081
+     ],
+     "MultiAnchorDOVER": [
+      9.9197817286,
+      9.646796096794553,
+      10.19258095549103
+     ],
+     "GlobalMappingDOVER": [
+      9.920664703519098,
+      9.662704814777163,
+      10.189535787465555
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "tags",
+   "kind": "intervals",
+   "x": "error rate, percent, simulated",
+   "series": {
+    "system": {
+     "PrecisionRecallROVER": [
+      13.072000000000001,
+      12.801000000000002,
+      13.425
+     ],
+     "TagPairROVER": [
+      9.023,
+      8.819,
+      9.229
+     ],
+     "WPDVROVER": [
+      8.902000000000001,
+      8.727,
+      9.073
+     ],
+     "MemoryBasedROVER": [
+      9.493,
+      9.272,
+      9.719999999999999
+     ]
+    }
+   },
+   "zero": false
+  }
+ ],
+ "note": "Each panel has its own x scale."
+}

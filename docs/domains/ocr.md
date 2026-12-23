@@ -77,7 +77,7 @@ ranked = ROVER(tokenizer=list, detokenizer="".join, weights=[k - i for i in rang
 print(ranked(lines))   # the long road
 ```
 
-The simulation below measures none of these votes.
+The simulation below measures none of these votes. `bench/simulations.py` measures `CharVote` and `WeightedCharVote` on the engines of `bench/ocr.py`, on single words. On simulated data, `CharVote` had 0.171 points more errors than `CharROVER()` [+0.134, +0.213], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `CharVote` is higher. On simulated data, `WeightedCharVote` had 0.516 points more errors than `CharVote()` [+0.477, +0.551], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `WeightedCharVote` is higher. The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`. The engines are in the order of their nominal error rates, the best one first. `CharVote` gives a tie to the first source, so it gives ties to the best engine without a development choice. The method is in [Run on simulated data](../algorithms/CharVote.md#run-on-simulated-data).
 
 ## NaiveBayesROVER
 

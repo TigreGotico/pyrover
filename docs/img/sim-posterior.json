@@ -1,0 +1,82 @@
+{
+ "columns": 3,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "equal",
+   "kind": "intervals",
+   "x": "word error rate, percent, simulated",
+   "series": {
+    "system": {
+     "ConfusionNetworkCombination": [
+      2.469,
+      2.377,
+      2.558
+     ],
+     "MaxPosteriorCombination": [
+      9.738,
+      9.578000000000001,
+      9.895
+     ],
+     "best source": [
+      11.843,
+      11.675,
+      11.985
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "one good",
+   "kind": "intervals",
+   "x": "word error rate, percent, simulated",
+   "series": {
+    "system": {
+     "ConfusionNetworkCombination": [
+      3.549,
+      3.443,
+      3.657
+     ],
+     "MaxPosteriorCombination": [
+      9.536999999999999,
+      9.379999999999999,
+      9.698
+     ],
+     "best source": [
+      7.671,
+      7.470000000000001,
+      7.872999999999999
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "two noise",
+   "kind": "intervals",
+   "x": "word error rate, percent, simulated",
+   "series": {
+    "system": {
+     "ConfusionNetworkCombination": [
+      3.3360000000000003,
+      3.218,
+      3.458
+     ],
+     "MaxPosteriorCombination": [
+      13.724,
+      13.565,
+      13.877
+     ],
+     "best source": [
+      15.739,
+      15.512,
+      15.975
+     ]
+    }
+   },
+   "zero": false
+  }
+ ],
+ "note": "Each panel has its own x scale."
+}

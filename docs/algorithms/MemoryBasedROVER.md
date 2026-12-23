@@ -75,9 +75,25 @@ The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared ta
 | `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
 | `MemoryBasedROVER` | main | 2.83 [2.40, 3.40] | +0.150 [+0.021, +0.281] | -0.326 [-0.614, -0.058] |
 
-`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER` [+0.021, +0.281]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.032. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER()` [+0.021, +0.281], p = 0.032270. The interval does not hold 0, but the sign-flip test with the Holm correction for 18 comparisons decides, and p = 0.032 before the correction does not pass. After the Holm correction over the 18 main comparisons (Holm p = 0.225888), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
 On these tags, the run gives no reason to take this class in place of [WPDVROVER](WPDVROVER.md).
+
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+Two of the three taggers confuse one tag in a fixed way. The data favours the classes that learn what the taggers write over `PrecisionRecallROVER`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| tags | `MemoryBasedROVER` | tag error rate | 9.49 [9.27, 9.72] | +0.591 [+0.469, +0.713] to `WPDVROVER` | -16.342 [-16.716, -15.953] |
+| tags | `WPDVROVER` | tag error rate | 8.90 [8.73, 9.07] | - | -16.933 [-17.297, -16.565] |
+| tags | best source | tag error rate | 25.84 [25.52, 26.20] | +16.933 [+16.565, +17.297] to `WPDVROVER` | - |
 
 ## Limits
 

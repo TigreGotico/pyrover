@@ -41,6 +41,36 @@ In the middle slot, `b` scores 0.66, `x` scores 0.37 and the null cell scores 0.
 
 The vote reads `conf` as a probability. To calibrate the confidences of each source first, see [calibration](../calibration.md).
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+The generator draws the confidences from the truth (a right word 0.3 to 1, a wrong word 0 to 0.7), so the data favours the classes that read confidences over `ROVER`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| equal error rates | `AvgConfidenceROVER` | word error rate | 2.44 [2.34, 2.54] | -0.097 [-0.115, -0.078] to `ROVER` | -9.402 [-9.552, -9.250] |
+| equal error rates | `ROVER` | word error rate | 2.54 [2.44, 2.63] | - | -9.305 [-9.456, -9.154] |
+| equal error rates | best source | word error rate | 11.84 [11.68, 11.98] | +9.305 [+9.154, +9.456] to `ROVER` | - |
+| one good source | `AvgConfidenceROVER` | word error rate | 3.50 [3.39, 3.61] | -0.323 [-0.371, -0.275] to `ROVER` | -4.171 [-4.344, -4.002] |
+| one good source | `ROVER` | word error rate | 3.82 [3.71, 3.94] | - | -3.848 [-4.003, -3.691] |
+| one good source | best source | word error rate | 7.67 [7.47, 7.87] | +3.848 [+3.691, +4.003] to `ROVER` | - |
+| two noise sources | `AvgConfidenceROVER` | word error rate | 3.35 [3.23, 3.48] | -0.149 [-0.177, -0.123] to `ROVER` | -12.385 [-12.599, -12.179] |
+| two noise sources | `ROVER` | word error rate | 3.50 [3.38, 3.63] | - | -12.236 [-12.442, -12.035] |
+| two noise sources | best source | word error rate | 15.74 [15.51, 15.97] | +12.236 [+12.035, +12.442] to `ROVER` | - |
+
+The grid of `alpha` is 0.2, 0.5 and 0.8, and that of `null_conf` is 0, 0.3 and 0.5. The development seed of each of the 20 seeds chooses both. Where most seeds are at an edge, a wider grid can give another setting.
+
+| Data | Class | Seeds with `alpha` at an edge | Seeds with `null_conf` at an edge |
+| :--- | ---: | ---: | ---: |
+| equal error rates | `AvgConfidenceROVER` | 15 | 15 |
+| one good source | `AvgConfidenceROVER` | 0 | 10 |
+| two noise sources | `AvgConfidenceROVER` | 20 | 18 |
+
 ## Source
 
 Key `fiscus1997`, section 2.2.2: the trained values are `alpha = 0.2` and `null_conf = 0.8`. See [sources](../sources.md).

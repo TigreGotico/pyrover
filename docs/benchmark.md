@@ -19,18 +19,61 @@ On all six sets, `ROVER()` has a lower word error rate (WER) than the best singl
 
 WER in percent, differences in points, on the test part of each set. "Sources" is the number of systems that vote.
 
-**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. [Planned comparisons](#planned-comparisons) has two more main comparisons, [Tags and speaker labels](#tags-and-speaker-labels) has five on other data, and [Accuracies learned for each source](#accuracies-learned-for-each-source) has one. All other numbers on this page are exploratory.
+**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. [Planned comparisons](#planned-comparisons) has all 18 main comparisons of the planned runs. [Accuracies learned for each source](#accuracies-learned-for-each-source) has one more, outside them. All other numbers on this page are exploratory.
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks. The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
 
 ## Planned comparisons
 
-`MBRDecoding` against `ROVER()`, and `WeightedWordVote` against `MajoritySelect`, on Common Voice 17 are two of the 18 main comparisons of the planned runs. Those comparisons get one correction together, and the decision waits for the other runs.
+The planned runs have 18 main comparisons. They get one Holm correction together, at 0.05. `bench/main_comparisons.py` applies it to the result files in `docs/data`. A negative difference is in favour of the class. The simulated rows show the order of the classes under errors of a known form, not the size of a gain on real data.
 
-| Class | Against | Difference in WER points, 95 % interval |
-| :--- | :--- | ---: |
-| `MBRDecoding` | `ROVER()` | -0.01 [-0.04, +0.02] |
-| `WeightedWordVote` | `MajoritySelect` | +0.08 [+0.03, +0.14] |
+The p value is from a two-sided sign-flip test on the differences of the groups. It is exact for 20 groups or fewer, and else it has 100,000 random flips. Of the p values, 9 are the smallest that the test can give: 5 are 2 / 2^20 (the exact test), and 4 are 1 / 100,001 (random flips). A p value at this limit does not measure the size of the difference, so these two values do not rank the evidence.
+
+| Class | Against | Data | Difference in points, 95 % interval | p | Holm p | Decision |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `LMROVER` | `ROVER()` | CrowdSpeech | -0.257 [-0.336, -0.182] | 0.000010 | 0.000130 | lower error |
+| `LMNetworkROVER` | `ROVER()` | CrowdSpeech | +18.908 [+18.369, +19.448] | 0.000010 | 0.000130 | higher error |
+| `LMSearchROVER` | `ROVER()` | CrowdSpeech | -0.429 [-0.526, -0.335] | 0.000010 | 0.000130 | lower error |
+| `MBRDecoding` | `ROVER()` | Common Voice 17 | -0.009 [-0.037, +0.017] | 0.566544 | 1.000000 | no difference shown |
+| `WeightedWordVote` | `MajoritySelect` | Common Voice 17 | +0.082 [+0.027, +0.137] | 0.003700 | 0.029663 | higher error |
+| `CharVote` | `CharROVER()` | simulated data | +0.171 [+0.134, +0.213] | 0.000002 | 0.000034 | higher error |
+| `WeightedCharVote` | `CharVote()` | simulated data | +0.516 [+0.477, +0.551] | 0.000002 | 0.000034 | higher error |
+| `IntervalVote` | the best source | simulated data | -17.362 [-18.165, -16.583] | 0.000002 | 0.000034 | lower error |
+| `SCTKROVER` | `AvgConfidenceROVER()` | simulated data | -0.024 [-0.036, -0.012] | 0.003296 | 0.029663 | lower error |
+| `ConfidenceSelect` | the best source | simulated data | -2.361 [-2.526, -2.194] | 0.000002 | 0.000034 | lower error |
+| `MaxPosteriorCombination` | `ConfusionNetworkCombination()` | simulated data | +7.269 [+7.140, +7.402] | 0.000002 | 0.000034 | higher error |
+| `MemoryBasedROVER` | `WPDVROVER()` | UD English-EWT tags | +0.150 [+0.021, +0.281] | 0.032270 | 0.225888 | no difference shown |
+| `WPDVWordROVER` | `WPDVROVER()` | UD English-EWT tags | +0.025 [+0.000, +0.057] | 0.250027 | 1.000000 | no difference shown |
+| `WPDVContextROVER` | `WPDVROVER()` | UD English-EWT tags | +0.033 [-0.043, +0.116] | 0.544615 | 1.000000 | no difference shown |
+| `DawidSkeneROVER` | `OneCoinROVER(labels=3)` | NetEaseCrowd labels | +4.599 [+3.166, +6.801] | 0.000010 | 0.000130 | higher error |
+| `MultiAnchorDOVER` | `DOVER()` | AMI meetings | +0.060 [+0.005, +0.127] | 0.109375 | 0.586794 | no difference shown |
+| `GlobalMappingDOVER` | `DOVER()` | AMI meetings | +0.000 [+0.000, +0.000] | 1.000000 | 1.000000 | no difference shown |
+| `NBestROVER` | the first hypothesis | HyPoradise WSJ lists | +0.071 [+0.000, +0.148] | 0.097799 | 0.586794 | no difference shown |
+
+What a reader may conclude:
+
+- On CrowdSpeech, `LMROVER` has a lower error than `ROVER()`.
+- On CrowdSpeech, `LMNetworkROVER` has a higher error than `ROVER()`.
+- On CrowdSpeech, `LMSearchROVER` has a lower error than `ROVER()`.
+- On Common Voice 17, no difference between `MBRDecoding` and `ROVER()` is shown.
+- On Common Voice 17, `WeightedWordVote` has a higher error than `MajoritySelect`.
+- On simulated data, `CharVote` has a higher error than `CharROVER()`; the form of the errors favours `CharROVER`, and the size of the difference says nothing about real data.
+- On simulated data, `WeightedCharVote` has a higher error than `CharVote()`; the form of the errors favours a class that aligns, which neither of the two does, and the size of the difference says nothing about real data.
+- On simulated data, `IntervalVote` has a lower error than the best source; the construction favours the vote, and the size of the difference says nothing about real data.
+- On simulated data, `SCTKROVER` has a lower error than `AvgConfidenceROVER()`; the confidences come from the truth, and the chosen `alpha` is at an edge of its grid for most seeds, and the size of the difference says nothing about real data.
+- On simulated data, `ConfidenceSelect` has a lower error than the best source; the construction favours the class, and the size of the difference says nothing about real data.
+- On simulated data, `MaxPosteriorCombination` has a higher error than `ConfusionNetworkCombination()`; the form of the posteriors is a choice of this study, and the size of the difference says nothing about real data.
+- On UD English-EWT tags, no difference between `MemoryBasedROVER` and `WPDVROVER()` is shown.
+- On UD English-EWT tags, no difference between `WPDVWordROVER` and `WPDVROVER()` is shown.
+- On UD English-EWT tags, no difference between `WPDVContextROVER` and `WPDVROVER()` is shown.
+- On NetEaseCrowd labels, `DawidSkeneROVER` has a higher error than `OneCoinROVER(labels=3)`; the data has task sets with one dominant answer, and the model has one class prior for all items.
+- On AMI meetings, no difference between `MultiAnchorDOVER` and `DOVER()` is shown.
+- On AMI meetings, no difference between `GlobalMappingDOVER` and `DOVER()` is shown.
+- On HyPoradise WSJ lists, no difference between `NBestROVER` and the first hypothesis is shown; the lists are from one recogniser.
+
+![Differences of the 18 main comparisons in points: 5 intervals are below 0, 8 are above 0, and the others touch or hold 0. The decision comes from the test and not from the interval.](img/main-comparisons.png)
+
+`docs/img/plot_results.py` makes this figure from the result files.
 
 ## Method
 
@@ -278,17 +321,7 @@ The label classes and the speaker classes have a measurement on public data that
 
 **Speakers.** The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set. [Run on AMI](algorithms/DOVER.md#run-on-ami) has all classes.
 
-These five are main comparisons of the planned runs. Those comparisons get one correction together, and the decision waits for the other runs. `bench/main_comparisons.py` applies the correction.
-
-| Class | Against | Difference in points, 95 % interval | p |
-| :--- | ---: | ---: | ---: |
-| `MemoryBasedROVER` | `WPDVROVER()` | +0.150 [+0.021, +0.281] | 0.032 |
-| `WPDVWordROVER` | `WPDVROVER()` | +0.025 [+0.000, +0.057] | 0.250 |
-| `WPDVContextROVER` | `WPDVROVER()` | +0.033 [-0.043, +0.116] | 0.545 |
-| `MultiAnchorDOVER` | `DOVER()` | +0.060 [+0.005, +0.127] | 0.109 |
-| `GlobalMappingDOVER` | `DOVER()` | +0.000 [+0.000, +0.000] | 1.000 |
-
-No class of this table had fewer errors than its comparator. This is not proof of equality. All other rows of the two runs are exploratory.
+The five main comparisons of these two runs are in [Planned comparisons](#planned-comparisons). No class of the five has fewer errors than its comparator. This is not proof of equality. All other rows of the two runs are exploratory.
 
 ## Reproduce
 

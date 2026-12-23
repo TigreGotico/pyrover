@@ -96,6 +96,23 @@ print(ROVER()(["y", "x", "z"]))                   # y
 print(rover(["y", "x", "z"]))                     # x
 ```
 
+## Run on crowd labels
+
+The data is part 1 of NetEaseCrowd, with three choices for each task, and `bench/crowd_labels.py` makes these numbers. The method is in [Run on crowd labels](DawidSkeneROVER.md#run-on-crowd-labels).
+
+The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a group.
+
+| System | Kind | Wrong answers, percent, 95 % interval | Difference to `OneCoinROVER(labels=3)`, 95 % interval | Difference to the mean worker, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| `OneCoinROVER(labels=3)` | comparator | 2.85 [2.03, 3.87] | - | -13.734 [-16.456, -11.363] |
+| `OneCoinROVER(labels=10)` | exploratory | 3.15 [2.05, 4.42] | +0.298 [-0.181, +0.894] | -13.436 [-15.591, -11.488] |
+| `DawidSkeneROVER` | main | 7.45 [5.65, 10.11] | +4.599 [+3.166, +6.801] | -9.136 [-12.373, -5.407] |
+| mean worker | one source | 16.59 [13.90, 19.77] | +13.734 [+11.363, +16.456] | - |
+
+The default, `labels=10`, is an exploratory row: `OneCoinROVER(labels=10)` had 0.298 points more errors than `OneCoinROVER(labels=3)` [-0.181, +0.894]. No difference is shown. This is not proof of equality.
+
+The class differs by design from the one-coin model of crowd-kit: it has a uniform class prior and pulls each accuracy toward the mean.
+
 ## Limits
 
 - On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. On two of the six sets (MLS and VoxPopuli) the interval is above 0.

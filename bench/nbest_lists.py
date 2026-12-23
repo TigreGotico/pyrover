@@ -34,6 +34,8 @@ FILES = {
     TRAIN: (_RAW + "train/" + TRAIN, 29248058,
             "sha256:37d6b338d0c9d8b079ff9496f8dd65da7f5d32b4932b3e49599a1d86a0eccd34"),
 }
+# tokens of the first hypotheses of TEST: all, with a comma, a point or a dollar sign, and with one of these or a hyphen
+TEST_TOKENS = (14038, 89, 163)
 # the utterances of each file in the paper
 PUBLISHED = {TEST: 836, TRAIN: 37514}
 BEST_OF = 5

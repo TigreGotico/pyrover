@@ -42,7 +42,7 @@ By hand, with the weight `w`: "do" scores `-3.4 w + log10(2/3)` and "to" scores 
 
 ## Measurement
 
-On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. The decision waits for the other runs.
+On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMSearchROVER` is lower.
 
 | Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |

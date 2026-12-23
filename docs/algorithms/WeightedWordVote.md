@@ -77,10 +77,29 @@ On the six Italian speech sets of the [benchmark](../benchmark.md), the developm
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
 
-- On Common Voice, the class has 0.08 points more errors than `MajoritySelect` [+0.03, +0.14]. This is a main comparison of the planned runs. The decision waits for the other runs. The other differences to `MajoritySelect` have no interval.
+- On Common Voice, the class has 0.08 points more errors than `MajoritySelect` [+0.03, +0.14]. This is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.029663), the error of `WeightedWordVote` is higher. The other differences to `MajoritySelect` have no interval.
 - Against `ROVER()`, the interval is above 0 on Common Voice, MINDS-14 and MLS, below 0 on mTEDx, and holds 0 on FLEURS and VoxPopuli. These comparisons are exploratory.
 
 Most texts of these sets are sentences. This run does not measure short texts, such as one word or one number, on their own.
+
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+The items are single words, and the engines draw their errors for each character. The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| single words, independent errors | `WeightedWordVote` | character error rate | 2.66 [2.57, 2.75] | +1.916 [+1.845, +1.994] to `ROVER` | -2.221 [-2.389, -2.086] |
+| single words, independent errors | `ROVER` | character error rate | 0.74 [0.70, 0.79] | - | -4.138 [-4.331, -3.977] |
+| single words, independent errors | best source | character error rate | 4.88 [4.71, 5.08] | +4.138 [+3.977, +4.331] to `ROVER` | - |
+| single words, shared confusion | `WeightedWordVote` | character error rate | 3.05 [2.96, 3.12] | +1.551 [+1.500, +1.602] to `ROVER` | -1.726 [-1.782, -1.668] |
+| single words, shared confusion | `ROVER` | character error rate | 1.49 [1.43, 1.56] | - | -3.277 [-3.341, -3.211] |
+| single words, shared confusion | best source | character error rate | 4.77 [4.68, 4.87] | +3.277 [+3.211, +3.341] to `ROVER` | - |
 
 ## Limits
 

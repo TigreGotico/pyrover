@@ -874,6 +874,86 @@ def anchors_limits():
         f"With a gap of 300 tokens, {gap:.0f} % of the inputs are at the exact cost. With 4 noisy sources and no such gap, {noise:.0f} % are.")
 
 
+def main_comparisons():
+    groups = {"Speech of Common Voice and CrowdSpeech": ("public", "crowd-lm"), "Simulated data": ("simulations",),
+              "Tags, speaker labels, crowd labels and N-best lists": ("tags", "speakers", "crowd-labels", "nbest")}
+    panels = []
+    for title, studies in groups.items():
+        rows = {n: points(r) for study in studies for n, r in load(study)["main_comparisons"].items()}
+        panels.append(panel(title, "intervals", POINTS, {"class": rows}))
+    below = sum(high < 0 for p in panels for _, _, high in p["series"]["class"].values())
+    above = sum(low > 0 for p in panels for _, low, _ in p["series"]["class"].values())
+    total = sum(len(p["series"]["class"]) for p in panels)
+    return {"columns": 1, "panels": panels, "note": "Each panel has its own x scale."}, (9, 9), (
+        f"Differences of the {total} main comparisons in points: {below} intervals are below 0, {above} are above 0, "
+        "and the others touch or hold 0. The decision comes from the test and not from the interval.")
+
+
+def _simulated(tables: dict, names, x: str) -> list[dict]:
+    """One panel for each simulated table: the error rate of each system."""
+    sim = load("simulations")["tables"]
+    return [panel(title, "intervals", x, {"system": {
+        n: [sim[t]["classes"][n][k] for k in ("error", "low", "high")] for n in names if n in sim[t]["classes"]}},
+        zero=False) for t, title in tables.items()]
+
+
+def _lowest(panels) -> str:
+    return _and([f"{min(rows, key=lambda n: rows[n][0])} on {p['title']}" for p in panels
+                 for rows in [p["series"]["system"]]])
+
+
+def sim_characters():
+    panels = _simulated({"words/independent": "single words, independent", "words/shared": "single words, shared",
+                         "lines/independent": "lines, independent", "lines/shared": "lines, shared"},
+                        ("CharVote", "WeightedCharVote", "CharROVER", "ISRIVote", "WeightedWordVote", "MajoritySelect"),
+                        "character error rate, percent, 95 % interval, simulated")
+    return {"columns": 2, "panels": panels}, (10, 6), f"Lowest character error rate by point value on simulated data: {_lowest(panels)}."
+
+
+def sim_confidence():
+    panels = _simulated({f"confidence/{s}": s for s in ("equal", "one good", "two noise")},
+                        ("ROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "SCTKROVER", "SCTKROVER maxconfa",
+                         "ConfidenceSelect"), "word error rate, percent, simulated")
+    return {"columns": 3, "sharey": True, "panels": panels, "note": "Each panel has its own x scale."}, (10, 4), (
+        f"Lowest word error rate by point value of the confidence classes on simulated data: {_lowest(panels)}.")
+
+
+def sim_posterior():
+    panels = _simulated({f"posterior/{s}/0.5": s for s in ("equal", "one good", "two noise")},
+                        ("ConfusionNetworkCombination", "MaxPosteriorCombination", "best source"),
+                        "word error rate, percent, simulated")
+    return {"columns": 3, "sharey": True, "panels": panels, "note": "Each panel has its own x scale."}, (11, 3), (
+        f"Lowest word error rate by point value with posteriors on simulated data, share 0.5: {_lowest(panels)}.")
+
+
+def sim_labels():
+    panels = []
+    for t, names in (("intervals", ("DOVER", "IntervalVote")), ("speakers", ("DOVER", "MultiAnchorDOVER", "GlobalMappingDOVER")),
+                     ("tags", ("PrecisionRecallROVER", "TagPairROVER", "WPDVROVER", "MemoryBasedROVER"))):
+        panels += _simulated({t: t}, names, "error rate, percent, simulated")
+    return {"columns": 3, "panels": panels, "note": "Each panel has its own x scale."}, (11, 3.2), (
+        f"Lowest error rate by point value on simulated data: {_lowest(panels)}.")
+
+
+def crowd_labels():
+    study = load("crowd-labels")
+    names = {n: n for n in study["classes"]}
+    panels = _paired("crowd-labels", study["base"], "Wrong answers", names)
+    error = {n: x["error"] for n, x in study["classes"].items()}
+    return {"columns": 2, "sharey": True, "panels": panels}, (10, 3.6), (
+        f"Wrong answers on NetEaseCrowd: DawidSkeneROVER {error['DawidSkeneROVER']:.2f} %, OneCoinROVER with 3 labels "
+        f"{error['OneCoinROVER(labels=3)']:.2f} %, and the mean worker {error['mean worker']:.2f} %.")
+
+
+def nbest():
+    names = {n: n for n in load("nbest")["classes"]}
+    panels = _paired("nbest", "the first hypothesis", "Word error rate", names)
+    error = {n: x["error"] for n, x in load("nbest")["classes"].items()}
+    return {"columns": 2, "sharey": True, "panels": panels}, (10, 3.2), (
+        f"Word error rate on N-best lists: the first hypothesis {error['the first hypothesis']:.2f} %, NBestROVER "
+        f"{error['NBestROVER']:.2f} %, and the best hypothesis of each list {error['best hypothesis of the list']:.2f} %.")
+
+
 FIGURES = {f.__name__.replace("_", "-"): f for f in (
     benchmark, benchmark_best, benchmark_rover, benchmark_sources, benchmark_shared, benchmark_order, benchmark_bounds,
     shared_errors, shared_errors_overlap, shared_errors_classes, shared_errors_order, ties_share, ties_difference,
@@ -882,7 +962,8 @@ FIGURES = {f.__name__.replace("_", "-"): f for f in (
     consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked,
     irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
     agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits,
-    system_weights, crowd_lm, label_tags, speakers_ami)}
+    system_weights, crowd_lm, label_tags, speakers_ami,
+    main_comparisons, sim_characters, sim_confidence, sim_posterior, sim_labels, crowd_labels, nbest)}
 
 
 if __name__ == "__main__":

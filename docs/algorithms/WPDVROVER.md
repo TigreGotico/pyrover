@@ -152,11 +152,29 @@ Each of the 9 label classes had fewer errors than the best tagger, with every 95
 
 `LabelROVER`, `TotPrecisionROVER`, `PrecisionRecallROVER` and `TagPairROVER` show no difference from `WPDVROVER`. This is not proof of equality. [LabelROVER](LabelROVER.md#which-class-to-choose) says which vote class to take.
 
-`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER` [+0.021, +0.281]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.032. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER()` [+0.021, +0.281], p = 0.032270. The interval does not hold 0, but the sign-flip test with the Holm correction for 18 comparisons decides, and p = 0.032 before the correction does not pass. After the Holm correction over the 18 main comparisons (Holm p = 0.225888), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
-`WPDVWordROVER` had 0.025 points more errors than `WPDVROVER` [+0.000, +0.057], p = 0.250. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+`WPDVWordROVER` had 0.025 points more errors than `WPDVROVER()` [+0.000, +0.057], p = 0.250027. After the Holm correction over the 18 main comparisons (Holm p = 1.000000), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
-`WPDVContextROVER` had 0.033 points more errors than `WPDVROVER` [-0.043, +0.116], p = 0.545. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+`WPDVContextROVER` had 0.033 points more errors than `WPDVROVER()` [-0.043, +0.116], p = 0.544615. After the Holm correction over the 18 main comparisons (Holm p = 1.000000), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
+
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+Two of the three taggers confuse one tag in a fixed way. The data favours the classes that learn what the taggers write over `PrecisionRecallROVER`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| tags | `WPDVROVER` | tag error rate | 8.90 [8.73, 9.07] | - | -16.933 [-17.297, -16.565] |
+| tags | `PrecisionRecallROVER` | tag error rate | 13.07 [12.80, 13.43] | +4.170 [+3.900, +4.500] to `WPDVROVER` | -12.763 [-13.250, -12.236] |
+| tags | `TagPairROVER` | tag error rate | 9.02 [8.82, 9.23] | +0.121 [-0.004, +0.250] to `WPDVROVER` | -16.812 [-17.189, -16.433] |
+| tags | `MemoryBasedROVER` | tag error rate | 9.49 [9.27, 9.72] | +0.591 [+0.469, +0.713] to `WPDVROVER` | -16.342 [-16.716, -15.953] |
+| tags | best source | tag error rate | 25.84 [25.52, 26.20] | +16.933 [+16.565, +17.297] to `WPDVROVER` | - |
 
 ## Limits
 

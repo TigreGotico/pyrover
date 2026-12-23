@@ -1,0 +1,127 @@
+{
+ "columns": 3,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "equal",
+   "kind": "intervals",
+   "x": "word error rate, percent, simulated",
+   "series": {
+    "system": {
+     "ROVER": [
+      2.538,
+      2.445,
+      2.626
+     ],
+     "AvgConfidenceROVER": [
+      2.4410000000000003,
+      2.3449999999999998,
+      2.535
+     ],
+     "MaxConfidenceROVER": [
+      2.429,
+      2.336,
+      2.52
+     ],
+     "SCTKROVER": [
+      2.4170000000000003,
+      2.325,
+      2.508
+     ],
+     "SCTKROVER maxconfa": [
+      2.431,
+      2.338,
+      2.52
+     ],
+     "ConfidenceSelect": [
+      9.482,
+      9.336,
+      9.633
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "one good",
+   "kind": "intervals",
+   "x": "word error rate, percent, simulated",
+   "series": {
+    "system": {
+     "ROVER": [
+      3.823,
+      3.711,
+      3.936
+     ],
+     "AvgConfidenceROVER": [
+      3.5000000000000004,
+      3.386,
+      3.614
+     ],
+     "MaxConfidenceROVER": [
+      3.433,
+      3.3169999999999997,
+      3.543
+     ],
+     "SCTKROVER": [
+      3.3419999999999996,
+      3.243,
+      3.4419999999999997
+     ],
+     "SCTKROVER maxconfa": [
+      2.784,
+      2.688,
+      2.878
+     ],
+     "ConfidenceSelect": [
+      10.898,
+      10.679,
+      11.094
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "two noise",
+   "kind": "intervals",
+   "x": "word error rate, percent, simulated",
+   "series": {
+    "system": {
+     "ROVER": [
+      3.5029999999999997,
+      3.385,
+      3.626
+     ],
+     "AvgConfidenceROVER": [
+      3.354,
+      3.234,
+      3.4779999999999998
+     ],
+     "MaxConfidenceROVER": [
+      3.344,
+      3.2239999999999998,
+      3.469
+     ],
+     "SCTKROVER": [
+      3.347,
+      3.229,
+      3.4709999999999996
+     ],
+     "SCTKROVER maxconfa": [
+      3.361,
+      3.241,
+      3.4840000000000004
+     ],
+     "ConfidenceSelect": [
+      13.289000000000001,
+      13.062999999999999,
+      13.504
+     ]
+    }
+   },
+   "zero": false
+  }
+ ],
+ "note": "Each panel has its own x scale."
+}

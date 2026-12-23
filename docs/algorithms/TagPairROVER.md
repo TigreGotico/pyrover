@@ -126,6 +126,22 @@ The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared ta
 
 `TagPairROVER` had 0.008 points more errors than `WPDVROVER` [-0.081, +0.097]. No difference is shown. This is not proof of equality. This comparison is exploratory.
 
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+Two of the three taggers confuse one tag in a fixed way. The data favours the classes that learn what the taggers write over `PrecisionRecallROVER`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| tags | `TagPairROVER` | tag error rate | 9.02 [8.82, 9.23] | +0.121 [-0.004, +0.250] to `WPDVROVER` | -16.812 [-17.189, -16.433] |
+| tags | `WPDVROVER` | tag error rate | 8.90 [8.73, 9.07] | - | -16.933 [-17.297, -16.565] |
+| tags | best source | tag error rate | 25.84 [25.52, 26.20] | +16.933 [+16.565, +17.297] to `WPDVROVER` | - |
+
 ## Limits
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.

@@ -114,6 +114,33 @@ The script also adds `MultiAnchorDOVER` and `GlobalMappingDOVER` to the labellin
 
 The script first checks that the generators give the numbers that `docs/data` holds for them. It writes `docs/data/simulations.json`. `WORK` keeps the result of each seed, so a second start continues the run. `--dry` runs the script with 2 seeds, which no run uses, and few items.
 
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+The main comparison of this section is `CharVote` against `CharROVER` in the rows "single words, independent errors". All other rows and comparisons are exploratory.
+
+The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| single words, independent errors | `CharVote` | character error rate | 0.91 [0.85, 0.98] | +0.171 [+0.134, +0.213] to `ROVER` | -3.966 [-4.141, -3.817] |
+| single words, independent errors | `CharROVER` | character error rate | 0.74 [0.70, 0.79] | +0.000 [+0.000, +0.000] to `ROVER` | -4.138 [-4.331, -3.977] |
+| single words, independent errors | best source | character error rate | 4.88 [4.71, 5.08] | +4.138 [+3.977, +4.331] to `ROVER` | - |
+| single words, shared confusion | `CharVote` | character error rate | 1.59 [1.52, 1.67] | +0.100 [+0.070, +0.127] to `ROVER` | -3.177 [-3.247, -3.103] |
+| single words, shared confusion | `CharROVER` | character error rate | 1.49 [1.43, 1.56] | +0.000 [+0.000, +0.000] to `ROVER` | -3.277 [-3.341, -3.211] |
+| single words, shared confusion | best source | character error rate | 4.77 [4.68, 4.87] | +3.277 [+3.211, +3.341] to `ROVER` | - |
+| lines, independent errors | `CharVote` | character error rate | 2.94 [2.84, 3.04] | +2.316 [+2.216, +2.420] to `ROVER` | -1.364 [-1.475, -1.252] |
+| lines, independent errors | `CharROVER` | character error rate | 0.63 [0.59, 0.66] | +0.000 [+0.000, +0.000] to `ROVER` | -3.680 [-3.756, -3.606] |
+| lines, independent errors | best source | character error rate | 4.31 [4.23, 4.38] | +3.680 [+3.606, +3.756] to `ROVER` | - |
+| lines, shared confusion | `CharVote` | character error rate | 3.24 [3.10, 3.37] | +1.984 [+1.870, +2.112] to `ROVER` | -1.035 [-1.139, -0.942] |
+| lines, shared confusion | `CharROVER` | character error rate | 1.25 [1.19, 1.31] | +0.000 [+0.000, +0.000] to `ROVER` | -3.019 [-3.149, -2.902] |
+| lines, shared confusion | best source | character error rate | 4.27 [4.14, 4.41] | +3.019 [+2.902, +3.149] to `ROVER` | - |
+
+On simulated data, `CharVote` had 0.171 points more errors than `CharROVER()` [+0.134, +0.213], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `CharVote` is higher. This is a main comparison of the planned runs.
+
+![Lowest character error rate by point value on simulated data: CharROVER on single words, independent, CharROVER on single words, shared, CharROVER on lines, independent and CharROVER on lines, shared.](../img/sim-characters.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/simulations.json`.
+
 ## Limits
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".

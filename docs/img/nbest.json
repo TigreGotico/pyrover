@@ -1,0 +1,75 @@
+{
+ "columns": 2,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "Word error rate",
+   "kind": "intervals",
+   "x": "percent, 95 % interval",
+   "series": {
+    "system": {
+     "the first hypothesis": [
+      6.032351486896941,
+      5.218455337220183,
+      6.888641735020158
+     ],
+     "NBestROVER": [
+      6.102987921169739,
+      5.290029783009502,
+      6.961130742049471
+     ],
+     "MBRDecoding": [
+      6.102987921169739,
+      5.290029783009502,
+      6.961130742049471
+     ],
+     "MBRSelect": [
+      6.102987921169739,
+      5.290029783009502,
+      6.961130742049471
+     ],
+     "best hypothesis of the list": [
+      4.563113654022745,
+      3.8281849243427937,
+      5.355376571993783
+     ]
+    }
+   },
+   "zero": false
+  },
+  {
+   "title": "Difference to the first hypothesis",
+   "kind": "intervals",
+   "x": "difference in points, 95 % interval",
+   "series": {
+    "system": {
+     "the first hypothesis": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "NBestROVER": [
+      0.07063643427279791,
+      0.0,
+      0.1482632024851737
+     ],
+     "MBRDecoding": [
+      0.07063643427279791,
+      0.0,
+      0.1482632024851737
+     ],
+     "MBRSelect": [
+      0.07063643427279791,
+      0.0,
+      0.1482632024851737
+     ],
+     "best hypothesis of the list": [
+      -1.4692378328741964,
+      -1.752386379826186,
+      -1.1956208585422068
+     ]
+    }
+   }
+  }
+ ]
+}

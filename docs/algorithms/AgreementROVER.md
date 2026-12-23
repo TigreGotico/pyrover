@@ -107,6 +107,20 @@ The protocol is in the [benchmark](../benchmark.md): the development part fits t
 
 No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes. The class has the same difference to `ROVER()` as `OneCoinROVER` on five sets. On VoxPopuli, its WER is 0.28 points lower than that of `OneCoinROVER`. On VoxPopuli, the difference of `AgreementROVER` to `ROVER()` is 0 with the interval [+0.00, +0.00], so it has the errors of `ROVER()` in these groups. The interval of `OneCoinROVER` against `ROVER()`, +0.28 [+0.11, +0.48], is thus also its interval against `AgreementROVER`.
 
+## Run on crowd labels
+
+The data is part 1 of NetEaseCrowd, with three choices for each task, and `bench/crowd_labels.py` makes these numbers. The method is in [Run on crowd labels](DawidSkeneROVER.md#run-on-crowd-labels).
+
+The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a group.
+
+| System | Kind | Wrong answers, percent, 95 % interval | Difference to `OneCoinROVER(labels=3)`, 95 % interval | Difference to the mean worker, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| `OneCoinROVER(labels=3)` | comparator | 2.85 [2.03, 3.87] | - | -13.734 [-16.456, -11.363] |
+| `AgreementROVER` | exploratory | 3.16 [2.06, 4.43] | +0.306 [-0.168, +0.898] | -13.428 [-15.585, -11.477] |
+| mean worker | one source | 16.59 [13.90, 19.77] | +13.734 [+11.363, +16.456] | - |
+
+`AgreementROVER` had 0.306 points more errors than `OneCoinROVER(labels=3)` [-0.168, +0.898]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
 ## Limits
 
 - The consensus is the vote of the sources, so a source that agrees with the majority gets a high accuracy, whether the majority is right or not. Shared errors pull the weights toward the majority, as they do for [OneCoinROVER](OneCoinROVER.md). Use the class only with sources that err on their own.

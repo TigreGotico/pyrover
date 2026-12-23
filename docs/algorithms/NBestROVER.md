@@ -80,12 +80,30 @@ The text is scored as published. Of the 14,038 tokens of the first hypotheses of
 
 The script writes `docs/data/nbest.json`. `WORK` keeps the partial results, so a second start continues the run. `--dry` runs the script on invented lists.
 
+| System | Kind | Word error rate, 95 % interval | Difference to the first hypothesis, 95 % interval |
+| :--- | ---: | ---: | ---: |
+| the first hypothesis | comparator | 6.03 [5.22, 6.89] | - |
+| `NBestROVER` | main | 6.10 [5.29, 6.96] | +0.071 [+0.000, +0.148] |
+| `MBRDecoding` | exploratory | 6.10 [5.29, 6.96] | +0.071 [+0.000, +0.148] |
+| `MBRSelect` | exploratory | 6.10 [5.29, 6.96] | +0.071 [+0.000, +0.148] |
+| best hypothesis of the list | bound, needs the reference | 4.56 [3.83, 5.36] | -1.469 [-1.752, -1.196] |
+
+`NBestROVER` had 0.071 points more errors than the first hypothesis [+0.000, +0.148], p = 0.097799. After the Holm correction over the 18 main comparisons (Holm p = 0.586794), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
+
+`NBestROVER`, `MBRDecoding` and `MBRSelect` have the same word error rate, interval and difference. The file holds no outputs, so it does not show that they give the same output on each list.
+
+The factor of the score is 50, the largest value of the grid. A wider grid can give another factor.
+
+![Word error rate on N-best lists: the first hypothesis 6.03 %, NBestROVER 6.10 %, and the best hypothesis of each list 4.56 %.](../img/nbest.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/nbest.json`.
+
 ## Limits
 
 - No reader for an N-best file format exists. The caller builds each `NBestList`.
 - The scores must be log scores. Probabilities give wrong posteriors.
 - The alignment of many hypotheses is slower than the alignment of the 1-best texts: the cost grows with the total number of hypotheses ([performance](../performance.md)).
-- No measurement of this class exists.
+- One run on the lists of one recogniser measures this class.
 
 ## Source
 

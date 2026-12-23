@@ -92,9 +92,25 @@ The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the 
 
 The class gets the outputs with one label in each overlap, and VB is scored as it is.
 
-`MultiAnchorDOVER` had 0.060 points more errors than `DOVER` [+0.005, +0.127]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.109. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+`MultiAnchorDOVER` had 0.060 points more errors than `DOVER()` [+0.005, +0.127], p = 0.109375. The interval does not hold 0, but the sign-flip test with the Holm correction decides. After the Holm correction over the 18 main comparisons (Holm p = 0.586794), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
 On these outputs, the run gives no reason to take this class in place of [DOVER](DOVER.md). It needs N + 1 runs of `DOVER`.
+
+## Run on simulated data
+
+The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+All rows of this section are exploratory.
+
+In the rows "other label names", each source has its own label names, which is the case of the classes that map them. The five sources have one quality and independent errors, so a vote against the best source is favoured by construction.
+
+| Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| other label names | `MultiAnchorDOVER` | diarization error | 9.92 [9.65, 10.19] | -0.048 [-0.270, +0.198] to `DOVER` | -17.609 [-18.310, -16.944] |
+| other label names | `DOVER` | diarization error | 9.97 [9.71, 10.23] | - | -17.561 [-18.193, -16.936] |
+| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.561 [+16.936, +18.193] to `DOVER` | - |
 
 ## Limits
 
