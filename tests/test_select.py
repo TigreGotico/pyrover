@@ -16,6 +16,7 @@ import pyrover
 from pyrover import (
     ConfidenceSelect,
     ConfusionNetworkCombination,
+    ConsensusMT,
     EmbeddingSelect,
     Hypothesis,
     HybridSelect,
@@ -634,3 +635,38 @@ def test_hybrid_with_split_merge_keeps_the_sources_as_written(min_agreement):
     if min_agreement:
         assert (chosen.index, chosen.text) == (0, "new york is big")
         assert chosen.scores == MBRSelect().combine(texts).scores
+
+
+MOVED = ["we met last night at the park", "we met at the park last night", "last night we met at a park"]
+
+
+@pytest.mark.parametrize("skeleton", ["mbr", "given", "all", 2])
+@pytest.mark.parametrize("index, weights", [(0, [3, 1, 1]), (1, [1, 3, 1]), (2, [1, 1, 3])])
+def test_hybrid_with_consensus_mt_returns_a_source_as_written(skeleton, index, weights):
+    # ConsensusMT moves the words of the sources to the order of its skeleton. 3 of 5 votes make the MBR choice.
+    rover = ConsensusMT(skeleton=skeleton, primary_bonus=1.0 if skeleton == "all" else 0.0)
+    chosen = HybridSelect(rover, min_agreement=1).combine(MOVED, weights)
+    assert (chosen.index, chosen.text) == (index, MOVED[index])
+    assert [" ".join(t.value for t in h.tokens) for h in chosen.sources] == MOVED
+    assert [h.weight for h in chosen.sources] == weights
+    vote = HybridSelect(rover, min_agreement=0).combine(MOVED, weights)
+    assert (vote.index, vote.text) == (None, rover(MOVED, weights))
+
+
+def test_hybrid_with_consensus_mt_keeps_the_normalizer():
+    rover = ConsensusMT(normalizer=lambda t: replace(t, value=t.value.lower()))
+    chosen = HybridSelect(rover, min_agreement=1).combine([MOVED[0], MOVED[1], MOVED[2].upper()], [1, 1, 3])
+    assert (chosen.index, chosen.text) == (2, MOVED[2])
+
+
+def test_hybrid_reads_the_sources_as_written_for_a_subclass_of_consensus_mt():
+    class Mine(ConsensusMT):
+        pass
+
+    chosen = HybridSelect(Mine(), min_agreement=1).combine(MOVED, [1, 1, 3])
+    assert (chosen.index, chosen.text) == (2, MOVED[2])
+
+
+def test_the_network_of_consensus_mt_has_its_originals_without_sources():
+    network = ConsensusMT().combine([]).network
+    assert (network.skeleton, network.originals) == (None, ())

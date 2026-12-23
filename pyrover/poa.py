@@ -8,7 +8,7 @@ import heapq
 from array import array
 from collections.abc import Hashable, Sequence
 
-from pyrover.costs import Cost, UntimedToken, ZeroOne
+from pyrover.costs import Cost, UntimedSource, UntimedToken, ZeroOne
 from pyrover.network import Network, Slot, default_key
 from pyrover.rover import ROVER
 from pyrover.tokens import Hypothesis
@@ -159,8 +159,7 @@ class POAligner:
             try:
                 aligned = graph.align(source, self.cost) if source else [None] * len(hypothesis.tokens)
             except UntimedToken as error:
-                i, token = next((i, t) for i, t in enumerate(hypothesis.tokens) if t.start is None or t.end is None)
-                raise ValueError(f"source {source}, token {i} ({token.value!r}) has no times") from error
+                raise UntimedSource.first(source, hypothesis.tokens) from error
             graph.add(source, aligned)
             net.order += (source,)
         net.slots = graph.slots()

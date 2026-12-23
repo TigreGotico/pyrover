@@ -394,6 +394,7 @@ class ConsensusMT(ROVER):
         if not sources:
             network = ProgressiveAligner().build([])
             network.skeleton = None
+            network.originals = ()
             return network
         cache: dict = {}  # TER of each ordered pair, once for this network
         if skeleton is None:
@@ -404,6 +405,7 @@ class ConsensusMT(ROVER):
         order = [skeleton, *(i for i in range(len(reordered)) if i != skeleton)]
         network = ProgressiveAligner(order=lambda _: order).build(reordered)
         network.skeleton = skeleton
+        network.originals = tuple(sources)
         return network
 
     def _ter(self, sources, i: int, j: int, cache: dict) -> TER:

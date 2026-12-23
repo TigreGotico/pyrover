@@ -151,7 +151,26 @@ class CharCost(DistanceCost):
 
 
 class UntimedToken(ValueError):
-    """A token to align has no times. `ProgressiveAligner.build` adds the source and the token index."""
+    """A token to align has no times. The aligner turns it into an `UntimedSource`."""
+
+
+class UntimedSource(ValueError):
+    """A token of the source at index `source` has no times. `detail` is the message without the source."""
+
+    source: int
+    detail: str
+
+    @classmethod
+    def at(cls, source: int, index: int, token) -> UntimedSource:
+        detail = f"token {index} ({token.value!r}) has no times"
+        error = cls(f"source {source}, {detail}")
+        error.source, error.detail = source, detail
+        return error
+
+    @classmethod
+    def first(cls, source: int, tokens) -> UntimedSource:
+        """The error for the first token of `tokens` without times."""
+        return cls.at(source, *next((i, t) for i, t in enumerate(tokens) if t.start is None or t.end is None))
 
 
 class TimeCost(Cost):
@@ -259,7 +278,7 @@ class TimeCost(Cost):
             for i in indexes:
                 token = net.sources[source].tokens[i]
                 if token.start is None or token.end is None:
-                    raise ValueError(f"source {source}, token {i} ({token.value!r}) has no times")
+                    raise UntimedSource.at(source, i, token)
         raise ValueError("a slot has no token with times")
 
 

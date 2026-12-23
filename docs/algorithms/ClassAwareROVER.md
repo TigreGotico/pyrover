@@ -25,7 +25,7 @@ pyrover uses p_ig for the label l, with g the class of l. A candidate of the cla
 - The null has the class `"null"`. The names `other` and `null` are reserved. Accuracies that the caller sets need exactly the classes of the mapping, `other` and `null`, for each source. The assignment of other accuracies raises `ValueError`.
 - A key of two or more values (an n:1 cell) has the class of its first value.
 
-During `fit`, the class of a slot is the class of the key of the reference in that slot. In the vote, it is the class of the key of the candidate.
+During `fit`, the class of a slot is the class of the key of the reference in that slot. In the vote, it is the class of the key of the candidate. With a custom network key, `classes` must thus hold the values that the key gives, and not the words of the sources. With a key that folds case, the class `{"NOT"}` stays empty. This differs from `Protect`, which also reads the words.
 
 ### The fit
 

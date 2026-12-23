@@ -225,7 +225,7 @@ The means are 3.90 % against 3.76 % for the equal sources, and 2.21 % against 2.
 - The `null_threshold` option is not measured here.
 - `tune.select(..., fit=True)` chooses the parameters of each fold by the WER on the training part of that fold, so it can prefer a small `l2`. The held-out WER that it reports is not affected.
 - An alignment error counts as a wrong word of the sources.
-- With `TimeCost`, the reference needs times too.
+- With `TimeCost`, the reference needs times too. The error of `fit` names the item of an untimed reference.
 
 ## Source
 

@@ -43,7 +43,7 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 
 With a `MemberGaps` rule, a source that is silent in a slot has no cell there, so the slot is not in its `n_i`. The reference is never silent. A word that only the reference has makes no slot in a vote, so it does not count in the length of a gap.
 
-With `TimeCost`, the reference needs times too, or the cost needs `untimed`.
+With `TimeCost`, the reference needs times too, or the cost needs `untimed`. An error names the item and the untimed sequence, for example `the reference of item 0, token 0 ('a') has no times`.
 
 ## Parameters
 

@@ -113,8 +113,9 @@ class Result:
 
     def _allowed_cuts(self, min_gap: float) -> list[int]:
         n = len(self.decisions)
-        single = [len(d.candidates) == 1 for d in self.decisions]
-        cuts = [b for b in range(1, n) if single[b - 1] and single[b]]
+        silent = _silent_sources(self)
+        agreed = [self._agreed(j, silent.get(j, ())) for j in range(n)]
+        cuts = [b for b in range(1, n) if agreed[b - 1] and agreed[b]]
         if min_gap <= 0:
             return cuts
         inf = math.inf
@@ -136,6 +137,17 @@ class Result:
                     if t.start is not None and t.end is not None:
                         start_from[j] = min(start_from[j], t.start)
         return [b for b in cuts if end_before[b] > -inf and start_from[b] < inf and _is_pause(end_before[b], start_from[b], min_gap)]
+
+    def _agreed(self, j: int, silent) -> bool:
+        """The slot has one candidate, and no source that is not silent wrote anything else."""
+        d = self.decisions[j]
+        if len(d.candidates) != 1:
+            return False
+        heard = [s for s in d.cells if s not in silent]
+        if len(d.candidates[0].sources) == len(heard):
+            return True
+        net = self.network
+        return len({net.key(net.values_of(s, d.cells[s])) for s in heard}) == 1
 
     def _chunk(self, s: int, b: int, low: list, high: list) -> Result:
         parent = self.network
@@ -163,6 +175,15 @@ class Result:
         ends = [t for t in high[s:b] if t is not None]
         span = (s, b, min(starts), max(ends)) if starts else (s, b, None, None)
         return type(self)(decisions, network, self.detokenizer, gaps, self.dropped, span)
+
+
+def _silent_sources(result: Result) -> dict[int, set[int]]:
+    """Slot index -> the sources that are silent in it (the member gaps of the result)."""
+    silent: dict[int, set[int]] = {}
+    for source, first, last in result.gaps:
+        for j in range(first, last + 1):
+            silent.setdefault(j, set()).add(source)
+    return silent
 
 
 def _check_number(name: str, value: Any, low: float, *, strict: bool) -> None:

@@ -7,7 +7,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from itertools import product
 
-from pyrover.costs import Cost, UntimedToken, ZeroOne
+from pyrover.costs import Cost, UntimedSource, UntimedToken, ZeroOne
 from pyrover.metrics import edit_counts, sum_of_pairs
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.tokens import Hypothesis
@@ -410,9 +410,7 @@ class ProgressiveAligner:
                     steps = align(net.sources[s].tokens, net.slots, self.cost, net, self.prefer, self.boundary,
                                   self.anchor, self.exact_cells)
                 except UntimedToken as error:
-                    i, token = next((i, t) for i, t in enumerate(net.sources[s].tokens)
-                                    if t.start is None or t.end is None)
-                    raise ValueError(f"source {s}, token {i} ({token.value!r}) has no times") from error
+                    raise UntimedSource.first(s, net.sources[s].tokens) from error
                 net.merge(s, steps)
         return net
 
@@ -454,8 +452,8 @@ class StarAligner:
         sums = _centroid_sums(net.sources)
         centre = min(range(len(sums)), key=lambda i: (sums[i], *_canonical_key(i, net.sources)))
         net.seed(centre)
-        alone = Network([net.sources[centre]], self.key)
-        alone.seed(0)
+        alone = Network(net.sources, self.key)
+        alone.seed(centre)
         for s in range(len(hypotheses)):
             if s != centre:
                 net.merge(s, self._steps(net, alone, centre, s))
@@ -465,8 +463,7 @@ class StarAligner:
         try:
             return align(tokens, slots, self.cost, net, anchor=self.anchor, exact_cells=self.exact_cells)
         except UntimedToken as error:
-            i, token = next((i, t) for i, t in enumerate(source.tokens) if t.start is None or t.end is None)
-            raise ValueError(f"source {s}, token {i} ({token.value!r}) has no times") from error
+            raise UntimedSource.first(s, source.tokens) from error
 
     def _steps(self, net, alone, centre, s):
         """Steps that merge source `s` into `net`: the alignment with the centre alone, then each run of
@@ -587,8 +584,7 @@ class IterativeAligner:
             steps = align(work.sources[s].tokens, work.slots, base.cost, work, prefer, boundary,
                           base.anchor, base.exact_cells)
         except UntimedToken as error:
-            i, token = next((i, t) for i, t in enumerate(work.sources[s].tokens) if t.start is None or t.end is None)
-            raise ValueError(f"source {s}, token {i} ({token.value!r}) has no times") from error
+            raise UntimedSource.first(s, work.sources[s].tokens) from error
         work.merge(s, steps, position)
         if self.keep == "better" and sum_of_pairs(work) >= sum_of_pairs(net):
             return net

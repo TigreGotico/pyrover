@@ -63,9 +63,21 @@ Protect(classes, action="flag", anchor="heaviest", mask="<?>")
 
 `classes` maps a class name to a collection of values or to a predicate `value -> bool`. A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none.
 
+The values of a candidate are:
+
+- the token values of the cells of its supporters, each form included. With a key that folds case, `NOT` and `not` are two forms of one candidate, and the class `{"NOT"}` protects it.
+- the values of its key. With the same key, the class `{"not"}` protects a candidate that all supporters wrote as `NOT`. A predicate gets the values of the key too.
+- under `SplitMergeROVER`, the words that a source wrote before a join. The class `{"not"}` protects the candidate `cannot` that a source wrote as `can not`. A token that the `convention` table changed has two sets of words: those that the source wrote, and those of the canonical form.
+
 ### Rules
 
+The rule is: a protected word is in dispute. The flag does not say that the output lost the word.
+
 - A decision with two or more candidates, of which at least one is protected, has a critical disagreement. It gets the flag `critical_disagreement`.
+- A custom key can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement too. When all forms of the candidate are protected, or its key is, the forms are one word for the key, and nothing is in dispute. So do not use a key that gives one key to two protected words that differ in meaning, such as two numbers.
+- Under `SplitMergeROVER`, a join can put different words in one candidate, for example `not able` and `notable`. A decision with this candidate only has a critical disagreement when two of its sources wrote different protected words, or when a source wrote a protected word and the output does not hold it. So `can not` against `cannot` has one for the class `{"not"}`, also when the output is `can not`. The same rule applies when the spelling of the whole text splits a protected `notable` into `not able`. When the `convention` table gives both sources the same protected words, nothing is in dispute.
+- A word whose key is `None` is no word for the vote. When all sources wrote such a word, it goes away with no flag. When the reference source wrote a protected one, the slot has no reference cell.
+- Some classes leave a word out of the candidates: `LVROVER` a word off its path, `CharROVER` the reject character, and `TagPairROVER` and `WPDVROVER` a tag that the model scores 0. When a source wrote such a word in the slot, the word is protected, and the output of the decision does not hold it, the decision has a critical disagreement. It can have one candidate only.
 - The reference cell is the cell of the one source with the largest weight. When two or more sources share the largest weight, there is no reference cell. With `anchor` set to a source index (of `network.sources`) or a source name, the reference cell is the cell of that source. A source named `"heaviest"` cannot be selected by name. An `anchor` that is not exactly one source raises `ValueError` with the two messages of [keep_anchor](#keep_anchor). `Protect` checks the anchor on every call, with every action.
 - On a critical disagreement, when the reference cell exists and its key differs from the key of the decision, the decision gets the flag `critical_override`.
 - A reference cell whose key is not one of the candidates has the same effect. `LVROVER` counts only the tokens on its path, so the reference token can be off the path. The same holds for a named reference source that `LVROVER` dropped: it is silent in every slot.
@@ -78,12 +90,16 @@ The flags describe the vote. The policy sets them before the action changes the 
 | Action | On a critical disagreement |
 | :--- | :--- |
 | `"flag"` | Only the flags. |
-| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the reference cell differs from the vote, the decision also switches to the candidate of the reference cell. |
+| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the reference cell differs from the vote, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
 | `"abstain"` | The decision becomes the mask token `mask`, as with `Abstain(outcome="mask")`. It gets `abstained`. |
+
+A reference cell that is not a candidate is no reference cell. So `"keep_anchor"` keeps the output of the vote there, with `critical_disagreement` and no `kept_anchor`: the class left the word out on purpose. `"abstain"` masks the slot.
+
+Two kinds of text are in no slot, so a protected word in them gives no flag: a source that the engine dropped (`Result.dropped`, for `LVROVER` by its token count and for `NBestROVER` with a posterior of 0), and the characters after the end of a region of `CharROVER(region="left")`.
 
 ### Output times after a switch
 
-A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate come from its output form, and keep their own times when a supporter of that form has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined` and `unproposed` of the old winner do not stay. A switch to a candidate with no source (see [contract](contract.md)) sets `unproposed`. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
+A switch uses rules 1 and 2 of the output times, as the vote does. The tokens of the new candidate come from its output form (or from the form of the reference cell, see [Actions](#actions)), and keep their own times when a supporter of that form has times. Otherwise they take the span of the timed cell with the largest source weight, and the decision gets `time_borrowed`. The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined` and `unproposed` of the old winner do not stay. A switch to a candidate with no source (see [contract](contract.md)) sets `unproposed`. Under `SplitMergeROVER`, a candidate that is a joined word gives the words that its supporter wrote, not the respelled form of the vote. When the token of the supporter came from the `convention` table, the switch gives the words of the canonical form and sets the flag `convention`. See [times](times.md).
 
 ## Arbitrate
 
@@ -257,11 +273,13 @@ Measure the judge on your data with [`edit_counts`](metrics.md) and the [paired 
 Blend(scorer, threshold=5.0, protect=None)
 ```
 
-`scorer(decision, network)` returns a mapping from candidate key to a score. A higher score is better, for example a log probability. A key that is not a candidate is ignored, because the output takes only candidate words. A candidate that the scorer leaves out has no score, and the scorer cannot choose it. `protect` is `None` or a `classes` mapping as in `Protect`.
+`scorer(decision, network)` returns a mapping from candidate key to a score. A higher score is better, for example a log probability. A key that is not a candidate is ignored, because the output takes only candidate words. A candidate that the scorer leaves out has no score, and the scorer cannot choose it. `protect` is `None` or a `classes` mapping as in `Protect`, with the same rule for a protected candidate.
 
 ### Rules
 
 Let `v` be the key of the decision, after earlier policies. Let `s` be the scored candidate with the highest score. The earlier candidate in the ranking wins an equal score.
+
+`protect` guards the candidates only. A word that the class left out of the candidates is lost in the vote, not by the scorer, so `Blend` gives no flag for it. `Protect` does.
 
 1. When no candidate has a score, or `s` equals `v`, nothing changes.
 2. When `protect` is given and `v` or `s` is protected, nothing changes. The decision gets `scorer_blocked`.

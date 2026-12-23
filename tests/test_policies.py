@@ -10,19 +10,25 @@ from pyrover import (
     LVROVER,
     ROVER,
     Abstain,
+    Arbitrate,
     AvgConfidenceROVER,
     BayesROVER,
     Blend,
+    CharROVER,
     CrowdKitROVER,
     FrequencyVoter,
     Hypothesis,
     MemberGaps,
+    ProgressiveAligner,
     Protect,
     Span,
     SplitMergeROVER,
+    TagPairROVER,
     Token,
+    WPDVROVER,
 )
-from pyrover.policies import _protected
+from pyrover.network import default_key
+from pyrover.policies import _Protected
 from pyrover.voting import form
 
 T = Token
@@ -550,11 +556,11 @@ def test_protect_ignores_unprotected_and_single_candidate_slots():
 
 
 def test_protect_classes_are_collections_or_predicates():
-    assert _protected(CLASSES, "sette") and _protected(CLASSES, "12") and _protected(CLASSES, "senza")
-    assert not _protected(CLASSES, "porta") and not _protected(CLASSES, None)
-    assert _protected(CLASSES, Span(("la", "destra")))
-    assert not _protected(CLASSES, Span(("la", "porta")))
-    assert _protected({"list": ["x"], "tuple": ("y",)}, "y")
+    assert _Protected(CLASSES).key("sette") and _Protected(CLASSES).key("12") and _Protected(CLASSES).key("senza")
+    assert not _Protected(CLASSES).key("porta") and not _Protected(CLASSES).key(None)
+    assert _Protected(CLASSES).key(Span(("la", "destra")))
+    assert not _Protected(CLASSES).key(Span(("la", "porta")))
+    assert _Protected({"list": ["x"], "tuple": ("y",)}).key("y")
 
 
 def test_protect_unknown_action_and_anchor():
@@ -866,3 +872,317 @@ def test_a_policy_reads_vote_weights_and_not_underflowed_scores(policy, text):
     # 501 sources say a and 500 say b; the posteriors underflow and b wins the vote
     words = ["a"] * 501 + ["b"] * 500
     assert BayesROVER([0.02] * 1000 + [0.022], policies=[policy])(words) == text
+
+
+# --- the words of a network with a custom key ---
+
+
+def folded(values):
+    return " ".join(values).lower() if values else None
+
+
+def negation(values):
+    """One key for every negation."""
+    if not values:
+        return None
+    word = " ".join(values).lower()
+    return "NEG" if word in ("not", "no", "never") else word
+
+
+def keyed(key, policy):
+    return ROVER(aligner=ProgressiveAligner(key=key), policies=[policy])
+
+
+LOUD = ["pain is NOT acute", "pain is now acute", "pain is now acute"]
+LOUD_WEIGHTS = [2, 1.5, 1.5]
+NOT_CLASSES = [{"negation": {"NOT"}}, {"negation": lambda v: v == "NOT"}]
+
+
+@pytest.mark.parametrize("classes", NOT_CLASSES)
+@pytest.mark.parametrize("key", [None, folded, negation])
+def test_protect_reads_the_words_and_not_only_the_key(classes, key):
+    flagged = keyed(key, Protect(classes)).combine(LOUD, LOUD_WEIGHTS)
+    assert flagged.text == "pain is now acute"
+    assert flagged.decisions[2].flags == {"critical_disagreement", "critical_override"}
+    kept = keyed(key, Protect(classes, "keep_anchor")).combine(LOUD, LOUD_WEIGHTS)
+    assert (kept.text, kept.decisions[2].flags) == ("pain is NOT acute", {"critical_disagreement", "kept_anchor"})
+    masked = keyed(key, Protect(classes, "abstain")).combine(LOUD, LOUD_WEIGHTS)
+    assert masked.text == "pain is <?> acute"
+    assert "critical_override" in masked.decisions[2].flags
+
+
+@pytest.mark.parametrize("classes", [{"n": {"not"}}, {"n": lambda v: v == "not"}])
+def test_protect_still_reads_the_key(classes):
+    # no source wrote "not"; the folded key is "not"
+    result = keyed(folded, Protect(classes, "keep_anchor")).combine(LOUD, LOUD_WEIGHTS)
+    assert result.text == "pain is NOT acute"
+
+
+@pytest.mark.parametrize("classes", NOT_CLASSES)
+def test_protect_with_a_custom_key_and_a_null_winner(classes):
+    result = keyed(folded, Protect(classes, "keep_anchor")).combine(["is NOT", "is", "is"], LOUD_WEIGHTS)
+    assert ROVER(aligner=ProgressiveAligner(key=folded))(["is NOT", "is", "is"], LOUD_WEIGHTS) == "is"
+    assert result.text == "is NOT"
+    # the other way round: the vote has the protected word, and the reference is silent on it
+    result = keyed(folded, Protect(classes)).combine(["is", "is NOT", "is NOT"], LOUD_WEIGHTS)
+    assert result.text == "is NOT"
+    assert result.decisions[1].flags == {"critical_disagreement", "critical_override"}
+
+
+def test_protect_finds_the_protected_form_of_any_supporter():
+    # "not" and "NOT" are one candidate with 2 + 1; "now" has 3.5. The last source alone wrote the listed form.
+    result = keyed(folded, Protect({"n": {"NOT"}})).combine(["not", "now", "NOT"], [2, 3.5, 1])
+    assert result.text == "now"
+    assert result.decisions[0].flags == {"critical_disagreement"}
+
+
+def test_keep_anchor_does_not_lose_the_protected_form_of_the_reference_to_a_heavier_form():
+    # The candidate "not" has the forms NOT (2) and not (1.5 + 1.5); "now" has 5.4 in four sources.
+    sources, weights = ["NOT", "not", "not"] + ["now"] * 4, [2, 1.5, 1.5] + [1.35] * 4
+    assert keyed(folded, Protect({"n": {"NOT"}})).combine(sources, weights).text == "now"
+    kept = keyed(folded, Protect({"n": {"NOT"}}, "keep_anchor")).combine(sources, weights)
+    assert (kept.text, kept.decisions[0].key) == ("NOT", "not")
+    # the vote already has the candidate of the reference, in the other form
+    kept = keyed(folded, Protect({"n": {"NOT"}}, "keep_anchor")).combine(["NOT", "not", "not", "now"], [2, 1.5, 1.5, 1])
+    assert (kept.text, kept.decisions[0].flags) == ("NOT", {"critical_disagreement", "kept_anchor"})
+
+
+def test_protect_when_the_key_puts_a_protected_and_another_word_in_one_candidate():
+    def first(values):
+        return values[0][:2].lower() if values else None
+
+    sources = ["is NOT", "is now", "is now"]
+    plain = ROVER(aligner=ProgressiveAligner(key=first)).combine(sources, LOUD_WEIGHTS)
+    assert (plain.text, len(plain.decisions[1].candidates)) == ("is now", 1)
+    flagged = keyed(first, Protect({"n": {"NOT"}})).combine(sources, LOUD_WEIGHTS)
+    assert flagged.decisions[1].flags == {"critical_disagreement"}
+    kept = keyed(first, Protect({"n": {"NOT"}}, "keep_anchor")).combine(sources, LOUD_WEIGHTS)
+    assert kept.text == "is NOT"
+    # all forms are protected: the key says that they are one word, and nothing is in dispute
+    agreed = keyed(folded, Protect({"n": lambda v: v.lower() == "not"}, "abstain")).combine(["NOT", "not", "not"])
+    assert (agreed.text, agreed.decisions[0].flags) == ("not", set())
+
+
+@pytest.mark.parametrize("classes", NOT_CLASSES)
+@pytest.mark.parametrize("key", [None, folded, negation])
+def test_blend_blocks_a_protected_word_under_a_custom_key(classes, key):
+    of = key or (lambda values: values[0])
+    against = Blend(lambda d, net: {of(("now",)): 9.0, of(("NOT",)): 0.0}, protect=classes)
+    result = keyed(key, against).combine(["is NOT", "is NOT", "is now"])
+    assert (result.text, result.decisions[1].flags) == ("is NOT", {"scorer_blocked"})
+    towards = Blend(lambda d, net: {of(("now",)): 0.0, of(("NOT",)): 9.0}, protect=classes)
+    result = keyed(key, towards).combine(["is now", "is now", "is NOT"])
+    assert (result.text, result.decisions[1].flags) == ("is now", {"scorer_blocked"})
+
+
+def test_blend_blocks_the_removal_of_a_protected_word_under_a_custom_key():
+    remove = Blend(lambda d, net: {None: 9.0, "not": 0.0}, protect={"n": {"NOT"}})
+    result = keyed(folded, remove).combine(["is NOT", "is NOT", "is"])
+    assert (result.text, result.decisions[1].flags) == ("is NOT", {"scorer_blocked"})
+
+
+def test_protect_sees_a_protected_word_that_a_join_hides():
+    # "can not" joins to "cannot", the word of the second source; "can" outvotes both
+    sources = ["we can not go", "we cannot go", "we can go", "we can go"]
+    rover = SplitMergeROVER(policies=[Protect({"negation": {"not"}})])
+    result = rover.combine(sources, weights=[1, 1, 1.5, 1.5])
+    assert result.text == "we can go"
+    assert "critical_disagreement" in result.decisions[1].flags
+
+
+# --- a protected word that the class left out of the candidates ---
+
+NOT = {"n": {"NOT"}}
+
+
+def lv(action="flag", classes=NOT, sources=("a b", "a b", "x NOT"), **kwargs):
+    return LVROVER(policies=[Protect(classes, action, **kwargs)]).combine(list(sources))
+
+
+@pytest.mark.parametrize("classes", [NOT, {"n": lambda v: v == "NOT"}])
+def test_protect_flags_a_protected_word_that_lvrover_left_off_its_path(classes):
+    # "x" loses slot 0, so the "NOT" of the same source is no candidate of slot 1.
+    plain = LVROVER().combine(["a b", "a b", "x NOT"])
+    assert [c.key for c in plain.decisions[1].candidates] == ["b"]
+    result = lv(classes=classes)
+    assert (result.text, [d.flags for d in result.decisions]) == ("a b", [set(), {"critical_disagreement"}])
+
+
+def test_protect_actions_on_a_word_that_is_no_candidate():
+    # source 2 is the reference and its cell is no candidate: there is no reference cell, and the text stays
+    kept = lv("keep_anchor", anchor=2, sources=("a b", "a b", "x NOT", "a b"))
+    assert (kept.text, kept.decisions[1].flags) == ("a b", {"critical_disagreement"})
+    # source 0 is the reference, and the vote has its word
+    kept = lv("keep_anchor", anchor=0)
+    assert (kept.text, kept.decisions[1].flags) == ("a b", {"critical_disagreement", "kept_anchor"})
+    masked = lv("abstain")
+    assert (masked.text, masked.decisions[1].flags) == ("a <?>", {"critical_disagreement", "abstained"})
+
+
+def test_protect_flags_a_protected_reject_character():
+    rover = CharROVER(region="left", reject="~", policies=[Protect({"mark": {"~"}})])
+    result = rover.combine(["ab", "ab", "a~"])
+    assert (result.text, [d.flags for d in result.decisions]) == ("ab", [set(), {"critical_disagreement"}])
+    # all sources gave the reject character, so it is the output
+    assert [d.flags for d in rover.combine(["a~", "a~"]).decisions] == [set(), set()]
+
+
+@pytest.mark.parametrize("engine", [TagPairROVER, WPDVROVER])
+def test_protect_flags_a_protected_tag_that_the_model_scores_zero(engine):
+    rover = engine(policies=[Protect({"verb": {"V"}})]).fit([["N N", "V N"]], ["N N"])
+    result = rover.combine(["N N", "N V"])
+    assert result.text == "N N"
+    assert [d.flags & {"critical_disagreement"} for d in result.decisions] == [set(), {"critical_disagreement"}]
+
+
+def test_protect_gives_no_sign_for_a_silent_source_or_a_word_that_the_output_holds():
+    # the member gap of source 2 is no cell with a word
+    result = ROVER(gaps=MemberGaps(1), policies=[Protect(NOT)]).combine(["a b", "a b", "a"])
+    assert [d.flags & {"critical_disagreement"} for d in result.decisions] == [set(), set()]
+    # slot 1 has the candidates b and c, and the judge puts the word of the last source back before Protect runs
+    judge = Arbitrate(lambda span: ("NOT",), min_margin=0.4)
+    result = LVROVER(policies=[judge, Protect(NOT)]).combine(["a b", "a b", "a c", "x NOT"])
+    assert (result.text, result.decisions[1].flags) == ("a NOT", {"arbitrated"})
+
+
+def test_blend_does_not_see_a_word_that_is_no_candidate():
+    # slot 1 has the candidates b and c; "NOT" lost its place in the vote, and the scorer takes nothing away
+    sources = ["a b", "a b", "a c", "x NOT"]
+    scorer = lambda d, net: {"b": 0.0, "c": 9.0}
+    result = LVROVER(policies=[Blend(scorer, protect=NOT)]).combine(sources)
+    assert (result.text, result.decisions[1].flags) == ("a c", {"scorer_override"})
+    result = LVROVER(policies=[Protect(NOT), Blend(scorer, protect=NOT)]).combine(sources)
+    assert result.decisions[1].flags == {"critical_disagreement", "scorer_override"}
+
+
+# --- the words that a join hides inside one candidate ---
+
+DENIAL = {"n": {"not"}}
+
+
+def joined(sources, weights, action="flag", classes=DENIAL, engine=None, **kwargs):
+    options = {} if engine is None else engine
+    return SplitMergeROVER(policies=[Protect(classes, action, **kwargs)], **options).combine(sources, weights)
+
+
+@pytest.mark.parametrize("classes", [DENIAL, {"n": lambda v: v == "not"}])
+@pytest.mark.parametrize("align21", [False, True])
+def test_protect_flags_a_protected_word_inside_a_joined_candidate(align21, classes):
+    sources, weights, engine = ["is not able", "is notable", "is notable"], [2, 1.5, 1.5], {"align21": align21}
+    plain = SplitMergeROVER(align21=align21).combine(sources, weights)
+    assert (plain.text, len(plain.decisions[1].candidates)) == ("is notable", 1)
+    flagged = joined(sources, weights, "flag", classes, engine)
+    assert (flagged.text, flagged.decisions[1].flags) == ("is notable", {"joined", "critical_disagreement"})
+    kept = joined(sources, weights, "keep_anchor", classes, engine)
+    assert (kept.text, kept.decisions[1].flags) == ("is not able", {"critical_disagreement", "kept_anchor"})
+    masked = joined(sources, weights, "abstain", classes, engine)
+    assert (masked.text, masked.decisions[1].flags) == ("is <?>", {"critical_disagreement", "abstained"})
+
+
+@pytest.mark.parametrize("sources, weights, anchor", [
+    (["is not able", "is notable", "is notable", "is now"], [2, 1.5, 1.5, 1], "heaviest"),
+    (["is not able", "is notable", "is now", "is now", "is now"], [1, 1.5, 1, 1, 1], 0),
+])
+def test_keep_anchor_keeps_the_protected_word_of_a_joined_anchor(sources, weights, anchor):
+    kept = joined(sources, weights, "keep_anchor", anchor=anchor)
+    assert (kept.text, kept.decisions[1].flags) == ("is not able", {"critical_disagreement", "kept_anchor"})
+
+
+def test_a_joined_candidate_is_in_dispute_also_when_the_output_keeps_the_word():
+    result = joined(["can not", "can not", "cannot"], [1, 1, 1])
+    assert (result.text, result.decisions[0].flags) == ("can not", {"joined", "split_merge", "critical_disagreement"})
+    # the listed word is the joined one, and the output is the split form
+    result = joined(["can not", "can not", "cannot"], [1, 1, 1], classes={"n": {"cannot"}})
+    assert (result.text, "critical_disagreement" in result.decisions[0].flags) == ("can not", True)
+    # both forms hold a protected word, and they are not the same word
+    both = {"n": {"not", "notable"}}
+    result = joined(["not able", "notable", "notable"], [2, 1.5, 1.5], "keep_anchor", both)
+    assert (result.text, result.decisions[0].flags) == ("not able", {"critical_disagreement", "kept_anchor"})
+
+
+def test_protect_flags_a_spelling_that_comes_from_another_slot():
+    # Slot 0 has one candidate, and its three sources wrote "not able". The last source is silent there. It has
+    # "notable" four times in later slots, and the heavier spelling of the whole text goes to every slot.
+    sources = ["not able p q r s"] * 3 + ["p q r s notable notable notable notable"]
+    engine = {"gaps": MemberGaps(1)}
+    first = SplitMergeROVER(**engine).combine(sources).decisions[0]
+    assert ([t.value for t in first.tokens], [c.sources for c in first.candidates]) == (["notable"], [(0, 1, 2)])
+    result = joined(sources, None, engine=engine)
+    assert "critical_disagreement" in result.decisions[0].flags
+    result = joined(sources, None, "keep_anchor", engine=engine, anchor=0)
+    assert result.text.startswith("not able p q r s")
+
+
+def test_protect_flags_a_word_that_the_spelling_of_another_slot_splits():
+    # Only source 0 wrote a word in the slot, "notable". The heavier spelling of the whole text is "not able".
+    sources = ["not able not able a notable", "now not able a", "now a b a", "not able b a"]
+    weights, engine, classes = [1.5, 3, 2, 1], {"gaps": MemberGaps(1)}, {"n": {"not", "notable"}}
+    last = SplitMergeROVER(**engine).combine(sources, weights).decisions[-1]
+    assert ([t.value for t in last.tokens], [c.sources for c in last.candidates]) == (["not", "able"], [(0,)])
+    result = joined(sources, weights, "flag", classes, engine)
+    assert "critical_disagreement" in result.decisions[-1].flags
+    result = joined(sources, weights, "keep_anchor", classes, engine, anchor=0)
+    assert [t.value for t in result.decisions[-1].tokens] == ["notable"]
+
+
+def test_a_convention_puts_two_written_words_in_one_candidate():
+    # the table gives the same words to both sources, so "not" is in no dispute
+    table = {"convention": {"cannot": "can not"}}
+    result = joined(["can not", "cannot"], None, engine=table)
+    assert (result.text, result.decisions[0].flags) == ("can not", {"joined", "convention"})
+    # the table takes the listed word out of the text
+    result = joined(["cannot", "cannot"], None, classes={"n": {"cannot"}}, engine=table)
+    assert (result.text, result.decisions[0].flags) == ("can not", {"convention", "critical_disagreement"})
+    # the output keeps the listed canonical word, and one source wrote another word
+    result = joined(["dr", "doctor"], None, classes={"n": {"doctor"}}, engine={"convention": {"dr": "doctor"}})
+    assert (result.text, result.decisions[0].flags) == ("doctor", {"convention"})
+
+
+# --- a key: its own values, None, and two protected forms ---
+
+
+def test_a_protected_key_makes_its_forms_one_word():
+    # one source wrote the listed "not", two wrote "NOT", and the key "not" is listed: no dispute
+    result = keyed(folded, Protect({"n": {"not"}}, "abstain")).combine(["not", "NOT", "NOT"])
+    assert (result.text, result.decisions[0].flags) == ("NOT", set())
+
+
+def test_keep_anchor_does_not_take_an_unprotected_form_of_the_reference():
+    # the reference wrote "uh", which the key puts with "NOT"; the output form is "NOT"
+    def key(values):
+        return "k" if values in (("uh",), ("NOT",)) else default_key(values)
+
+    result = keyed(key, Protect({"n": {"NOT"}}, "keep_anchor")).combine(["uh", "NOT", "NOT"], LOUD_WEIGHTS)
+    assert (result.text, result.decisions[0].flags) == ("NOT", {"critical_disagreement", "kept_anchor"})
+
+
+def test_keep_anchor_takes_the_protected_form_that_the_reference_wrote():
+    # "NOT" and "NO" are both listed, and the heavier form is "NO"; "now" makes the dispute
+    sources, weights = ["NOT", "NO", "NO", "now"], [2, 1.5, 1.5, 1]
+    listed = {"n": {"NOT", "NO"}}
+    assert keyed(negation, Protect(listed)).combine(sources, weights).text == "NO"
+    result = keyed(negation, Protect(listed, "keep_anchor")).combine(sources, weights)
+    assert (result.text, result.decisions[0].flags) == ("NOT", {"critical_disagreement", "kept_anchor"})
+
+
+@pytest.mark.parametrize("sources", [["a NOT", "a b", "a b"], ["a NOT", "a", "a"]])
+def test_keep_anchor_is_not_set_on_a_protected_word_with_the_key_none(sources):
+    def key(values):
+        return None if values == ("NOT",) else default_key(values)
+
+    vote = ROVER(aligner=ProgressiveAligner(key=key)).combine(sources, LOUD_WEIGHTS)
+    result = keyed(key, Protect(NOT, "keep_anchor")).combine(sources, LOUD_WEIGHTS)
+    assert result.text == vote.text
+    assert "critical_disagreement" in result.decisions[1].flags
+    assert "kept_anchor" not in result.decisions[1].flags
+
+
+@pytest.mark.parametrize("classes", [{"n": {"NOT"}, "side": {"left"}}, {"side": {"left"}, "n": {"NOT"}}])
+def test_a_word_that_is_no_candidate_is_tested_against_every_class(classes):
+    assert lv(classes=classes).decisions[1].flags == {"critical_disagreement"}
+
+
+def test_keep_anchor_tests_the_form_of_the_reference_against_every_class():
+    classes = {"side": {"left"}, "n": {"not"}}
+    kept = joined(["is not able", "is notable", "is notable"], [2, 1.5, 1.5], "keep_anchor", classes)
+    assert kept.text == "is not able"

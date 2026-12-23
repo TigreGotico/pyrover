@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from typing import NamedTuple
 
 from pyrover.align import ProgressiveAligner, align
-from pyrover.costs import ZeroOne
+from pyrover.costs import UntimedSource, UntimedToken, ZeroOne
 from pyrover.network import Network
 from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import _is_number, _source_list
@@ -157,9 +157,9 @@ class IROVER(ROVER):
                 raise ValueError(f"item {i} has {len(hyps)} sources, item 0 has {len(items[0])}")
         rows: list[list[float]] = []
         labels: list[int] = []
-        for hyps, reference in zip(items, references):
+        for item, (hyps, reference) in enumerate(zip(items, references)):
             network = self.align(hyps)
-            forms = self._reference_forms(network, reference)
+            forms = self._reference_forms(network, reference, item)
             for j, ranked in enumerate(self._rank_slots(network)):
                 if len(ranked) < 2 or j not in forms:
                     continue
@@ -185,12 +185,16 @@ class IROVER(ROVER):
             self._collecting = False
         return self._seen
 
-    def _reference_forms(self, network: Network, reference) -> dict[int, tuple]:
+    def _reference_forms(self, network: Network, reference, item: int) -> dict[int, tuple]:
         """Slot index -> the values of the reference in that slot, () for none. Slots that the reference does not fill 1:1 are absent."""
         tokens = self._sources([reference], [1.0])[0].tokens
         a = self.aligner
         if isinstance(a, ProgressiveAligner):
-            steps = align(tokens, network.slots, a.cost, network, a.prefer, a.boundary, a.anchor, a.exact_cells)
+            try:
+                steps = align(tokens, network.slots, a.cost, network, a.prefer, a.boundary, a.anchor, a.exact_cells)
+            except UntimedToken as error:
+                detail = UntimedSource.first(0, tokens).detail
+                raise ValueError(f"the reference of item {item}, {detail}") from error
         else:
             steps = align(tokens, network.slots, ZeroOne(), network)
         return {

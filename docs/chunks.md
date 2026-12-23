@@ -48,7 +48,22 @@ Any other value raises `ValueError`.
 
 ## Allowed cut
 
-A boundary `b` with `0 < b < n` is allowed when the decisions `b - 1` and `b` each have exactly one candidate. Here `n` is the number of decisions. A decision has one candidate when all sources agree, or when all sources are silent in the slot. A contested slot is thus never next to an inner cut, and a run of contested slots stays in one chunk. A contested first or last slot of the result is at the edge of the first or last chunk.
+A boundary `b` with `0 < b < n` is allowed when the slots `b - 1` and `b` are both agreed. Here `n` is the number of decisions. A slot is agreed when both of these hold:
+
+- Its decision has exactly one candidate.
+- The cells of all sources in the slot have one key. A null cell has the key `None`. A source that is silent in the slot (a member gap, see [Member gaps](gaps.md)) does not count.
+
+Every other slot is contested. A contested slot is thus never next to an inner cut, and a run of contested slots stays in one chunk.
+
+The second condition is for the classes that leave out candidates. In these three cases, a decision has one candidate, but the slot is contested:
+
+- `LVROVER`: a source wrote a word that is off the path.
+- `CharROVER(region="left", reject=...)`: one source gave the reject character, and another source gave a different character. A slot where all sources gave the reject character is agreed.
+- `TagPairROVER` and `WPDVROVER`: a source gave a tag that the model scores 0.
+
+For `ConfusionNetworkCombination`, the first condition is enough, because each word of a bin with a posterior above 0 is a candidate.
+
+A contested first or last slot of the result is at the edge of the first or last chunk.
 
 With `min_gap > 0`, the boundary needs a pause in the sources:
 

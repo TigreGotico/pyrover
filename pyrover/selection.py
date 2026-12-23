@@ -8,6 +8,7 @@ from typing import Any
 
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.metrics import edit_counts
+from pyrover.mt import ConsensusMT
 from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.splitmerge import _unjoin
@@ -225,7 +226,9 @@ class HybridSelect(Select):
         if not hyps:
             raise ValueError("no source to choose from")
         result = self.rover.combine(hyps, weights)
-        sources = tuple(_unjoin(h) for h in result.network.sources)
+        network = result.network
+        written = network.originals if isinstance(self.rover, ConsensusMT) else network.sources
+        sources = tuple(_unjoin(h) for h in written)
         agreement = _add(d.agreement for d in result.decisions) / len(result.decisions) if result.decisions else 1.0
         if agreement >= self.min_agreement:
             vote = Hypothesis(tuple(result.tokens), "vote")

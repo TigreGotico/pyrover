@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, Abstain, Hypothesis, Token, edit_counts, oracle_wer
+from pyrover import (
+    ROVER, Abstain, CharROVER, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, LVROVER, MemberGaps, ProgressiveAligner, TagPairROVER,
+    Token, WPDVROVER, edit_counts, oracle_wer,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -353,3 +356,63 @@ def test_pauses_at_epoch_seconds(pause, n):
     base = 1_700_000_000.0
     source = Hypothesis(tuple(Token("a", base + i * (0.3 + pause), base + i * (0.3 + pause) + 0.3) for i in range(41)))
     assert len(ROVER().combine([source, source]).chunks(1, min_gap=0.1)) == n
+
+
+def texts(result):
+    return [c.text for c in result.chunks(1)]
+
+
+def test_no_cut_next_to_a_word_that_lvrover_left_off_its_path():
+    # Source 2 wrote "y" in slot 1, but its "x" lost slot 0, so "y" is no candidate of slot 1.
+    result = LVROVER().combine(["a b c", "a b c", "x y c"])
+    assert [len(d.candidates) for d in result.decisions] == [2, 1, 1]
+    assert texts(result) == ["a b c"]
+    # One more agreed slot: the cut at 3 has "c" and "d" on its sides, and both are agreed.
+    assert texts(LVROVER().combine(["a b c d", "a b c d", "x y c d"])) == ["a b c", "d"]
+
+
+def test_no_cut_next_to_a_reject_character():
+    # Slot 1 has b, b and the reject character. The reject character does not vote, but its source did not read "b".
+    rover = CharROVER(region="left", reject="~")
+    result = rover.combine(["abcd", "abcd", "a~cd"])
+    assert [len(d.candidates) for d in result.decisions] == [1, 1, 1, 1]
+    assert texts(result) == ["abc", "d"]
+    # Every source rejects the character: the sources agree.
+    assert texts(rover.combine(["a~c", "a~c"])) == ["a", "~", "c"]
+
+
+def test_no_cut_next_to_a_tag_that_the_model_scores_zero():
+    # In training, (N, V) is always N, so in the vote V has the score 0 and is no candidate.
+    rover = TagPairROVER().fit([["N N", "V N"]], ["N N"])
+    result = rover.combine(["N N N", "N V N"])
+    assert [len(d.candidates) for d in result.decisions] == [1, 1, 1]
+    assert texts(result) == ["N N N"]
+    # WPDV knows the tag N only, so V has the score 0.
+    result = WPDVROVER().fit([["N N", "N N"]], ["N N"]).combine(["N N N", "N V N"])
+    assert [len(d.candidates) for d in result.decisions] == [1, 1, 1]
+    assert texts(result) == ["N N N"]
+
+
+def test_a_silent_source_and_the_forms_of_one_key_do_not_stop_a_cut():
+    result = ROVER(gaps=MemberGaps(min_len=3)).combine(["a b c d", "a b c d", "a"])
+    assert result.gaps == [(2, 1, 3)]
+    assert texts(result) == ["a", "b", "c", "d"]
+    assert [c.text for b in result.chunks(2) for c in b.chunks(1)] == ["a", "b", "c", "d"]
+    folded = ProgressiveAligner(key=lambda values: values[0].lower() if values else None)
+    assert texts(ROVER(aligner=folded).combine(["A b", "a B"])) == ["A", "b"]
+
+
+def test_bins_with_one_word_and_other_posteriors_agree():
+    # Bin({"a": 1.0, "b": 0.0}) is not equal to Bin({"a": 1.0}), but "a" is the only word of both.
+    sources = [[{"a": 1.0, "b": 0.0}, {"c": 1.0}], [{"a": 1.0}, {"c": 1.0}]]
+    result = ConfusionNetworkCombination().combine([ConfusionNetwork.of(s) for s in sources])
+    assert texts(result) == ["a", "c"]
+
+
+def test_a_reject_character_and_its_other_case_agree_under_a_folding_key():
+    # The key puts "Q" and "q" in one candidate, and the reject character is the key "q" of both.
+    folded = ProgressiveAligner(key=lambda values: values[0].lower() if values else None)
+    result = CharROVER(region="left", reject="~", aligner=folded).combine(["aQc", "aqc"])
+    assert texts(result) == ["a", "Q", "c"]
+    result = CharROVER(region="left", reject="q", aligner=folded).combine(["aQc", "aqc"])
+    assert texts(result) == ["a", "Q", "c"]

@@ -86,7 +86,7 @@ The three sentences tie in Eq. 8 (one shift each way), so the first one is the s
 - A reordered hypothesis has the times of its tokens in a different order. With a CTM, the output follows the skeleton order, so the times of the output words can be out of order. [contract](../contract.md) allows this. Use `ConsensusMT` for text.
 - With `skeleton="all"`, each policy runs once for each skeleton, and the choice uses the output after the policies. `Abstain` can change which consensus wins.
 - `combine_nbest` sets the weight of each entry to `w / (1 + rank)`. A weight in a `Hypothesis` of the list is replaced.
-- The networks of `result.chunks(n)` have no `skeleton` attribute.
+- The networks of `result.chunks(n)` have no `skeleton` and no `originals` attribute.
 
 ## Simulation
 

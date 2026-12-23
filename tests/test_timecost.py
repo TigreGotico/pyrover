@@ -6,12 +6,19 @@ import random
 import pytest
 
 from pyrover import (
+    BayesROVER,
+    ClassAwareROVER,
+    Hypothesis,
+    IROVER,
+    IterativeAligner,
+    NaiveBayesROVER,
+    Network,
+    POAligner,
+    ProgressiveAligner,
     ROVER,
     SCTKROVER,
-    Hypothesis,
-    Network,
-    ProgressiveAligner,
     Slot,
+    StarAligner,
     TimeCost,
     TimeROVER,
     Token,
@@ -388,3 +395,55 @@ def test_a_time_cost_gives_the_same_alignment_after_pickle_and_reuse():
     again = ROVER(cost=copy).combine(_timed_sources(40))
     assert first.network.pretty() == again.network.pretty()
     assert ROVER(cost=cost).combine(_timed_sources(40)).network.pretty() == first.network.pretty()
+
+
+# --- the error of a fit names the reference, or the source of the caller ---
+
+TIMED = Hypothesis.of([Token("a", 0, 1), Token("b", 1, 2)])
+OTHER = Hypothesis.of([Token("c", 0, 1), Token("b", 1, 2)])
+HALF = Hypothesis.of([Token("a", 0, 1), Token("b")])
+FITTED = {
+    "BayesROVER": BayesROVER,
+    "ClassAwareROVER": lambda **kwargs: ClassAwareROVER({"x": {"a"}}, **kwargs),
+    "NaiveBayesROVER": lambda **kwargs: NaiveBayesROVER(order="given", **kwargs),
+}
+ALIGNERS = {
+    "progressive": lambda: ProgressiveAligner(TimeCost()),
+    "star": lambda: StarAligner(TimeCost()),
+    "iterative": lambda: IterativeAligner(ProgressiveAligner(TimeCost())),
+    "poa": lambda: POAligner(TimeCost()),
+}
+
+
+@pytest.mark.parametrize("aligner", ALIGNERS)
+@pytest.mark.parametrize("name", FITTED)
+def test_a_fit_with_untimed_tokens_names_the_reference_or_the_source(name, aligner):
+    def fit(hyps, reference):
+        FITTED[name](aligner=ALIGNERS[aligner]()).fit([[TIMED, OTHER], hyps], [TIMED, reference])
+
+    with pytest.raises(ValueError, match=r"^the reference of item 1, token 0 \('a'\) has no times$"):
+        fit([TIMED, OTHER], "a b")
+    with pytest.raises(ValueError, match=r"^the reference of item 1, token 1 \('b'\) has no times$"):
+        fit([OTHER, TIMED], HALF)
+    with pytest.raises(ValueError, match=r"^item 1, source 1, token 1 \('b'\) has no times$"):
+        fit([TIMED, HALF], TIMED)
+
+
+def test_the_fit_of_irover_names_an_untimed_reference():
+    with pytest.raises(ValueError, match=r"^the reference of item 1, token 1 \('b'\) has no times$"):
+        IROVER(cost=TimeCost()).fit([[TIMED, OTHER], [TIMED, OTHER]], [TIMED, HALF])
+    with pytest.raises(ValueError, match=r"^source 1, token 1 \('b'\) has no times$"):
+        IROVER(cost=TimeCost()).fit([[TIMED, HALF]], [TIMED])
+
+
+def test_the_star_aligner_names_an_untimed_centre():
+    # source 1 is the centre: its distance is 1 to "a" and 1 to "a b c", which are 2 apart
+    short, long = Hypothesis.of([Token("a", 0, 1)]), Hypothesis.of([Token("a", 0, 1), Token("b", 1, 2), Token("c", 2, 3)])
+    with pytest.raises(ValueError, match=r"^source 1, token 1 \('b'\) has no times$"):
+        StarAligner(TimeCost()).build([short, HALF, long])
+
+
+def test_a_token_with_a_start_and_no_end_is_the_untimed_one():
+    half = Hypothesis.of([Token("a", 0, 1), Token("b", 1), Token("c")])
+    with pytest.raises(ValueError, match=r"^source 1, token 1 \('b'\) has no times$"):
+        ROVER(cost=TimeCost()).combine([TIMED, half])

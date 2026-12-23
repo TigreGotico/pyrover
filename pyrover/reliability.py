@@ -6,6 +6,7 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
 
+from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis, _is_number, _source_list
@@ -199,8 +200,16 @@ class _Fitted:
         with a cell (its worker key) whether the cell has that key. The reference is never silent."""
         for j, (reference, hyps) in enumerate(zip(references, items)):
             workers = self._workers(hyps, j)
-            for slot in self._keys([reference, *hyps], reference=0):
+            for slot in self._keys_with(reference, hyps, j):
                 yield slot[0], {workers[i - 1]: key == slot[0] for i, key in slot.items() if i}
+
+    def _keys_with(self, reference, hyps, item: int) -> list[dict]:
+        """`_keys` of an item with its reference as source 0. An error names the reference or the source of the caller."""
+        try:
+            return self._keys([reference, *hyps], reference=0)
+        except UntimedSource as error:
+            where = f"item {item}, source {error.source - 1}" if error.source else f"the reference of item {item}"
+            raise ValueError(f"{where}, {error.detail}") from error
 
     def _keys(self, hyps, reference: int | None = None) -> list[dict]:
         """For each slot of the network: source index -> key, without the sources that the gap rule silences.

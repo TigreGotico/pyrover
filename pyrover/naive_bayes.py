@@ -95,7 +95,7 @@ class NaiveBayesROVER(_Fitted, ROVER):
         total = 0
         self._fitting = True
         try:
-            slots = [slot for reference, hyps in zip(references, items) for slot in self._keys([reference, *hyps])]
+            slots = [slot for j, (reference, hyps) in enumerate(zip(references, items)) for slot in self._keys_with(reference, hyps, j)]
         finally:
             self._fitting = False
         for slot in slots:

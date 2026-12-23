@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Hashable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping
+from dataclasses import dataclass, replace
 from itertools import groupby, islice
 
-from pyrover.network import Network, Span
-from pyrover.result import Decision, Result
+from pyrover.network import Network, Span, default_key
+from pyrover.result import Decision, Result, _silent_sources
 from pyrover.rover import ROVER, _retime, _timed
 from pyrover.splitmerge import _Joined, _spell, is_tabled
 from pyrover.tokens import Token
@@ -31,15 +31,6 @@ def _source_index(result: Result, anchor: int | str) -> int | None:
     if len(found) + dropped != 1:
         raise ValueError(f"anchor {anchor!r} names {len(found) + dropped} sources, need exactly 1")
     return found[0] if found else None
-
-
-def _silent_sources(result: Result) -> dict[int, set[int]]:
-    """Slot index -> the sources that are silent in it (the member gaps of the result)."""
-    silent: dict[int, set[int]] = {}
-    for source, first, last in result.gaps:
-        for j in range(first, last + 1):
-            silent.setdefault(j, set()).add(source)
-    return silent
 
 
 def _contested(decision: Decision, total: float, min_margin: float, min_agreement: float | None) -> bool:
@@ -115,8 +106,61 @@ def _member(members: "Collection | Callable[[object], bool]", value) -> bool:
     return members(value) if callable(members) else value in members
 
 
-def _protected(classes: Classes, key: Hashable) -> bool:
-    return any(_member(members, value) for members in classes.values() for value in _values(key))
+class _Protected(dict):
+    """`protected[value]`: the value is in a class. A `str` is tested once; other values can be equal and differ in type."""
+
+    def __init__(self, classes: Classes):
+        self.classes = tuple(classes.values())
+
+    def __missing__(self, value) -> bool:
+        found = any(_member(members, value) for members in self.classes)
+        if isinstance(value, str):
+            self[value] = found
+        return found
+
+    def key(self, key: Hashable) -> bool:
+        return any(self[value] for value in _values(key))
+
+
+def _written(token: Token) -> list:
+    """The words of a token before a join, and the canonical words of a tabled token."""
+    if not isinstance(token, _Joined):
+        return [token.value]
+    return [p.value for p in token.parts] + (token.value.split(" ") if token.tabled else [])
+
+
+def _marks(protected: _Protected, network: Network) -> list[set[int]]:
+    """For each source, the indexes of the tokens with a protected value, as written or after a join."""
+    return [
+        {
+            i
+            for i, t in enumerate(h.tokens)
+            if protected[t.value] or (isinstance(t, _Joined) and any(protected[w] for w in _written(t)))
+        }
+        for h in network.sources
+    ]
+
+
+def _marked(sources: Iterable[int], cells: Mapping[int, tuple[int, ...]], marks: list[set[int]]) -> bool:
+    """One of `sources` wrote a protected word in the slot with these `cells`."""
+    for s in sources:
+        for i in cells[s]:
+            if i in marks[s]:
+                return True
+    return False
+
+
+def _mixed(protected: _Protected, decision: Decision, network: Network) -> bool:
+    """The sources of the one candidate wrote different protected words, or a join took one out of the output."""
+    candidate = decision.candidates[0]
+    cells = [network.tokens(decision.index, s) for s in candidate.sources]
+    if "split_merge" in decision.flags or any(isinstance(t, _Joined) for cell in cells for t in cell):
+        words = [{w for t in cell for w in _written(t) if protected[w]} for cell in cells]
+        output = {t.value for t in decision.tokens}
+        return any(w != words[0] or not w <= output for w in words)
+    if network.key is default_key or protected.key(candidate.key):
+        return False
+    return len({any(protected[t.value] for t in cell) for cell in cells}) == 2
 
 
 class Abstain:
@@ -342,10 +386,10 @@ class Protect:
         network = result.network
         reference = self._reference(result)
         silent = _silent_sources(result)
+        protected = _Protected(self.classes)
+        marks = _marks(protected, network)
         for decision in result.decisions:
-            if len(decision.candidates) < 2:
-                continue
-            if not any(_protected(self.classes, c.key) for c in decision.candidates):
+            if not self._disputed(protected, decision, network, marks):
                 continue
             decision.flags.add("critical_disagreement")
             if decision.flags & FINAL_FLAGS:
@@ -356,15 +400,49 @@ class Protect:
             if has_reference and ref_key not in candidates:
                 # LVROVER counts only the tokens on the path: the reference token can be off it
                 has_reference = False
+            if has_reference and ref_key is None and _marked((reference,), decision.cells, marks):
+                # the key takes the protected word of the reference for no word
+                has_reference = False
             overrides = has_reference and candidates[ref_key] is not candidates.get(decision.key)
             if overrides and self.action != "keep_anchor":
                 decision.flags.add("critical_override")
             if self.action == "abstain":
                 _mask_decision(decision, network, self.mask)
             elif self.action == "keep_anchor" and has_reference:
-                if overrides:
-                    _switch(decision, candidates[ref_key], network)
+                self._settle(protected, decision, candidates[ref_key], network, reference, overrides)
                 decision.flags.add("kept_anchor")
+
+    @staticmethod
+    def _disputed(protected: _Protected, decision: Decision, network: Network, marks: list[set[int]]) -> bool:
+        candidates, cells = decision.candidates, decision.cells
+        if len(candidates) == 1:
+            disputed = _marked(candidates[0].sources, cells, marks) and _mixed(protected, decision, network)
+        else:
+            disputed = any([_marked(c.sources, cells, marks) or protected.key(c.key) for c in candidates])
+        if disputed or not _marked(cells, cells, marks):
+            return disputed
+        # a class can leave the word of a source out of the candidates
+        counted = {s for c in candidates for s in c.sources}
+        output = {t.value for t in decision.tokens}
+        words = [w for s in cells if s not in counted for t in network.tokens(decision.index, s) for w in _written(t)]
+        return any(protected[w] and w not in output for w in words)
+
+    def _settle(
+        self, protected: _Protected, decision: Decision, candidate: Candidate, network: Network, reference: int, switch: bool
+    ) -> None:
+        """Switch to the candidate of the reference. Its output form must not lose a protected word that the reference wrote."""
+        if switch:
+            _switch(decision, candidate, network)
+        form = self._form(decision, reference, network)
+        output = {t.value for t in decision.tokens}
+        if any(protected[w] and w not in output for w in form):
+            same = tuple(s for s in candidate.sources if self._form(decision, s, network) == form)
+            _switch(decision, replace(candidate, sources=same), network)
+
+    @staticmethod
+    def _form(decision: Decision, source: int, network: Network) -> tuple:
+        """The words that a switch to the cell of `source` gives."""
+        return tuple(t.value for t in _own_words(network.tokens(decision.index, source)))
 
     def _reference(self, result: Result) -> int | None:
         """The source of the reference cell; None when two sources share the top weight."""
@@ -394,6 +472,9 @@ class Blend:
 
     def __call__(self, result: Result) -> None:
         network = result.network
+        if self.protect is not None:
+            protected = _Protected(self.protect)
+            marks = _marks(protected, network)
         for decision in result.decisions:
             if len(decision.candidates) < 2 or decision.flags & FINAL_FLAGS:
                 continue
@@ -404,9 +485,7 @@ class Blend:
             best = max(scored, key=lambda c: scores[c.key])  # max keeps the first of equals
             if best.key == decision.key:
                 continue
-            if self.protect is not None and (
-                _protected(self.protect, decision.key) or _protected(self.protect, best.key)
-            ):
+            if self.protect is not None and self._blocked(protected, decision, best, marks):
                 decision.flags.add("scorer_blocked")
                 continue
             w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
@@ -418,3 +497,9 @@ class Blend:
                 continue
             _switch(decision, best, network)
             decision.flags.add(flag)
+
+    @staticmethod
+    def _blocked(protected: _Protected, decision: Decision, best: Candidate, marks: list[set[int]]) -> bool:
+        winner = {c.key: c for c in decision.candidates}.get(decision.key)  # by hash: NaN is not equal to itself
+        pairs = ((decision.key, winner.sources if winner else ()), (best.key, best.sources))
+        return any(protected.key(key) or _marked(sources, decision.cells, marks) for key, sources in pairs)
