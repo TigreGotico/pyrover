@@ -38,8 +38,7 @@ class Interval:
     label: Hashable
 
     def __post_init__(self):
-        for name in ("start", "end"):
-            x = getattr(self, name)
+        for name, x in (("start", self.start), ("end", self.end)):
             if not _is_number(x):
                 raise ValueError(f"Interval.{name} must be a finite number, got {x!r}")
             object.__setattr__(self, name, _plain(x))
@@ -281,14 +280,14 @@ def _clip(segments: Sequence[Segment], zones: Sequence[tuple[float, float]]) -> 
 def interval_error(reference, hypothesis, *, collar: float = 0.0) -> IntervalErrors:
     """Missed, false alarm and confusion time of `hypothesis` under the best injective map of its labels.
 
-    Both sides may have overlap (`Labelling(overlap=True)`; a plain list of intervals counts as one). Time is
-    cut into segments at every change point. A segment of length d with N_ref reference labels, N_sys hypothesis
-    labels and N_correct reference labels whose mapped label is active adds d * max(N_ref - N_sys, 0) to the missed
-    time, d * max(N_sys - N_ref, 0) to the false alarm, d * (min(N_ref, N_sys) - N_correct) to the confusion and
-    d * N_ref to the reference time. The map gives the most time on which a reference label and its mapped label
-    are both active. It is computed on all time. With `collar` above 0, time within +-collar of each boundary of a
-    reference interval as the caller gives it is then not scored, as `md-eval` does with its option `-c`. Touching
-    intervals of one label keep the boundary between them, except in a `Labelling(overlap=True)`, which joins them.
+    Both sides may have overlap (`Labelling(overlap=True)`; a plain list of intervals counts as one). A segment
+    between two change points, of length d with N_ref reference labels, N_sys hypothesis labels and N_correct
+    reference labels whose mapped label is active, adds d * max(N_ref - N_sys, 0) to the missed time,
+    d * max(N_sys - N_ref, 0) to the false alarm, d * (min(N_ref, N_sys) - N_correct) to the confusion and
+    d * N_ref to the reference time. The map is computed on all time. With `collar` above 0, time within +-collar of
+    each boundary of a reference interval as the caller gives it is then not scored, as `md-eval` does with its option
+    `-c`. Touching intervals of one label keep the boundary between them, except in a `Labelling(overlap=True)`, which
+    joins them.
     """
     if not _is_number(collar) or collar < 0:
         raise ValueError(f"collar must be a finite number of 0 or more, got {collar!r}")

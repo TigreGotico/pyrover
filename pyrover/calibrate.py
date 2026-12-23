@@ -1,6 +1,7 @@
 """Confidence measures (NCE, ECE) and calibration of word confidences."""
 from __future__ import annotations
 
+import copy
 import dataclasses
 import math
 from bisect import bisect_left
@@ -35,7 +36,7 @@ def word_labels(reference, hypothesis, *, tokenizer: Callable[[str], list] = str
 
 
 def _check(confidences: Sequence[float], labels: Sequence[int]) -> tuple[list[float], list[int]]:
-    """The confidences and the labels in types that add without rounding to a narrow type and without a wrap."""
+    """The confidences and the labels as Python numbers: a sum in a narrow type would round or wrap."""
     if len(confidences) != len(labels):
         raise ValueError(f"{len(confidences)} confidences for {len(labels)} labels")
     for c in confidences:
@@ -45,6 +46,18 @@ def _check(confidences: Sequence[float], labels: Sequence[int]) -> tuple[list[fl
         if y not in (0, 1):
             raise ValueError(f"a label must be 0 or 1, got {y!r}")
     return [_plain(c) for c in confidences], [int(y) for y in labels]
+
+
+def _check_fit(confidences: Sequence[float], labels: Sequence[int]) -> tuple[list[float], list[int]]:
+    confidences, labels = _check(confidences, labels)
+    if not labels:
+        raise ValueError("fit needs at least one word")
+    return confidences, labels
+
+
+def _check_bins(bins) -> None:
+    if isinstance(bins, bool) or not isinstance(bins, int) or bins < 1:
+        raise ValueError(f"bins must be an integer of at least 1, got {bins!r}")
 
 
 def _clamp(c: float) -> float:
@@ -78,8 +91,7 @@ def ece(confidences: Sequence[float], labels: Sequence[int], bins: int = 15) -> 
     The bin m holds the confidences in ((m - 1) / M, m / M], with the float m / M as upper edge;
     a confidence of 0 is in the first bin. acc is the share of hits in a bin and conf the mean confidence."""
     confidences, labels = _check(confidences, labels)
-    if isinstance(bins, bool) or not isinstance(bins, int) or bins < 1:
-        raise ValueError(f"bins must be an integer of at least 1, got {bins!r}")
+    _check_bins(bins)
     if not labels:
         raise ValueError("ece needs at least one word")
     edges = [m / bins for m in range(1, bins + 1)]
@@ -96,16 +108,13 @@ class HistogramBinning:
     """Zadrozny and Elkan 2001, section 2.5: equal-size bins over the sorted scores; a score gets the share of hits of its bin."""
 
     def __init__(self, bins: int = 10):
-        if isinstance(bins, bool) or not isinstance(bins, int) or bins < 1:
-            raise ValueError(f"bins must be an integer of at least 1, got {bins!r}")
+        _check_bins(bins)
         self.bins = bins
         self.boundaries: list[float] = []
         self.shares: list[float] = []
 
     def fit(self, confidences: Sequence[float], labels: Sequence[int]) -> HistogramBinning:
-        confidences, labels = _check(confidences, labels)
-        if not labels:
-            raise ValueError("fit needs at least one word")
+        confidences, labels = _check_fit(confidences, labels)
         order = sorted(range(len(labels)), key=lambda i: confidences[i])
         groups = min(self.bins, len(order))
         size, extra = divmod(len(order), groups)
@@ -173,9 +182,7 @@ class PlattScaling:
         return math.log(c / (1 - c))
 
     def fit(self, confidences: Sequence[float], labels: Sequence[int]) -> PlattScaling:
-        confidences, labels = _check(confidences, labels)
-        if not labels:
-            raise ValueError("fit needs at least one word")
+        confidences, labels = _check_fit(confidences, labels)
         f = [self._feature(c) for c in confidences]
         n_pos = sum(labels)
         n_neg = len(labels) - n_pos
@@ -226,21 +233,14 @@ class PlattScaling:
 class Calibrate:
     """One calibrator for each source, fitted on items with a reference.
 
-    `method` is "histogram" (`HistogramBinning(bins)`) or "platt" (`PlattScaling()`). The source at
-    index i of the caller gets `calibrators[i]`, fitted on the tokens of that source that have `conf`;
-    a source without any has None. `report[i]` holds NCE and ECE before and after, counted on the
-    data of `fit` (in-sample), or None."""
+    `calibrator` is a `HistogramBinning` (the default), a `PlattScaling`, or an object with the same `fit` and call.
+    `fit` leaves it as it is: `calibrators[i]` is a copy, fitted on the tokens of source i that have `conf`, or None
+    when it has none. `report[i]` holds NCE and ECE before and after on the data of `fit` (in-sample), or None."""
 
-    def __init__(self, method: str = "histogram", bins: int = 10):
-        if method not in ("histogram", "platt"):
-            raise ValueError(f"method must be 'histogram' or 'platt', got {method!r}")
-        self.method = method
-        self.bins = bins
+    def __init__(self, calibrator: HistogramBinning | PlattScaling | None = None):
+        self.calibrator = HistogramBinning() if calibrator is None else calibrator
         self.calibrators: list[HistogramBinning | PlattScaling | None] | None = None
         self.report: list[dict | None] | None = None
-
-    def _new(self):
-        return HistogramBinning(self.bins) if self.method == "histogram" else PlattScaling()
 
     def fit(self, hyps_list, references, *, tokenizer: Callable[[str], list] = str.split) -> Calibrate:
         """`hyps_list[j]` holds the sources of item j and `references[j]` its reference."""
@@ -268,7 +268,7 @@ class Calibrate:
                 calibrators.append(None)
                 report.append(None)
                 continue
-            fitted = self._new().fit(c, y)
+            fitted = copy.deepcopy(self.calibrator).fit(c, y)
             after = [fitted(x) for x in c]
             calibrators.append(fitted)
             report.append(

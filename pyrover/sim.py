@@ -27,8 +27,7 @@ class Channel:
         if self.confidence not in _RANGES:
             raise ValueError(f"confidence must be one of {sorted(_RANGES)}, got {self.confidence!r}")
         # each rate is the probability of its own draw (see `_position`), so any three rates go together
-        for name in ("substitution", "deletion", "insertion"):
-            rate = getattr(self, name)
+        for name, rate in (("substitution", self.substitution), ("deletion", self.deletion), ("insertion", self.insertion)):
             if not (_is_number(rate) and 0 <= rate <= 1):
                 raise ValueError(f"{name} must be a number in 0 to 1, got {rate!r}")
 
@@ -72,7 +71,7 @@ def corrupt(
 ) -> tuple[list, list[float | None]]:
     """Per reference item, in order: drop with `deletion`; else replace by a
     different vocabulary item with `substitution`; else keep. Then insert a
-    vocabulary item with `insertion`. See `_position` for the draw order."""
+    vocabulary item with `insertion`."""
     items: list = []
     confs: list[float | None] = []
     for item in reference:
@@ -95,9 +94,7 @@ def simulate(
     A master stream draws one number u per position. Channel k uses the
     position's shared stream (so equal channels make equal errors) when
     u < correlation[k], else its own persistent stream. `correlation` is one
-    number for all channels or one number for each channel, each finite and in
-    0 to 1, else ValueError.
-    """
+    number for all channels or one number for each channel."""
     if isinstance(correlation, Sequence):
         shares = list(correlation)
         if len(shares) != len(channels):

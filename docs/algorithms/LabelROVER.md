@@ -20,13 +20,13 @@ In a positional network every source has one cell in every slot, so each source 
 
 Prec(T_i, tag) is the share of the tokens that source i labels with the tag, and that have the tag in the reference. Rec(T_i, tag) is the share of the tokens that have the tag in the reference, and that source i labels with the tag. Prec(T_i) is the accuracy: the share of all tokens that source i labels right (van Halteren et al. 2001, PDF p. 5, journal p. 203).
 
-`pyrover.labels.LabelQualities(accuracy, precision, recall)` holds them: `accuracy[i]` is Prec(T_i), and `precision[i]` and `recall[i]` map a tag to Prec(T_i, tag) and Rec(T_i, tag). Each value is a number in [0, 1], and the three tuples have one entry for each source. `fit(hyps_list, references)` returns the rover and counts them: `hyps_list[j]` holds one label sequence for each source, and `references[j]` has the reference of the same length. The caller can also give the qualities to the constructor or set `qualities`. At vote time the number of sources must equal the length of `accuracy`.
+`pyrover.labels.LabelQualities(accuracy, precision, recall)` holds them: `accuracy[i]` is Prec(T_i), and `precision[i]` and `recall[i]` map a tag to Prec(T_i, tag) and Rec(T_i, tag). Each value is a number in [0, 1], and the three tuples have one entry for each source. `fit(hyps_list, references)` returns the rover and counts them: `hyps_list[j]` holds one label sequence for each source, and `references[j]` has the reference of the same length. The counted qualities are `fractions.Fraction` objects, so the voter adds them without rounding, and two tags with equal votes always tie. The score is the sum as a `float`. The caller can also give the qualities to the constructor or set `qualities`. At vote time the number of sources must equal the length of `accuracy`.
 
 A source that never proposed a tag has no precision for it, and a tag that no reference holds has no recall. Both take Prec(T_i). The paper says that, when no tag is in view, precision and recall are equal and are the accuracy (p. 203), so the accuracy is the best estimate that the counts leave open. `LabelROVER` needs no qualities to vote. With `ties="accuracy"` it uses `accuracy` when it has it. The three other classes raise `ValueError` without qualities.
 
 ### Ties
 
-The paper resolves ties "by a random selection from among the winning tags" (footnote 2, p. 202). pyrover has no random choice, so this is a stated deviation. With `ties="accuracy"` (the default), the candidate that the source with the highest Prec(T_i) proposes wins among the candidates with the highest score. Brill and Wu (1998, section 3.1, p. 194) break a tie, when all taggers disagree, with the tagger of the highest accuracy on held-out data. pyrover extends this rule to every tie of equal scores. Sources with equal accuracy go in caller order. With `ties="order"`, the first source in caller order wins. The decision has the flag `tie` when the two best scores are equal.
+The paper resolves ties "by a random selection from among the winning tags" (footnote 2, p. 202). pyrover has no random choice, so this is a stated deviation. With `ties="accuracy"` (the default), the candidate that the source with the highest Prec(T_i) proposes wins among the candidates with the highest score. Brill and Wu (1998, section 3.1, p. 194) break a tie, when all taggers disagree, with the tagger of the highest accuracy on held-out data. pyrover extends this rule to every tie of equal scores. Sources with equal accuracy go in caller order. With `ties="order"`, the first source in caller order wins. The decision has the flag `tie` when the two best scores are equal. Qualities that the caller gives as `float` are added as `float`, and there rounding can decide between equal votes.
 
 The vote does not use the number of supporters to break a tie. A single accurate source can win against two sources when the scores are equal. The class sets the order of the sources in the network by accuracy, and the voter ranks by score, then by that order. With `ties="accuracy"`, `result.network.order` and `Candidate.sources` come out in accuracy order, and the output token of a slot (its confidence, times, `meta` and `time_source`) comes from the most accurate supporter of the winner. With `ties="order"` they come from the first supporter in caller order. The network that the caller passes to `vote` keeps its order.
 
@@ -52,7 +52,7 @@ items = [
     [["N", "V", "V", "V"], ["N", "N", "V", "J"], ["N", "V", "J", "J"]],
 ]
 rover = LabelROVER().fit(items, reference)
-print([round(a, 3) for a in rover.qualities.accuracy])
+print([float(a) for a in rover.qualities.accuracy])
 result = rover.combine([["N", "N", "J"], ["V", "J", "N"], ["V", "X", "X"]])
 print(result.values)
 print({d.key: d.score for d in result.decisions[0].candidates})

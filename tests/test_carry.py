@@ -6,7 +6,7 @@ import pytest
 
 import pyrover
 from pyrover import Calibrate, Hypothesis, Token
-from pyrover.calibrate import carry
+from pyrover.calibrate import HistogramBinning, carry
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -124,7 +124,7 @@ def test_calibrate_learns_the_hit_rate_of_the_carried_output():
     items = [[g, carry(g, w)] for g, w in zip(greedy, lm)]
     assert confs(items[0][1]) == [0.9, 0.0, 0.8, 0.6]
     assert confs(items[1][1]) == [0.9, 0.7, 0.0, 0.0]
-    calibrate = Calibrate(method="histogram", bins=2).fit(items, refs)
+    calibrate = Calibrate(HistogramBinning(2)).fit(items, refs)
     # source 1: confs sorted 0, 0, 0, 0.6 | 0.7, 0.8, 0.9, 0.9; hits 0 1 0 1 | 1 1 1 1
     assert calibrate.calibrators[1].boundaries == [0.6, 0.9]
     assert calibrate.calibrators[1].shares == [0.5, 1.0]

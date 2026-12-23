@@ -418,7 +418,7 @@ def test_calibrate_apply_keeps_tokens_without_conf_and_sources_without_calibrato
                 Hypothesis.of("a b c d", source="plain"),  # source 1 has none
             ]
         )
-    cal = Calibrate(method="histogram", bins=2).fit(items, refs)
+    cal = Calibrate(HistogramBinning(2)).fit(items, refs)
     assert cal.calibrators[1] is None
     assert cal.calibrators[0] is not None
     hyps = [
@@ -439,13 +439,13 @@ def test_calibrate_apply_keeps_tokens_without_conf_and_sources_without_calibrato
 def test_calibrate_source_index_decides_the_calibrator():
     # source 0 is always right with conf .9; source 1 is always wrong with conf .9
     items = [[src("a b", [0.9, 0.9]), src("x y", [0.9, 0.9])] for _ in range(10)]
-    cal = Calibrate(method="histogram", bins=2).fit(items, ["a b"] * 10)
+    cal = Calibrate(HistogramBinning(2)).fit(items, ["a b"] * 10)
     out = cal.apply([src("a b", [0.9, 0.9]), src("a b", [0.9, 0.9])])
     assert [t.conf for t in out[0].tokens] == [1.0, 1.0]
     assert [t.conf for t in out[1].tokens] == [0.0, 0.0]
     # a source with no confidence has no calibrator but the others keep their index
     items = [[Hypothesis.of("a b"), src("x y", [0.9, 0.9])] for _ in range(10)]
-    cal = Calibrate(method="histogram", bins=2).fit(items, ["a b"] * 10)
+    cal = Calibrate(HistogramBinning(2)).fit(items, ["a b"] * 10)
     assert cal.calibrators[0] is None
     assert cal.calibrators[1](0.9) == 0.0
 
@@ -457,8 +457,8 @@ def test_calibrate_default_is_histogram_with_ten_bins():
     assert cal.calibrators[0].bins == 10
     # 30 words with 6 distinct confidences: ties stay together, so 6 groups
     assert cal.calibrators[0].boundaries == [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
-    assert len(Calibrate(bins=3).fit(items, ["a b c d e f"] * 5).calibrators[0].boundaries) == 3
-    platt = Calibrate(method="platt").fit(items, ["a b c d e f"] * 5).calibrators[0]
+    assert len(Calibrate(HistogramBinning(3)).fit(items, ["a b c d e f"] * 5).calibrators[0].boundaries) == 3
+    platt = Calibrate(PlattScaling()).fit(items, ["a b c d e f"] * 5).calibrators[0]
     assert isinstance(platt, PlattScaling) and platt.on == "logit"
 
 
@@ -473,17 +473,43 @@ def test_calibrate_wrong_number_of_sources_raises():
         Calibrate().fit(items, ["a b"] * 3)
     with pytest.raises(ValueError):
         Calibrate().apply([src("a b", [0.9, 0.9])])
-    with pytest.raises(ValueError):
-        Calibrate(method="isotonic")
+
+
+def test_calibrate_fits_a_copy_of_its_calibrator_for_each_source():
+    given = HistogramBinning(1)
+    items = [[src("a b", [0.9, 0.9]), src("a x", [0.9, 0.9])] for _ in range(4)]
+    cal = Calibrate(given).fit(items, ["a b"] * 4)
+    assert [c.shares for c in cal.calibrators] == [[1.0], [0.5]]
+    assert cal.calibrator is given and given.shares == []
+    first = cal.calibrators
+    cal.fit(items, ["z z"] * 4)
+    assert [c.shares for c in cal.calibrators] == [[0.0], [0.0]]
+    assert [c.shares for c in first] == [[1.0], [0.5]]
+
+
+class Constant:
+    """A calibrator of the caller: the share of hits, whatever the confidence."""
+
+    def fit(self, confidences, labels):
+        self.share = sum(labels) / len(labels)
+        return self
+
+    def __call__(self, conf):
+        return self.share
+
+
+def test_calibrate_takes_a_calibrator_of_the_caller():
+    cal = Calibrate(Constant()).fit([[src("a b c d", [0.1, 0.2, 0.3, 0.4])]], ["a b c x"])
+    assert [t.conf for t in cal.apply([src("p q", [0.9, 0.0])])[0].tokens] == [0.75, 0.75]
 
 
 def test_calibrate_fits_on_labels_from_the_alignment():
     # the word "b" is wrong in every item; its confidence .5 is as high as a hit's
     items = [[src("a b", [0.5, 0.5])] for _ in range(6)]
-    cal = Calibrate(method="histogram", bins=1).fit(items, ["a c"] * 6)
+    cal = Calibrate(HistogramBinning(1)).fit(items, ["a c"] * 6)
     assert cal.calibrators[0](0.5) == 0.5
     items = [[src("a b e", [0.5, 0.5, 0.2])] for _ in range(6)]  # e is an insertion
-    cal = Calibrate(method="histogram", bins=3).fit(items, ["a b"] * 6)
+    cal = Calibrate(HistogramBinning(3)).fit(items, ["a b"] * 6)
     # six insertions at .2, then twelve hits at .5; the cut after 12 words falls inside the run of .5
     assert (cal.calibrators[0].boundaries, cal.calibrators[0].shares) == ([0.2, 0.5], [0.0, 1.0])
 
@@ -497,7 +523,7 @@ def test_calibrate_report_is_in_sample():
         refs.append(" ".join(words))
         out = [w if rng.random() < 0.7 else "z" for w in words]
         items.append([src(" ".join(out), [rng.uniform(0.4, 1.0) for _ in out])])
-    cal = Calibrate(method="histogram", bins=10).fit(items, refs)
+    cal = Calibrate(HistogramBinning(10)).fit(items, refs)
     rep = cal.report[0]
     labels = [l for h, r in zip(items, refs) for l in word_labels(r, h[0])]
     conf = [t.conf for h in items for t in h[0].tokens]
@@ -551,12 +577,15 @@ def source_scores(items, refs, k):
     return conf, label
 
 
+CALIBRATORS = {"histogram": HistogramBinning, "platt": PlattScaling}
+
+
 @functools.lru_cache(maxsize=None)
 def held_out(method):
     """For each source: the raw and the calibrated ECE and NCE on 150 items that the fit did not see."""
     train, train_refs = make_items(1)
     test, test_refs = make_items(2)
-    cal = Calibrate(method=method).fit(train, train_refs)
+    cal = Calibrate(CALIBRATORS[method]()).fit(train, train_refs)
     after = [cal.apply(h) for h in test]
     out = []
     for k in range(3):
@@ -565,7 +594,7 @@ def held_out(method):
     return out
 
 
-@pytest.mark.parametrize("method", ["histogram", "platt"])
+@pytest.mark.parametrize("method", CALIBRATORS)
 def test_calibrate_on_held_out_simulation_lowers_ece_and_raises_nce(method):
     first, *others = held_out(method)
     assert first["ece"][1] < first["ece"][0]
@@ -580,7 +609,7 @@ def vote(seed):
     """The (words, errors) of each of 100 held-out items, with the raw and with the calibrated confidences."""
     train, train_refs = make_items(10 + seed)
     test, test_refs = make_items(20 + seed, count=100)
-    cal = Calibrate(method="histogram").fit(train, train_refs)
+    cal = Calibrate().fit(train, train_refs)
     rover = AvgConfidenceROVER(alpha=0.2, null_conf=0.8)
     return [segment_counts(test_refs, [rover(h) for h in hyps]) for hyps in (test, [cal.apply(h) for h in test])]
 
@@ -598,7 +627,7 @@ def test_avg_confidence_rover_is_better_on_calibrated_confidences(seed):
 SCRIPT = """
 import random
 from pyrover import Calibrate, Hypothesis, Token
-from pyrover.calibrate import ece, nce, word_labels
+from pyrover.calibrate import HistogramBinning, PlattScaling, ece, nce, word_labels
 rng = random.Random(5)
 items, refs = [], []
 for _ in range(30):
@@ -606,9 +635,9 @@ for _ in range(30):
     refs.append(" ".join(words))
     out = [w if rng.random() < 0.7 else rng.choice("abcdefg") for w in words]
     items.append([Hypothesis(tuple(Token(w, conf=rng.random()) for w in out)) for _ in range(2)])
-for method in ("histogram", "platt"):
-    cal = Calibrate(method=method).fit(items, refs)
-    print(method, cal.report)
+for calibrator in (HistogramBinning(), PlattScaling()):
+    cal = Calibrate(calibrator).fit(items, refs)
+    print(type(calibrator).__name__, cal.report)
     print([[t.conf for t in h.tokens] for h in cal.apply(items[0])])
 """
 
@@ -622,7 +651,7 @@ def run(hashseed):
 def test_calibrate_is_deterministic_under_hash_seeds():
     a = run(0)
     assert a == run(1)
-    assert a.count("histogram") == 1 and "platt" in a
+    assert a.count("HistogramBinning") == 1 and "PlattScaling" in a
 
 
 def test_names_are_not_in_the_catalogue():

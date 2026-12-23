@@ -259,7 +259,7 @@ def _decision_record(d: Decision, network: Network, total: float) -> dict:
         "index": d.index,
         "form": _form(d.key),
         "tokens": [
-            {"value": t.value, **{name: _record_number(getattr(t, name)) for name in ("start", "end", "conf")}}
+            {"value": t.value, "start": _record_number(t.start), "end": _record_number(t.end), "conf": _record_number(t.conf)}
             for t in d.tokens
         ],
         "time_source": d.time_source,
@@ -273,7 +273,9 @@ def _decision_record(d: Decision, network: Network, total: float) -> dict:
         "candidates": [
             {
                 "form": _form(c.key),
-                **{name: _record_number(getattr(c, name)) for name in ("weight", "vote_weight", "score")},
+                "weight": _record_number(c.weight),
+                "vote_weight": _record_number(c.vote_weight),
+                "score": _record_number(c.score),
                 "sources": list(c.sources),
             }
             for c in d.candidates

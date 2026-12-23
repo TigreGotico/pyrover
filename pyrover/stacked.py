@@ -6,10 +6,9 @@ from collections import Counter
 from collections.abc import Hashable, Sequence
 from operator import eq
 
-from pyrover.align import PositionalAligner
-from pyrover.labels import read_items
+from pyrover.labels import PositionalROVER, read_items
 from pyrover.network import Network
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER
 from pyrover.tokens import Hypothesis, _source_list
 from pyrover.voting import Candidate, Voter
 
@@ -54,23 +53,12 @@ class StackedVoter(Voter):
         candidates[:] = scored
 
 
-class StackedROVER(ROVER):
+class StackedROVER(PositionalROVER):
     """The common part of the classes that learn P(tag | case). The case of a token starts with the tags of the sources."""
 
     def __init__(self, **rover_kwargs):
-        _refuse_voter(self, rover_kwargs)
-        for name in ("aligner", "order", "cost", "gaps"):
-            if name in rover_kwargs:
-                raise ValueError(f"{type(self).__name__} sets its own {name}")
-        if "weights" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no weights")
-        super().__init__(voter=StackedVoter(self), aligner=PositionalAligner(), **rover_kwargs)
+        super().__init__(StackedVoter(self), **rover_kwargs)
         self._sources_fitted: int | None = None
-
-    def align(self, hyps, weights=None):
-        if weights is not None:
-            raise TypeError(f"{type(self).__name__} takes no weights")
-        return super().align(hyps)
 
     def fit(self, hyps_list, references) -> StackedROVER:
         """Count the training data: `hyps_list[j]` holds one label sequence for each source of item j, and

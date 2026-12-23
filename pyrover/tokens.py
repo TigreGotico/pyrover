@@ -64,8 +64,7 @@ class Token:
     def __post_init__(self):
         if self.value is None:
             raise ValueError("Token.value must not be None")
-        for name in ("start", "end", "conf"):
-            x = getattr(self, name)
+        for name, x in (("start", self.start), ("end", self.end), ("conf", self.conf)):
             if x is None or (type(x) is float and x - x == 0.0):  # the common cases, without a call
                 continue
             if not _is_number(x):

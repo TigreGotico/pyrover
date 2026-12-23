@@ -190,13 +190,13 @@ WANTED_DIFFERS = {
     ("mo-01", "canonical"): (
         "canonical merges 'pane caldo', 'latte', 'pane'. 'latte' ties between the slot of 'pane' and the "
         "slot of 'caldo' (one substitution and one deletion either way) and lands under 'caldo', so "
-        "the slot of 'caldo' has three candidates of weight 1 (caldo, latte, null) and the null does not reach 2"
+        "the slot of 'caldo' has three candidates of weight 1 (caldo, latte, null) and the null does not reach 2 (issue #122)"
     ),
     ("mo-02", "canonical"): (
         "'bella destra' against 'destra lunga' costs 2 as two substitutions or as a deletion and an "
-        "insertion; ZeroOne cannot separate them, and the substitution alignment keeps 'bella'"
+        "insertion; ZeroOne cannot separate them, and the substitution alignment keeps 'bella' (issue #122)"
     ),
-    ("mo-02", "centroid"): "same tie as canonical: the merge order is the same (0, 1, 2)",
+    ("mo-02", "centroid"): "same tie as canonical: the merge order is the same (0, 1, 2) (issue #122)",
 }
 
 

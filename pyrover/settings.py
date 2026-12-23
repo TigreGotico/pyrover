@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import functools
+from fractions import Fraction
 from types import (
     BuiltinFunctionType,
     ClassMethodDescriptorType,
@@ -37,16 +38,18 @@ def _class_name(obj) -> str:
 
 
 def _function_name(func) -> str:
-    return f"{getattr(func, '__module__', None) or 'builtins'}.{func.__qualname__}"
+    module = getattr(func, "__module__", None)  # `str.split` has no `__module__`; that of `" ".join` is None
+    return f"{module or 'builtins'}.{func.__qualname__}"
 
 
 def _fields(obj) -> dict | None:
     """The public attributes of an object, from `__dict__` and `__slots__`; None when it has neither."""
     names = [name for cls in type(obj).__mro__ for name in cls.__dict__.get("__slots__", ())]
-    if not names and not hasattr(obj, "__dict__"):
+    has_dict = hasattr(obj, "__dict__")  # False for a builtin value, and for an object with only `__slots__`
+    if not names and not has_dict:
         return None
-    fields = dict(getattr(obj, "__dict__", {}))
-    fields.update((name, getattr(obj, name)) for name in names if hasattr(obj, name))
+    fields = dict(obj.__dict__) if has_dict else {}
+    fields.update((name, getattr(obj, name)) for name in names if hasattr(obj, name))  # a slot can have no value
     return {name: value for name, value in fields.items() if not name.startswith("_")}
 
 
@@ -57,6 +60,8 @@ def _settings(obj, path: tuple[int, ...]) -> dict:
 def _convert(value, path: tuple[int, ...]):
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
+    if isinstance(value, Fraction):
+        return float(value)
     if isinstance(value, (list, tuple)):
         return [_convert(v, path) for v in value]
     if isinstance(value, (set, frozenset)):

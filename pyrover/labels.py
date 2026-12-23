@@ -4,6 +4,7 @@ import copy
 from collections import Counter
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from pyrover.align import PositionalAligner
 from pyrover.network import Network
@@ -55,6 +56,11 @@ class LabelQualities:
                 raise ValueError(f"a quality must be a number in [0, 1], got {v!r}")
 
 
+def _check_sources(qualities: LabelQualities, m: int) -> None:
+    if len(qualities.accuracy) != m:
+        raise ValueError(f"qualities for {len(qualities.accuracy)} sources, {m} sources given")
+
+
 class LabelVoter(Voter):
     """Majority of van Halteren et al. 2001, Figure 1, and the base of the other three voters of the figure.
 
@@ -75,14 +81,14 @@ class LabelVoter(Voter):
         if self._needs_qualities:
             if self.qualities is None:
                 raise ValueError("call fit() first or give qualities")
-            if len(self.qualities.accuracy) != m:
-                raise ValueError(f"qualities for {len(self.qualities.accuracy)} sources, {m} sources given")
+            _check_sources(self.qualities, m)
         for c in candidates:
-            c.score = _add(self._term(c.key, i, i in c.sources) for i in range(m))
+            # the qualities of a `fit` are fractions: their sum is exact, so equal votes are equal floats
+            c.score = float(_add(filter(None, (self._term(c.key, i, i in c.sources) for i in range(m)))))
 
     def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
         """What source i adds to V(tag, token); `proposed` says that S_i(token) = tag."""
-        return 1.0 if proposed else 0.0
+        return 1 if proposed else 0
 
 
 class TotPrecisionVoter(LabelVoter):
@@ -91,7 +97,7 @@ class TotPrecisionVoter(LabelVoter):
     _needs_qualities = True
 
     def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
-        return self.qualities.accuracy[i] if proposed else 0.0
+        return self.qualities.accuracy[i] if proposed else 0
 
 
 class TagPrecisionVoter(LabelVoter):
@@ -100,7 +106,7 @@ class TagPrecisionVoter(LabelVoter):
     _needs_qualities = True
 
     def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
-        return self.qualities.precision[i].get(tag, self.qualities.accuracy[i]) if proposed else 0.0
+        return self.qualities.precision[i].get(tag, self.qualities.accuracy[i]) if proposed else 0
 
 
 class PrecisionRecallVoter(LabelVoter):
@@ -112,14 +118,31 @@ class PrecisionRecallVoter(LabelVoter):
     def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
         if proposed:
             return self.qualities.precision[i].get(tag, self.qualities.accuracy[i])
-        return 1.0 - self.qualities.recall[i].get(tag, self.qualities.accuracy[i])
+        return 1 - self.qualities.recall[i].get(tag, self.qualities.accuracy[i])
 
 
-class LabelROVER(ROVER):
+class PositionalROVER(ROVER):
+    """A vote on label sequences that are already aligned: token j of each source is slot j. It takes no source weights."""
+
+    def __init__(self, voter: Voter, /, **rover_kwargs):
+        _refuse_voter(self, rover_kwargs)
+        for name in ("aligner", "order", "cost", "gaps"):
+            if name in rover_kwargs:
+                raise ValueError(f"{type(self).__name__} sets its own {name}")
+        if "weights" in rover_kwargs:
+            raise TypeError(f"{type(self).__name__} takes no weights")
+        super().__init__(voter=voter, aligner=PositionalAligner(), **rover_kwargs)
+
+    def align(self, hyps, weights=None):
+        if weights is not None:
+            raise TypeError(f"{type(self).__name__} takes no weights")
+        return super().align(hyps)
+
+
+class LabelROVER(PositionalROVER):
     """Majority voting of label sequences that are already aligned (van Halteren et al. 2001, Figure 1: Majority).
 
-    Every source has the same number of tokens, and token j of each source is one slot. The sources are the
-    taggers, the tokens are tags, and each source has one vote (`LabelVoter`). `ties="accuracy"` gives a tie to
+    The sources are the taggers, the tokens are tags, and each source has one vote (`LabelVoter`). `ties="accuracy"` gives a tie to
     the candidate of the source with the highest accuracy (Brill and Wu 1998, p. 194), when the rover has
     qualities; `ties="order"` gives it to the first source in caller order.
 
@@ -135,15 +158,9 @@ class LabelROVER(ROVER):
         ties: str = "accuracy",
         **rover_kwargs,
     ):
-        _refuse_voter(self, rover_kwargs)
-        for name in ("aligner", "order", "cost", "gaps"):
-            if name in rover_kwargs:
-                raise ValueError(f"{type(self).__name__} sets its own {name}")
-        if "weights" in rover_kwargs:
-            raise TypeError(f"{type(self).__name__} takes no weights: the qualities are the weights")
         if ties not in TIES:
             raise ValueError(f"unknown ties {ties!r}; allowed: {', '.join(TIES)}")
-        super().__init__(voter=self._voter_class(), aligner=PositionalAligner(), **rover_kwargs)
+        super().__init__(self._voter_class(), **rover_kwargs)
         self.ties = ties
         self.qualities = qualities
 
@@ -158,16 +175,10 @@ class LabelROVER(ROVER):
         self.voter = copy.copy(self.voter)  # a copy of the rover shares the voter of the original
         self.voter.qualities = value
 
-    def align(self, hyps, weights=None):
-        if weights is not None:
-            raise TypeError(f"{type(self).__name__} takes no weights: the qualities are the weights")
-        return super().align(hyps)
-
     def vote(self, network: Network):
         q = self.qualities
         if self.ties == "accuracy" and q is not None:
-            if len(q.accuracy) != len(network.sources):
-                raise ValueError(f"qualities for {len(q.accuracy)} sources, {len(network.sources)} sources given")
+            _check_sources(q, len(network.sources))
             network = copy.copy(network)
             network.order = tuple(sorted(network.order, key=lambda s: -q.accuracy[s]))  # stable: equal accuracy keeps caller order
         return super().vote(network)
@@ -177,7 +188,7 @@ class LabelROVER(ROVER):
 
         `hyps_list[j]` holds the label sequences of item j, one for each source, and `references[j]` its
         reference of the same length. For source i and tag t: Prec(i, t) = correct / proposed,
-        Rec(i, t) = correct / reference(t), and Prec(i) is the share of all tokens that source i labels right.
+        Rec(i, t) = correct / reference(t), and Prec(i) is the share of all tokens that source i labels right, each as a `Fraction`.
         A tag that source i never proposed has no precision, and a tag that is never in a reference has no recall:
         both take Prec(i)."""
         m, rows = read_items(self, hyps_list, references)
@@ -192,9 +203,9 @@ class LabelROVER(ROVER):
                 correct[i].update(t for t, r in zip(tags, truth) if t == r)
             tokens += len(truth)
         self.qualities = LabelQualities(
-            tuple(sum(c.values()) / tokens for c in correct),
-            tuple({t: correct[i][t] / n for t, n in proposed[i].items()} for i in range(m)),
-            tuple({t: correct[i][t] / n for t, n in reference[i].items()} for i in range(m)),
+            tuple(Fraction(sum(c.values()), tokens) for c in correct),
+            tuple({t: Fraction(correct[i][t], n) for t, n in proposed[i].items()} for i in range(m)),
+            tuple({t: Fraction(correct[i][t], n) for t, n in reference[i].items()} for i in range(m)),
         )
         return self
 

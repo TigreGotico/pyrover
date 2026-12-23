@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 from pyrover import (
@@ -209,6 +210,10 @@ def test_describe_names_a_function_and_reprs_the_rest():
     out = describe(ROVER(tokenizer=tokenizer, weights=(1, 2)))["settings"]
     assert out["tokenizer"].endswith("test_describe_names_a_function_and_reprs_the_rest.<locals>.tokenizer")
     assert out["weights"] == [1, 2]
+
+
+def test_describe_gives_a_fraction_as_a_float():
+    assert describe(ROVER(weights=(Fraction(1, 2), 1)))["settings"]["weights"] == [0.5, 1]
 
 
 def test_describe_cuts_a_cycle_at_the_second_visit():

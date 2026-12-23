@@ -36,7 +36,7 @@ The bin `B_m` holds the words with a confidence in `((m - 1) / M, m / M]`. For a
 
 ## Methods
 
-Both methods take `fit(confidences, labels)`, which returns the calibrator, and are called with one confidence.
+Each method is a class. An object of it is a calibrator: `fit(confidences, labels)` fits it and returns it, and a call with one confidence gives the calibrated confidence.
 
 ### Histogram binning
 
@@ -52,7 +52,13 @@ Isotonic regression is not built.
 
 ## Calibrate
 
-`Calibrate(method="histogram", bins=10)` fits one calibrator for each source. The methods are `"histogram"` and `"platt"`.
+`Calibrate(calibrator=None)` fits one calibrator for each source. `calibrator` is one of these objects:
+
+- `HistogramBinning(bins)`. `None` stands for `HistogramBinning()`, with 10 bins.
+- `PlattScaling(on)`.
+- An object of the caller with `fit(confidences, labels)` that returns the fitted calibrator, and a call that takes one confidence.
+
+Each source gets a deep copy of `calibrator`, and `fit` leaves the given object as it is. `calibrators` holds the fitted copies in the order of the sources.
 
 - `fit(hyps_list, references, *, tokenizer=str.split)`: `hyps_list[j]` holds the sources of item `j`, `references[j]` is its reference. The calibrator of source `i` is fitted on the tokens of the sources at index `i` that have `conf`. A source with no confidence gets no calibrator (`None`). Every item must have the same number of sources.
 - `apply(hyps)`: returns new hypotheses with the calibrated `conf`. A token without `conf` and a source without calibrator stay as they are. The number of sources must equal the number at fit, else `ValueError`.
@@ -87,6 +93,7 @@ print([(t.value, t.conf) for t in lm.tokens])
 
 ```python
 from pyrover import Calibrate, Hypothesis, Token
+from pyrover.calibrate import HistogramBinning
 
 def source(words, confs):
     return Hypothesis(tuple(Token(w, conf=c) for w, c in zip(words.split(), confs)))
@@ -99,7 +106,7 @@ hyps = [
     [source("a x c d e", [0.9] * 5)],
     [source("z b x d e", [0.9] * 5)],
 ]
-calibrate = Calibrate(method="histogram", bins=1).fit(hyps, references)
+calibrate = Calibrate(HistogramBinning(1)).fit(hyps, references)
 print(calibrate.report[0])
 # {'n': 20, 'nce_before': -0.164..., 'nce_after': 0.0, 'ece_before': 0.15, 'ece_after': 0.0}
 print([t.conf for t in calibrate.apply(hyps[1])[0].tokens])  # [0.75, 0.75, 0.75, 0.75, 0.75]

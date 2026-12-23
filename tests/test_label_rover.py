@@ -7,6 +7,7 @@ import pickle
 import random
 import subprocess
 import sys
+from fractions import Fraction as F
 from pathlib import Path
 
 import pytest
@@ -62,16 +63,16 @@ ITEMS = [
     [list("ABBB"), list("AABC"), list("ABCC")],
 ]
 EXPECTED = LabelQualities(
-    accuracy=(6 / 8, 6 / 8, 5 / 8),
+    accuracy=(F(6, 8), F(6, 8), F(5, 8)),
     precision=(
-        {"A": 3 / 4, "B": 3 / 4},
-        {"A": 2 / 3, "B": 3 / 4, "C": 1 / 1},
-        {"A": 2 / 2, "B": 2 / 3, "C": 1 / 2, "D": 0 / 1},
+        {"A": F(3, 4), "B": F(3, 4)},
+        {"A": F(2, 3), "B": F(3, 4), "C": F(1)},
+        {"A": F(2, 2), "B": F(2, 3), "C": F(1, 2), "D": F(0)},
     ),
     recall=(
-        {"A": 3 / 3, "B": 3 / 4, "C": 0 / 1},
-        {"A": 2 / 3, "B": 3 / 4, "C": 1 / 1},
-        {"A": 2 / 3, "B": 2 / 4, "C": 1 / 1},
+        {"A": F(3, 3), "B": F(3, 4), "C": F(0)},
+        {"A": F(2, 3), "B": F(3, 4), "C": F(1)},
+        {"A": F(2, 3), "B": F(2, 4), "C": F(1)},
     ),
 )
 
@@ -84,11 +85,7 @@ def fitted(cls):
 
 
 def test_fit_counts():
-    q = fitted(LabelROVER).qualities
-    assert q.accuracy == pytest.approx(EXPECTED.accuracy, abs=1e-12)
-    for got, want in zip((*q.precision, *q.recall), (*EXPECTED.precision, *EXPECTED.recall)):
-        assert got.keys() == want.keys()
-        assert got == pytest.approx(want, abs=1e-12)
+    assert fitted(LabelROVER).qualities == EXPECTED
 
 
 def test_fit_returns_the_rover_and_the_fallback_tags_have_no_entry():
@@ -173,6 +170,17 @@ def test_majority_tie_goes_to_the_most_accurate_source():
 def test_equal_accuracy_goes_to_caller_order():
     assert winners(LabelROVER(hand((0.8, 0.8, 0.7))), [["x"], ["y"], ["z"]]) == ["x"]
     assert winners(LabelROVER(hand((0.7, 0.8, 0.8))), [["x"], ["y"], ["z"]]) == ["y"]
+
+
+def test_rounding_does_not_decide_an_exact_tie():
+    # Every source has 2 of 5 right, so the caller order decides a tie.
+    # B: Prec(0, B) = 1/3, and the sources 1 and 2 never find the B: 1/3 + 1 + 1. A: the same with source 2: 1 + 1 + 1/3.
+    # C: Prec(1, C) = 2/3, and the sources 0 and 2 find one C of three: 2/3 + 2/3 + 2/3.
+    reference = list("BACCC")
+    sources = [list("BBCBA"), list("ACCAC"), list("AAABC")]
+    r = PrecisionRecallROVER().fit([sources], [reference]).combine([["B"], ["C"], ["A"]])
+    assert r.values == ["B"] and r.decisions[0].flags == {"tie"}
+    assert scores(r, 0) == {"B": 7 / 3, "A": 7 / 3, "C": 2.0}
 
 
 def test_ties_order_goes_to_caller_order():
