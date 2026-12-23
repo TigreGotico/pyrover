@@ -12,8 +12,6 @@ from pyrover.rover import ROVER
 from pyrover.tokens import _is_number
 from pyrover.voting import Candidate
 
-MODES = ("tie", "all", "search")
-
 
 class LM(Protocol):
     """An n-gram language model."""
@@ -117,31 +115,22 @@ def _float(text: str, number: int) -> float:
 
 
 class LMROVER(ROVER):
-    """ROVER that chooses among the words of each slot with an n-gram model (Schwenk and Gauvain 2000).
+    """ROVER that breaks the ties of the vote with an n-gram model (Schwenk and Gauvain 2000, section 4).
 
-    Mode "tie": the words that tie in the vote are the options; the path with the best LM score wins.
-    Mode "all": every word of every slot is an option. Mode "search": every word is an option and
-    the score adds `lm_weight` times the LM score to the log vote score."""
+    The words that tie in the vote of a slot are its options. The path with the best LM score wins."""
 
-    def __init__(self, lm: LM, *, mode: str = "tie", null_penalty: float = 0.0, lm_weight: float = 1.0, beam: int | None = None, **rover_kwargs):
-        if mode not in MODES:
-            raise ValueError(f"mode must be one of {', '.join(MODES)}, got {mode!r}")
-        if not _is_number(null_penalty) or not _is_number(lm_weight):
-            raise ValueError("null_penalty and lm_weight must be finite numbers")
+    def __init__(self, lm: LM, *, null_penalty: float = 0.0, beam: int | None = None, **rover_kwargs):
+        if not _is_number(null_penalty):
+            raise ValueError(f"null_penalty must be a finite number, got {null_penalty!r}")
         if beam is not None and (isinstance(beam, bool) or not isinstance(beam, int) or beam < 1):
             raise ValueError(f"beam must be None or an integer of at least 1, got {beam!r}")
         super().__init__(**rover_kwargs)
         self.lm = lm
-        self.mode = mode
         self.null_penalty = null_penalty
-        self.lm_weight = lm_weight
         self.beam = beam
 
     def _choose(self, ranked_by_slot, network) -> list[Candidate]:
         options = [self._options(ranked) for ranked in ranked_by_slot]
-        # below the normal floats a score keeps the order of the candidates, not their ratios
-        if self.mode == "search" and any(c.score < sys.float_info.min for slot in options for c in slot):
-            raise ValueError('mode "search" needs a vote score above 0 for every candidate')
         start = (self.lm.bos,)[: self.lm.order - 1]
         live: dict[tuple, float] = {start: 0.0}
         layers: list[dict[tuple, tuple]] = []  # state -> (score, previous state, candidate)
@@ -169,9 +158,7 @@ class LMROVER(ROVER):
         return wins[::-1]
 
     def _options(self, ranked: list[Candidate]) -> list[Candidate]:
-        if self.mode == "tie":
-            return [c for c in ranked if c.score == ranked[0].score]
-        return ranked
+        return [c for c in ranked if c.score == ranked[0].score]
 
     def _advance(self, state: tuple, candidate: Candidate, scored: bool) -> tuple[tuple, float]:
         """The state after the candidate and the score that it adds."""
@@ -183,9 +170,15 @@ class LMROVER(ROVER):
         for value in values:
             lp += self.lm.logprob(state, value)
             state = self._extend(state, (value,))
-        if self.mode == "search":
-            return state, self.lm_weight * lp + math.log10(candidate.score)
-        return state, lp
+        return state, self._step_score(lp, candidate)
+
+    def _step_score(self, lp: float, candidate: Candidate) -> float:
+        """The path score of a candidate with the LM score `lp`."""
+        return lp
+
+    def _end_score(self, lp: float) -> float:
+        """The path score of the end of the sentence with the LM score `lp`."""
+        return lp
 
     def _extend(self, state: tuple, values: tuple) -> tuple:
         for value in values:
@@ -197,8 +190,38 @@ class LMROVER(ROVER):
             return next(iter(live))
         best, best_score = None, -math.inf
         for state, score in live.items():
-            eos = self.lm.logprob(state, self.lm.eos)
-            total = score + (self.lm_weight * eos if self.mode == "search" else eos)
+            total = score + self._end_score(self.lm.logprob(state, self.lm.eos))
             if best is None or total > best_score:
                 best, best_score = state, total
         return best
+
+
+class LMNetworkROVER(LMROVER):
+    """The n-gram model on the whole network: every word of every slot is an option. The vote counts decide only
+    between paths with the same LM score. This is the comparison method of section 5 of Schwenk and Gauvain 2000."""
+
+    def _options(self, ranked: list[Candidate]) -> list[Candidate]:
+        return ranked
+
+
+class LMSearchROVER(LMNetworkROVER):
+    """Every word of every slot is an option, and a path scores `lm_weight` times the LM score plus the log10 of the
+    vote scores. Original to pyrover."""
+
+    def __init__(self, lm: LM, *, lm_weight: float = 1.0, **kwargs):
+        if not _is_number(lm_weight):
+            raise ValueError(f"lm_weight must be a finite number, got {lm_weight!r}")
+        super().__init__(lm, **kwargs)
+        self.lm_weight = lm_weight
+
+    def _choose(self, ranked_by_slot, network) -> list[Candidate]:
+        # below the normal floats a score keeps the order of the candidates, not their ratios
+        if any(c.score < sys.float_info.min for ranked in ranked_by_slot for c in ranked):
+            raise ValueError("LMSearchROVER needs a vote score above 0 for every candidate")
+        return super()._choose(ranked_by_slot, network)
+
+    def _step_score(self, lp: float, candidate: Candidate) -> float:
+        return self.lm_weight * lp + math.log10(candidate.score)
+
+    def _end_score(self, lp: float) -> float:
+        return self.lm_weight * lp

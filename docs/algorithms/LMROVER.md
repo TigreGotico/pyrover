@@ -10,28 +10,24 @@ Against "the tendency to prefer short sentences", the paper adds: "a fixed penal
 
 The search is a dynamic program (DP): "1) build the DP start node using the first two words in the WTN ... 2) repeat until end of the WTN: build DP-nodes as a combination of all words in the current WTN-node ... and all right words in the previous DP-node word pairs ...; evaluate the 3-gram LM models between all corresponding DP-nodes, retaining only the minimum in the case of multiple entering arcs ...; if the current WTN-node contains a null-arc, copy all previous DP-nodes and add the null-arc penality instead of evaluating a LM ... 3) backtrack to find the solution."
 
-Section 5 compares with the LM on the whole network: "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily". The paper counts the begin and end of the sentence: "(including begin and end of sentence)".
+Section 5 of the paper compares this with the model on the whole network: [LMNetworkROVER](LMNetworkROVER.md). [LMSearchROVER](LMSearchROVER.md) also reads the vote scores.
+
+The paper counts the begin and end of the sentence: "(including begin and end of sentence)".
 
 ## Steps in pyrover
 
 1. `ROVER` aligns the sources, scores the candidates of each slot and ranks them. The rank and the scores do not change.
-2. `LMROVER` replaces only the choice of the winner (the method `_choose`). Each slot gives a list of options (see "Modes").
+2. `LMROVER` replaces only the choice of the winner (the method `_choose`). The options of a slot are the candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`.
 3. A search over the slots finds the best path of options (see "State and search"). The path gives the winner of each slot.
 4. A decision whose winner is not the first candidate of the vote has the flag `lm_choice`. `candidates` keeps the rank and the scores of the vote. `score` and `agreement` are those of the winner. `margin` is its score minus the score of the first candidate: 0 for a tied word, negative for a word that lost the vote. `tie` keeps its meaning: the vote had a tie. `Abstain` and the other policies remove `lm_choice` from a decision that they replace.
 
-## Modes
-
-| Mode | Options of a slot | Path score |
-| :--- | :--- | :--- |
-| `"tie"` (default) | The candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`. | LM score |
-| `"all"` | Every candidate of the slot. This is the comparison of section 5 of the paper. In the paper, it gives more word errors than an arbitrary choice among tied words. | LM score |
-| `"search"` | Every candidate of the slot. Original to pyrover. | `lm_weight` times the LM score, plus the sum of log10 of the vote score of each chosen candidate |
-
-A slot without a tie has one option in mode `"tie"`, so the vote winner stays. In mode `"search"`, a vote score below the smallest normal float (about 2.2e-308) raises `ValueError`. The logarithm of a score of 0 or less is not defined. A positive score below that limit does not keep the ratios between candidates, as the posteriors of [BayesROVER](BayesROVER.md) do not after an underflow. `MinRiskVoter` gives scores of 0 or less, so use another voter in this mode.
+A slot without a tie has one option, so the vote winner stays.
 
 The LM score of a path is the sum of the log10 probabilities of the chosen values, plus the log10 probability of the end marker after the last value, minus `null_penalty` for each null that the path chooses.
 
 ## State and search
+
+The three classes use this search.
 
 The values that the LM scores for a candidate are the key when it is not a tuple, and the elements of the key in order when it is a tuple (a `Span` key, for example). The null candidate scores no value: it keeps the state and adds `-null_penalty`.
 
@@ -49,9 +45,7 @@ The null penalty is a value that the caller chooses. With a penalty of 0, a path
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. |
-| `mode` | `"tie"` | `"tie"`, `"all"` or `"search"`. |
 | `null_penalty` | `0.0` | The amount that a chosen null subtracts from the path score. A finite number. |
-| `lm_weight` | `1.0` | The weight of the LM score in mode `"search"`. A finite number. |
 | `beam` | `None` | The number of states that the search keeps. `None` keeps all. An integer of at least 1. |
 
 `voter` is accepted: the LM works on any vote. The other keyword arguments go to `ROVER`. Any other value raises `ValueError`.
@@ -125,7 +119,6 @@ Keys: `srilm_ngram_format` for the format, `srilm_ngram_discount` for the back-o
 - The values of the sources are compared with the words of the model as they are. There is no case folding. A word in another case counts as unknown.
 - The model must use the same tokens as the sources. With a tokenizer that splits words differently from the model, every word can be unknown.
 - The search runs once for each slot and each state. A state count of `V ** (order - 1)` is the worst case: use `beam` for a large model and a large network.
-- Mode `"search"` is original to pyrover. No source defines its weights.
 
 ## Source
 

@@ -53,7 +53,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,071 cases ran and passed. 9,929 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,001, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 4,023, `CharROVER` in 1,447, `ISRIVote` in 1,546 and `IterativeROVER` in 1,501.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,175 cases ran and passed. 9,825 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 3,880, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 3,983, `CharROVER` in 1,387, `ISRIVote` in 1,471 and `IterativeROVER` in 1,425.
 
 The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.39 (`WPDVROVER`), and the margin is 0.11. A class that refuses more than the ceiling no longer tests its output.
 
@@ -71,14 +71,14 @@ The run prints the refused share of each class. The command fails when a class w
 | `TagPrecisionROVER` | 0.34 |
 | `FrameROVER` | 0.23 |
 | `ConfidenceSelect` | 0.21 |
-| `MinRiskROVER` (with the policies) | 0.19 |
-| `TimeROVER`, `MaxConfidenceROVER` | 0.11 |
-| `AvgConfidenceROVER`, `ROVER` (with the aligners and policies) | 0.10 |
+| `MinRiskROVER` (with the policies) | 0.20 |
+| `MaxConfidenceROVER` | 0.11 |
+| `AvgConfidenceROVER`, `TimeROVER`, `ROVER` (with the aligners and policies) | 0.10 |
 | `MajoritySelect` | 0.09 |
 | `MBRSelect`, `HybridSelect` | 0.08 |
 | every other class | 0 |
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
 
 A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 
@@ -89,4 +89,5 @@ The tests check the fuzz itself. A planted defect in the library fails them: a w
 - The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation. Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
 - I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
-- Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER` and the classes that need an argument other than a fit.
+- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` takes more than the limit of 20 s for six sources of 44 to 52 tokens that use only two distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
+- Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.

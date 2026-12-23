@@ -1,0 +1,69 @@
+# MultiSkeletonMT
+
+`MultiSkeletonMT` combines machine translation outputs. Each hypothesis takes the role of the skeleton once. The class builds and votes one network for each, and returns the consensus that is closest to the sources. [ConsensusMT](ConsensusMT.md) chooses one skeleton before it builds one network.
+
+The idea follows Matusov et al. (2006, `matusov2006`, section 2): "we let every hypothesis play the role of the primary translation once, and thus align all pairs of hypotheses".
+
+## What follows the paper
+
+| Part | Matusov et al. | pyrover |
+| :--- | :--- | :--- |
+| Primary translation | Every hypothesis, once | The same |
+| Bonus for the primary | "We assign a higher probability to each arc of the primary (unreordered) translation in each of the M confusion networks." | `primary_bonus` multiplies the weight of the skeleton |
+| Alignment and reordering | Word alignments from GIZA++, trained on the test corpus | [TER](../ter.md) shifts |
+| The M networks | "For each sentence, we obtain a total of M confusion networks and unite them in a single lattice." | Each network is voted alone. The networks are not united |
+| The consensus | The best path of the united lattice | A rule of pyrover chooses one of the M outputs: the lowest summed edits of the sources against it |
+
+## Algorithm
+
+1. For each source `k`, build the network with `k` as skeleton, as steps 2 and 3 of [ConsensusMT](ConsensusMT.md#steps) do, and vote it. The weight of `k` in its own network is multiplied by `1 + primary_bonus`. The multiplication is the reading of pyrover, and it changes the votes inside the network of `k`.
+2. The output of each vote is a consensus `c_k`. Choose the consensus with the lowest `sum_j TER(E_j, c_k)` over the original, unreordered sources `E_j`. `TER` counts edits here. This rule is a choice of pyrover, in the spirit of Eq. 8 of Rosti et al. (2007, `rosti2007`) and in the same direction: the edits of `E_j` against the reference `c_k`.
+3. A tie goes to the consensus with the lower `sum_j TER(c_k, E_j)`, then to the skeleton earliest in caller order. These tie rules are choices of pyrover.
+
+The original word order is the evidence that the reordering cannot hide: every network agrees with its own skeleton order after the reordering, so only the original sources can tell which order the majority wrote.
+
+`Result.network` is the network of the chosen consensus. Its attributes are those of [ConsensusMT](ConsensusMT.md#steps). The weight of the chosen skeleton in `network.sources` includes the bonus.
+
+## N-best lists
+
+`combine_nbest(lists, weights=None)` takes the lists as [ConsensusMT](ConsensusMT.md#n-best-lists) does. Only the rank-1 entries can be a skeleton, and the sums run over the rank-1 entries.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `primary_bonus` | `0.0` | A finite number of at least 0. |
+| `max_shift`, `max_distance` | 10, 50 | The limits of [TER](../ter.md). |
+
+The other keyword arguments go to `ROVER`, with the refusals of [ConsensusMT](ConsensusMT.md#parameters). All parameters are keyword-only. A wrong value raises `ValueError`.
+
+## Example
+
+The first source moves the block "a b". With the first source as skeleton, the output keeps its order. Summed edits against the sources are 2 for "x y a b" and 1 for "a b x y".
+
+```python
+from pyrover import ConsensusMT, MultiSkeletonMT
+
+hyps = ["x y a b", "a b x y", "a b x y"]
+print(ConsensusMT(skeleton="given")(hyps))
+result = MultiSkeletonMT().combine(hyps)
+print(result.text, result.network.skeleton)
+```
+
+```text
+x y a b
+a b x y 1
+```
+
+## Limits
+
+- With M sources, the class builds and votes M networks. It makes `M(M-1) + 2M^2` TER calls (`3M - 1` for each skeleton), and `ConsensusMT` makes `M(M-1)`. For 5 systems, each a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words, `ConsensusMT` took 0.09 s and `MultiSkeletonMT` took 0.28 s for the sentence on the machine of [performance](../performance.md).
+- TER tries more shifts when the words are few. The time grows sharply for long sources over a very small vocabulary, such as two words.
+- Each policy runs once for each skeleton, and the choice uses the output after the policies. `Abstain` can change which consensus wins.
+- The limits of [ConsensusMT](ConsensusMT.md#limits) on reordered times apply.
+
+A comparison with `ROVER` and `ConsensusMT` on simulated systems is in [ConsensusMT](ConsensusMT.md#simulation).
+
+## Source
+
+Key `matusov2006` in [sources](../sources.md): section 2. The primary translation is on p. 34 (PDF p. 2), the lattice on p. 35 (PDF p. 3) and the arcs of the primary translation on p. 36 (PDF p. 4).

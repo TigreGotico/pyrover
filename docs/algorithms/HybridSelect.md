@@ -22,7 +22,7 @@ With the vote: `index` is `None`, `hypothesis` holds the tokens of the result, `
 | `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. |
 | `min_agreement` | 0.5 | From 0 to 1. Another value raises `ValueError`. |
 
-`combine(hyps, weights=None)` gives its input to `rover`. `select` gets the sources of that vote (`result.network.sources`), with their weights and normalized tokens. For `SplitMergeROVER`, these are the tokens before its joins, so the choice is a source as it was written. For `ConsensusMT`, these are the sources before it moves their words, with the weights of the caller. `result.network.sources` holds the moved words, which can be a text that no source wrote. With `NBestROVER`, these are the hypotheses of all lists with their posterior weights. Weights or a normalizer that you give to `select` itself apply on top. `index` is an index into `sources`: a source that `rover` dropped is not there.
+`combine(hyps, weights=None)` gives its input to `rover`. `select` gets the sources of that vote (`result.network.sources`), with their weights and normalized tokens. For `SplitMergeROVER`, these are the tokens before its joins, so the choice is a source as it was written. For `ConsensusMT` and `MultiSkeletonMT`, these are the sources before the class moves their words, with the weights of the caller. `result.network.sources` holds the moved words, which can be a text that no source wrote. With `NBestROVER`, these are the hypotheses of all lists with their posterior weights. Weights or a normalizer that you give to `select` itself apply on top. `index` is an index into `sources`: a source that `rover` dropped is not there.
 
 ## Example
 

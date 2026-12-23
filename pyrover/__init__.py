@@ -61,7 +61,7 @@ from pyrover.labels import (
     TotPrecisionVoter,
 )
 from pyrover.llm import sample_weights
-from pyrover.lm import LM, ArpaLM, LMROVER
+from pyrover.lm import LM, ArpaLM, LMNetworkROVER, LMROVER, LMSearchROVER
 from pyrover.lvrover import LVROVER
 from pyrover.metrics import (
     ClassCounts,
@@ -78,7 +78,7 @@ from pyrover.oracle import OracleROVER
 from pyrover.poa import POAligner, POAROVER
 from pyrover.naive_bayes import NaiveBayesROVER, NaiveBayesVoter
 from pyrover.nbest import NBestList, NBestROVER
-from pyrover.mt import TER, ConsensusMT, Shift, ter
+from pyrover.mt import TER, ConsensusMT, MultiSkeletonMT, Shift, ter
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import Abstain, Arbitrate, Blend, ContestedSpan, Protect, SpanForm
 from pyrover.reliability import (
@@ -153,6 +153,8 @@ def catalogue() -> dict[str, str]:
         "FrameROVER": "hoffmeister2006",
         "NBestROVER": "stolcke2000",
         "LMROVER": "schwenk2000",
+        "LMNetworkROVER": "schwenk2000",
+        "LMSearchROVER": "original",
         "BayesROVER": "original",
         "AgreementROVER": "original",
         "ClassAwareROVER": "original",
@@ -169,6 +171,7 @@ def catalogue() -> dict[str, str]:
         "ISRIVote": "rice1996",
         "TwoLevelROVER": "correia2022",
         "ConsensusMT": "rosti2007",
+        "MultiSkeletonMT": "matusov2006",
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
@@ -257,6 +260,8 @@ __all__ = [
     "Decision",
     "LM",
     "LMROVER",
+    "LMNetworkROVER",
+    "LMSearchROVER",
     "LVROVER",
     "PositionalAligner",
     "FrameROVER",
@@ -311,6 +316,7 @@ __all__ = [
     "ISRIVote",
     "TwoLevelROVER",
     "ConsensusMT",
+    "MultiSkeletonMT",
     "Shift",
     "TER",
     "ter",

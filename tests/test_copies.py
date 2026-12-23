@@ -105,6 +105,8 @@ ARGUMENTS = {
     "WeightedROVER": ([1, 2, 1.5],),
     "AcousticROVER": (longest,),
     "LMROVER": (Bigrams(),),
+    "LMNetworkROVER": (Bigrams(),),
+    "LMSearchROVER": (Bigrams(),),
     "SequenceMajorityVoting": (counts,),
     "SequenceMaximumSimilarity": (counts,),
 }
@@ -119,7 +121,7 @@ def outcome(name, engine):
         labellings = [[Interval(0, 2, "s")], [Interval(1, 3, "s")], [Interval(0, 3, "s")]]
         return engine.combine(labellings).intervals
     sources = [words("a b c"), words("a c c"), words("a b b")]
-    if name in FITTED or name == "ConsensusMT":
+    if name in FITTED or name in ("ConsensusMT", "MultiSkeletonMT"):
         sources = [words("x"), words("y"), words("y")]
     if name == "NBestROVER":
         sources = [NBestList(sources, [[0.0], [-1.0], [-2.0]]), NBestList(sources[1:], [[0.0], [-1.0]])]

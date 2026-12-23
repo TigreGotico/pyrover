@@ -1,6 +1,6 @@
 # Translation edit rate
 
-`ter(hypothesis, references)` counts the edits that change a hypothesis into the closest reference, and divides them by the average length of the references (Snover et al. 2006, `snover2006`). An edit is the insertion, deletion or substitution of one word, or the shift of a block of words. Snover et al. write: "All edits, including shifts of any number of words, by any distance, have equal cost." TER is the tool that [ConsensusMT](algorithms/ConsensusMT.md) uses to reorder translations. Punctuation marks are words, and a different case is an edit, unless `key` maps them to one value.
+`ter(hypothesis, references)` counts the edits that change a hypothesis into the closest reference, and divides them by the average length of the references (Snover et al. 2006, `snover2006`). An edit is the insertion, deletion or substitution of one word, or the shift of a block of words. Snover et al. write: "All edits, including shifts of any number of words, by any distance, have equal cost." TER is the tool that [ConsensusMT](algorithms/ConsensusMT.md) and [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) use to reorder translations. Punctuation marks are words, and a different case is an edit, unless `key` maps them to one value.
 
 ```python
 from pyrover import ter
@@ -114,7 +114,7 @@ tercom also stops looking at shorter blocks when the best shift so far cannot be
 
 pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call took 1.9 s on the machine of [performance](performance.md) for a random sentence of 100 words over `w0` to `w7` (`random.Random(1)`, the words drawn with `choice`) against a shuffle of it (48 edits, 28 shifts). Sentences of 8 to 14 words take milliseconds.
 
-The search compares integer keys, one for each distinct key of the call. It keeps the distance tables of the hypothesis from the front and from the back, and it computes only the words between the two ends of a shift again. It computes the distance of each distinct shift once. These steps do not change a result. `ConsensusMT` computes the TER of each ordered pair of sources once for each network.
+The search compares integer keys, one for each distinct key of the call. It keeps the distance tables of the hypothesis from the front and from the back, and it computes only the words between the two ends of a shift again. It computes the distance of each distinct shift once. These steps do not change a result. `ConsensusMT` computes the TER of each ordered pair of sources once. `MultiSkeletonMT` computes it once for each network.
 
 ## Agreement with tercom
 

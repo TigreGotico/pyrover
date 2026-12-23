@@ -31,7 +31,9 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | Mixes the vote share with the largest confidence |
 | [`SCTKROVER`](algorithms/SCTKROVER.md) | The scoring methods of the SCTK `rover` program |
 | [`AcousticROVER`](algorithms/AcousticROVER.md) | Mixes the vote share with an outside score of each candidate |
-| [`LMROVER`](algorithms/LMROVER.md) | Chooses among the tied words with an n-gram model. Other modes let it choose among all words |
+| [`LMROVER`](algorithms/LMROVER.md) | Chooses among the tied words with an n-gram model |
+| [`LMNetworkROVER`](algorithms/LMNetworkROVER.md) | Chooses among all words with an n-gram model. The vote counts only break its ties |
+| [`LMSearchROVER`](algorithms/LMSearchROVER.md) | Chooses among all words with the vote scores and an n-gram model |
 | [`NBestROVER`](algorithms/NBestROVER.md) | All hypotheses of the N-best lists vote, with posterior weights |
 | [`FrameROVER`](algorithms/FrameROVER.md) | The path through the timed words of all sources with the lowest frame word error. Returns a `Selection`, because it has no slots |
 | [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | Aligns confusion networks and adds the posteriors of each word |
@@ -39,6 +41,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`ISRIVote`](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program |
 | [`TwoLevelROVER`](algorithms/TwoLevelROVER.md) | Votes on words, then on characters in the slots that stay open |
 | [`ConsensusMT`](algorithms/ConsensusMT.md) | Reorders translations to a skeleton, then aligns and votes |
+| [`MultiSkeletonMT`](algorithms/MultiSkeletonMT.md) | Uses every translation as the skeleton once, then keeps the closest consensus |
 
 ## Combine with learned accuracies
 
@@ -179,7 +182,7 @@ Give a voter to `ROVER(voter=...)`.
 | [`Voter`](contract.md#55-a-custom-voter) | The base class of a voter |
 | [`build_candidates`](contract.md#public-voters) | The candidates of one slot |
 | [`rank`](algorithms/DOVERLap.md) | Sorts candidates by the [tie chain](contract.md#53-tie-chain) |
-| [`LM`](algorithms/LMROVER.md) | The protocol of the language model of `LMROVER` |
+| [`LM`](algorithms/LMROVER.md) | The protocol of the language model of `LMROVER`, `LMNetworkROVER` and `LMSearchROVER` |
 | [`ArpaLM`](algorithms/LMROVER.md#arpa-format) | An n-gram model from an ARPA file |
 
 ## Change decisions after the vote

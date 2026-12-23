@@ -10,7 +10,7 @@ from typing import Any
 
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.metrics import edit_counts
-from pyrover.mt import ConsensusMT
+from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _distinct, _Items
 from pyrover.result import Result
 from pyrover.rover import ROVER
@@ -440,7 +440,7 @@ class HybridSelect(Select):
             raise ValueError("no source to choose from")
         result = self.rover.combine(hyps, weights)
         network = result.network
-        written = network.originals if isinstance(self.rover, ConsensusMT) else network.sources
+        written = network.originals if isinstance(self.rover, _SkeletonROVER) else network.sources
         sources = tuple(_unjoin(h) for h in written)
         agreement = _add(d.agreement for d in result.decisions) / len(result.decisions) if result.decisions else 1.0
         if agreement >= self.min_agreement:

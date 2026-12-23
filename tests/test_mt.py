@@ -14,7 +14,7 @@ import pytest
 
 import pyrover
 from helpers import bench, close
-from pyrover import ROVER, ConsensusMT, Hypothesis, Token, ter
+from pyrover import ROVER, ConsensusMT, Hypothesis, MultiSkeletonMT, Token, ter
 from pyrover.bootstrap import paired_bootstrap, segment_counts
 from pyrover.metrics import edit_counts
 from pyrover.mt import TER, Shift
@@ -348,7 +348,8 @@ def test_one_source_and_no_source():
     assert r.text == "a b c" and r.network.skeleton == 0
     r = ConsensusMT().combine([])
     assert r.text == "" and r.network.skeleton is None
-    assert ConsensusMT(skeleton="all").combine([]).text == ""
+    assert MultiSkeletonMT().combine([]).text == ""
+    assert MultiSkeletonMT().align([]).skeleton is None
     assert ConsensusMT().align([]).slots == []
 
 
@@ -363,20 +364,21 @@ def test_the_default_voter_uses_the_source_weights_and_the_voter_argument_works(
     assert r.text == "a c"
 
 
-# ---------- ConsensusMT: every source as the skeleton
+# ---------- MultiSkeletonMT: every source as the skeleton
 
-def test_all_keeps_the_order_of_the_majority_when_the_first_source_moves_a_block():
+def test_multi_skeleton_keeps_the_order_of_the_majority_when_the_first_source_moves_a_block():
     hyps = ["x y a b", "a b x y", "a b x y"]
     # skeleton 0: the others move to "x y a b", and the output is "x y a b". Summed edits of the sources against it:
     #   0 + 1 + 1 = 2 (the block "a b" moves once in each of the other two).
     # skeleton 1 and 2: the output is "a b x y", and the sum is 1 + 0 + 0 = 1. The two tie on both sums: the first wins.
-    result = ConsensusMT(skeleton="all").combine(hyps)
+    result = MultiSkeletonMT().combine(hyps)
     assert result.network.skeleton == 1 and result.text == "a b x y"
+    assert MultiSkeletonMT().align(hyps).skeleton == 1
     assert ConsensusMT(skeleton="given").combine(hyps).text == "x y a b"
     assert [ter(h, "x y a b").edits for h in hyps] == [0, 1, 1] and [ter(h, "a b x y").edits for h in hyps] == [1, 0, 0]
 
 
-def test_all_ties_go_to_the_lower_summed_edits_of_the_consensus_to_the_sources(monkeypatch):
+def test_multi_skeleton_ties_go_to_the_lower_summed_edits_of_the_consensus_to_the_sources(monkeypatch):
     # three sources with no word in common: each network outputs its own skeleton (the first supporter wins a
     # three-way tie). With a given table of edits M[h][r] of h against the reference r, the sums are
     #   sum_j M[E_j][c_k]: 2, 2, 3        (the sources against the consensus)
@@ -387,28 +389,28 @@ def test_all_ties_go_to_the_lower_summed_edits_of_the_consensus_to_the_sources(m
     sums_first = [table[1, 0] + table[2, 0], table[0, 1] + table[2, 1], table[0, 2] + table[1, 2]]
     sums_second = [table[0, 1] + table[0, 2], table[1, 0] + table[1, 2], table[2, 0] + table[2, 1]]
     assert sums_first == [2, 2, 3] and sums_second == [4, 2, 1]
-    monkeypatch.setattr(ConsensusMT, "_edits", lambda self, h, r: 0 if h == r else table[hyps.index(" ".join(h)), hyps.index(" ".join(r))])
-    result = ConsensusMT(skeleton="all").combine(hyps)
+    monkeypatch.setattr(MultiSkeletonMT, "_edits", lambda self, h, r: 0 if h == r else table[hyps.index(" ".join(h)), hyps.index(" ".join(r))])
+    result = MultiSkeletonMT().combine(hyps)
     assert result.text == "c d" and result.network.skeleton == 1
 
 
-def test_all_passes_its_limits_to_ter_and_reads_tuple_values(monkeypatch):
+def test_multi_skeleton_passes_its_limits_to_ter_and_reads_tuple_values(monkeypatch):
     calls = []
     real = pyrover.mt.ter
     monkeypatch.setattr(pyrover.mt, "ter", lambda *a, **k: calls.append(k) or real(*a, **k))
-    ConsensusMT(skeleton="all", max_shift=3, max_distance=7).combine(["a b c", "a c b", "b a c"])
+    MultiSkeletonMT(max_shift=3, max_distance=7).combine(["a b c", "a c b", "b a c"])
     assert calls and all((k["max_shift"], k["max_distance"]) == (3, 7) for k in calls)
     # a value that is a tuple is one token, not a list of references
-    assert ConsensusMT()._edits([("a", 1)], [("a", 1)]) == 0
+    assert MultiSkeletonMT()._edits([("a", 1)], [("a", 1)]) == 0
     hyps = [Hypothesis.of([("a", 1), ("b", 2)]), Hypothesis.of([("a", 1), ("b", 2)]), Hypothesis.of([("a", 1), ("c", 3)])]
-    assert ConsensusMT(skeleton="all").combine(hyps).values == [("a", 1), ("b", 2)]
+    assert MultiSkeletonMT().combine(hyps).values == [("a", 1), ("b", 2)]
 
 
 def test_the_primary_bonus_multiplies_the_weight_of_a_weighted_source():
     # weights 2, 3, 4 and bonus 0.5: skeleton 0 counts 2 * 1.5 = 3.0 in its own network. "b" has 3.0 + 4 = 7 and "c" has 3,
     # so the output is "a b" with the sum 0 + 1 + 0 = 1. Skeleton 1 counts 3 * 1.5 = 4.5: "c" has 4.5 and "b" has 6.
     # Skeleton 2 counts 4 * 1.5 = 6: "b" has 8. The sums are 1, 1, 1 (outputs "a b"), so skeleton 0 wins.
-    result = ConsensusMT(skeleton="all", primary_bonus=0.5).combine(["a b", "a c", "a b"], weights=[2, 3, 4])
+    result = MultiSkeletonMT(primary_bonus=0.5).combine(["a b", "a c", "a b"], weights=[2, 3, 4])
     assert result.network.skeleton == 0 and result.text == "a b"
     assert result.network.sources[0].weight == 3.0  # a sum, 2 + 0.5, would give 2.5
 
@@ -418,33 +420,34 @@ def test_ter_reads_a_str_reference_as_words_for_every_hypothesis_type():
     assert ter(["a", "bb"], "a cc").edits == 1
 
 
-def test_all_over_nbest_sums_over_the_rank_one_entries_only():
+def test_multi_skeleton_over_nbest_sums_over_the_rank_one_entries_only():
     # entries 0, 1, 2 are "x y a b"; entries 3 and 4 are "a b x y". Rank 1: entries 0, 3, 4.
     lists = [["x y a b", "x y a b", "x y a b"], ["a b x y"], ["a b x y"]]
     # over the rank-1 entries: "x y a b" has 0 + 1 + 1 = 2 and "a b x y" has 1 + 0 + 0 = 1, so skeleton 3.
     # Over all entries "x y a b" would have 0 + 0 + 0 + 1 + 1 = 2 and "a b x y" 3, and skeleton 0 would win.
-    result = ConsensusMT(skeleton="all").combine_nbest(lists)
+    result = MultiSkeletonMT().combine_nbest(lists)
     assert result.network.skeleton == 3 and result.text == "a b x y"
 
 
 def test_the_primary_bonus_changes_the_votes_and_so_the_choice():
     hyps = ["a b", "a c", "a c"]
     # no bonus: every network gives "a c" with the sum 1: the first skeleton wins
-    assert ConsensusMT(skeleton="all").combine(hyps).network.skeleton == 0
+    assert MultiSkeletonMT().combine(hyps).network.skeleton == 0
     # bonus 2 (weight 3 for the skeleton): in network 0, "b" has 3 votes and "c" 2, so the output is "a b" with the
     # sum 0 + 1 + 1 = 2. Networks 1 and 2 give "a c" with the sum 1, and the first of them wins.
-    result = ConsensusMT(skeleton="all", primary_bonus=2.0).combine(hyps)
+    result = MultiSkeletonMT(primary_bonus=2.0).combine(hyps)
     assert result.network.skeleton == 1 and result.text == "a c"
+    assert MultiSkeletonMT(primary_bonus=2.0).align(hyps).skeleton == 1
 
 
-def test_all_differs_from_mbr_in_align_and_in_nbest():
+def test_multi_skeleton_differs_from_mbr_in_align_and_in_nbest():
     hyps = ["a b", "c c", "c b"]
     # Eq. 8: the sums are 3, 3 and 2, so "c b" is the skeleton. With every source as skeleton, each network has
     # two slots with 2 of 3 votes: the scores are equal, and the first source wins.
     assert ConsensusMT().combine(hyps).network.skeleton == 2
-    assert ConsensusMT(skeleton="all").combine(hyps).network.skeleton == 0
-    assert ConsensusMT(skeleton="all").align(hyps).skeleton == 0
-    assert ConsensusMT(skeleton="all").combine_nbest([[h] for h in hyps]).network.skeleton == 0
+    assert MultiSkeletonMT().combine(hyps).network.skeleton == 0
+    assert MultiSkeletonMT().align(hyps).skeleton == 0
+    assert MultiSkeletonMT().combine_nbest([[h] for h in hyps]).network.skeleton == 0
     assert ConsensusMT().combine_nbest([[h] for h in hyps]).network.skeleton == 2
 
 
@@ -455,7 +458,7 @@ def test_references_that_are_not_all_sequences_are_one_reference():
 
 def test_primary_bonus_multiplies_the_weight_of_the_skeleton_in_its_own_network_only():
     hyps = ["d a", "c c", "c c"]
-    result = ConsensusMT(skeleton="all", primary_bonus=0.5).combine(hyps, weights=[2.0, 1.0, 1.0])
+    result = MultiSkeletonMT(primary_bonus=0.5).combine(hyps, weights=[2.0, 1.0, 1.0])
     k = result.network.skeleton
     expected = [2.0, 1.0, 1.0]
     expected[k] *= 1.5
@@ -489,7 +492,7 @@ def test_only_rank_one_entries_can_be_the_skeleton():
     assert ConsensusMT().combine_nbest(long).network.skeleton == 3
     with pytest.raises(ValueError, match="skeleton 3"):
         ConsensusMT(skeleton=3).combine_nbest(lists)
-    result = ConsensusMT(skeleton="all").combine_nbest(lists)
+    result = MultiSkeletonMT().combine_nbest(lists)
     assert result.network.skeleton in (0, 2, 3)
 
 
@@ -513,12 +516,12 @@ def test_nbest_errors():
 
 SCRIPT = """
 import random
-from pyrover import ConsensusMT
+from pyrover import ConsensusMT, MultiSkeletonMT
 rng = random.Random(3)
 for _ in range(40):
     hyps = [" ".join(rng.choice("abcd") for _ in range(rng.randint(0, 9))) for _ in range(rng.randint(1, 5))]
-    for skeleton in ("mbr", "given", "all"):
-        r = ConsensusMT(skeleton=skeleton).combine(hyps)
+    for engine in (ConsensusMT(), ConsensusMT(skeleton="given"), MultiSkeletonMT()):
+        r = engine.combine(hyps)
         print(r.text, r.network.skeleton, r.network.pretty().replace(chr(10), "|"))
     r = ConsensusMT().combine_nbest([hyps[:2], hyps[2:]] if len(hyps) > 2 else [hyps])
     print(r.text, r.network.skeleton)
@@ -560,17 +563,21 @@ def test_arguments_that_ConsensusMT_does_not_take():
 
 
 def test_bad_arguments():
-    for bad in ("first", -1, 1.5, True, None):
+    for bad in ("first", "all", -1, 1.5, True, None):
         with pytest.raises(ValueError, match="skeleton"):
             ConsensusMT(skeleton=bad)
     for bad in (-0.5, math.inf, math.nan, "1"):
         with pytest.raises(ValueError, match="primary_bonus"):
-            ConsensusMT(skeleton="all", primary_bonus=bad)
-    with pytest.raises(ValueError, match="primary_bonus"):
+            MultiSkeletonMT(primary_bonus=bad)
+    with pytest.raises(TypeError, match="primary_bonus"):
         ConsensusMT(primary_bonus=1.0)
-    for name in ("max_shift", "max_distance"):
+    with pytest.raises(TypeError, match="skeleton"):
+        MultiSkeletonMT(skeleton="mbr")
+    with pytest.raises(ValueError, match="MultiSkeletonMT takes no order"):
+        MultiSkeletonMT(order="weight")
+    for name, engine in itertools.product(("max_shift", "max_distance"), (ConsensusMT, MultiSkeletonMT)):
         with pytest.raises(ValueError, match=name):
-            ConsensusMT(**{name: -1})
+            engine(**{name: -1})
     with pytest.raises(ValueError, match="2 weights for 3 sources"):
         ConsensusMT().combine(E, weights=[1.0, 2.0])
 
@@ -585,7 +592,8 @@ def test_the_limits_reach_the_reordering():
 
 def test_catalogue_and_policies():
     assert pyrover.catalogue()["ConsensusMT"] == "rosti2007"
-    assert issubclass(ConsensusMT, ROVER)
+    assert pyrover.catalogue()["MultiSkeletonMT"] == "matusov2006"
+    assert issubclass(ConsensusMT, ROVER) and issubclass(MultiSkeletonMT, ROVER)
     result = ConsensusMT(policies=[lambda res: None]).combine(NIGHT)
     assert result.text == "i saw him last night at the park"
     assert ConsensusMT()(NIGHT) == "i saw him last night at the park"
@@ -613,14 +621,14 @@ def translate(reference, rng, setting):
 def simulate_mt(seed, setting, sentences=150, systems=5):
     rng = random.Random(seed)
     references = [rng.sample(VOCABULARY, rng.randint(8, 14)) for _ in range(sentences)]
-    outputs = {name: [] for name in ("ROVER", "mbr", "all")}
+    outputs = {name: [] for name in ("ROVER", "ConsensusMT", "MultiSkeletonMT")}
     singles = [[] for _ in range(systems)]
-    mbr, everyone = ConsensusMT(), ConsensusMT(skeleton="all")
+    one, every = ConsensusMT(), MultiSkeletonMT()
     for reference in references:
         hyps = [" ".join(translate(reference, rng, setting)) for _ in range(systems)]
         outputs["ROVER"].append(ROVER()(hyps))
-        outputs["mbr"].append(mbr(hyps))
-        outputs["all"].append(everyone(hyps))
+        outputs["ConsensusMT"].append(one(hyps))
+        outputs["MultiSkeletonMT"].append(every(hyps))
         for s, h in enumerate(hyps):
             singles[s].append(h)
     refs = [" ".join(r) for r in references]
@@ -652,12 +660,12 @@ def mt_table(seed, setting="moderate"):
 
 def check_simulation(seed, setting):
     rows = mt_table(seed, setting)
-    for name in ("ROVER", "mbr", "all"):
+    for name in ("ROVER", "ConsensusMT", "MultiSkeletonMT"):
         assert rows[name]["WER"][0] < rows["best single"]["WER"][0] and rows[name]["TER"][0] < rows["best single"]["TER"][0]
     assert rows["ROVER"]["WER"][1:] == (0.0, 0.0) and rows["ROVER"]["TER"][1:] == (0.0, 0.0)
-    # the whole interval of (all - ROVER) is below 0 for the TER, and the WER of "all" is lower in the mean
-    assert rows["all"]["TER"][2] < 0 and rows["all"]["WER"][0] < rows["ROVER"]["WER"][0]
-    assert rows["mbr"]["TER"][0] < rows["ROVER"]["TER"][0]
+    # the whole interval of (MultiSkeletonMT - ROVER) is below 0 for the TER, and its WER is lower in the mean
+    assert rows["MultiSkeletonMT"]["TER"][2] < 0 and rows["MultiSkeletonMT"]["WER"][0] < rows["ROVER"]["WER"][0]
+    assert rows["ConsensusMT"]["TER"][0] < rows["ROVER"]["TER"][0]
     assert close(bench("consensus_mt").run(seed, setting), bench("results").load("consensus-mt")[setting][seed])
     return rows
 
@@ -671,8 +679,8 @@ def test_simulation_moderate_on_every_seed(seed):
 @pytest.mark.parametrize("seed", range(5))
 def test_simulation_hard_on_every_seed(seed):
     rows = check_simulation(seed, "hard")
-    assert rows["mbr"]["TER"][2] < 0 and rows["all"]["WER"][2] < 0
-    assert rows["mbr"]["WER"][0] < rows["ROVER"]["WER"][0] and rows["all"]["WER"][0] < rows["mbr"]["WER"][0]
+    assert rows["ConsensusMT"]["TER"][2] < 0 and rows["MultiSkeletonMT"]["WER"][2] < 0
+    assert rows["ConsensusMT"]["WER"][0] < rows["ROVER"]["WER"][0] and rows["MultiSkeletonMT"]["WER"][0] < rows["ConsensusMT"]["WER"][0]
 
 
 def test_ter_counts_a_token_by_its_value():

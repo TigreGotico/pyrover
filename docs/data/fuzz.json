@@ -12,7 +12,6 @@
   73,
   80,
   89,
-  90,
   91,
   102,
   103,
@@ -40,79 +39,79 @@
  ],
  "engines": {
   "AvgConfidenceROVER": [
-   1490,
-   152
+   1419,
+   138
   ],
   "BayesROVER(fit)": [
    497,
    0
   ],
   "CharROVER": [
-   1447,
+   1387,
    0
   ],
   "ConfidenceSelect": [
-   1572,
-   324
+   1520,
+   316
   ],
   "ConfusionNetworkCombination": [
-   1502,
+   1440,
    0
   ],
   "ConsensusMT": [
-   1468,
+   1412,
    0
   ],
   "CrowdKitROVER": [
-   1579,
+   1519,
    0
   ],
   "FrameROVER": [
-   1532,
-   359
+   1468,
+   344
   ],
   "HybridSelect": [
-   1548,
-   124
+   1473,
+   112
   ],
   "IROVER(fit)": [
    497,
    173
   ],
   "ISRIVote": [
-   1546,
+   1471,
    0
   ],
   "IterativeROVER": [
-   1501,
+   1425,
    0
   ],
   "LVROVER": [
-   1582,
+   1516,
    0
   ],
   "LabelROVER": [
-   1551,
-   550
+   1479,
+   520
   ],
   "MBRSelect": [
-   1543,
-   131
+   1486,
+   126
   ],
   "MajoritySelect": [
-   1534,
-   129
+   1481,
+   125
   ],
   "MajoritySelect[aggregate=mean]": [
    2564,
    230
   ],
   "MaxConfidenceROVER": [
-   1550,
-   164
+   1471,
+   159
   ],
   "MinRiskROVER": [
-   1487,
+   1422,
    0
   ],
   "MinRiskROVER+Abstain": [
@@ -451,12 +450,16 @@
    56,
    33
   ],
+  "MultiSkeletonMT": [
+   1484,
+   0
+  ],
   "NaiveBayesROVER(fit)": [
    495,
    0
   ],
   "POAROVER": [
-   1557,
+   1436,
    0
   ],
   "POAROVER[cost=char]": [
@@ -476,7 +479,7 @@
    197
   ],
   "ROVER": [
-   1491,
+   1431,
    0
   ],
   "ROVER+Abstain": [
@@ -896,15 +899,15 @@
    0
   ],
   "SCTKROVER": [
-   1484,
+   1398,
    0
   ],
   "SplitMergeROVER": [
-   1462,
+   1470,
    0
   ],
   "StarROVER": [
-   1516,
+   1417,
    0
   ],
   "TagPairROVER(fit)": [
@@ -916,15 +919,15 @@
    171
   ],
   "TimeROVER": [
-   1494,
-   163
+   1451,
+   152
   ],
   "TotPrecisionROVER(fit)": [
    518,
    186
   ],
   "TwoLevelROVER": [
-   1520,
+   1480,
    0
   ],
   "TwoLevelROVER[align=aligned,contested=no_majority]": [
@@ -961,8 +964,8 @@
   ]
  },
  "status": {
-  "ok": 90071,
-  "refused": 9929
+  "ok": 90175,
+  "refused": 9825
  },
  "permutation_failures": 0,
  "hash_cases": 1000,

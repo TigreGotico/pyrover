@@ -17,6 +17,7 @@ from pyrover import (
     ConfidenceSelect,
     ConfusionNetworkCombination,
     ConsensusMT,
+    MultiSkeletonMT,
     Hypothesis,
     HybridSelect,
     MajoritySelect,
@@ -654,11 +655,13 @@ def test_hybrid_with_split_merge_keeps_the_sources_as_written(min_agreement):
 MOVED = ["we met last night at the park", "we met at the park last night", "last night we met at a park"]
 
 
-@pytest.mark.parametrize("skeleton", ["mbr", "given", "all", 2])
+@pytest.mark.parametrize(
+    "rover", [ConsensusMT(), ConsensusMT(skeleton="given"), ConsensusMT(skeleton=2), MultiSkeletonMT(primary_bonus=1.0)],
+    ids=["mbr", "given", "index", "multi"],
+)
 @pytest.mark.parametrize("index, weights", [(0, [3, 1, 1]), (1, [1, 3, 1]), (2, [1, 1, 3])])
-def test_hybrid_with_consensus_mt_returns_a_source_as_written(skeleton, index, weights):
+def test_hybrid_with_consensus_mt_returns_a_source_as_written(rover, index, weights):
     # ConsensusMT moves the words of the sources to the order of its skeleton. 3 of 5 votes make the MBR choice.
-    rover = ConsensusMT(skeleton=skeleton, primary_bonus=1.0 if skeleton == "all" else 0.0)
     chosen = HybridSelect(rover, min_agreement=1).combine(MOVED, weights)
     assert (chosen.index, chosen.text) == (index, MOVED[index])
     assert [" ".join(t.value for t in h.tokens) for h in chosen.sources] == MOVED

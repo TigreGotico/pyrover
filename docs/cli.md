@@ -385,6 +385,7 @@ CharROVER                    wemhoener2013
 ISRIVote                     rice1996
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
+MultiSkeletonMT              matusov2006
 MBRSelect                    xu2011
 MajoritySelect               wang2022
 HybridSelect                 original
@@ -411,6 +412,7 @@ FrameROVER                   hoffmeister2006
 LabelROVER                   vanhalteren2001
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
+MultiSkeletonMT              matusov2006
 MBRSelect                    xu2011
 ConfidenceSelect             original
 MajoritySelect               wang2022
@@ -426,7 +428,7 @@ HybridSelect                 original
 | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | confidence: the input has no confidence on a token |
 | `TimeROVER`, `FrameROVER` | times: the input has no times on a token |
 | `WeightedROVER` | argument: `weights` |
-| `LMROVER` | argument: `lm` |
+| `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` | argument: `lm` |
 | `ClassAwareROVER` | argument: `classes` |
 | `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `RASA` | argument: `embed` |
 | `AcousticROVER` | argument: `scorer` |

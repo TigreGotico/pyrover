@@ -302,54 +302,39 @@ def _lev_rows(a: list[int], b: list[int]) -> list[list[int]]:
     return rows
 
 
-class ConsensusMT(ROVER):
-    """ROVER on a TER skeleton, for translations: the other hypotheses are reordered to the skeleton, then aligned.
+class _SkeletonROVER(ROVER):
+    """The alignment to a TER skeleton, which `ConsensusMT` and `MultiSkeletonMT` share. A subclass gives `_network`,
+    the network of the prepared sources; `firsts` are the sources that can be the skeleton."""
 
-    `skeleton` is "mbr" (Eq. 8 of Rosti et al. 2007), "given" (the first source), a source index, or "all"
-    (one network for each source as skeleton, after Matusov et al. 2006; the consensus closest to the sources wins)."""
-
-    SKELETONS = ("mbr", "given", "all")
-
-    def __init__(
-        self, *, skeleton="mbr", primary_bonus: float = 0.0, max_shift: int = MAX_SHIFT, max_distance: int = MAX_DISTANCE,
-        **rover_kwargs,
-    ):
-        for name in ("order", "cost", "aligner"):
-            if name in rover_kwargs:
-                raise ValueError(f"ConsensusMT takes no {name}: the skeleton seeds the network and the others merge in caller order")
+    def __init__(self, *, max_shift: int = MAX_SHIFT, max_distance: int = MAX_DISTANCE, **rover_kwargs):
+        name = type(self).__name__
+        for argument in ("order", "cost", "aligner"):
+            if argument in rover_kwargs:
+                raise ValueError(f"{name} takes no {argument}: the skeleton seeds the network and the others merge in caller order")
         if rover_kwargs.get("tokenizer", str.split) is not str.split:
-            raise ValueError("ConsensusMT takes no tokenizer other than str.split")
-        if not (skeleton in self.SKELETONS or (type(skeleton) is int and skeleton >= 0)):
-            raise ValueError(f"skeleton must be one of {', '.join(self.SKELETONS)} or a source index, got {skeleton!r}")
-        if type(primary_bonus) not in (int, float) or not (math.isfinite(primary_bonus) and primary_bonus >= 0):
-            raise ValueError(f"primary_bonus must be a finite number of at least 0, got {primary_bonus!r}")
-        if primary_bonus and skeleton != "all":
-            raise ValueError('primary_bonus needs skeleton="all"')
+            raise ValueError(f"{name} takes no tokenizer other than str.split")
         _check_limit("max_shift", max_shift)
         _check_limit("max_distance", max_distance)
         super().__init__(**rover_kwargs)
-        self.skeleton = skeleton
-        self.primary_bonus = primary_bonus
         self.max_shift = max_shift
         self.max_distance = max_distance
 
     def align(self, hyps, weights: Sequence[float] | None = None) -> Network:
         sources = self.prepare(self._sources(hyps, weights))
-        if self.skeleton == "all" and sources:
-            return self._all(sources, range(len(sources))).network
-        return self._build(sources, range(len(sources)))
+        return self._network(sources, range(len(sources)))
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Result:
         sources = self.prepare(self._sources(hyps, weights))
-        if self.skeleton == "all" and sources:
-            return self._all(sources, range(len(sources)))
-        return self.vote(self._build(sources, range(len(sources))))
+        return self._result(sources, range(len(sources)))
+
+    def _result(self, sources, firsts) -> Result:
+        return self.vote(self._network(sources, firsts))
 
     def combine_nbest(self, lists, weights: Sequence[float] | None = None) -> Result:
         """Combine the N-best lists of the systems, best first.
 
         The entry of rank r (counted from 1) of list i has the weight `weights[i] / (1 + r)`. Only the rank-1 entries
-        can be the skeleton, and an int `skeleton` counts lists."""
+        can be a skeleton."""
         lists = [_source_list(entries) for entries in _source_list(lists)]
         if any(not entries for entries in lists):
             raise ValueError("an N-best list needs at least one hypothesis")
@@ -363,45 +348,18 @@ class ConsensusMT(ROVER):
             for rank in range(1, len(entries) + 1)
         ]
         firsts = [sum(len(e) for e in lists[:i]) for i in range(len(lists))]
-        sources = self.prepare(self._sources(flat, entry_weights))
-        if self.skeleton == "all" and sources:
-            return self._all(sources, firsts)
-        return self.vote(self._build(sources, firsts))
+        return self._result(self.prepare(self._sources(flat, entry_weights)), firsts)
 
-    def _all(self, sources, firsts) -> Result:
-        """One network for each possible skeleton, voted. The consensus with the lowest summed TER to the original
-        sources wins (Eq. 8 with the consensus in place of a source); a tie goes to the lower summed TER of the
-        consensus to the sources, then to the first skeleton."""
-        firsts = list(firsts)
-        originals = {i: [t.value for t in sources[i].tokens] for i in firsts}
-        best = None
-        for k in firsts:
-            result = self.vote(self._build(sources, firsts, k, bonus=True))
-            out = result.values
-            rank = (
-                sum(self._edits(originals[j], out) for j in firsts),
-                sum(self._edits(out, originals[j]) for j in firsts),
-            )
-            if best is None or rank < best[1]:
-                best = (result, rank)
-        return best[0]
-
-    def _edits(self, hypothesis, reference) -> int:
-        return ter(hypothesis, [reference], max_shift=self.max_shift, max_distance=self.max_distance).edits
-
-    def _build(self, sources, firsts, skeleton=None, bonus: bool = False) -> Network:
-        """The network of one skeleton. `firsts` are the sources that can be the skeleton."""
-        if not sources:
+    def _build(self, sources, skeleton: int | None, cache: dict, bonus: float | None = None) -> Network:
+        """The network with source `skeleton` as the skeleton; `bonus` raises its weight. None: there is no source."""
+        if skeleton is None:
             network = ProgressiveAligner().build([])
             network.skeleton = None
             network.originals = ()
             return network
-        cache: dict = {}  # TER of each ordered pair, once for this network
-        if skeleton is None:
-            skeleton = self._choose_skeleton(sources, firsts, cache)
         reordered = [h if i == skeleton else dataclasses.replace(h, tokens=self._ter(sources, i, skeleton, cache).shifted) for i, h in enumerate(sources)]
-        if bonus:
-            reordered[skeleton] = dataclasses.replace(reordered[skeleton], weight=reordered[skeleton].weight * (1 + self.primary_bonus))
+        if bonus is not None:
+            reordered[skeleton] = dataclasses.replace(reordered[skeleton], weight=reordered[skeleton].weight * (1 + bonus))
         order = [skeleton, *(i for i in range(len(reordered)) if i != skeleton)]
         network = ProgressiveAligner(order=lambda _: order).build(reordered)
         network.skeleton = skeleton
@@ -417,8 +375,28 @@ class ConsensusMT(ROVER):
             )
         return cache[i, j]
 
-    def _choose_skeleton(self, sources, firsts, cache: dict) -> int:
-        firsts = list(firsts)
+
+class ConsensusMT(_SkeletonROVER):
+    """ROVER on a TER skeleton, for translations: the other hypotheses are reordered to the skeleton, then aligned
+    (Rosti et al. 2007, section 5).
+
+    `skeleton` is "mbr" (Eq. 8 of the paper), "given" (the first source) or a source index. In `combine_nbest`, an
+    index counts lists."""
+
+    SKELETONS = ("mbr", "given")
+
+    def __init__(self, *, skeleton="mbr", **kwargs):
+        if not (skeleton in self.SKELETONS or (type(skeleton) is int and skeleton >= 0)):
+            raise ValueError(f"skeleton must be one of {', '.join(self.SKELETONS)} or a source index, got {skeleton!r}")
+        super().__init__(**kwargs)
+        self.skeleton = skeleton
+
+    def _network(self, sources, firsts) -> Network:
+        cache: dict = {}  # TER of each ordered pair, once for the choice and the network
+        skeleton = self._choose_skeleton(sources, list(firsts), cache) if sources else None
+        return self._build(sources, skeleton, cache)
+
+    def _choose_skeleton(self, sources, firsts: list[int], cache: dict) -> int:
         if self.skeleton == "given":
             return firsts[0]
         if type(self.skeleton) is int:
@@ -428,6 +406,47 @@ class ConsensusMT(ROVER):
         # Eq. 8: the lowest sum of the edits of the others against it; the first of equal sums
         sums = {i: sum(self._ter(sources, j, i, cache).edits for j in firsts if j != i) for i in firsts}
         return min(firsts, key=lambda i: (sums[i], i))
+
+
+class MultiSkeletonMT(_SkeletonROVER):
+    """Every hypothesis takes the role of the skeleton once (after Matusov et al. 2006): one network for each, voted,
+    and the consensus closest to the sources wins.
+
+    From the paper: every hypothesis as the primary translation, and `primary_bonus` for the arcs of that one. Not
+    from the paper: TER aligns in place of GIZA++, the networks are not united in one lattice, and a rule of pyrover
+    chooses the consensus."""
+
+    def __init__(self, *, primary_bonus: float = 0.0, **kwargs):
+        if type(primary_bonus) not in (int, float) or not (math.isfinite(primary_bonus) and primary_bonus >= 0):
+            raise ValueError(f"primary_bonus must be a finite number of at least 0, got {primary_bonus!r}")
+        super().__init__(**kwargs)
+        self.primary_bonus = primary_bonus
+
+    def _network(self, sources, firsts) -> Network:
+        return self._result(sources, firsts).network if sources else self._build(sources, None, {})
+
+    def _result(self, sources, firsts) -> Result:
+        """The consensus with the lowest summed TER to the original sources (Eq. 8 of Rosti et al. with the consensus
+        in place of a source); a tie goes to the lower summed TER of the consensus to the sources, then to the first
+        skeleton."""
+        if not sources:
+            return self.vote(self._build(sources, None, {}))
+        firsts = list(firsts)
+        originals = {i: [t.value for t in sources[i].tokens] for i in firsts}
+        best = None
+        for k in firsts:
+            result = self.vote(self._build(sources, k, {}, self.primary_bonus))
+            out = result.values
+            rank = (
+                sum(self._edits(originals[j], out) for j in firsts),
+                sum(self._edits(out, originals[j]) for j in firsts),
+            )
+            if best is None or rank < best[1]:
+                best = (result, rank)
+        return best[0]
+
+    def _edits(self, hypothesis, reference) -> int:
+        return ter(hypothesis, [reference], max_shift=self.max_shift, max_distance=self.max_distance).edits
 
 
 def _value(token):

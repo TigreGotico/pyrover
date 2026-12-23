@@ -100,6 +100,8 @@ The rows are in reading order.
 | [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors |
 | [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights |
 | [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format |
+| [LMNetworkROVER](algorithms/LMNetworkROVER.md) | An n-gram model chooses on the whole network. The vote counts only break its ties |
+| [LMSearchROVER](algorithms/LMSearchROVER.md) | The votes and an n-gram model score each path together |
 | [AcousticROVER](algorithms/AcousticROVER.md) | Vote share and an outside score of each candidate, such as a forced-alignment likelihood |
 
 ### Choose a class: learn how good each source is
@@ -127,6 +129,7 @@ The rows are in reading order.
 | [ISRIVote](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program on characters |
 | [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open |
 | [ConsensusMT](algorithms/ConsensusMT.md) | Translations reordered to a skeleton, then aligned and voted |
+| [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) | Every translation is the skeleton once, and the consensus closest to the sources wins |
 | [IntervalVote](algorithms/IntervalVote.md) | A vote on labelled intervals of a continuous axis, with labels in one space |
 | [DOVER](algorithms/DOVER.md) | The interval vote after a mapping of anonymous labels, as in speaker diarization |
 | [DOVERLap](algorithms/DOVERLap.md) | The mapping of all sources at once, and a vote that keeps several labels in one region |

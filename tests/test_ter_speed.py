@@ -1,4 +1,4 @@
-"""The fast `ter` and `ConsensusMT` give the same results as the plain search in `ter_reference`."""
+"""The fast `ter`, `ConsensusMT` and `MultiSkeletonMT` give the same results as the plain search in `ter_reference`."""
 from __future__ import annotations
 
 import importlib.util
@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import pyrover.mt
-from pyrover import ConsensusMT, Hypothesis
+from pyrover import ConsensusMT, Hypothesis, MultiSkeletonMT
 from pyrover.mt import ter
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -62,21 +62,22 @@ def _sources(rng):
     return [Hypothesis.of(" ".join(_sequence(rng, size)[: rng.randint(0, 14)])) for _ in range(rng.randint(1, 5))]
 
 
-def _engine(rng):
-    skeleton = rng.choice(("mbr", "given", "all", 0, 1))
-    bonus = rng.choice((0.0, 0.5)) if skeleton == "all" else 0.0
+def _engine(rng, sources):
+    skeleton = rng.choice(("mbr", "given", None, 0, 1))  # None: MultiSkeletonMT
+    bonus = rng.choice((0.0, 0.5)) if skeleton is None else 0.0
     limits = {"max_shift": rng.randint(1, 10), "max_distance": rng.choice((1, 5, 50))}
-    return skeleton, bonus, limits
+    if skeleton is None:
+        return MultiSkeletonMT(primary_bonus=bonus, **limits)
+    if type(skeleton) is int and skeleton >= len(sources):
+        skeleton = "mbr"
+    return ConsensusMT(skeleton=skeleton, **limits)
 
 
 def test_consensus_mt_equals_the_build_with_the_plain_search(monkeypatch):
     rng = random.Random(99)
     for _ in range(200):
         sources = _sources(rng)
-        skeleton, bonus, limits = _engine(rng)
-        if type(skeleton) is int and skeleton >= len(sources):
-            skeleton = "mbr"
-        engine = ConsensusMT(skeleton=skeleton, primary_bonus=bonus, **limits)
+        engine = _engine(rng, sources)
         got = engine.combine(sources)
         with monkeypatch.context() as patch:
             patch.setattr(pyrover.mt, "ter", ter_reference.ter)

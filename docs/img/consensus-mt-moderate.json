@@ -8,7 +8,7 @@
    "x": "WER difference in points, 95 % interval",
    "series": {
     "seed": {
-     "ConsensusMT(\"mbr\")": [
+     "ConsensusMT": [
       [
        0.9036144578313252,
        -0.2364066193853428,
@@ -35,7 +35,7 @@
        1.4125956444967627
       ]
      ],
-     "ConsensusMT(\"all\")": [
+     "MultiSkeletonMT": [
       [
        -1.6867469879518073,
        -2.6445264452644524,
@@ -98,7 +98,7 @@
    "x": "TER difference in points, 95 % interval",
    "series": {
     "seed": {
-     "ConsensusMT(\"mbr\")": [
+     "ConsensusMT": [
       [
        -0.7831325301204819,
        -1.4414414414414414,
@@ -125,7 +125,7 @@
        0.11689070718877849
       ]
      ],
-     "ConsensusMT(\"all\")": [
+     "MultiSkeletonMT": [
       [
        -1.6265060240963856,
        -2.3767082590612003,

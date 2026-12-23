@@ -60,7 +60,7 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 
 PLAIN = {
     "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
-    "FrameROVER", "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
+    "FrameROVER", "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER", "MultiSkeletonMT",
     "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
 }
 FITTED = {
@@ -69,7 +69,7 @@ FITTED = {
 }
 NOT_FUZZED = {
     "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "IntervalVote",
-    "LMROVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity", "WeightedROVER",
+    "LMNetworkROVER", "LMROVER", "LMSearchROVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity", "WeightedROVER",
 }
 
 

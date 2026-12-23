@@ -160,7 +160,7 @@ def test_unknown_class(abc, capsys):
     assert "unknown class NoSuchROVER" in err
 
 
-@pytest.mark.parametrize("name", ["IROVER", "BayesROVER", "WeightedROVER", "LMROVER", "AvgConfidenceROVER", "TimeROVER", "FrameROVER", "DOVER"])
+@pytest.mark.parametrize("name", ["IROVER", "BayesROVER", "WeightedROVER", "LMROVER", "LMNetworkROVER", "LMSearchROVER", "AvgConfidenceROVER", "TimeROVER", "FrameROVER", "DOVER"])
 def test_class_that_needs_a_fit_or_an_argument(abc, capsys, name):
     err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", name))
     assert f"class {name} cannot combine text input: it needs a fit or an argument" in err
@@ -349,7 +349,7 @@ TIMED = [
 ]
 TEXT_SET = {
     "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "POAROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
-    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "ISRIVote", "TwoLevelROVER", "ConsensusMT", "MBRSelect", "MajoritySelect", "HybridSelect",
+    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "ISRIVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRSelect", "MajoritySelect", "HybridSelect",
 }
 # CharROVER and ISRIVote write the space between two words as a token, which a CTM record cannot hold
 CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "FrameROVER", "ConfidenceSelect"}

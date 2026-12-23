@@ -588,14 +588,14 @@ def chars():
 
 def _consensus_mt(setting: str):
     runs = load("consensus-mt")[setting]
-    names = {"mbr": 'ConsensusMT("mbr")', "all": 'ConsensusMT("all")', "best single": "best single"}
+    names = ("ConsensusMT", "MultiSkeletonMT", "best single")
     panels = [panel(metric, "intervals", f"{metric} {POINTS}", {"seed": {
-        label: [[r[n][metric][0] - r["ROVER"][metric][0], *r[n][metric][1:]] for r in runs] for n, label in names.items()}}) for metric in ("WER", "TER")]
-    means = {n: mean(r[n]["TER"][0] for r in runs) for n in ("ROVER", "mbr", "all")}
-    assert all(v[2] < 0 for v in panels[1]["series"]["seed"][names["all"]])
+        n: [[r[n][metric][0] - r["ROVER"][metric][0], *r[n][metric][1:]] for r in runs] for n in names}}) for metric in ("WER", "TER")]
+    means = {n: mean(r[n]["TER"][0] for r in runs) for n in ("ROVER", "ConsensusMT", "MultiSkeletonMT")}
+    assert all(v[2] < 0 for v in panels[1]["series"]["seed"]["MultiSkeletonMT"])
     return {"columns": 2, "sharey": True, "panels": panels, "note": f"Difference to ROVER. One line for each seed. {OWN_X}"}, (9, 3.2), (
-        f'In the {setting} setting, the TER of ConsensusMT("all") is below that of ROVER in every seed, with the whole 95 % interval below 0. '
-        f'The mean TER is {means["all"]:.2f} %, against {means["mbr"]:.2f} % for "mbr" and {means["ROVER"]:.2f} % for ROVER.')
+        f'In the {setting} setting, the TER of MultiSkeletonMT is below that of ROVER in every seed, with the whole 95 % interval below 0. '
+        f'The mean TER is {means["MultiSkeletonMT"]:.2f} %, against {means["ConsensusMT"]:.2f} % for ConsensusMT and {means["ROVER"]:.2f} % for ROVER.')
 
 
 def consensus_mt_moderate():

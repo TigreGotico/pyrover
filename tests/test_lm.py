@@ -19,7 +19,9 @@ from pyrover import (
     ArpaLM,
     ConfidenceVoter,
     FrequencyVoter,
+    LMNetworkROVER,
     LMROVER,
+    LMSearchROVER,
     MinRiskVoter,
     ProgressiveAligner,
     ReliabilityVoter,
@@ -239,7 +241,7 @@ def test_figure_case_vote_has_three_ties_and_a_minority():
     assert result.decisions[5].candidates[1].key == "his"
 
 
-def test_tie_mode_chooses_among_the_tied_words_only():
+def test_lmrover_chooses_among_the_tied_words_only():
     # best path by hand: -(0.1 + 0.1 + 0.2 + 0.2 + 0.2 + 0.3 + 0.5 + 0.1) = -1.7;
     # "do no loan this" costs 3.0, "to home this" (null) 2.8, "his" is not tied so it is not an option
     result = LMROVER(figure_lm()).combine(FIGURE)
@@ -260,29 +262,29 @@ def test_untied_slots_keep_the_vote_winner_and_candidates_keep_the_vote_rank():
     assert chosen.key == "go" and chosen.score == chosen.candidates[2].score  # the third of the rank
 
 
-def test_all_mode_picks_a_minority_word_that_tie_mode_does_not_pick():
+def test_the_network_search_picks_a_minority_word_that_lmrover_does_not_pick():
     # "his" is the minority word of slot 5; with it the path costs 1.2 against 1.7
-    result = LMROVER(figure_lm(), mode="all").combine(FIGURE)
+    result = LMNetworkROVER(figure_lm()).combine(FIGURE)
     assert result.text == "I want to go home his evening"
     assert "lm_choice" in result.decisions[5].flags and "tie" not in result.decisions[5].flags
-    assert LMROVER(figure_lm(), mode="tie").combine(FIGURE).decisions[5].key == "this"
+    assert LMROVER(figure_lm()).combine(FIGURE).decisions[5].key == "this"
 
 
 SEARCH = ["a x", "a x", "a y"]
 SEARCH_LM = {("<s>", "a"): -1.0, ("a", "x"): -1.3, ("a", "y"): -0.5, ("x", "</s>"): -0.2, ("y", "</s>"): -0.2}
 
 
-def search_text(weight, mode="search"):
-    return LMROVER(TableLM(2, SEARCH_LM), mode=mode, lm_weight=weight).combine(SEARCH).text
+def search_text(weight):
+    return LMSearchROVER(TableLM(2, SEARCH_LM), lm_weight=weight).combine(SEARCH).text
 
 
-def test_search_mode_weight_zero_is_the_vote_and_a_large_weight_is_all_mode():
+def test_the_search_with_weight_zero_is_the_vote_and_with_a_large_weight_is_the_network_search():
     assert ROVER()(SEARCH) == "a x"
     assert search_text(0.0) == "a x"
-    assert search_text(100.0) == search_text(0.0, mode="all") == "a y"
+    assert search_text(100.0) == LMNetworkROVER(TableLM(2, SEARCH_LM)).combine(SEARCH).text == "a y"
 
 
-def test_search_mode_in_between_by_hand():
+def test_the_search_in_between_by_hand():
     # x: w * (-1.0 - 1.3 - 0.2) + log10(2/3);  y: w * (-1.0 - 0.5 - 0.2) + log10(1/3)
     # w = 0.3: x -0.92609, y -0.98712 -> x;  w = 0.5: x -1.42609, y -1.32712 -> y; they are equal at w = 0.3763
     assert search_text(0.3) == "a x"
@@ -290,10 +292,11 @@ def test_search_mode_in_between_by_hand():
     assert search_text(0.37) == "a x" and search_text(0.38) == "a y"
 
 
-def test_search_mode_raises_on_a_vote_score_of_zero_or_less():
-    with pytest.raises(ValueError):
-        LMROVER(TableLM(2, SEARCH_LM), mode="search", voter=MinRiskVoter()).combine(SEARCH)
-    LMROVER(TableLM(2, SEARCH_LM), mode="tie", voter=MinRiskVoter()).combine(SEARCH)  # fine in tie mode
+def test_the_search_with_vote_scores_raises_on_a_score_of_zero_or_less():
+    with pytest.raises(ValueError, match="LMSearchROVER needs a vote score above 0"):
+        LMSearchROVER(TableLM(2, SEARCH_LM), voter=MinRiskVoter()).combine(SEARCH)
+    LMROVER(TableLM(2, SEARCH_LM), voter=MinRiskVoter()).combine(SEARCH)  # fine without the vote scores
+    LMNetworkROVER(TableLM(2, SEARCH_LM), voter=MinRiskVoter()).combine(SEARCH)
 
 
 NULLS = {("<s>", "a"): -0.5, ("a", "b"): -1.5, ("b", "</s>"): -0.5, ("a", "</s>"): -1.0}
@@ -311,14 +314,21 @@ def test_null_penalty_moves_the_choice_from_the_null_to_the_word():
 # --- the search ---------------------------------------------------------------------------------
 
 
-def options_of(decision, mode):
-    if mode == "all" or mode == "search":
+CLASSES = (LMROVER, LMNetworkROVER, LMSearchROVER)
+
+
+def build(cls, lm, weight, **kwargs):
+    return cls(lm, lm_weight=weight, **kwargs) if cls is LMSearchROVER else cls(lm, **kwargs)
+
+
+def options_of(decision, cls):
+    if cls is not LMROVER:
         return decision.candidates
     top = decision.candidates[0].score
     return [c for c in decision.candidates if c.score == top]
 
 
-def path_score(lm, keys, scores, mode, pen, weight):
+def path_score(lm, keys, scores, cls, pen, weight):
     """The score of a path by the definition: sum of log10 P of the values, P(eos), minus the null penalties."""
     history = [lm.bos]
     total = 0.0
@@ -332,15 +342,15 @@ def path_score(lm, keys, scores, mode, pen, weight):
             history.append(v)
     context = tuple(history[max(0, len(history) - (lm.order - 1)):]) if lm.order > 1 else ()
     total += lm.logprob(context, lm.eos)
-    if mode == "search":
+    if cls is LMSearchROVER:
         return weight * total + sum(math.log10(s) for s in scores)
     return total
 
 
-def brute_best(lm, result, mode, pen, weight):
+def brute_best(lm, result, cls, pen, weight):
     best = -math.inf
-    for choice in itertools.product(*[options_of(d, mode) for d in result.decisions]):
-        best = max(best, path_score(lm, [c.key for c in choice], [c.score for c in choice], mode, pen, weight))
+    for choice in itertools.product(*[options_of(d, cls) for d in result.decisions]):
+        best = max(best, path_score(lm, [c.key for c in choice], [c.score for c in choice], cls, pen, weight))
     return best
 
 
@@ -355,22 +365,22 @@ def random_network_case(rng, limit=4000):
             return sources, result
 
 
-def test_viterbi_equals_brute_force_on_300_random_networks_in_every_mode():
+def test_viterbi_equals_brute_force_on_300_random_networks_for_every_class():
     rng = random.Random(11)
     checked = 0
     for i in range(300):
         sources, result = random_network_case(rng)
         lm = random_lm(rng, 2 + i % 2)
         pen, weight = rng.choice([0.0, 0.5, 2.0]), rng.choice([0.5, 3.0])
-        for mode in ("tie", "all", "search"):
-            engine = LMROVER(lm, mode=mode, null_penalty=pen, lm_weight=weight)
+        for cls in CLASSES:
+            engine = build(cls, lm, weight, null_penalty=pen)
             got = engine.combine(sources)
             keys = [d.key for d in got.decisions]
             scores = [next(c.score for c in d.candidates if c.key == d.key) for d in got.decisions]
-            assert path_score(lm, keys, scores, mode, pen, weight) == pytest.approx(
-                brute_best(lm, result, mode, pen, weight), abs=1e-9
-            ), (sources, mode)
-            assert all(k in [c.key for c in options_of(d, mode)] for k, d in zip(keys, result.decisions))
+            assert path_score(lm, keys, scores, cls, pen, weight) == pytest.approx(
+                brute_best(lm, result, cls, pen, weight), abs=1e-9
+            ), (sources, cls)
+            assert all(k in [c.key for c in options_of(d, cls)] for k, d in zip(keys, result.decisions))
             checked += 1
     assert checked == 900
 
@@ -380,13 +390,13 @@ def test_beam_one_is_the_greedy_path_on_50_cases():
     for i in range(50):
         sources, result = random_network_case(rng)
         lm = random_lm(rng, 2 + i % 2)
-        mode = ("tie", "all", "search")[i % 3]
+        cls = CLASSES[i % 3]
         pen, weight = rng.choice([0.0, 0.5, 2.0]), rng.choice([0.5, 3.0])
         history = [lm.bos]
         greedy = []
         for d in result.decisions:
             best = None
-            for c in options_of(d, mode):
+            for c in options_of(d, cls):
                 context = tuple(history[max(0, len(history) - (lm.order - 1)):])
                 vals = () if c.key is None else (c.key,)
                 step = -pen
@@ -396,14 +406,14 @@ def test_beam_one_is_the_greedy_path_on_50_cases():
                     for v in vals:
                         step += lm.logprob(tuple(h[max(0, len(h) - (lm.order - 1)):]), v)
                         h.append(v)
-                if mode == "search":
+                if cls is LMSearchROVER:
                     step = weight * step + math.log10(c.score)
                 if best is None or step > best[0]:
                     best = step, c, h
             greedy.append(best[1].key)
             history = best[2] if best[1].key is not None else history
-        got = LMROVER(lm, mode=mode, null_penalty=pen, lm_weight=weight, beam=1).combine(sources)
-        assert [d.key for d in got.decisions] == greedy, (sources, mode)
+        got = build(cls, lm, weight, null_penalty=pen, beam=1).combine(sources)
+        assert [d.key for d in got.decisions] == greedy, (sources, cls)
 
 
 def test_a_wide_beam_is_the_exact_search():
@@ -412,20 +422,20 @@ def test_a_wide_beam_is_the_exact_search():
         sources, _ = random_network_case(rng)
         lm = random_lm(rng, 2)
         assert (
-            LMROVER(lm, mode="all", beam=1000).combine(sources).text == LMROVER(lm, mode="all").combine(sources).text
+            LMNetworkROVER(lm, beam=1000).combine(sources).text == LMNetworkROVER(lm).combine(sources).text
         )
 
 
 def test_a_path_replaces_another_only_when_its_score_is_strictly_higher():
     # every n-gram has log probability 0: all paths tie, so the vote winners stay (options in vote rank)
-    result = LMROVER(TableLM(2, {}, default=0.0), mode="all").combine(FIGURE)
+    result = LMNetworkROVER(TableLM(2, {}, default=0.0)).combine(FIGURE)
     assert result.text == ROVER().combine(FIGURE).text
     assert not any("lm_choice" in d.flags for d in result.decisions)
 
 
 def test_a_network_with_one_option_in_every_slot_never_calls_the_model():
     lm = TableLM(2, BIGRAMS)
-    assert LMROVER(lm, mode="all").combine(["I want", "I want"]).text == "I want"
+    assert LMNetworkROVER(lm).combine(["I want", "I want"]).text == "I want"
     assert lm.calls == 0
     LMROVER(lm).combine(FIGURE)
     assert lm.calls > 0
@@ -450,24 +460,31 @@ def test_values_of_a_tuple_key_are_scored_in_order():
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"mode": "best"},
         {"null_penalty": float("nan")},
         {"null_penalty": math.inf},
         {"null_penalty": True},
-        {"lm_weight": float("nan")},
-        {"lm_weight": -math.inf},
         {"beam": 0},
         {"beam": 1.5},
         {"beam": True},
     ],
 )
 def test_bad_options_raise(kwargs):
-    with pytest.raises(ValueError):
-        LMROVER(TableLM(2, {}), **kwargs)
+    for cls in CLASSES:
+        with pytest.raises(ValueError, match=next(iter(kwargs))):
+            cls(TableLM(2, {}), **kwargs)
+
+
+@pytest.mark.parametrize("weight", [float("nan"), -math.inf, True])
+def test_a_bad_lm_weight_raises(weight):
+    with pytest.raises(ValueError, match="lm_weight"):
+        LMSearchROVER(TableLM(2, {}), lm_weight=weight)
 
 
 def test_good_options_and_voters_are_accepted():
-    LMROVER(TableLM(2, {}), beam=None, null_penalty=-1.0, lm_weight=0.0)
+    LMSearchROVER(TableLM(2, {}), beam=None, null_penalty=-1.0, lm_weight=0.0)
+    for cls in (LMROVER, LMNetworkROVER):
+        with pytest.raises(TypeError, match="lm_weight"):
+            cls(TableLM(2, {}), lm_weight=1.0)
     result = LMROVER(figure_lm(), voter=ConfidenceVoter(alpha=1.0)).combine(FIGURE)
     assert result.text == "I want to go home this evening"
 
@@ -501,8 +518,8 @@ def test_the_example_of_the_docs_runs_as_written():
 def test_catalogue_and_exports():
     import pyrover
 
-    assert catalogue()["LMROVER"] == "schwenk2000"
-    for name in ("LM", "ArpaLM", "LMROVER"):
+    assert [catalogue()[c.__name__] for c in CLASSES] == ["schwenk2000", "schwenk2000", "original"]
+    for name in ("LM", "ArpaLM", "LMROVER", "LMNetworkROVER", "LMSearchROVER"):
         assert name in pyrover.__all__
 
 
@@ -527,7 +544,7 @@ def test_hook_gives_the_output_of_origin_dev_on_200_cases():
             assert hashlib.sha256(record.encode()).hexdigest()[:16] == stored[name][i], (name, i)
 
 
-def test_tie_mode_never_changes_a_slot_without_a_tie_on_500_random_cases():
+def test_lmrover_never_changes_a_slot_without_a_tie_on_500_random_cases():
     rng = random.Random(3)
     untied = 0
     for i in range(500):
@@ -553,15 +570,15 @@ SCRIPT = """
 import random, sys
 sys.path.insert(0, %r)
 from test_lm import FIGURE, figure_lm, random_lm
-from pyrover import LMROVER
-for mode in ("tie", "all", "search"):
+from pyrover import LMNetworkROVER, LMROVER, LMSearchROVER
+for cls, kwargs in ((LMROVER, {}), (LMNetworkROVER, {}), (LMSearchROVER, {"lm_weight": 0.7})):
     for beam in (None, 1):
-        r = LMROVER(figure_lm(), mode=mode, beam=beam, null_penalty=0.3, lm_weight=0.7).combine(FIGURE)
+        r = cls(figure_lm(), beam=beam, null_penalty=0.3, **kwargs).combine(FIGURE)
         print(r.text, [(d.key, d.score, sorted(d.flags)) for d in r.decisions])
 rng = random.Random(2)
 for _ in range(30):
     src = [" ".join(rng.choice("abc") for _ in range(rng.randint(0, 8))) for _ in range(4)]
-    print(LMROVER(random_lm(rng, 3), mode="all").combine(src).text)
+    print(LMNetworkROVER(random_lm(rng, 3)).combine(src).text)
 """
 
 
@@ -644,7 +661,7 @@ def test_arpa_the_header_needs_its_marker():
 
 def test_the_fields_of_a_decision_that_the_model_changed():
     # "y" is in 1 of 3 sources; the model prefers it
-    decision = LMROVER(TableLM(2, SEARCH_LM), mode="all").combine(SEARCH).decisions[1]
+    decision = LMNetworkROVER(TableLM(2, SEARCH_LM)).combine(SEARCH).decisions[1]
     assert (decision.key, decision.flags) == ("y", {"lm_choice"})
     assert (decision.score, decision.agreement, decision.margin) == pytest.approx((1 / 3, 1 / 3, -1 / 3))
     assert [c.key for c in decision.candidates] == ["x", "y"]
@@ -678,14 +695,23 @@ def test_equal_final_scores_go_to_the_first_candidate_of_the_vote():
     assert LMROVER(lm)(["y", "x"]) == "y"
 
 
-def test_search_mode_refuses_a_vote_score_of_exactly_zero():
+def test_the_search_refuses_a_vote_score_of_exactly_zero():
     class Zero(FrequencyVoter):
         def score(self, candidates, slot, network):
             super().score(candidates, slot, network)
-            candidates[-1].score = 0.0
+            if len(candidates) > 1:  # never the only or the first candidate of a slot
+                candidates[-1].score = 0.0
 
     with pytest.raises(ValueError, match="above 0"):
-        LMROVER(TableLM(2, SEARCH_LM), mode="search", voter=Zero())(SEARCH)
+        LMSearchROVER(TableLM(2, SEARCH_LM), voter=Zero())(SEARCH)
+
+
+@pytest.mark.parametrize("y, text", [(-0.6, "a y"), (-0.75, "a x")])
+def test_the_default_lm_weight_is_1(y, text):
+    # x: w * -2.2 + log10(2/3);  y: w * (-1.2 + y) + log10(1/3); they are equal at w = log10(2) / (-1.0 - y):
+    # 0.75 for y = -0.6, so 1.0 gives y and 0.5 does not; 1.2 for y = -0.75, so 1.0 gives x
+    lm = TableLM(2, {("<s>", "a"): -1.0, ("a", "x"): -1.0, ("a", "y"): y, ("x", "</s>"): -0.2, ("y", "</s>"): -0.2})
+    assert LMSearchROVER(lm)(SEARCH) == text
 
 
 def test_arpa_text_before_the_header_is_ignored():
@@ -719,7 +745,7 @@ def test_search_refuses_posteriors_that_underflowed():
     voter = ReliabilityVoter([1e-6] * 130 + [1.1e-6])
     lm = parse("\\data\\\nngram 1=4\n\n\\1-grams:\n-99 <s>\n-1 </s>\n-1 a\n-3 b\n\n\\end\\\n")
     with pytest.raises(ValueError, match="above 0"):
-        LMROVER(lm, mode="search", voter=voter)(["a"] * 66 + ["b"] * 65)
+        LMSearchROVER(lm, voter=voter)(["a"] * 66 + ["b"] * 65)
 
 
 def test_arpa_a_preamble_line_with_the_word_data_is_not_the_header():
