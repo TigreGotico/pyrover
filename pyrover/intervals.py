@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 from pyrover.tokens import _is_number, _plain, _source_list
+from pyrover.voting import _add
 
 __all__ = [
     "DOVER",
@@ -202,7 +203,7 @@ def _best_map(a: Sequence[Interval], b: Sequence[Interval]) -> _Match:
     rows, cols = _labels(a), _labels(b)
     matrix = [[common.get((r, c), 0) for c in cols] for r in rows]
     pairs = [(rows[i], cols[j], matrix[i][j]) for i, j in max_assignment(matrix)]
-    return _Match(pairs, sum(d for _, _, d in pairs), sum(common.values()))
+    return _Match(pairs, _add(d for _, _, d in pairs), _add(common.values()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -588,10 +589,10 @@ def _relative_overlaps(a: Labelling, b: Labelling, rule: str) -> list[list[float
     `rule="iou"`: common time over the time with i or j (`compute_spk_overlap` of the reference code).
     """
     spans_b = _label_spans(b.intervals).values()
-    time_b = [sum(e - s for s, e in ys) for ys in spans_b]
+    time_b = [_add(e - s for s, e in ys) for ys in spans_b]
     rows = []
     for xs in _label_spans(a.intervals).values():
-        time_a = sum(e - s for s, e in xs)
+        time_a = _add(e - s for s, e in xs)
         row = []
         for ys, tb in zip(spans_b, time_b):
             common = _common_time(xs, ys)
@@ -737,11 +738,12 @@ def _global_mapping(sources: Sequence[Labelling], overlap: str, max_tuples: int)
         for p in range(len(live))
         for q in range(p + 1, len(live))
     }
-    totals = [0.0] * len(sources)
+    entries: list[list[float]] = [[] for _ in sources]
     for (p, q), matrix in pairs.items():
-        weight = sum(sum(row) for row in matrix)
-        totals[live[p]] += weight
-        totals[live[q]] += weight
+        for row in matrix:
+            entries[live[p]] += row
+            entries[live[q]] += row
+    totals = [math.fsum(e) for e in entries]  # no order of the sources or labels changes a total
     group: list[dict[Hashable, int]] = [{} for _ in sources]
     for k, t in enumerate(_greedy_matching(_tuple_costs(pairs, sizes), sizes)):
         for p, label in enumerate(t):

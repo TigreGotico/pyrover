@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import ast
 import sys
+from collections import Counter
+from pathlib import Path
 
-from pyrover import Hypothesis, MinRiskROVER, Token
+import pyrover
+from pyrover import DOVERLap, GlobalMappingDOVER, Hypothesis, MinRiskROVER, Token
 from pyrover.voting import _add
 
 
@@ -30,3 +34,150 @@ def test_a_unanimous_slot_has_the_score_of_dev():
 
     result = MinRiskROVER(mbr=0.5).combine([Hypothesis.of([Token("a")])] * 2)
     assert repr(result.decisions[0].score) == "0"
+
+
+def test_doverlap_keeps_the_caller_order_of_two_equal_totals():
+    # Times are units of 0.1. Speaking times: a 6; b s0 12, s1 5; c s1 9, s0 4.
+    # M of a with b: 3 common with s0 of b, 3/(6+12) = 1/6. M of a with c: 1/(6+9) + 1/(6+4) = 1/6.
+    # So the totals of b and c are both 1/6 + M of b with c = 1/6 + 5/21 + 4/16 + 2/14 + 3/9 = 95/84, and a has 1/3.
+    # A tie in the total overlap keeps the order of the caller: a, b, c. In 1.4 to 1.7 the label of b then wins.
+    a = [(2, 7, "s0"), (7, 8, "s0")]
+    b = [(1, 3, "s0"), (6, 11, "s0"), (8, 13, "s1"), (12, 17, "s0")]
+    c = [(4, 5, "s1"), (7, 11, "s0"), (9, 11, "s1"), (14, 20, "s1")]
+    result = DOVERLap().combine([[(start * 0.1, end * 0.1, label) for start, end, label in x] for x in (a, b, c)])
+    assert result.order == (0, 1, 2)
+    assert [(round(10 * i.start, 6), round(10 * i.end, 6), i.label) for i in result.intervals] == [
+        (2, 3, "0:s0"), (4, 5, "0:s0"), (6, 11, "0:s0"), (12, 12.5, "0:s0"), (12.5, 13, "1:s1"), (14, 17, "0:s0")]
+
+
+def test_speaking_times_of_fractions_stay_exact():
+    # Common time 1/3, speaking times 1/3 and 1/3 + 2**-80: a float of each span would lose the 2**-80.
+    from fractions import Fraction
+
+    third, tiny = Fraction(1, 3), Fraction(1, 2**80)
+    result = GlobalMappingDOVER().combine([[(0, third, "a")], [(0, third, "b"), (1, 1 + tiny, "b")]])
+    assert result.intervals[0].end == third
+
+
+# file -> call of the built-in `sum` (or of `Counter.total`, which calls it) -> (how often, why no result depends on
+# the Python version). A sum of floats goes through `_add` (fixed order) or `math.fsum` (any order).
+COUNT = "integers: counts, lengths or bools"
+ALLOWED = {
+    "bootstrap.py": {
+        'sum(n)': (2, COUNT),
+        'sum((1 for d in deltas if d < 0))': (1, COUNT),
+        'sum(choices(packed, k=s))': (1, COUNT),
+        'sum(e)': (1, COUNT),
+        'sum(diff)': (1, COUNT),
+    },
+    "calibrate.py": {
+        'sum(labels)': (2, COUNT),
+        'sum((labels[i] for i in members))': (1, COUNT),
+    },
+    "cli.py": {
+        'sum((c for _, c in rows), EditCounts(0, 0, 0, 0))': (1, "EditCounts of integers"),
+        'sum(map(len, alone))': (1, COUNT),
+        'sum((len(f) == longest for f in files))': (1, COUNT),
+    },
+    "dawid_skene.py": {
+        'sum((len(c.sources) for c in candidates))': (1, COUNT),
+        'patterns.total()': (1, COUNT),
+    },
+    "diagnostics.py": {
+        'sum(map(len, refs))': (1, COUNT),
+        'sum((edit_counts(x, y).hits for x, y in zip(columns[a], columns[b])))': (1, COUNT),
+        'sum(map(len, columns[a]))': (1, COUNT),
+        'sum(map(len, columns[b]))': (1, COUNT),
+        'sum((x is not None for x in wrong[a]))': (1, COUNT),
+        'sum((x is not None for x in wrong[b]))': (1, COUNT),
+    },
+    "intervals.py": {
+        'sum((partner.get(r) in hyp_active for r in ref_active))': (1, COUNT),
+    },
+    "irover.py": {
+        'sum(labels)': (2, COUNT),
+    },
+    "labels.py": {
+        'sum(c.values())': (1, COUNT),
+    },
+    "lvrover.py": {
+        'sum((1 for _, verified in ranked if verified))': (1, COUNT),
+    },
+    "mbr.py": {
+        'sum((isinstance(h, NBestList) for h in hyps))': (1, COUNT),
+    },
+    "metrics.py": {
+        'sum((n * (n - 1) // 2 for n in counts.values()))': (1, COUNT),
+    },
+    "mt.py": {
+        'sum(map(len, refs))': (1, COUNT),
+        'sum((len(e) for e in lists[:i]))': (1, COUNT),
+        'sum((self._ter(sources, j, i, cache).edits for j in firsts if j != i))': (1, COUNT),
+        'sum((self._edits(originals[j], out) for j in firsts))': (1, COUNT),
+        'sum((self._edits(out, originals[j]) for j in firsts))': (1, COUNT),
+    },
+    "naive_bayes.py": {
+        'sum((n for (c, x), n in p.items() if c == x))': (1, COUNT),
+    },
+    "policies.py": {
+        'sum((h.source == anchor for h in result.dropped))': (1, COUNT),
+    },
+    "reliability.py": {
+        'sum(hits.values())': (1, COUNT),
+        'sum(slots.values())': (1, COUNT),
+        'sum(h.values())': (1, COUNT),
+        'sum(n.values())': (1, COUNT),
+        'sum(slots)': (1, COUNT),
+    },
+    "selection.py": {
+        'sum((h.weight for h in sources))': (1, "the points of CharVote are small whole numbers: every partial sum is exact"),
+        'counts.total()': (1, COUNT),
+    },
+    "stacked.py": {
+        'sum((case[i] == ref for case, ref in tokens))': (1, COUNT),
+        'sum(single[0].values())': (1, COUNT),
+        'sum(counts.values())': (3, COUNT),
+        'sum(single[k].values())': (1, COUNT),
+        'sum(map(eq, stored, case))': (1, COUNT),
+    },
+    "tokens.py": {
+        'sum((float(h.weight) for h in sources))': (1, "only refuses weights whose sum is not finite: no value leaves"),
+    },
+    "tune.py": {
+        'sum((run.single[j][i] for j in everything))': (1, COUNT),
+        'sum((f.held_out_words for f in fold_results))': (1, COUNT),
+        'sum((f.train_words for f in fold_results))': (1, COUNT),
+        'sum((self.words[j] for j in indices))': (1, COUNT),
+        'sum((run.single[j][best] for j in held))': (1, COUNT),
+        'sum((self._errors(engine, order, j) for j in indices))': (1, COUNT),
+        'sum((self.single[j][i] for j in train))': (1, COUNT),
+        'sum((f.held_out_errors for f in fold_results))': (1, COUNT),
+        'sum((f.train_errors for f in fold_results))': (1, COUNT),
+        'sum((run.single[j][i] for j in train))': (1, COUNT),
+    },
+    "voting.py": {
+        'sum(weights)': (1, "fractions: exact"),
+        'sum((exact[i] for i in words))': (1, "fractions: exact"),
+        'sum((Fraction(net.weight(s)) for s in c.sources))': (1, "fractions: exact"),
+    },
+}
+
+
+def sum_calls(path: Path) -> Counter:
+    """The source text of each use of `sum` and of `.total` in a module."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    callers = {id(node.func): node for node in ast.walk(tree) if isinstance(node, ast.Call)}
+    return Counter(
+        ast.unparse(callers.get(id(node), node))
+        for node in ast.walk(tree)
+        if (isinstance(node, ast.Name) and node.id == "sum") or (isinstance(node, ast.Attribute) and node.attr == "total" and id(node) in callers)
+    )
+
+
+def test_no_new_sum_of_floats():
+    """A new `sum` call fails here. Over floats, use `_add` or `math.fsum`; over ints or fractions, add it to ALLOWED.
+
+    It does not see `builtins.sum`, `functools.reduce`, `statistics.fmean`, `math.sumprod` or an alias of `Counter.total`."""
+    found = {path.name: sum_calls(path) for path in sorted(Path(pyrover.__file__).parent.glob("*.py"))}
+    found = {name: dict(calls) for name, calls in found.items() if calls}
+    assert found == {name: {code: n for code, (n, _) in calls.items()} for name, calls in ALLOWED.items()}

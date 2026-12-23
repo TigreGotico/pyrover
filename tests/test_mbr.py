@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import math
 import random
+import subprocess
+import sys
 from collections import defaultdict
 from fractions import Fraction
 from itertools import combinations
+from pathlib import Path
 
 import pytest
 
@@ -311,3 +314,23 @@ def test_what_the_class_refuses():
         MBRDecoding(voter=FrequencyVoter())
     with pytest.raises(TypeError, match="1 of 2 sources are NBestList objects"):
         MBRDecoding()(["a", NBestList(["a"], [[0.0]])])
+
+
+def test_the_loop_ends_on_a_nan_value():
+    # A NaN object matches itself, as a key of a `dict` does. Sources (empty), n n, m n: the sum of the edit distances
+    # is 3 for the sequence n, 3 for n n, 3 for m n and 4 for the empty one, so no sequence is below 3.
+    # A process of its own: a loop that does not end must not stop the test run.
+    code = """
+from pyrover import MBRDecoding, Token
+m, n = float("nan"), float("nan")
+out = [t.value for t in MBRDecoding().combine([[], [Token(n), Token(n)], [Token(m), Token(n)]]).tokens]
+assert out in ([n], [n, n], [m, n]), out  # `in` compares by identity or `==`
+"""
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=30, cwd=Path(__file__).resolve().parent.parent)
+
+
+def test_a_shared_nan_object_is_voted_as_any_value_is():
+    # Position 1: a, a, a. Position 2: the NaN object twice, b once.
+    nan = float("nan")
+    result = MBRDecoding().combine([[Token("a"), Token(nan)], [Token("a"), Token(nan)], [Token("a"), Token("b")]])
+    assert [t.value for t in result.tokens] == ["a", nan]

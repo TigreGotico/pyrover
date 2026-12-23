@@ -65,7 +65,7 @@ In a region with n places, the labels with a tally above the tally of the last p
 | `rank` | `"paper"` | `"paper"` or `"centroid"`. |
 | `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
 
-The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A tie in the total overlap keeps the order of the caller. A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
+The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
 
 A source of `combine` is a `Labelling` or a list of `(start, end, label)`. A list can have overlap. Two intervals of one label must not overlap. The labels of one source must have different strings. A source with no interval takes no part in the mapping.
 
@@ -150,7 +150,7 @@ With one label in each overlap, each output has a higher error rate: VB 25.74 % 
 - The cost tensor has one entry for each tuple of labels, one from each source. Its size is the product of the label counts, so it grows exponentially with the number of sources. `max_tuples` limits it. The paper gives O(K N^K log N) for the sort.
 - The mapping is greedy. It does not find the best mapping, which is NP-hard for K > 2 (p. 3).
 - There is no smoothing of the region matrix.
-- Equal tallies and equal costs are equal floating-point numbers. A tie that is only equal in exact arithmetic can be missed.
+- Equal tallies, equal costs and equal totals are equal floating-point numbers. A tie that is only equal in exact arithmetic can be missed.
 - A source with exactly one label counts like any other source. The code gives it weight 0.
 
 ## Source

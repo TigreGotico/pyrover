@@ -6,7 +6,7 @@ from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot
 from pyrover.rover import ROVER
 from pyrover.tokens import Hypothesis, _source_list
-from pyrover.voting import total_weight
+from pyrover.voting import _add, total_weight
 
 __all__ = ["MBRAligner", "MBRDecoding"]
 
@@ -36,7 +36,7 @@ class MBRAligner:
             network.slots = _slots(places, len(symbols))
             network._reweigh()
             winners = [max(slot.weights, key=slot.weights.get) for slot in network.slots]
-            gain = sum(slot.weights[w] - slot.weights.get(s, 0.0) for slot, w, s in zip(network.slots, winners, symbols))
+            gain = _add(slot.weights[w] - slot.weights.get(s, 0.0) for slot, w, s in zip(network.slots, winners, symbols))
             if gain <= TIE * total_weight(network):
                 break
             words = [w for w in winners if w is not None]
@@ -49,7 +49,10 @@ def _place(values: list, symbols: list[Hashable]) -> list[tuple[int, int]]:
     """For each token, (PAIR, the position that it takes) or (SKIP, the number of positions before it).
 
     This is Fig. 5 for a lattice with one path. The paper adds a small constant to the cost of a skip. Here an edit
-    costs more than all skips together, which is the same order for each small constant."""
+    costs more than all skips together, which is the same order for each small constant.
+
+    A value matches a position as a key of a `dict` does, by identity or `==`. So a NaN object matches itself, as it
+    does in the vote, and the loop of `build` gains in each round and ends."""
     edit = len(values) + 1
     costs = [0]
     for s in symbols:
@@ -58,7 +61,7 @@ def _place(values: list, symbols: list[Hashable]) -> list[tuple[int, int]]:
     for value in values:
         before, costs, row = costs, [costs[0] + edit + 1], [SKIP]
         for q, s in enumerate(symbols):
-            options = before[q] + edit * (value != s), before[q + 1] + edit + 1, costs[q] + edit * (s is not None)
+            options = before[q] + edit * (value is not s and value != s), before[q + 1] + edit + 1, costs[q] + edit * (s is not None)
             costs.append(min(options))
             row.append(options.index(costs[-1]))  # the first line wins a tie (Eq. A.17)
         moves.append(row)
