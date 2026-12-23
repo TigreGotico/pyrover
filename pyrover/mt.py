@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.align import ProgressiveAligner
+from pyrover.edits import edit_rows, next_row
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER
@@ -107,7 +108,7 @@ def _search(ref: list[int], keys: list[int], max_shift: int, max_distance: int):
     order = list(range(len(keys)))
     current = list(keys)
     blocks = _ref_blocks(ref, set(keys), max_shift)
-    head = _lev_rows(current, ref)
+    head = edit_rows(current, ref)
     distance = head[-1][-1]
     shifts: list[Shift] = []
     while distance:
@@ -117,7 +118,7 @@ def _search(ref: list[int], keys: list[int], max_shift: int, max_distance: int):
         shift, distance = found
         order = _move(order, shift)
         current = _move(current, shift)
-        head = _lev_rows(current, ref)
+        head = edit_rows(current, ref)
         shifts.append(shift)
     return len(shifts) + distance, tuple(shifts), order
 
@@ -147,7 +148,7 @@ def _best_shift(ref, hyp, blocks, head, distance: int, max_shift: int, max_dista
     by_length = _candidates(ref, hyp, blocks, _error_marks(ref, hyp, head), max_shift, max_distance)
     if not any(by_length):
         return None
-    tail = _lev_rows(hyp[::-1], ref[::-1])
+    tail = edit_rows(hyp[::-1], ref[::-1])
     seen: dict[tuple, int] = {}
     best = None
     for length in range(len(by_length), 0, -1):
@@ -264,44 +265,9 @@ def _distance_after(hyp: list[int], ref: list[int], head, tail, start: int, leng
         middle = block + hyp[to : start]
     row = head[low]
     for word in middle:
-        row = _next_row(row, word, ref)
+        row = next_row(row, word, ref)
     suffix = tail[n - high]
     return min(row[k] + suffix[m - k] for k in range(m + 1))
-
-
-def _distance(a: list[int], b: list[int]) -> int:
-    row = list(range(len(b) + 1))
-    for x in a:
-        row = _next_row(row, x, b)
-    return row[-1]
-
-
-def _next_row(row: list[int], x: int, b: list[int]) -> list[int]:
-    """The edit distances of a[:i + 1] to every prefix of b, from those of a[:i]."""
-    left = row[0] + 1
-    new = [left]
-    append = new.append
-    for y, diag, up in zip(b, row, row[1:]):
-        low = diag if x == y else diag + 1
-        up += 1
-        if up < low:
-            low = up
-        left += 1
-        if left < low:
-            low = left
-        append(low)
-        left = low
-    return new
-
-
-def _lev_rows(a: list[int], b: list[int]) -> list[list[int]]:
-    """rows[i][k]: the edit distance of a[:i] and b[:k]."""
-    row = list(range(len(b) + 1))
-    rows = [row]
-    for x in a:
-        row = _next_row(row, x, b)
-        rows.append(row)
-    return rows
 
 
 class _SkeletonROVER(ROVER):

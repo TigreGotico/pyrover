@@ -3,8 +3,9 @@ from __future__ import annotations
 import math
 import weakref
 from collections.abc import Callable, Hashable, Sequence
-from functools import lru_cache
 from typing import TYPE_CHECKING
+
+from pyrover.edits import spelling_distance
 
 if TYPE_CHECKING:
     from pyrover.network import Network, Slot
@@ -60,21 +61,6 @@ class ZeroOne(Cost):
         return [0.0 if key in s.weights else 1.0 for s in slots]
 
 
-@lru_cache(maxsize=65536)
-def _distance(a: str, b: str) -> float:
-    """Character edit distance of `a` and `b`, divided by the longer length (0 for two empty strings)."""
-    if a == b:
-        return 0.0
-    if len(a) < len(b):
-        a, b = b, a
-    row = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        diag, row[0] = row[0], i
-        for j, cb in enumerate(b, 1):
-            diag, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, diag + (ca != cb))
-    return row[-1] / max(len(a), 1)
-
-
 class DistanceCost(ZeroOne):
     """`ZeroOne` with a graded substitution from a caller distance: a token costs `scale` times the
     distance to the closest candidate of the slot. `distance(a, b)` takes two keys and returns an
@@ -123,7 +109,7 @@ class DistanceCost(ZeroOne):
 
 
 def _char_distance(a, b):
-    return _distance(str(a), str(b))
+    return spelling_distance(str(a), str(b))
 
 
 class CharCost(DistanceCost):
@@ -145,7 +131,7 @@ class CharCost(DistanceCost):
             best = 1.0
             for candidate in weights:
                 if candidate is not None:
-                    d = _distance(text, candidate if candidate.__class__ is str else str(candidate))
+                    d = spelling_distance(text, candidate if candidate.__class__ is str else str(candidate))
                     if d < best:
                         best = d
             row.append(scale * best)

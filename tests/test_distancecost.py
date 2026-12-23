@@ -12,7 +12,7 @@ import pytest
 
 from pyrover import ROVER, CharCost, DistanceCost, Hypothesis, ProgressiveAligner, Token, ZeroOne
 from pyrover.network import Network, Slot
-from pyrover.costs import _distance
+from pyrover.edits import spelling_distance
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("g2p_bench", ROOT / "bench" / "g2p.py")
@@ -177,7 +177,7 @@ def test_char_cost_is_a_distance_cost():
 def test_char_cost_equals_a_distance_cost_with_the_character_distance_on_300_networks():
     rng = random.Random(3)
     words = ["".join(rng.choice("abc") for _ in range(rng.randint(0, 4))) for _ in range(40)]
-    char, graded = CharCost(1.5), DistanceCost(lambda a, b: _distance(str(a), str(b)), scale=1.5)
+    char, graded = CharCost(1.5), DistanceCost(lambda a, b: spelling_distance(str(a), str(b)), scale=1.5)
     compared = 0
     for _ in range(300):
         net = slots_of(*[

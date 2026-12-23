@@ -7,7 +7,7 @@ import pytest
 
 from pyrover import ROVER, CharCost, CrowdKitROVER, Hypothesis, ProgressiveAligner, SplitMergeROVER, Token, ZeroOne
 from pyrover.network import Network, Slot
-from pyrover.costs import _distance
+from pyrover.edits import spelling_distance
 from test_order import member_order_rows, permutations_of
 
 GOLDEN = [
@@ -30,7 +30,7 @@ GOLDEN = [
     ],
 )
 def test_distance(a, b, want):
-    assert _distance(a, b) == want
+    assert spelling_distance(a, b) == want
 
 
 def slots_of(*candidate_lists):

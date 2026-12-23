@@ -6,6 +6,7 @@ from dataclasses import replace
 from pyrover.align import ProgressiveAligner
 from pyrover.crowdkit import CrowdKitROVER
 from pyrover.costs import Cost
+from pyrover.edits import spelling_distance
 from pyrover.network import Network, Slot, Span
 from pyrover.result import Result
 from pyrover.rover import _retime, _span
@@ -26,14 +27,7 @@ def _word(key) -> str:
 
 def distance(a: str, b: str) -> float:
     """Character edit distance of `a` and `b` without spaces, divided by the longer length (1 at least)."""
-    a, b = a.replace(" ", ""), b.replace(" ", "")
-    prev = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        cur = [i]
-        for j, y in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
-        prev = cur
-    return prev[-1] / max(len(a), len(b), 1)
+    return spelling_distance(a.replace(" ", ""), b.replace(" ", ""))
 
 
 class JoinSplits:

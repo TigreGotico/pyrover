@@ -163,7 +163,7 @@ def test_describe_of_a_crowdkit_rover():
             "voter": {
                 "class": "pyrover.voting.MinRiskVoter",
                 "settings": {
-                    "distance": "pyrover.voting.edit_distance",
+                    "distance": "pyrover.edits.edit_distance",
                     "join": " ",
                     "mbr": 0.5,
                     "null_penalty": 0.8,

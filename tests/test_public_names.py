@@ -86,14 +86,21 @@ def test_each_docs_example_imports_from_a_public_place():
     assert wrong == []
 
 
-def test_no_docs_text_names_an_attribute_that_the_top_level_does_not_have():
-    """`pyrover.<name>` in prose, inline code or an example is a top-level name or a module."""
+def test_no_docs_text_names_an_attribute_that_does_not_exist():
+    """`pyrover.<name>` in prose, inline code or an example is a top-level name or a module, and `pyrover.<module>.<name>`
+    is a public name of the module."""
     modules = {*MODULES, "version"}
-    wrong = []
+    wrong, in_a_module = [], 0
     for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.py")]:
         # a quote before the name makes it a string value, such as the hash of a `Span`
-        for found in re.finditer(r"""(?<![\w./"'-])pyrover\.([A-Za-z_]\w*)(\(?)""", page.read_text()):
-            name, call = found[1], found[2]
-            if name not in pyrover.__all__ and not (name in modules and not call) and not name.startswith("__"):
+        for found in re.finditer(r"""(?<![\w./"'-])pyrover\.([A-Za-z_]\w*)(?:\.([A-Za-z_]\w*))?(\(?)""", page.read_text()):
+            name, member, call = found.groups()
+            if name in modules and member:
+                in_a_module += 1
+                right = member in module(name).__all__
+            else:
+                right = name in pyrover.__all__ or name.startswith("__") or name in modules and not call
+            if not right:
                 wrong.append((str(page.relative_to(ROOT)), found[0]))
     assert wrong == []
+    assert in_a_module > 20

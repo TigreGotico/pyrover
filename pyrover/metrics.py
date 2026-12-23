@@ -6,6 +6,7 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from pyrover.edits import next_row
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.tokens import Hypothesis, Token, _source_list, own_words
@@ -81,31 +82,14 @@ def _prepare(seq: str | Hypothesis | Sequence[Any], tokenizer: Callable[[str], l
     return items
 
 
-def _next_row(prev: list[int], r: Any, hyp: list, i: int, big: int) -> list[int]:
-    """Row i of the table from row i - 1. One integer per cell: cost * big - hits,
-    so the lowest value has the lowest cost, then the most hits."""
-    left = i * big
-    cur = [left]
-    for h, diag, up in zip(hyp, prev, prev[1:]):
-        low = diag - 1 if h == r else diag + big
-        x = up + big
-        if x < low:
-            low = x
-        x = left + big
-        if x < low:
-            low = x
-        left = low
-        cur.append(low)
-    return cur
-
-
 # Up to this many cells, `alignment` keeps every row; above it, one row in about sqrt(n).
 FULL_TABLE_CELLS = 4_000_000
 
 
 def _pairs(ref: list, hyp: list) -> list[tuple[int | None, int | None]]:
-    """Optimal alignment. Up to FULL_TABLE_CELLS cells the table is kept whole. Above that, only every
-    k-th row is kept, and the backtrace rebuilds one block of k rows at a time."""
+    """Optimal alignment. A cell holds cost * big - hits, so the lowest value has the lowest cost, then the most hits.
+    Up to FULL_TABLE_CELLS cells the table is kept whole. Above that, only every k-th row is kept, and the backtrace
+    rebuilds one block of k rows at a time."""
     n, m = len(ref), len(hyp)
     big = n + m + 1
     whole = (n + 1) * (m + 1) <= FULL_TABLE_CELLS
@@ -113,7 +97,7 @@ def _pairs(ref: list, hyp: list) -> list[tuple[int | None, int | None]]:
     row = [j * big for j in range(m + 1)]
     table = [row]  # every row when whole; else rows 0 and each k-th
     for i in range(1, n + 1):
-        row = _next_row(row, ref[i - 1], hyp, i, big)
+        row = next_row(row, ref[i - 1], hyp, big, -1)
         if whole or i % k == 0:
             table.append(row)
     pairs: list[tuple[int | None, int | None]] = []
@@ -125,7 +109,7 @@ def _pairs(ref: list, hyp: list) -> list[tuple[int | None, int | None]]:
             start = (i - 1) // k * k
             rows = [table[start // k]]
             for x in range(start + 1, i + 1):
-                rows.append(_next_row(rows[-1], ref[x - 1], hyp, x, big))
+                rows.append(next_row(rows[-1], ref[x - 1], hyp, big, -1))
         while i > start:
             here = rows[i - start][j]
             if j:
@@ -173,11 +157,11 @@ def edit_counts(
     hyp = _prepare(hypothesis, tokenizer, lower)
     n, m = len(ref), len(hyp)
     big = n + m + 1
-    prev = [j * big for j in range(m + 1)]
-    for i in range(1, n + 1):
-        prev = _next_row(prev, ref[i - 1], hyp, i, big)
-    cost = -(-prev[m] // big)
-    hits = cost * big - prev[m]
+    row = [j * big for j in range(m + 1)]
+    for value in ref:
+        row = next_row(row, value, hyp, big, -1)
+    cost = -(-row[m] // big)
+    hits = cost * big - row[m]
     # With cost C and hits H on every best path: S = N + M - 2H - C, D = N - H - S, I = M - H - S.
     subs = n + m - 2 * hits - cost
     return EditCounts(hits, subs, n - hits - subs, m - hits - subs)

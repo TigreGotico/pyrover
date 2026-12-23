@@ -6,6 +6,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
+from pyrover.edits import edit_distance
 from pyrover.network import Network, Slot, Span
 from pyrover.tokens import _is_number, _plain
 
@@ -240,16 +241,6 @@ class SystemWeightedConfidenceVoter(ConfidenceVoter):
             net.weight(s) * self.system_weights[s] * cell_conf(net, slot, s, self.null_conf, self.default_conf)
             for s in c.sources
         ) / total
-
-
-def edit_distance(a: str, b: str) -> int:
-    prev = list(range(len(b) + 1))
-    for i, x in enumerate(a, 1):
-        cur = [i]
-        for j, y in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
-        prev = cur
-    return prev[-1]
 
 
 class MinRiskVoter(Voter):
