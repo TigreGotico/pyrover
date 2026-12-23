@@ -1303,14 +1303,26 @@ def test_the_printed_command_keeps_the_names_of_equal_stems(tmp_path, capsys, mo
     assert run(capsys, *command) == (0, "m1 1 0.000 0.300 cat 0.9\nm2 1 0.000 0.300 cat 0.9\n", "")
 
 
-def test_the_printed_command_has_no_names_that_a_comma_would_split(tri, capsys, monkeypatch):
+def test_the_printed_command_gives_one_name_option_for_each_name_with_a_comma(tri, capsys, monkeypatch):
+    monkeypatch.chdir(tri)
+    _, out, _ = run(capsys, "tune", "a.txt", "b.txt", "c.txt", "--ref", "r.txt", "--name", "p", "--name", "q,x", "--name", "r")
+    command = printed_command(out)
+    # the final sources are the second file, the first and the third
+    assert command == ["combine", "--class", "ROVER", "--name=q,x", "--name=p", "--name=r", "--", "b.txt", "a.txt", "c.txt"]
+    assert run(capsys, *command) == (0, "x\nz\ny\nn\n", "")
+
+
+def test_the_printed_command_keeps_a_path_with_a_comma_that_is_a_name(tri, capsys, monkeypatch):
     monkeypatch.chdir(tri)
     for folder, source in (("p,q", "b.txt"), ("z", "c.txt")):
         Path(folder).mkdir()
         shutil.copy(source, Path(folder, "out.txt"))
     _, out, _ = run(capsys, "tune", "a.txt", "p,q/out.txt", "z/out.txt", "--ref", "r.txt", "--ks", "2")
     command = printed_command(out)
-    assert not any(word.startswith("--names") for word in command)
+    chosen = command[command.index("--") + 1 :]
+    assert chosen == ["p,q/out.txt", "a.txt"]
+    # "p,q/out.txt" is the name of that file in the run, because two files have the stem out
+    assert [w for w in command if w.startswith("--name")] == ["--name=p,q/out.txt", "--name=a"]
     assert run(capsys, *command)[0] == 0
 
 
@@ -1683,3 +1695,35 @@ def test_an_unknown_class_names_the_closest(tri, capsys):
     assert "unknown class minriskRover (did you mean MinRiskROVER?); accepted classes" in err
     assert "unknown class ROVR (did you mean ROVER?)" in tune_error(capsys, tri, "--class", "ROVR")
     assert "did you mean" not in error_line(*run(capsys, "combine", tri / "a.txt", "--class", "xyz"))
+
+
+# one name for each --name, so that a name can hold a comma
+
+
+@pytest.mark.parametrize("command", ["diagnose", "inspect", "combine"])
+def test_name_takes_a_name_with_a_comma(abc, capsys, command):
+    files = [abc / "a.txt", abc / "b.txt", abc / "c.txt"]
+    more = ["--item", "1"] if command == "inspect" else []
+    code, out, err = run(capsys, command, *files, *more, "--name", "a,b", "--name", "c", "--name=-d")
+    assert (code, err) == (0, "")
+    if command == "diagnose":  # the pairs of 3 systems
+        assert [line.split()[:2] for line in out.splitlines()[1:4]] == [["a,b", "c"], ["a,b", "-d"], ["c", "-d"]]
+
+
+@pytest.mark.parametrize("options, message", [
+    (["--name", "x", "--name", "y"], "--name gives 2 names for 3 files"),
+    (["--name", "x", "--name", "x", "--name", "y"], "--name must give each system a different name that is not empty"),
+    (["--name", "x", "--name", "", "--name", "y"], "--name must give each system a different name that is not empty"),
+    (["--name", "x", "--names", "p,q,r"], "not allowed with argument"),
+    (["--name", "p,q,r"], "--name gives 1 names for 3 files"),
+])
+def test_bad_name_options(abc, capsys, options, message):
+    err = error_line(*run(capsys, "combine", abc / "a.txt", abc / "b.txt", abc / "c.txt", *options))
+    assert message in err
+
+
+def test_the_tune_table_quotes_a_name_with_a_comma(tri, capsys):
+    code, out, _ = run(capsys, *tri_args(tri, "--name", "p", "--name", "q,x", "--name", "r"))
+    assert code == 0
+    # the final sources are the second file, the first and the third
+    assert [line.split()[-1] for line in out.splitlines() if line.startswith("final sources")] == ["'q,x',p,r"]

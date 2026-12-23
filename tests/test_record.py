@@ -89,6 +89,7 @@ def test_to_dict_of_a_hand_built_case():
         "gaps": [],
         "span": None,
         "dropped": [],
+        "lost_words": [],
     }
 
 

@@ -35,7 +35,7 @@ Crowd-Kit drops the empty winners before it joins the words. With `keep_empty=Fa
 | `cost` | `None` (`ZeroOne`) | The alignment cost, for example `CharCost()`. See [costs](../costs.md). |
 | `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. Words with one key are one candidate, and the output is a word that a source wrote. See [the contract](../contract.md), section 2.4. |
 
-Other keyword arguments go to `ROVER`, except `aligner`, which `CrowdKitROVER` sets. `voter` replaces the voter that `mbr` and `null_penalty` build; with a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5). An `mbr` outside 0 to 1 raises `ValueError`.
+Other keyword arguments go to `ROVER`, except `aligner`. The aligner is part of the cited method, so `aligner` raises `TypeError`, also for `SplitMergeROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build; with a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5). An `mbr` outside 0 to 1 raises `ValueError`.
 
 ## Example
 

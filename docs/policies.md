@@ -89,7 +89,7 @@ The rule is: a protected word is in dispute. The flag does not say that the outp
 - A decision with two or more candidates, of which at least one is protected, has a critical disagreement. It gets the flag `critical_disagreement`.
 - A custom key can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement too. When all forms of the candidate are protected, or its key is, the forms are one word for the key, and nothing is in dispute. So do not use a key that gives one key to two protected words that differ in meaning, such as two numbers.
 - Under `SplitMergeROVER`, a join can put different words in one candidate, for example `not able` and `notable`. A decision with this candidate only has a critical disagreement when two of its sources wrote different protected words, or when a source wrote a protected word and the output does not hold it. So `can not` against `cannot` has one for the class `{"not"}`, also when the output is `can not`. The same rule applies when the spelling of the whole text splits a protected `notable` into `not able`. When the `convention` table gives both sources the same protected words, nothing is in dispute.
-- A word whose key is `None` is no word for the vote. When all sources wrote such a word, it goes away with no flag. When the reference source wrote a protected one, the slot has no reference cell.
+- A word whose key is `None` is no word for the vote. When all sources wrote such a word, it goes away with no flag, and a protected word is in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
 - Some classes leave a word out of the candidates: `LVROVER` a word off its path, `ISRIVote` the reject character, and the subclasses of `pyrover.stacked.StackedROVER` a tag that the model scores 0. When a source wrote such a word in the slot, the word is protected, and the output of the decision does not hold it, the decision has a critical disagreement. It can have one candidate only.
 - The reference cell is the cell of the one source with the largest weight. When two or more sources share the largest weight, there is no reference cell. With `anchor` set to a source index (of `network.sources`) or a source name, the reference cell is the cell of that source. A source named `"heaviest"` cannot be selected by name. An `anchor` that is not exactly one source raises `ValueError` with the two messages of [keep_anchor](#keep_anchor). `Protect` checks the anchor on every call, with every action.
 - On a critical disagreement, when the reference cell exists and its key differs from the key of the decision, the decision gets the flag `critical_override`.
@@ -108,7 +108,29 @@ The flags describe the vote. The policy sets them before the action changes the 
 
 A reference cell that is not a candidate is no reference cell. So `"keep_anchor"` keeps the output of the vote there, with `critical_disagreement` and no `kept_anchor`: the class left the word out on purpose. `"abstain"` masks the slot.
 
-Two kinds of text are in no slot, so a protected word in them gives no flag: a source that the engine dropped (`Result.dropped`, for `LVROVER` by its token count and for `NBestROVER` with a posterior of 0), and the characters after the end of a region of `ISRIVote`.
+Two kinds of text are in no slot, so a protected word in them gives no flag: a source that the engine dropped (`Result.dropped`, for `LVROVER` by its token count and for `NBestROVER` with a posterior of 0), and the characters after the end of a region of `ISRIVote`. `Result.lost_words` holds these words.
+
+### Lost words
+
+After its actions, `Protect` compares each source, dropped or not, with the output. `Result.lost_words` gets a pair `(source, word)` when the source wrote a protected word more times than the result holds it. The result holds a word in these places:
+
+- each output token.
+- each cell of a decision with the flag `critical_disagreement`, because the flag already points to the word. So a mask of `abstain` adds no pair for the words of its slot. A slot counts the word as many times as the cell or the output of the slot with the most.
+
+Two words are the same word when the key of the network gives them one key. A word whose key is `None` is the same only as an equal word.
+
+`source` is the name of the source. A source with no name, or with a name that a second source has, has its index in `network.sources` followed by `dropped`. For `ROVER`, that is the position that the caller gave. `LVROVER` keeps the order of the caller in each of the two parts. `word` is the word as the source wrote it. Each pair occurs once. `Result.to_dict` holds the pairs in `lost_words`.
+
+```python
+from pyrover import LVROVER, Protect
+
+rover = LVROVER(policies=[Protect({"negation": {"not"}})])
+result = rover.combine(["we can go", "we can go", "we can not go"])
+print(result.text)  # we can go
+print(result.lost_words)  # ((2, 'not'),)
+```
+
+The check counts words and does not compare positions. When the output holds the word in one place, a source that wrote it in another place gets no pair. A policy that runs after `Protect` can change the output, and `Protect` does not see that change. A chunk of `Result.chunks` starts with no lost words, because a pair belongs to the whole result. `Protect` on a chunk compares only the words in the slots of the chunk, so it does not see dropped sources.
 
 ### Output times after a switch
 

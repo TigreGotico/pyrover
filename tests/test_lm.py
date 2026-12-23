@@ -522,7 +522,9 @@ def test_hook_gives_the_output_of_origin_dev_on_200_cases():
     for name in hook_cases.NAMES:
         assert len(stored[name]) == 200
         for i in range(200):
-            record = json.dumps(hook_cases.run(name, hook_cases.make_case(i)), sort_keys=True)
+            result = hook_cases.run(name, hook_cases.make_case(i))
+            assert result.pop("lost_words") == []  # the stored records have no such field, and no policy runs
+            record = json.dumps(result, sort_keys=True)
             assert hashlib.sha256(record.encode()).hexdigest()[:16] == stored[name][i], (name, i)
 
 

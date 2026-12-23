@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Collection, Hashable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from itertools import groupby, islice
@@ -376,6 +377,48 @@ class Protect:
             elif self.action == "keep_anchor" and has_reference:
                 self._settle(protected, decision, candidates[ref_key], network, reference, overrides)
                 decision.flags.add("kept_anchor")
+        self._record_lost(protected, result)
+
+    @staticmethod
+    def _record_lost(protected: _Protected, result: Result) -> None:
+        """Add to `result.lost_words` each protected word that a source wrote more times than the output and
+        the flagged decisions hold it."""
+        network = result.network
+
+        def keyed(word):
+            key = network.key((word,))
+            return word if key is None else key
+
+        def wrote(token):
+            """Times that the token writes each word: the words before a join, or the canonical words of a table."""
+            words = Counter(p.value for p in token.parts or (token,))
+            return words | Counter(token.value.split(" ")) if token.tabled else words
+
+        def written(tokens):
+            return Counter(keyed(word) for token in tokens for word in wrote(token).elements())
+
+        held = Counter()
+        for decision in result.decisions:
+            here = Counter(keyed(t.value) for t in decision.tokens)
+            if "critical_disagreement" in decision.flags:
+                for s in decision.cells:
+                    here |= written(network.tokens(decision.index, s))
+            held += here
+        lost = dict.fromkeys(result.lost_words)  # ordered, each pair once
+        chunk = result.span is not None  # a whole source is more than a chunk: only its cells count there
+        sources = (*network.sources, *result.dropped)
+        names = Counter(source.source for source in sources)
+        for i, source in enumerate(network.sources if chunk else sources):
+            tokens = [t for d in result.decisions for t in network.tokens(d.index, i)] if chunk else source.tokens
+            missing = written(tokens) - held
+            if not missing:
+                continue
+            for word in (word for token in tokens for word in wrote(token)):
+                key = keyed(word)
+                if key in missing and (protected[word] or protected.key(key)):
+                    lost[source.source if source.source and names[source.source] == 1 else i, word] = None
+                    del missing[key]
+        result.lost_words = tuple(lost)
 
     @staticmethod
     def _disputed(protected: _Protected, decision: Decision, network: Network, marks: list[set[int]]) -> bool:

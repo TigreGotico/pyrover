@@ -385,8 +385,12 @@ def test_the_time_source_is_the_supporter_that_gives_the_times():
 
 
 def test_policies_are_refused():
-    with pytest.raises(TypeError, match="policies"):
-        ConfusionNetworkCombination(policies=[Abstain()])
+    for make in (ConfusionNetworkCombination, MaxPosteriorCombination):
+        message = f"^{make.__name__} takes no policies: a cell of its result is a Bin, not a word; use ROVER"
+        with pytest.raises(TypeError, match=message):
+            make(policies=[Abstain()])
+    with pytest.raises(TypeError, match="unexpected keyword argument 'nonsense'"):
+        ConfusionNetworkCombination(nonsense=1)
 
 
 def test_bin_cost_turns_off_the_anchors():

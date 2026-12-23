@@ -190,14 +190,23 @@ def _unique_names(paths: list[str]) -> list[str]:
 
 
 def _names(args, paths: list[str]) -> list[str]:
-    if args.names is None:
+    if args.name is not None:
+        option, names, given = "--name", args.name, ", ".join(map(repr, args.name))
+    elif args.names is not None:
+        option, names, given = "--names", args.names.split(","), repr(args.names)
+    else:
         return _unique_names(paths)
-    names = args.names.split(",")
     if len(names) != len(paths):
-        raise CliError(f"--names gives {len(names)} names for {len(paths)} files")
+        raise CliError(f"{option} gives {len(names)} names for {len(paths)} files")
     if "" in names or len(set(names)) != len(names):
-        raise CliError(f"--names must give each system a different name that is not empty, got {args.names!r}")
+        raise CliError(f"{option} must give each system a different name that is not empty, got {given}")
     return names
+
+
+def _name_options(p, default: str = "") -> None:
+    group = p.add_mutually_exclusive_group()
+    group.add_argument("--names", help="names of the systems, separated by commas" + default)
+    group.add_argument("--name", action="append", help="the name of one system, which can hold a comma; repeat once for each file, in the order of the files")
 
 
 def _weights(text: str | None, n: int) -> list[float] | None:
@@ -423,6 +432,11 @@ def _cut(text: str, width: int = 40) -> str:
     return text if len(text) <= width else text[: width - 3] + "..."
 
 
+def _listed(names: list[str]) -> str:
+    """The names separated by commas, a name that holds one in quotes."""
+    return ",".join(repr(n) if "," in n else n for n in names)
+
+
 def _pairs(params: dict) -> list[str]:
     """`name=value` for each parameter, in the form that `--grid` and `--param` read back as the same value."""
     return [f"{k}={v if v and isinstance(v, str) and _json_or_text(v) == v else json.dumps(v)}" for k, v in params.items()]
@@ -439,8 +453,11 @@ def _combine_command(args, names: list[str], sources: tuple[int, ...], params: d
     words = ["pyrover", "combine", "--class", args.cls]
     for pair in _pairs(params):
         words += ["--param", pair]
-    if chosen != _unique_names(files) and "," not in "".join(chosen):  # `--names` splits at each comma
-        words.append("--names=" + ",".join(chosen))
+    if chosen != _unique_names(files):
+        if any("," in name for name in chosen):  # `--names` splits at each comma
+            words += ["--name=" + name for name in chosen]
+        else:
+            words.append("--names=" + ",".join(chosen))
     if args.format != "text":
         words += ["--format", args.format]
     return shlex.join([*words, "--", *files])
@@ -473,14 +490,14 @@ def _tune(args) -> str:
     rows = [["held-out groups", "sources", "parameters", "train WER (%)", "held-out WER (%)"]]
     for f in result.folds:
         rows.append([
-            _cut(",".join(str(g) for g in f.held_out_groups)), ",".join(names[i] for i in f.sources), _params(f.params),
+            _cut(",".join(str(g) for g in f.held_out_groups)), _listed([names[i] for i in f.sources]), _params(f.params),
             _percent(tune._ratio(f.train_errors, f.train_words)), _percent(tune._ratio(f.held_out_errors, f.held_out_words)),
         ])
     summary = [
         ["held-out WER (%)", _percent(result.held_out_wer)],
         ["in-sample WER (%)", _percent(result.in_sample_wer)],
         ["best single, held-out WER (%)", _percent(result.best_single_held_out_wer)],
-        ["final sources", ",".join(names[i] for i in result.final.sources)],
+        ["final sources", _listed([names[i] for i in result.final.sources])],
         ["final parameters", _params(result.final.params)],
     ]
     if fit:
@@ -533,7 +550,7 @@ def _parser() -> argparse.ArgumentParser:
     class_option(p, "needs nothing more than the files", accepted_classes)
     p.add_argument("--param", action="append", metavar="NAME=VALUE", help="a parameter of the class, read as JSON or as plain text; repeat for more parameters")
     p.add_argument("--weights", help="one weight for each file, separated by commas")
-    p.add_argument("--names", help="names of the systems, separated by commas (default the file stems)")
+    _name_options(p, " (default the file stems)")
     p.add_argument("--output", metavar="PATH", help="write to PATH (default standard output)")
     p.set_defaults(run=_combine)
 
@@ -552,13 +569,13 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--item", required=True, help="the item: a line number (text), name@start (segments) or waveform:channel (ctm)")
     class_option(p, "needs nothing more than the files and makes a network", _inspected_classes)
     p.add_argument("--param", action="append", metavar="NAME=VALUE", help="a parameter of the class, read as JSON or as plain text; repeat for more parameters")
-    p.add_argument("--names", help="names of the systems, separated by commas")
+    _name_options(p)
     p.set_defaults(run=_inspect)
 
     p = sub.add_parser("diagnose", help="agreement of each pair of systems, and with --ref the overlap of their errors", epilog=format_help)
     common(p, "2 files or more, one for each system")
     p.add_argument("--ref", metavar="REF", help="a reference file in the same format")
-    p.add_argument("--names", help="names of the systems, separated by commas")
+    _name_options(p)
     p.set_defaults(run=_diagnose)
 
     p = sub.add_parser("tune", help="choose the sources, their number and the parameters of a vote by cross-validation", epilog=format_help)
@@ -569,7 +586,7 @@ def _parser() -> argparse.ArgumentParser:
         help=f"class of pyrover.catalogue() that needs nothing more than the files and a fit (default ROVER). Run with no fit: {', '.join(accepted_classes('text'))}. "
         f"Fitted on the training part: {', '.join(fit_classes('text'))}",
     )
-    p.add_argument("--names", help="names of the systems, separated by commas (default the file stems)")
+    _name_options(p, " (default the file stems)")
     p.add_argument("--groups", metavar="FILE", help="text only: one group label for each line of the reference (default each line is a group)")
     p.add_argument("--folds", type=int, help="the number of folds (default one fold for each group)")
     p.add_argument("--ks", help="the numbers of sources to try, separated by commas (default 3 up to the number of files)")

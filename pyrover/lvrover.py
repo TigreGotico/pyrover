@@ -18,6 +18,8 @@ class LVROVER(ROVER):
 
     def __init__(self, lexicon: Container | Callable | None = None, *, weights=None, **rover_kwargs):
         _refuse_voter(self, rover_kwargs)
+        if "aligner" in rover_kwargs:
+            raise TypeError(f"{type(self).__name__} takes no aligner: its aligner is part of the cited method")
         for name in ("order", "cost", "gaps"):
             if name in rover_kwargs:
                 raise ValueError(f"LVROVER sets its own {name}")

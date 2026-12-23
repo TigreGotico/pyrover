@@ -12,6 +12,7 @@ from pyrover import (
     ROVER, AvgConfidenceROVER, CrowdKitROVER, Hypothesis, LVROVER, MaxConfidenceROVER, MinRiskROVER, SCTKROVER,
     SplitMergeROVER, TimeROVER, Token, WeightedROVER,
 )
+from pyrover.align import ProgressiveAligner
 from pyrover.cn import MaxPosteriorVoter, PosteriorVoter
 from pyrover.labels import LabelVoter
 from pyrover.voting import FrequencyVoter, MinRiskVoter
@@ -70,6 +71,13 @@ def test_preset_refuses_voter(make):
     name = "WeightedROVER" if make.__name__ == "<lambda>" else make.__name__
     with pytest.raises(TypeError, match=f"^{name} sets its own voter; use ROVER\\(voter=...\\) for another voter$"):
         make(voter=Favour(()))
+
+
+@pytest.mark.parametrize("make", [LVROVER, CrowdKitROVER, SplitMergeROVER])
+def test_class_with_a_cited_aligner_refuses_an_aligner(make):
+    message = f"^{make.__name__} takes no aligner: its aligner is part of the cited method$"
+    with pytest.raises(TypeError, match=message):
+        make(aligner=ProgressiveAligner())
 
 
 def test_docs_example_runs_and_prints_what_the_docs_say():

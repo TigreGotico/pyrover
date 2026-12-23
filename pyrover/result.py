@@ -81,6 +81,7 @@ class Result:
     gaps: list[tuple[int, int, int]] = field(default_factory=list)  # (source, first slot, last slot)
     dropped: tuple[Hypothesis, ...] = ()  # prepared sources that the engine left out of the network
     span: tuple[int, int, float | None, float | None] | None = None  # (first slot, end slot, t0, t1) of a chunk
+    lost_words: tuple[tuple[str | int, Any], ...] = ()  # (source, protected word), filled by `Protect`
 
     @property
     def tokens(self) -> list[Token]:
@@ -106,6 +107,7 @@ class Result:
             "gaps": [list(g) for g in self.gaps],
             "span": None if self.span is None else [_record_number(x) for x in self.span],
             "dropped": [h.source for h in self.dropped],
+            "lost_words": [list(pair) for pair in self.lost_words],
         }
 
     def chunks(self, max_len: float, *, min_gap: float = 0.0, measure: str = "tokens") -> list[Result]:

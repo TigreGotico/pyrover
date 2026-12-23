@@ -3,11 +3,11 @@
 The `pyrover` command combines the outputs of several systems that are in files. It needs no Python code. It uses only the standard library. `python -m pyrover` does the same as `pyrover`.
 
 ```text
-pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,...] [--format F] [--output PATH]
+pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,... | --name NAME...] [--format F] [--output PATH]
 pyrover score REF HYP [--format F] [--lower] [--per-item] [--interval] [--groups FILE]
-pyrover inspect FILE... --item KEY [--class CLASS] [--param NAME=VALUE]... [--names N,N,...] [--format F]
-pyrover diagnose FILE FILE... [--ref REF] [--names N,N,...] [--format F]
-pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--grid NAME=V,V,...]...
+pyrover inspect FILE... --item KEY [--class CLASS] [--param NAME=VALUE]... [--names N,N,... | --name NAME...] [--format F]
+pyrover diagnose FILE FILE... [--ref REF] [--names N,N,... | --name NAME...] [--format F]
+pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,... | --name NAME...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--grid NAME=V,V,...]...
 pyrover classes [--format F]
 pyrover --version
 ```
@@ -30,7 +30,7 @@ Ctrl-C prints the line `pyrover: interrupted` and ends the command by the signal
 | `segments` | the tab form of `read_segments` | the keys `(name, start)` of all files, sorted | The system has an empty output for that key. |
 | `ctm` | the CTM form of `read_ctm` | the pairs (waveform, channel) of all files, sorted | The system has an empty output for that item. |
 
-The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. The names always differ: a path that you give again gets `#2`, then `#3`. `--names a,b,c` sets the names. It needs one name for each file. The names must differ, and none is empty.
+The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. The names always differ: a path that you give again gets `#2`, then `#3`. `--names a,b,c` sets the names and splits its value at each comma. `--name` gives one name, which can hold a comma: repeat it once for each file, in the order of the files, for example `--name 'Smith, J.' --name b --name c`. Write `--name=-x` for a name that starts with a dash. Use one of the two options, not both. Either option needs one name for each file. The names must differ, and none is empty.
 
 Text files in which every line looks like a CTM record give a warning that names `--format ctm`. Such a line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. An empty line or a comment does not look like a record. A text such as `meeting at 10 30 tomorrow` does. If the files are text, ignore the warning.
 
@@ -289,9 +289,9 @@ Output: a table with one row for each fold, then a table with the summary.
 | train WER (%) | the WER of the choice on the training part |
 | held-out WER (%) | the WER of the choice on the held-out groups |
 
-The summary has the held-out WER, the in-sample WER, the held-out WER of the best single system, the final systems and the final parameters. All WER values are percentages with 2 decimals. A WER of `inf` prints as `inf`.
+The summary has the held-out WER, the in-sample WER, the held-out WER of the best single system, the final systems and the final parameters. The table separates the names of the systems with commas, and puts a name that holds a comma in quotes. All WER values are percentages with 2 decimals. A WER of `inf` prints as `inf`.
 
-The last line is the `combine` command of the choice: the class, the parameters, and the files in the order of `final sources`. The order matters, because it decides ties. The command has `--names` when `combine` would give the chosen files other names than `tune`. A name can order two systems with the same words, and so choose the times. Names that hold a comma are left out, because `--names` cannot give them. The command names the files of the `tune` run. To combine other files, for example a test set, replace each file with the file of the same system, and keep the order. A class that is fitted, for example `BayesROVER`, has no such command, because `combine` runs no fit. The last line says so.
+The last line is the `combine` command of the choice: the class, the parameters, and the files in the order of `final sources`. The order matters, because it decides ties. The command has `--names` when `combine` would give the chosen files other names than `tune`. A name can order two systems with the same words, and so choose the times. When a name holds a comma, the command has one `--name` for each file instead. The command names the files of the `tune` run. To combine other files, for example a test set, replace each file with the file of the same system, and keep the order. A class that is fitted, for example `BayesROVER`, has no such command, because `combine` runs no fit. The last line says so.
 
 Example: 3 systems, 4 lines, and 4 groups. On a line where the 3 systems all differ, `order=given` takes the word of the best system, and `order=centroid` takes the word that sorts first.
 

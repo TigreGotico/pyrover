@@ -206,7 +206,13 @@ class ConfusionNetworkCombination(ROVER):
         order="given",
         tokenizer: Callable[[str], Sequence] = str.split,
         detokenizer: Callable[[list[str]], str] = " ".join,
+        policies: Sequence = (),
     ):
+        if policies:
+            raise TypeError(
+                f"{type(self).__name__} takes no policies: a cell of its result is a Bin, not a word; "
+                "use ROVER(policies=...) on the words of each system, or read Decision.candidates"
+            )
         super().__init__(
             voter=self.voter_class(),
             aligner=ProgressiveAligner(cost=BinCost(), order=order),

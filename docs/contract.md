@@ -437,6 +437,7 @@ class Result:
     text -> str                 # detokenizer(values)
     gaps: list[tuple[int, int, int]]  # (source, first slot, last slot) of each member gap; empty by default
     dropped: tuple[Hypothesis, ...]   # prepared sources that the engine left out of the network; empty by default
+    lost_words: tuple[tuple[str | int, value], ...]   # protected words that are not in the output; empty by default
     span: tuple[int, int, float | None, float | None] | None  # (first slot, end slot, t0, t1) of a chunk; None by default
     chunks(max_len, *, min_gap=0.0, measure="tokens") -> list[Result]
     to_dict() -> dict           # JSON-ready record
@@ -444,7 +445,8 @@ class Result:
 
 - `Result.chunks` cuts the result into independent results where the slots on both sides are agreed. `span` is set on a chunk only. The rules are in [Chunks](chunks.md).
 - `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER`, that is the caller order. `LVROVER` keeps only some sources, so its indexes count the kept sources. `ISRIVote` builds its own network: one slot for each vote, so `Result.network` is not the aligned network. See [ISRIVote](algorithms/ISRIVote.md). `ConsensusMT` and `MultiSkeletonMT` reorder the sources to a skeleton: `Result.network.sources` holds the reordered hypotheses, in caller order, with the same `Token` objects, and `Decision.cells` index the reordered tokens. `Result.network.skeleton` is the index of the skeleton, and `Result.network.originals` holds the sources before the reordering, and `()` without a source. See [ConsensusMT](algorithms/ConsensusMT.md).
-- `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine.
+- `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine but `NBestROVER`, where it holds the hypotheses with a posterior of 0.
+- `Result.lost_words` holds the pairs `(source, word)` of protected words that `Protect` did not find in the output or in a flagged decision. It is empty without `Protect`. A chunk starts with an empty tuple. See [Policies](policies.md#lost-words).
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.
 - `Decision.time_source` is the index in `network.sources` of the source whose times the output tokens carry. It is the supporter of rule 1, or the donor of rule 2. A switch by a policy follows the same rules. `Abstain(outcome="keep_anchor")` gives the anchor when its own times stay, else the donor of the borrowed times. It is `None` for a null decision, for rule 3 (interpolation), when no cell has times, and for a mask token. `Result.chunks` copies it. `SplitMergeROVER` keeps the value of the cell that its tokens came from.
 - `Result.to_dict()` returns the record below. `json.dumps` accepts it when the token values are `str`, `int` or `float`. A `Fraction` weight, time, confidence or score is a `float` in the record.
@@ -463,7 +465,7 @@ class Result:
      "supporters": [{"source": int, "share": float}],         # sources of the winner, merge order
      "candidates": [{"form": str | None, "weight": float, "vote_weight": float, "score": float, "sources": [int, ...]}],
  }, ...],                                                     # candidates in the rank of the vote
- "gaps": [[source, first, last], ...], "span": [first, end, t0, t1] | None, "dropped": [name, ...]}
+ "gaps": [[source, first, last], ...], "span": [first, end, t0, t1] | None, "dropped": [name, ...], "lost_words": [[name or index, word], ...]}
 ```
 
 `time_kind` is `"own"` when the tokens have the times of `time_source` and the decision has neither `time_borrowed` nor `time_interpolated`, `"borrowed"` with `time_borrowed`, `"interpolated"` with `time_interpolated`, `"span"` when the tokens have times from no single source (a mask token takes the span of the timed cells of its slot), and `None` when the tokens have no times. The `share` values of a decision are divided one by one, so their sum can differ from `agreement` in the last bit. `share` is the weight of the source divided by the summed weight of all sources, the base of `agreement`. `candidates` keep the rank of the vote. When a policy changes the key, the winner is the candidate whose `form` is the `form` of the decision, and it need not be first. A decision that a policy settled with a new key has no supporters when the key is not a candidate, for example a mask.

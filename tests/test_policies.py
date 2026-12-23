@@ -10,6 +10,7 @@ from pyrover import (
     LVROVER, ROVER, Abstain, Arbitrate, AvgConfidenceROVER, BayesROVER, Blend, CrowdKitROVER, Hypothesis, ISRIVote,
     MemberGaps, ProgressiveAligner, Protect, SplitMergeROVER, TagPairROVER, Token, WPDVROVER,
 )
+from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Span, default_key
 from pyrover.voting import FrequencyVoter, form
 from pyrover.policies import _Protected
@@ -1169,3 +1170,118 @@ def test_keep_anchor_tests_the_form_of_the_reference_against_every_class():
     classes = {"side": {"left"}, "n": {"not"}}
     kept = joined(["is not able", "is notable", "is notable"], [2, 1.5, 1.5], "keep_anchor", classes)
     assert kept.text == "is not able"
+
+
+# --- Protect and Result.lost_words -------------------------------------------
+
+DENY = {"n": {"not"}}
+
+
+def casefold_key(values):
+    return " ".join(values).casefold() or None
+
+
+@pytest.mark.parametrize("action", ["flag", "keep_anchor", "abstain"])
+def test_lost_words_names_the_dropped_source_and_the_word(action):
+    # LVROVER keeps the two sources of 3 tokens and drops the source of 4 tokens
+    sources = ["we can go", "we can go", Hypothesis.of("we can not go", source="m3")]
+    result = LVROVER(policies=[Protect(DENY, action=action)]).combine(sources)
+    assert (result.text, result.lost_words) == ("we can go", (("m3", "not"),))
+    assert result.to_dict()["lost_words"] == [["m3", "not"]]
+
+
+def test_a_source_without_a_name_has_its_index_after_the_kept_sources():
+    # the dropped source is the first of the caller, and the third after the two kept sources
+    result = LVROVER(policies=[Protect(DENY)]).combine(["we can not go", "we can go", "we can go"])
+    assert result.lost_words == ((2, "not"),)
+
+
+def test_lost_words_counts_each_time_a_source_wrote_the_word():
+    kept = "it is not red and it can go"
+    result = LVROVER(policies=[Protect(DENY)]).combine([kept, kept, "it is not red and it can not go"])
+    assert result.lost_words == ((2, "not"),)
+
+
+@pytest.mark.parametrize("sources", [
+    ["we do not go", "we do not go", "we do not go now"],  # the output holds the word
+    ["we can go", "we can go", "we can go now"],  # the dropped source wrote no protected word
+    ["we can not go", "we can not go", "we can not go"],
+])
+def test_lost_words_is_empty_when_the_output_holds_the_words(sources):
+    assert LVROVER(policies=[Protect(DENY)]).combine(sources).lost_words == ()
+
+
+def test_lost_words_is_empty_when_keep_anchor_brings_the_word_back():
+    protect = Protect(DENY, action="keep_anchor", anchor=1)
+    result = LVROVER(policies=[protect]).combine(["we do go", "we not go", "we do not go"])
+    assert (result.text, result.lost_words) == ("we not go", ())
+    nbest = NBestList(["we do go", "we do not go"], [[0.0], [-10000.0]], source="c")
+    lists = [NBestList(["we do go"], [[0.0]], source="a"), NBestList(["we not go"], [[0.0]], source="b"), nbest]
+    result = NBestROVER(policies=[Protect(DENY, action="keep_anchor", anchor="b#1")]).combine(lists)
+    assert (result.text, result.lost_words) == ("we not go", ())
+
+
+@pytest.mark.parametrize("action", ["flag", "abstain"])
+def test_a_flagged_decision_accounts_for_the_word_that_it_disputes(action):
+    # slot 1 has "not" against "b": the decision is flagged, also when the mask replaces it
+    result = LVROVER(policies=[Protect(DENY, action=action)]).combine(["a not x", "a b x", "a not x y"])
+    assert (result.decisions[1].flags >= {"critical_disagreement"}, result.lost_words) == (True, ())
+    # a second "not" of the dropped source has no flagged decision
+    result = LVROVER(policies=[Protect(DENY, action=action)]).combine(["a not x", "a b x", "a not x not"])
+    assert result.lost_words == ((2, "not"),)
+
+
+def test_lost_words_counts_the_key_of_each_output_token():
+    # the class holds only "NOT", the output holds "not", and the key makes them one word
+    rover = NBestROVER(aligner=ProgressiveAligner(key=casefold_key), policies=[Protect({"n": {"NOT"}})])
+    nbest = NBestList(["we can not go", "we can NOT go"], [[0.0], [-10000.0]])
+    result = rover.combine([nbest])
+    assert (result.text, result.lost_words) == ("we can not go", ())
+
+
+def test_protect_on_a_chunk_adds_no_word_of_a_whole_source():
+    sources = ["a b not c d e", "a b not c d e", "a b not c d e f"]
+    result = LVROVER().combine(sources)
+    chunks = result.chunks(2)
+    assert [c.text for c in chunks] == ["a b", "not c", "d e"]
+    for chunk in chunks:
+        Protect(DENY)(chunk)
+    assert [c.lost_words for c in chunks] == [(), (), ()]
+
+
+def test_a_chunk_does_not_copy_the_lost_words_of_the_result():
+    result = LVROVER(policies=[Protect(DENY)]).combine(["a b", "a b", "a not b"])
+    assert result.lost_words == ((2, "not"),)
+    assert [c.lost_words for c in result.chunks(1)] == [(), ()]
+
+
+def test_lost_words_holds_a_character_that_isrivote_did_not_vote():
+    # the region "c9" ends at its first round, where two sources of three have no character
+    result = ISRIVote(policies=[Protect({"d": {"9"}})]).combine(["ab", "ab", "abc9"])
+    assert (result.text, result.lost_words) == ("ab", ((2, "9"),))
+
+
+def test_lost_words_holds_a_word_that_has_no_key():
+    def key(values):
+        return None if values == ("not",) else default_key(values)
+
+    result = ROVER(aligner=ProgressiveAligner(key=key), policies=[Protect(DENY)]).combine(["a not", "a not"])
+    assert (result.text, result.lost_words) == ("a", ((0, "not"), (1, "not")))
+
+
+def test_a_word_of_the_convention_table_counts_once():
+    rover = SplitMergeROVER(convention={"gonna": "going to"}, policies=[Protect({"p": {"to"}})])
+    result = rover.combine(["going to go", "going to go"])
+    assert (result.text, result.lost_words) == ("going to go", ())
+
+
+def test_two_protects_add_their_words_once():
+    policies = [Protect(DENY), Protect({"m": {"not", "may"}})]
+    result = LVROVER(policies=policies).combine(["we go", "we go", "we may not go"])
+    assert result.lost_words == ((2, "not"), (2, "may"))
+
+
+def test_a_name_that_two_sources_share_gives_the_index():
+    # both systems have no name, so both second hypotheses are "#2": the indexes come after the two kept ones
+    lists = [NBestList(["we go", "we not go"], [[0.0], [-10000.0]]) for _ in range(2)]
+    assert NBestROVER(policies=[Protect(DENY)]).combine(lists).lost_words == ((2, "not"), (3, "not"))
