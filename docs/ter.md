@@ -112,9 +112,17 @@ tercom also stops looking at shorter blocks when the best shift so far cannot be
 
 ### Cost
 
-pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call took 1.9 s on the machine of [performance](performance.md) for a random sentence of 100 words over `w0` to `w7` (`random.Random(1)`, the words drawn with `choice`) against a shuffle of it (48 edits, 28 shifts). Sentences of 8 to 14 words take milliseconds.
+pyrover uses exact dynamic programming. The paper uses a beam search for the edit distance, to keep the cost linear in the length. The cost grows as the product of the two lengths, for each candidate shift. One call took 0.31 s (the best of 5, Python 3.11, AMD Ryzen 5 7600) for a random sentence of 100 words over `w0` to `w7` (`random.Random(1)`, the words drawn with `choice`) against a shuffle of it (48 edits, 28 shifts). Sentences of 8 to 14 words take milliseconds.
 
-The search compares integer keys, one for each distinct key of the call. It keeps the distance tables of the hypothesis from the front and from the back, and it computes only the words between the two ends of a shift again. It computes the distance of each distinct shift once. These steps do not change a result. `ConsensusMT` computes the TER of each ordered pair of sources once. `MultiSkeletonMT` computes it once for each network.
+The search compares integer keys, one for each distinct key of the call. These steps make it faster and do not change a result:
+
+- The distance after a candidate shift comes from the bit vectors of Myers (key `myers1999` in [sources](sources.md), section 3). Two integers hold a row of the table, one bit for each reference word, and one hypothesis word needs a fixed number of integer operations. The paper searches for a pattern at any place of a text, so a word of the text before the pattern costs 0. Here each hypothesis word before the reference costs 1. Footnotes 2 and 3 of the paper describe this case.
+- The words before the first end of a shift keep their row.
+- Two shifts of one round that give the same words between their ends share one distance.
+
+The table of numbers is computed once for each round, for the alignment and its marks.
+
+`ConsensusMT` computes the TER of each ordered pair of sources once. `MultiSkeletonMT` computes it once for each network.
 
 ## Agreement with tercom
 

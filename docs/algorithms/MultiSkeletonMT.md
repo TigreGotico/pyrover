@@ -57,8 +57,8 @@ a b x y 1
 
 ## Limits
 
-- With M sources, the class builds and votes M networks. It makes `M(M-1) + 2M^2` TER calls (`3M - 1` for each skeleton), and `ConsensusMT` makes `M(M-1)`. For 5 systems, each a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words, `ConsensusMT` took 0.09 s and `MultiSkeletonMT` took 0.28 s for the sentence on the machine of [performance](../performance.md).
-- TER tries more shifts when the words are few. The time grows sharply for long sources over a very small vocabulary, such as two words.
+- With M sources, the class builds and votes M networks. It makes at most `M(M-1) + 2M^2` TER calls (`3M - 1` for each skeleton), and `ConsensusMT` makes `M(M-1)`. The M calls from the consensus to the sources decide only a tie, so a consensus with a higher first sum than the best one does not need them. For 5 systems, each a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words, `ConsensusMT` took 0.04 s and `MultiSkeletonMT` took 0.13 s for the sentence (the best of 5, Python 3.11, AMD Ryzen 5 7600).
+- TER tries more shifts when the words are few. The time grows sharply for long sources over a very small vocabulary, such as two words. Six sources of 44 to 52 tokens over two words took 3.9 s on the same machine.
 - Each policy runs once for each skeleton, and the choice uses the output after the policies. `Abstain` can change which consensus wins.
 - The limits of [ConsensusMT](ConsensusMT.md#limits) on reordered times apply.
 

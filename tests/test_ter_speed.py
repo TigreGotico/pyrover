@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+import pyrover.edits
 import pyrover.mt
 from pyrover import ConsensusMT, Hypothesis, MultiSkeletonMT
 from pyrover.mt import ter
@@ -95,5 +96,57 @@ def test_the_fuzz_case_that_took_31_seconds_gives_the_same_text_in_a_few(monkeyp
     result = ConsensusMT().combine(hyps)
     seconds = time.process_time() - start
     assert result.text == FUZZ_TEXT
-    # 3.7 s of CPU on an idle laptop, about 8 s when other processes share the cores; the fuzz alarm is 20 s.
+    # 0.9 s of CPU on an AMD Ryzen 5 7600; the fuzz alarm is 20 s.
     assert seconds < 15
+
+
+# issue #105: six sources over two words, and the text that the plain search gives for them
+TWO_WORDS = {
+    "bbbbabaaaaabbababbbbbabababbbbabbabbbbabbaaaabbbb": 0.8828,
+    "bbbbaabbbbbbbbababbbbaaababbbbbbbaababbabaaaaa": 4.4621,
+    "aababbbaaabbbabbbabbbbababbbabbaaabbbababbbabaa": 3.6465,
+    "aaababababaababbbbbabbbbaabbaaabaabbabaabbbabbba": 3.1897,
+    "abbbbababbabbaabbbabaaababababbbbaaaababaaab": 1.0853,
+    "bbbabbaababbbabbbbabbbaabbaaaabbbbbbabbbbaaabaababaa": 0.1000,
+}
+TWO_WORDS_TEXT = "aababbbaaabbbabbbabbbbababbbabbaaabbbababbbabaa"
+
+
+def _count_work(monkeypatch):
+    """Counts the TER calls, the table rows and the words that the bit rows read."""
+    work = {"ter": 0, "table rows": 0, "words": 0}
+
+    def counted(name, function, amount):
+        def run(*args, **kwargs):
+            work[name] += amount(args)
+            return function(*args, **kwargs)
+
+        return run
+
+    table_row = counted("table rows", pyrover.edits.next_row, lambda args: 1)
+    monkeypatch.setattr(pyrover.edits, "next_row", table_row)
+    monkeypatch.setattr(pyrover.mt, "next_row", table_row, raising=False)  # a search that imports it counts too
+    monkeypatch.setattr(pyrover.mt, "ter", counted("ter", ter, lambda args: 1))
+    monkeypatch.setattr(pyrover.mt, "advance", counted("words", pyrover.edits.advance, lambda args: len(args[1])))
+    return work
+
+
+def test_one_pair_over_two_words_needs_a_table_for_each_round_and_not_for_each_shift(monkeypatch):
+    hyp, ref = map(list, list(TWO_WORDS)[:2])
+    want = ter_reference.ter(hyp, [ref])
+    work = _count_work(monkeypatch)
+    got = ter(hyp, [ref])
+    assert got == want and got.shifts
+    # one table for each round: each shift and the round that finds none
+    assert work["table rows"] == len(hyp) * (len(got.shifts) + 1)
+    assert work["words"] < 75_000
+
+
+@pytest.mark.slow
+def test_six_sources_over_two_words_end_within_the_counted_work(monkeypatch):
+    sources = [Hypothesis.of(list(source), weight=weight) for source, weight in TWO_WORDS.items()]
+    work = _count_work(monkeypatch)
+    assert "".join(MultiSkeletonMT().combine(sources).values) == TWO_WORDS_TEXT
+    # 5 calls to build each of 6 networks, 6 to rank each consensus, and 6 more for a consensus with the best rank so far
+    assert 66 < work["ter"] < 102
+    assert work["table rows"] < 25_000 and work["words"] < 7_000_000

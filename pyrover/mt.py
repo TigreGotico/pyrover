@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.align import ProgressiveAligner
-from pyrover.edits import edit_rows, next_row
+from pyrover.edits import advance, edit_rows, value_bits
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
@@ -148,16 +148,17 @@ def _best_shift(ref, hyp, blocks, head, distance: int, max_shift: int, max_dista
     by_length = _candidates(ref, hyp, blocks, _error_marks(ref, hyp, head), max_shift, max_distance)
     if not any(by_length):
         return None
-    tail = edit_rows(hyp[::-1], ref[::-1])
-    seen: dict[tuple, int] = {}
+    bits, full = value_bits(ref), (1 << len(ref)) - 1
+    rows = [(full, 0)]  # rows[i]: the row of hyp[:i]
+    for word in hyp:
+        rows.append(advance(rows[-1], (word,), bits, full))
+    known: dict[tuple, int] = {}
     best = None
     for length in range(len(by_length), 0, -1):
         for candidate in by_length[length - 1]:
             if best is not None and distance - best[1] - 1 >= 2 * length:
                 return Shift(*best[0]), best[1]  # a block of L words changes the distance by at most 2L: no later shift wins
-            if candidate not in seen:
-                seen[candidate] = _distance_after(hyp, ref, head, tail, *candidate)
-            after = seen[candidate]
+            after = _distance_after(hyp, bits, full, rows, known, *candidate)
             if after < distance and (best is None or after < best[1]):
                 best = (candidate, after)
     return None if best is None else (Shift(*best[0]), best[1])
@@ -253,9 +254,9 @@ def _destination(start: int, last: int, behind: int, total: int) -> int:
     return min(behind, total - (last - start + 1))
 
 
-def _distance_after(hyp: list[int], ref: list[int], head, tail, start: int, length: int, to: int) -> int:
-    """The distance of `ref` to `hyp` after a shift. Words before the first end and after the last end keep their rows."""
-    n, m = len(hyp), len(ref)
+def _distance_after(hyp: list[int], bits, full: int, rows, known: dict[tuple, int], start: int, length: int, to: int) -> int:
+    """The distance after a shift. The words before the first end keep their row. Two shifts that give the same words
+    between their ends give the same hypothesis, so `known` holds the distance for these words."""
     low = min(start, to)
     high = max(start, to) + length
     block = hyp[start : start + length]
@@ -263,11 +264,11 @@ def _distance_after(hyp: list[int], ref: list[int], head, tail, start: int, leng
         middle = hyp[start + length : to + length] + block
     else:
         middle = block + hyp[to : start]
-    row = head[low]
-    for word in middle:
-        row = next_row(row, word, ref)
-    suffix = tail[n - high]
-    return min(row[k] + suffix[m - k] for k in range(m + 1))
+    words = low, *middle
+    if words not in known:
+        rises, falls = advance(rows[low], middle + hyp[high:], bits, full)
+        known[words] = len(hyp) + rises.bit_count() - falls.bit_count()
+    return known[words]
 
 
 class _SkeletonROVER(ROVER):
@@ -403,10 +404,10 @@ class MultiSkeletonMT(_SkeletonROVER):
         for k in firsts:
             result = self.vote(self._build(sources, k, {}, self.primary_bonus))
             out = result.values
-            rank = (
-                sum(self._edits(originals[j], out) for j in firsts),
-                sum(self._edits(out, originals[j]) for j in firsts),
-            )
+            edits = sum(self._edits(originals[j], out) for j in firsts)
+            if best is not None and edits > best[1][0]:
+                continue  # the second sum decides only a tie
+            rank = edits, sum(self._edits(out, originals[j]) for j in firsts)
             if best is None or rank < best[1]:
                 best = (result, rank)
         return best[0]

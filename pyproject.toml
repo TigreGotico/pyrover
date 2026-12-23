@@ -38,6 +38,9 @@ pyrover = "pyrover.cli:run"
 [project.optional-dependencies]
 test = ["pytest>=7"]
 
+[tool.pytest.ini_options]
+markers = ["slow: a long check, such as thousands of random cases or every seed of a simulation"]
+
 [tool.setuptools.dynamic]
 version = {attr = "pyrover.version.VERSION_STR"}
 

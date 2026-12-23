@@ -33,6 +33,32 @@ def edit_rows(a: Sequence, b: Sequence) -> list[list[int]]:
     return rows
 
 
+def value_bits(b: Sequence) -> dict[Any, int]:
+    """For each value of `b`, an integer with the bit k set where b[k] is the value."""
+    bits: dict[Any, int] = {}
+    for k, value in enumerate(b):
+        bits[value] = bits.get(value, 0) | 1 << k
+    return bits
+
+
+def advance(row: tuple[int, int], words: Sequence, bits: dict[Any, int], full: int) -> tuple[int, int]:
+    """The row of `a + words` from the row of `a`, one bit for each value of `b` (Myers 1999, section 3).
+
+    A row is (rises, falls): bit k is set where the distance to b[:k + 1] is one more, or one less, than to b[:k]. So
+    the distance to `b` is len(a) + rises.bit_count() - falls.bit_count(). The row of an empty `a` is (full, 0), and
+    `full` has a bit for each value of `b`."""
+    rises, falls = row
+    for word in words:
+        equal = bits.get(word, 0)
+        level = ((equal & rises) + rises ^ rises) | equal
+        up = (falls | full & ~(level | rises)) << 1 | 1
+        down = (rises & level) << 1
+        steep = equal | falls
+        rises = (down | ~(steep | up)) & full
+        falls = up & steep & full
+    return rises, falls
+
+
 def edit_distance(a: Sequence, b: Sequence) -> int:
     row = list(range(len(b) + 1))
     for x in a:
