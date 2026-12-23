@@ -100,6 +100,27 @@ Paired bootstrap of the difference to `PrecisionRecallROVER` (B = 2000, alpha = 
 
 In every seed, `WPDVROVER` is at most 0.64 points below `TagPairROVER`, and it is equal in seed 4. The simulation does not test a case in which a subset of three tags carries information that no pair has.
 
+## Run on real tags
+
+`bench/tags.py` compares the nine label classes on the tags of the CoNLL 2018 shared task systems for English-EWT, with the reference of UD English-EWT 2.2 (CC BY-SA 4.0). The script gets both files into `DIR`: the archive of the system outputs (484 MB, LINDAT 11234/1-2885) and the reference (1.7 MB).
+
+```bash
+uv pip install -e .
+python bench/tags.py --data DIR --work WORK --jobs 2
+```
+
+| Step | Rule |
+| :--- | :--- |
+| Tokens | Matched by character position. A reference sentence with other tokens than those of most systems is left out |
+| Reference in the archive | The folder `00-gold-standard` holds the reference, and the script leaves it out |
+| Halves | The documents in the order of the SHA-256 of their names. The first half chooses the systems and is the training data |
+| Systems | The five with the fewest tag errors on the first half. Equal tags count once |
+| Training | `fit` of each class on the first half. The sources are in the order of their accuracy there, so a tie of `LabelROVER` goes to the first one with `fit` and without it |
+| Groups | The documents of the second half |
+| Main comparisons | `MemoryBasedROVER`, `WPDVWordROVER` and `WPDVContextROVER` against `WPDVROVER` |
+
+The script stops before it writes numbers if the token score or a tag score of a system is not one of the [results of the shared task](https://universaldependencies.org/conll18/results-upos.html). It writes `docs/data/tags.json`. `WORK` keeps each result, so a second start continues the run. `python bench/main_comparisons.py` applies the Holm correction to the main comparisons of all result files. `--dry` runs the script on invented data.
+
 ## Limits
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.

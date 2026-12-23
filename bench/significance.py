@@ -7,7 +7,7 @@ from __future__ import annotations
 import random
 from collections import Counter
 
-from pyrover.bootstrap import paired_bootstrap
+from pyrover.bootstrap import bootstrap_wer, paired_bootstrap
 
 B, ALPHA, SEED = 10000, 0.025, 0  # ALPHA is cut from each tail: a two-sided 95 % interval
 EXACT, FLIPS = 20, 100_000  # up to EXACT groups the test takes every choice of signs, above it FLIPS random ones
@@ -73,3 +73,15 @@ def comparison(against: str, counts, base) -> dict:
     points = {k: 100 * v for k, v in interval(counts, base).items()}
     p = sign_flip(e - f for (_, e), (_, f) in zip(counts, base, strict=True))
     return {"against": against, "groups": len(counts), **points, "p": p}
+
+
+def rows(counts: dict, base: str, single: str, main: tuple) -> tuple[dict, dict]:
+    """The record of each system of {name: counts of the groups}, with its differences to `base` and to `single`, and
+    the records of the main comparisons of `main` against `base`. Rates are in percent."""
+    classes = {}
+    for name, c in counts.items():
+        rate = bootstrap_wer(c, B=B, alpha=ALPHA, seed=SEED)
+        classes[name] = {"error": 100 * rate.wer, "low": 100 * rate.low, "high": 100 * rate.high}
+        for key, other in (("against_base", base), ("against_single", single)):
+            classes[name][key] = {k: 100 * v for k, v in interval(c, counts[other]).items()}
+    return classes, {name: comparison(f"{base}()", counts[name], counts[base]) for name in main}

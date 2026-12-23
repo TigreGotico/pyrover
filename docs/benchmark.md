@@ -265,7 +265,7 @@ The run needs two folders. All files are tab-separated text.
 | `--refs`, `commonvoice-client-ids.tsv` | A header line, then the client id and the file name `<id>.mp3` |
 | `--outputs`, `<set>/<system>.hyp` | 4 columns: the id first, the output text fourth |
 
- `--work` keeps each result, so a second start continues the run. A change of the code of pyrover needs an empty work folder.
+`--work` keeps each result, so a second start continues the run. A change of the code of pyrover needs an empty work folder.
 
 ```bash
 python bench/public.py --refs REFS --outputs OUTPUTS --work WORK --jobs 2

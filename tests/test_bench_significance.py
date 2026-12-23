@@ -131,3 +131,13 @@ def test_an_unknown_or_doubled_comparison_is_an_error(tmp_path):
 def test_dry(capsys):
     main_comparisons.main(["--dry"])
     assert "NOT FINAL" in capsys.readouterr().out
+
+
+def test_the_rows_give_each_rate_and_the_signs_of_its_differences():
+    counts = {"base": [(10, 2), (10, 2)], "single": [(10, 3), (10, 3)], "other": [(10, 1), (10, 1)]}
+    classes, main = significance.rows(counts, "base", "single", ("other",))
+    assert [classes[n]["error"] for n in ("base", "single", "other")] == pytest.approx([20, 30, 10])
+    assert classes["other"]["against_base"]["delta"] == pytest.approx(-10)
+    assert classes["other"]["against_single"]["delta"] == pytest.approx(-20)
+    assert classes["single"]["against_base"]["delta"] == pytest.approx(10)
+    assert main["other"]["delta"] == pytest.approx(-10) and main["other"]["against"] == "base()"

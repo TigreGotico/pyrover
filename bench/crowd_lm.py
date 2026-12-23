@@ -23,7 +23,6 @@ import time
 from multiprocessing import get_context
 from pathlib import Path
 
-import pyrover
 from pyrover import (
     ROVER, ArpaLM, CharVote, CrowdKitROVER, Hypothesis, LMNetworkROVER, LMROVER, LMSearchROVER, MBRDecoding,
     MBRSelect, OneCoinROVER, edit_counts,
@@ -31,9 +30,10 @@ from pyrover import (
 from pyrover.bootstrap import bootstrap_wer
 
 import crowd_lm_data
+import download
 import main_comparisons
 from crowd import PRIOR, fit_unsupervised, read_split
-from results import in_order, read_jsonl, write_whole
+from results import code_digest, in_order, read_jsonl, write_whole
 from significance import ALPHA, B, SEED, comparison, interval
 
 DEV, TEST = ("dev-clean", "dev-other"), ("test-clean", "test-other")
@@ -107,19 +107,11 @@ def _run_chunk(args):
     return out
 
 
-def code_digest() -> str:
-    """A hash of the source of pyrover and of this script."""
-    digest = hashlib.sha256()
-    for path in [*sorted(Path(pyrover.__file__).parent.rglob("*.py")), Path(__file__)]:
-        digest.update(path.name.encode() + b"\0" + path.read_bytes())
-    return digest.hexdigest()
-
-
 def run(path: Path, settings, items, lm_digest: str, jobs: int) -> list[dict]:
     """For each setting, {recording: (reference words, errors)}; errors is None where the class raised.
 
     Cached as JSON lines in a file named by a hash of the code, the settings, the model and the items."""
-    digest = hashlib.sha256(json.dumps([code_digest(), settings, lm_digest, items]).encode()).hexdigest()[:12]
+    digest = hashlib.sha256(json.dumps([code_digest(__file__), settings, lm_digest, items]).encode()).hexdigest()[:12]
     path = path.with_name(f"{path.name}.{digest}.jsonl")
     done = {r[0]: r for r in read_jsonl(path)}
     todo = [it for it in items if it[0] not in done]
@@ -216,7 +208,7 @@ def rate(counts) -> float:
 
 def execute(data: Path, lm_path: Path, work: Path, out: Path, jobs: int) -> dict:
     global _LM
-    lm_digest = crowd_lm_data.md5(lm_path)
+    lm_digest = download.md5(lm_path)
     _LM = load_lm(lm_path)
     has_unk = _LM.lm.logprob((), "<unk>") != _LM.lm.unk_logprob
     unknown = "the model has <UNK>" if has_unk else f"the model has no <UNK>: an unknown word costs {_LM.lm.unk_logprob}"
@@ -329,7 +321,7 @@ def main(argv=None) -> None:
     if not (args.data and args.lm and args.work):
         ap.error("--data, --lm and --work are needed")
     for name, (_, size, digest) in crowd_lm_data.FILES.items():
-        crowd_lm_data.check(args.lm if name == crowd_lm_data.MODEL else args.data / name, size, digest)
+        download.check(args.lm if name == crowd_lm_data.MODEL else args.data / name, size, digest)
     execute(args.data, args.lm, args.work, args.out, args.jobs)
 
 

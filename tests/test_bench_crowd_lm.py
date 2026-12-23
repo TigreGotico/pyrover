@@ -11,6 +11,7 @@ from pyrover import ROVER, ArpaLM
 
 crowd_lm = bench("crowd_lm")
 data_files = bench("crowd_lm_data")
+download = bench("download")
 results = bench("results")
 
 
@@ -163,15 +164,15 @@ def test_the_files_are_the_nine_of_the_plan():
 def test_fetch_checks_each_file_and_keeps_a_right_one(tmp_path, capsys):
     source = tmp_path / "source"
     source.write_bytes(b"abc")
-    digest = hashlib.md5(b"abc").hexdigest()
+    digest = "md5:" + hashlib.md5(b"abc").hexdigest()
     files = {"a": (source.as_uri(), 3, digest)}
-    data_files.fetch(tmp_path / "out", files)
+    download.fetch(tmp_path / "out", files)
     assert (tmp_path / "out" / "a").read_bytes() == b"abc"
     source.unlink()
-    data_files.fetch(tmp_path / "out", files)  # no download
+    download.fetch(tmp_path / "out", files)  # no download
     source.write_bytes(b"abd")
     with pytest.raises(SystemExit, match="not the published file"):
-        data_files.fetch(tmp_path / "other", files)
+        download.fetch(tmp_path / "other", files)
     assert not (tmp_path / "other" / "a").exists()
 
 
@@ -196,7 +197,7 @@ def test_other_code_or_other_settings_do_not_reuse_partial_results(tmp_path, mon
     monkeypatch.setattr(crowd_lm, "_LM", crowd_lm.load_lm(model))
     items, _ = crowd_lm.read_part(tmp_path, ["dev-clean"])
     for code, settings in (("a", [("ROVER", {})]), ("b", [("ROVER", {})]), ("b", [("LMROVER", {"null_penalty": 1})])):
-        monkeypatch.setattr(crowd_lm, "code_digest", lambda: code)
+        monkeypatch.setattr(crowd_lm, "code_digest", lambda *scripts: code)
         crowd_lm.run(tmp_path / "w" / "x", settings, items, "digest", 1)
     assert len(list((tmp_path / "w").iterdir())) == 3
 
@@ -205,11 +206,11 @@ def test_the_code_digest_changes_with_a_file_of_pyrover(tmp_path, monkeypatch):
     package = tmp_path / "pyrover"
     package.mkdir()
     (package / "__init__.py").write_text("")
-    monkeypatch.setattr(crowd_lm.pyrover, "__file__", str(package / "__init__.py"))
-    before = crowd_lm.code_digest()
-    assert crowd_lm.code_digest() == before
+    monkeypatch.setattr(results.pyrover, "__file__", str(package / "__init__.py"))
+    before = results.code_digest()
+    assert results.code_digest() == before
     (package / "vote.py").write_text("x = 1\n")
-    assert crowd_lm.code_digest() != before
+    assert results.code_digest() != before
 
 
 def test_a_killed_worker_stops_the_run():
@@ -221,3 +222,15 @@ def test_a_killed_worker_stops_the_run():
 def test_in_order_gives_the_results_in_the_order_of_the_tasks():
     assert list(results.in_order(abs, range(0, -50, -1), 2)) == list(range(50))
     assert list(results.in_order(abs, [-1, -2], 1)) == [1, 2]
+
+
+def test_the_sign_of_each_difference_is_the_class_minus_rover(tmp_path):
+    model = crowd_lm.invent(tmp_path)
+    result = crowd_lm.execute(tmp_path, model, tmp_path / "work", tmp_path / "out.json", 1)
+    rover = result["classes"]["ROVER"]["test_wer"]
+    records = {name: r for name, r in result["classes"].items() if "against_rover" in r}
+    for name, r in records.items():
+        assert r["against_rover"]["delta"] == pytest.approx(r["test_wer"] - rover, abs=1e-9), name
+    for name, r in result["main_comparisons"].items():
+        assert r["delta"] == pytest.approx(result["classes"][name]["test_wer"] - rover, abs=1e-9), name
+    assert any(abs(r["against_rover"]["delta"]) > 0.1 for r in records.values())

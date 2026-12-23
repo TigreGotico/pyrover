@@ -29,6 +29,7 @@ from pyrover.intervals import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+drop_overlap = bench("speakers").drop_overlap
 
 
 def L(*rows, **kw):
@@ -479,25 +480,6 @@ def test_global_mapping_dover_limits():
 
 
 # --- Figure 2 of the paper ----------------------------------------------------------------------------------
-
-
-def drop_overlap(source: Labelling) -> Labelling:
-    """In each stretch with two or more labels keep the label with the longest total time in the source (first label on a tie)."""
-    total, first = {}, {}
-    for i in source.intervals:
-        total[i.label] = total.get(i.label, 0) + i.end - i.start
-        first.setdefault(i.label, len(first))
-    cuts = sorted({b for i in source.intervals for b in (i.start, i.end)})
-    rows = []
-    for lo, hi in zip(cuts, cuts[1:]):
-        active = [i.label for i in source.intervals if i.start <= lo and hi <= i.end]
-        if active:
-            keep = min(active, key=lambda x: (-total[x], first[x]))
-            if rows and rows[-1][2] == keep and rows[-1][1] == lo:
-                rows[-1] = (rows[-1][0], hi, keep)
-            else:
-                rows.append((lo, hi, keep))
-    return Labelling.of(rows)
 
 
 # The times are tau0 .. tau6 = 0, 10, ..., 60. In [tau2, tau3] = [20, 30] speaker A is in all 3 sources and

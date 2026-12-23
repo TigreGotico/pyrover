@@ -91,6 +91,21 @@ for i in result.intervals:
 
 The simulation has independent noise in each source. With sources that share errors, a vote gains less.
 
+## Run on AMI
+
+`bench/speakers.py` compares `DOVER`, [MultiAnchorDOVER](MultiAnchorDOVER.md) and [GlobalMappingDOVER](GlobalMappingDOVER.md) on three system outputs for the 16 meetings of the AMI test set, from [dover-lap](https://github.com/desh2608/dover-lap) (MIT). The script gets the reference and the outputs (2.6 MB) into `DIR`.
+
+```bash
+uv pip install -e .
+python bench/speakers.py --data DIR --work WORK --jobs 2
+```
+
+The outputs have overlapping speakers, which the three classes refuse. `drop_overlap` of the script keeps one label in each overlap: the one with the longest total time in the output. The three classes get the same reduced outputs, and none of them can give two speakers at one time. The score is against the full reference. Intervals of one speaker that overlap in a file are joined. [DOVERLap](DOVERLap.md) takes the outputs as they are. Its settings differ from those of the dover-lap program, so its error need not be the published one.
+
+The group of the intervals and of the test is the meeting. The main comparisons are `MultiAnchorDOVER` and `GlobalMappingDOVER` against `DOVER`. The best source is the one with the lowest error in the README of dover-lap, so its choice has seen the test set.
+
+The script stops before it writes numbers if the error of a source differs from the published one by more than 0.01 points. It writes `docs/data/speakers.json`. `WORK` keeps the result of each meeting, so a second start continues the run. `--dry` runs the script on invented data.
+
 ## Limits
 
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. Overlapping labels need [DOVERLap](DOVERLap.md).

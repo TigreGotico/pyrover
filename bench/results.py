@@ -1,12 +1,14 @@
 """Shared by the bench scripts: the result files in docs/data and the tables of the docs pages."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
+import pyrover
 from pyrover.bootstrap import paired_bootstrap
 
 DATA = Path(__file__).resolve().parent.parent / "docs" / "data"
@@ -53,7 +55,30 @@ def in_order(function, tasks, jobs: int, context=None):
         with ProcessPoolExecutor(jobs, mp_context=context) as pool:
             yield from pool.map(function, tasks)
     except BrokenProcessPool:
-        raise SystemExit("a worker process died. Start the same command again: it goes on from the disk") from None
+        raise SystemExit("a worker process died. Start the same command again with --jobs 1: it goes on from the disk") from None
+
+
+def code_digest(*scripts) -> str:
+    """A hash of the source of pyrover and of the scripts."""
+    digest = hashlib.sha256()
+    for path in [*sorted(Path(pyrover.__file__).parent.rglob("*.py")), *map(Path, scripts)]:
+        digest.update(path.name.encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()
+
+
+def resume(path: Path, key, function, tasks: list, jobs: int, context=None) -> list:
+    """`in_order` with each result kept as a line of <path>.<hash of key>.jsonl, so a second start computes only the
+    rest. The key names everything that the results depend on."""
+    path = path.with_name(f"{path.name}.{hashlib.sha256(json.dumps(key).encode()).hexdigest()[:12]}.jsonl")
+    done = read_jsonl(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as f:
+        for result in in_order(function, tasks[len(done):], jobs, context):
+            f.write(json.dumps(result) + "\n")
+            f.flush()
+            done.append(result)
+            print(f"  {path.name}: {len(done)}/{len(tasks)}", flush=True)
+    return done
 
 
 def against(counts, base, seed: int, samples: int = B) -> dict:
