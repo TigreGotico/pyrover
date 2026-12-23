@@ -5,19 +5,14 @@ from dataclasses import dataclass, replace
 from itertools import groupby, islice
 
 from pyrover.network import Network, Span, default_key
-from pyrover.result import Decision, Result, _silent_sources
-from pyrover.rover import ROVER, _retime, _span, _timed
-from pyrover.splitmerge import _Joined, _spell, is_tabled
-from pyrover.tokens import Token
+from pyrover.result import FINAL_FLAGS, Decision, Result, _silent_sources, replace_words
+from pyrover.rover import ROVER, _retime, _span
+from pyrover.tokens import Token, _timed, own_words
 from pyrover.voting import Candidate, _add, total_weight
 
 __all__ = ["Abstain", "Arbitrate", "Blend", "ContestedSpan", "Protect", "SpanForm"]
 
 OUTCOMES = ("mask", "null", "keep_anchor")
-# flags that describe the tokens of the vote, which a policy replaces
-REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "unproposed", "char_vote"}
-# a decision with one of these flags was settled by a policy, and no later policy changes it
-FINAL_FLAGS = {"abstained", "kept_anchor", "arbitrated"}
 Classes = Mapping[str, "Collection | Callable[[object], bool]"]
 
 
@@ -55,43 +50,23 @@ def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
     timed = [c for c in cells if c and _timed(c)]
     start = min(c[0].start for c in timed) if timed else None
     end = max(c[-1].end for c in timed) if timed else None
-    decision.flags -= REPLACED_FLAGS
-    decision.key = mask
-    decision.tokens = (Token(mask, start, end, own_times=all(t.own_times for c in timed for t in c)),)
-    decision.time_source = None
+    token = Token(mask, start, end, own_times=all(t.own_times for c in timed for t in c))
+    replace_words(decision, mask, (token,))
     decision.flags.add("abstained")
-
-
-def _own_words(tokens) -> tuple[Token, ...]:
-    """A joined token becomes the words that its source wrote; a tabled token, the words of its canonical form."""
-    return tuple(
-        p
-        for t in tokens
-        for p in (
-            _spell(t, str(t.value).split(" "))
-            if is_tabled((t,))
-            else t.parts
-            if isinstance(t, _Joined)
-            else (t,)
-        )
-    )
 
 
 def _switch(decision: Decision, candidate: Candidate, network: Network) -> str | None:
     """Make `candidate` the winner of the decision. Returns the time flag of the new tokens."""
     slot = network.slots[decision.index]
     tokens, time_flag, time_source = ROVER._output_tokens(candidate, slot, network)
-    decision.key = candidate.key
-    own = _own_words(tokens)
+    own = own_words(tokens)
     if not _timed(own) and _timed(tokens):
         # a joined word whose source words lack times shares the span of its token in equal parts
         own = _retime(own, *_span(tokens))
-    decision.tokens = own
-    decision.time_source = time_source
-    decision.flags -= REPLACED_FLAGS
+    replace_words(decision, candidate.key, own, time_source)
     if not candidate.sources:
         decision.flags.add("unproposed")
-    if is_tabled(tokens):
+    if any(t.tabled for t in tokens):
         decision.flags.add("convention")
     if time_flag:
         decision.flags.add(time_flag)
@@ -126,9 +101,7 @@ class _Protected(dict):
 
 def _written(token: Token) -> list:
     """The words of a token before a join, and the canonical words of a tabled token."""
-    if not isinstance(token, _Joined):
-        return [token.value]
-    return [p.value for p in token.parts] + (token.value.split(" ") if token.tabled else [])
+    return [p.value for p in token.parts or (token,)] + (token.value.split(" ") if token.tabled else [])
 
 
 def _marks(protected: _Protected, network: Network) -> list[set[int]]:
@@ -137,7 +110,7 @@ def _marks(protected: _Protected, network: Network) -> list[set[int]]:
         {
             i
             for i, t in enumerate(h.tokens)
-            if protected[t.value] or (isinstance(t, _Joined) and any(protected[w] for w in _written(t)))
+            if protected[t.value] or (t.parts and any(protected[w] for w in _written(t)))
         }
         for h in network.sources
     ]
@@ -156,7 +129,7 @@ def _mixed(protected: _Protected, decision: Decision, network: Network) -> bool:
     """The sources of the one candidate wrote different protected words, or a join took one out of the output."""
     candidate = decision.candidates[0]
     cells = [network.tokens(decision.index, s) for s in candidate.sources]
-    if "split_merge" in decision.flags or any(isinstance(t, _Joined) for cell in cells for t in cell):
+    if "split_merge" in decision.flags or any(t.parts for cell in cells for t in cell):
         words = [{w for t in cell for w in _written(t) if protected[w]} for cell in cells]
         output = {t.value for t in decision.tokens}
         return any(w != words[0] or not w <= output for w in words)
@@ -204,11 +177,8 @@ class Abstain:
             if keep and (anchor is None or anchor in silent.get(decision.index, ())):
                 continue
             cells = {s: network.tokens(decision.index, s) for s in network.order}
-            decision.flags -= REPLACED_FLAGS
             if self.outcome == "null":
-                decision.key = None
-                decision.tokens = ()
-                decision.time_source = None
+                replace_words(decision, None, ())
                 decision.flags.add("abstained")
             else:
                 self._keep_anchor(decision, anchor, cells, network)
@@ -223,15 +193,13 @@ class Abstain:
 def take_cell(decision, source, cells, network) -> None:
     """Give the decision the own words of the cell of `source`, with its times, or borrowed times."""
     cell = cells[source]
-    decision.key = network.key(tuple(t.value for t in cell))
-    own = _own_words(cell)
-    if is_tabled(cell):
+    own = own_words(cell)
+    timed = _timed(own)
+    replace_words(decision, network.key(tuple(t.value for t in cell)), own, source if own and timed else None)
+    if any(t.tabled for t in cell):
         decision.flags.add("convention")
-    decision.tokens = own
-    decision.time_source = source if own and _timed(own) else None
-    if not own or _timed(own):
-        return
-    _borrow(decision, own, cells, network)
+    if not timed:
+        _borrow(decision, own, cells, network)
 
 
 def _borrow(decision, tokens, cells, network) -> None:
@@ -326,7 +294,7 @@ class Arbitrate:
         for s in network.order:
             if any(s in silent.get(d.index, ()) for d in run):
                 continue
-            values = tuple(t.value for d in run for t in _own_words(network.tokens(d.index, s)))
+            values = tuple(t.value for d in run for t in own_words(network.tokens(d.index, s)))
             supporters.setdefault(values, []).append(s)
         forms = [SpanForm(v, tuple(group), _add(network.weight(s) for s in group)) for v, group in supporters.items()]
         return tuple(sorted(forms, key=lambda f: -f.weight))  # a stable sort keeps the merge order
@@ -336,11 +304,10 @@ class Arbitrate:
         """Each decision takes the cell of `source` in its slot, when that changes its key or words."""
         for decision in run:
             cells = {s: network.tokens(decision.index, s) for s in network.order}
-            words = tuple(t.value for t in _own_words(cells[source]))
+            words = tuple(t.value for t in own_words(cells[source]))
             key = network.key(tuple(t.value for t in cells[source]))
             if key == decision.key and words == tuple(t.value for t in decision.tokens):
                 continue
-            decision.flags -= REPLACED_FLAGS
             take_cell(decision, source, cells, network)
 
     @staticmethod
@@ -354,11 +321,8 @@ class Arbitrate:
         for decision, piece, (key, tokens) in zip(run, pieces, made):
             if key == decision.key and piece == tuple(t.value for t in decision.tokens):
                 continue
-            decision.flags -= REPLACED_FLAGS
+            replace_words(decision, key, tokens)
             decision.flags.add("unproposed")
-            decision.key = key
-            decision.tokens = tokens
-            decision.time_source = None
             if piece:
                 cells = {s: network.tokens(decision.index, s) for s in network.order}
                 _borrow(decision, decision.tokens, cells, network)
@@ -444,7 +408,7 @@ class Protect:
     @staticmethod
     def _form(decision: Decision, source: int, network: Network) -> tuple:
         """The words that a switch to the cell of `source` gives."""
-        return tuple(t.value for t in _own_words(network.tokens(decision.index, source)))
+        return tuple(t.value for t in own_words(network.tokens(decision.index, source)))
 
     def _reference(self, result: Result) -> int | None:
         """The source of the reference cell; None when two sources share the top weight."""

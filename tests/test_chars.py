@@ -20,7 +20,6 @@ from pyrover.diagnostics import contested
 from pyrover.network import Network, Slot, default_key
 from pyrover.voting import Candidate, ConfidenceVoter, FrequencyVoter
 from pyrover.bootstrap import paired_bootstrap, segment_counts
-from pyrover.policies import REPLACED_FLAGS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -556,7 +555,6 @@ def test_the_space_between_two_words_votes_with_the_confidence_of_the_word_befor
 # ---------------------------------------------------------------- policies and diagnostics
 
 def test_abstain_keep_anchor_removes_char_vote_and_unproposed():
-    assert {"char_vote", "unproposed"} <= REPLACED_FLAGS
     result = TwoLevelROVER(align="right", policies=[Abstain(outcome="keep_anchor", anchor=0)]).combine(["23", "120", "153"])
     (d,) = result.decisions
     assert result.text == "23"

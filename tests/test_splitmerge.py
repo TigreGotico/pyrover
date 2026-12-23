@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import json
 import random
+from enum import Enum
 from pathlib import Path
 
 import pytest
 
 from helpers import check_invariant
-from pyrover import ROVER, CrowdKitROVER, Hypothesis, MinRiskROVER, ProgressiveAligner, SplitMergeROVER, Token
+from pyrover import ROVER, Abstain, CrowdKitROVER, Hypothesis, MinRiskROVER, ProgressiveAligner, SplitMergeROVER, Token
 from pyrover.network import Slot, Span
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, distance
+from pyrover.tokens import JoinedToken
 
 GOLDEN = [
     json.loads(line)
@@ -75,7 +77,7 @@ def values(hyp):
 def test_join_three_tokens():
     joined = JoinSplits().join(hy("x a b c", "x abc"))
     assert values(joined[0]) == ["x", "abc"]
-    assert joined[0].tokens[1].form == "a b c"
+    assert values(Hypothesis(joined[0].tokens[1].parts)) == ["a", "b", "c"]
     assert [t.value for t in joined[0].tokens[1].parts] == ["a", "b", "c"]
     assert values(joined[1]) == ["x", "abc"]
     # forms "a b c" and "abc" each weigh 1; the longer form wins
@@ -281,9 +283,7 @@ def test_split_spelling_of_a_merged_token_divides_its_span():
 
 
 def _no_joined(result):
-    from pyrover.splitmerge import _Joined
-
-    assert not any(isinstance(t, _Joined) for t in result.tokens)
+    assert not any(isinstance(t, JoinedToken) for t in result.tokens)
 
 
 def test_borrowed_times_reach_the_split_parts():
@@ -328,3 +328,32 @@ def test_no_joined_token_in_any_result():
 def test_a_span_winner_is_not_respelled():
     res = SplitMergeROVER(weights=[1, 3, 1], align21=True).combine(["abcd", "a b c", "ab"])
     assert res.text == "ab c"
+
+
+def test_the_network_holds_the_joined_token_with_the_tokens_of_its_source():
+    sources = [Hypothesis((Token("ice", 0, 1), Token("cream", 1, 3))), Hypothesis.of("icecream"), Hypothesis.of("gelato")]
+    result = SplitMergeROVER(convention={"gelato": "icecream"}).combine(sources)
+    joined, whole, tabled = (h.tokens[0] for h in result.network.sources)
+    assert joined == JoinedToken("icecream", 0, 3, parts=sources[0].tokens)
+    assert (whole.parts, whole.tabled) == ((), False)
+    assert (tabled.value, tabled.parts, tabled.tabled) == ("icecream", (Token("gelato"),), True)
+
+
+class Word(str, Enum):
+    """`str()` of a member is its name, "Word.ICE", not its value."""
+
+    ICE = "ice"
+    CREAM = "cream"
+    BOTH = "ice cream"
+
+
+def test_parts_whose_text_is_not_the_spelling_do_not_replace_it():
+    split = Hypothesis((Token(Word.ICE, 0, 1), Token(Word.CREAM, 1, 4)), weight=2)
+    result = SplitMergeROVER().combine([Hypothesis.of("icecream"), split, split])
+    assert result.text == "ice cream"
+    assert [(t.value, t.start, t.end) for t in result.tokens] == [("ice", 0, 2.0), ("cream", 2.0, 4)]
+
+
+def test_an_anchor_word_of_the_table_is_written_as_the_text_of_the_canonical_form():
+    rover = SplitMergeROVER(convention={"gelato": Word.BOTH}, policies=[Abstain(1.0, outcome="keep_anchor")])
+    assert rover.combine(["gelato", "x"]).text == "Word.BOTH"

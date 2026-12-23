@@ -8,7 +8,7 @@ from pyrover.costs import Cost, TimeCost
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
-from pyrover.tokens import Hypothesis, Token, _check_total, _is_number, _source_list
+from pyrover.tokens import Hypothesis, Token, _check_total, _is_number, _source_list, _timed
 from pyrover.voting import (
     AcousticVoter,
     Candidate,
@@ -249,10 +249,6 @@ def _segment_span(network):
     if not spans:
         return None
     return min(s for s, _ in spans), max(e for _, e in spans)
-
-
-def _timed(tokens):
-    return all(t.start is not None and t.end is not None for t in tokens)
 
 
 def _bounds(start, end, k):

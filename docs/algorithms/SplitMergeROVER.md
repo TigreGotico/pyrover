@@ -12,7 +12,7 @@
 4. Vote on the new token lists as `CrowdKitROVER` does.
 5. The spelling of a joined value is the recorded form with the largest key `(summed weight, length, form)`. Each occurrence adds the weight of its source. A winning token that holds a joined value is written with the spelling.
 
-A joined token keeps the start of the first token and the end of the last. When any token has no times, the joined token has none. Its confidence is the mean of the confidences, or `None` when any is `None`. A joined token is a private token type that holds the form ("a b") and the tokens it replaces (its parts). Its `meta` is `None`. A `meta` of a source token never marks a join. Every output token is a plain `Token`.
+A joined token keeps the start of the first token and the end of the last. When any token has no times, the joined token has none. Its confidence is the mean of the confidences, or `None` when any is `None`. A joined token is a `JoinedToken` ([contract](../contract.md), section 2.1) that holds the tokens it replaces (its `parts`). Its `meta` is `None`. A `meta` of a source token never marks a join. Every output token is a plain `Token`.
 
 When the spelling is a split form, the decision gets one token for each word. When the output token was joined from parts that spell the same words and all have times, the decision gets those parts with their own times. Otherwise the span of the token goes to the words in equal parts. The decision gets the flag `split_merge`. The respelling runs before the policies, so a policy sees the final tokens. A merged spelling leaves one token and no flag. Only a winner of one token is respelled. A winner of two or more tokens (a `Span` from the 2:1 move) keeps its tokens as written.
 

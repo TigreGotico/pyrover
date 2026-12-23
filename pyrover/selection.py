@@ -17,7 +17,6 @@ from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _distinct, _Items
 from pyrover.result import Result
 from pyrover.rover import ROVER
-from pyrover.splitmerge import _unjoin
 from pyrover.stacked import WPDVWordROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 from pyrover.voting import _add
@@ -529,6 +528,13 @@ class OracleSelect(Select):
 NO_NETWORK = (Select, IntervalVote, DOVER, MultiAnchorDOVER, DOVERLap)  # the result of these classes and of their subclasses has no network
 
 
+def _as_written(hyp: Hypothesis) -> Hypothesis:
+    """The source with the tokens that it wrote in place of its joined tokens."""
+    if not any(t.parts for t in hyp.tokens):
+        return hyp
+    return replace(hyp, tokens=tuple(p for t in hyp.tokens for p in t.parts or (t,)))
+
+
 class HybridSelect(Select):
     """The vote of `rover` when the sources agree enough; else the choice of `select` among the sources of that vote."""
 
@@ -558,7 +564,7 @@ class HybridSelect(Select):
         result = self.rover.combine(hyps, weights)
         network = result.network
         written = network.originals if isinstance(self.rover, _SkeletonROVER) else network.sources
-        sources = tuple(_unjoin(h) for h in written)
+        sources = tuple(_as_written(h) for h in written)
         agreement = _add(d.agreement for d in result.decisions) / len(result.decisions) if result.decisions else 1.0
         if agreement >= self.min_agreement:
             vote = Hypothesis(tuple(result.tokens), "vote")

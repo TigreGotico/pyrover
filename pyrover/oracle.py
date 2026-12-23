@@ -3,9 +3,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from pyrover.metrics import _oracle_forms
-from pyrover.policies import REPLACED_FLAGS, _own_words, take_cell
+from pyrover.policies import take_cell
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse_voter, _segment_span
+from pyrover.tokens import own_words
 
 __all__ = ["OracleROVER"]
 
@@ -26,8 +27,7 @@ class OracleROVER(ROVER):
         result = self._decide(network)
         for decision, chosen in zip(result.decisions, forms):
             cells = {s: network.tokens(decision.index, s) for s in network.order}
-            source = next(s for s in network.order if tuple(t.value for t in _own_words(cells[s])) == chosen)
-            decision.flags -= REPLACED_FLAGS
+            source = next(s for s in network.order if tuple(t.value for t in own_words(cells[s])) == chosen)
             decision.flags.add("oracle")
             take_cell(decision, source, cells, network)
         self._interpolate(result.decisions, _segment_span(network) if self.segment_bounds else None)

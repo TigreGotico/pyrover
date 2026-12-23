@@ -19,6 +19,37 @@ def _is_pause(end: float, start: float, min_gap: float) -> bool:
     return start - end >= min_gap - tolerance
 
 
+# "tokens": new output tokens remove the flag. "final": no later policy changes the decision. "kept": the flag stays.
+FLAGS = {
+    "tie": "kept",
+    "approximate": "kept",
+    "member_gap": "kept",
+    "single_support": "kept",
+    "vote_shares": "kept",
+    "time_borrowed": "tokens",
+    "time_interpolated": "tokens",
+    "joined": "tokens",
+    "split_merge": "tokens",
+    "convention": "tokens",
+    "lm_choice": "tokens",
+    "classifier_choice": "tokens",
+    "poa_choice": "tokens",
+    "char_vote": "tokens",
+    "unproposed": "tokens",
+    "oracle": "kept",
+    "critical_disagreement": "kept",
+    "critical_override": "kept",
+    "scorer_blocked": "kept",
+    "scorer_tiebreak": "kept",
+    "scorer_override": "kept",
+    "abstained": "final",
+    "kept_anchor": "final",
+    "arbitrated": "final",
+}
+TOKEN_FLAGS = {flag for flag, about in FLAGS.items() if about == "tokens"}
+FINAL_FLAGS = {flag for flag, about in FLAGS.items() if about == "final"}
+
+
 @dataclass(slots=True)
 class Decision:
     index: int  # slot index
@@ -32,6 +63,14 @@ class Decision:
     flags: set[str] = field(default_factory=set)
     weight: float = 1.0  # training weight; policies can set 0
     time_source: int | None = None  # index of the source whose times the output tokens carry
+
+
+def replace_words(decision: Decision, key: Hashable, tokens: tuple[Token, ...], time_source: int | None = None) -> None:
+    """Give the decision other output tokens. The flags about the earlier tokens go."""
+    decision.key = key
+    decision.tokens = tokens
+    decision.time_source = time_source
+    decision.flags -= TOKEN_FLAGS
 
 
 @dataclass(slots=True)

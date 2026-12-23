@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass, field
 from fractions import Fraction
 from numbers import Integral, Real
-from typing import Any
+from typing import Any, ClassVar
 
 __all__ = ["Hypothesis", "Token"]
 
@@ -41,6 +41,10 @@ def _source_list(hyps, what: str = "sources") -> list:
     return list(hyps)
 
 
+def _timed(tokens) -> bool:
+    return all(t.start is not None and t.end is not None for t in tokens)
+
+
 def _check_total(sources) -> None:
     if not math.isfinite(sum(float(h.weight) for h in sources)):
         raise ValueError("the sum of the source weights is too large for a float")
@@ -54,6 +58,8 @@ class Token:
     conf: float | None = None
     meta: Any = field(default=None, compare=False, hash=False)
     own_times: bool = field(default=True, compare=False, hash=False, repr=False)  # False: a character with the times of its word
+    parts: ClassVar[tuple[Token, ...]] = ()  # only a JoinedToken has parts
+    tabled: ClassVar[bool] = False
 
     def __post_init__(self):
         if self.value is None:
@@ -66,6 +72,45 @@ class Token:
                 raise ValueError(f"Token.{name} must be a finite number or None, got {x!r}")
             if type(x) is not int:
                 object.__setattr__(self, name, _plain(x))
+
+
+@dataclass(frozen=True, slots=True)
+class JoinedToken(Token):
+    """One token of a source in place of `parts`, the tokens that the source wrote.
+
+    `tabled`: the value is a canonical form of a convention table, and it can hold spaces."""
+
+    parts: tuple[Token, ...] = ()
+    tabled: bool = False
+
+
+def without_parts(token: Token) -> Token:
+    """A joined token as an ordinary token with the same value."""
+    return Token(token.value, token.start, token.end, token.conf, token.meta, token.own_times) if token.parts else token
+
+
+def spell(token: Token, words: list[str]) -> tuple[Token, ...]:
+    """The parts of the token when they spell `words` and all have times, else equal parts of its span."""
+    if [str(t.value) for t in token.parts] == words and _timed(token.parts):
+        return tuple(without_parts(t) for t in token.parts)
+    n = len(words)
+    timed = _timed((token,))
+    step = (token.end - token.start) / n if timed else 0.0
+    return tuple(
+        Token(
+            w,
+            token.start + step * k if timed else None,
+            (token.start + step * (k + 1) if k + 1 < n else token.end) if timed else None,
+            token.conf,
+            own_times=token.own_times,
+        )
+        for k, w in enumerate(words)
+    )
+
+
+def own_words(tokens: Iterable[Token]) -> tuple[Token, ...]:
+    """A joined token becomes the words that its source wrote; a tabled token, the words of its canonical form."""
+    return tuple(p for t in tokens for p in (spell(t, str(t.value).split(" ")) if t.tabled else t.parts or (t,)))
 
 
 @dataclass(frozen=True, slots=True)

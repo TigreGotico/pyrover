@@ -8,7 +8,7 @@ from typing import Any
 
 from pyrover.network import Network
 from pyrover.result import Result
-from pyrover.tokens import Hypothesis, Token, _source_list
+from pyrover.tokens import Hypothesis, Token, _source_list, own_words
 
 __all__ = [
     "ClassCounts",
@@ -317,11 +317,9 @@ def _oracle_forms(net: Network, ref: list, lower: bool = False) -> tuple[int, li
 
 def _forms(net: Network, j: int) -> list[tuple]:
     """The distinct output forms of slot j, in first-support order."""
-    from pyrover.policies import _own_words  # policies imports align, which imports this module
-
     forms: dict[tuple, None] = {}
     for s in net.order:
-        forms[tuple(t.value for t in _own_words(net.tokens(j, s)))] = None
+        forms[tuple(t.value for t in own_words(net.tokens(j, s)))] = None
     return list(forms)
 
 

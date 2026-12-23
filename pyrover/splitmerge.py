@@ -2,15 +2,13 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 
 from pyrover.align import ProgressiveAligner
 from pyrover.crowdkit import CrowdKitROVER
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot, Span
 from pyrover.result import Result
-from pyrover.rover import _timed
-from pyrover.tokens import Hypothesis, Token
+from pyrover.tokens import Hypothesis, JoinedToken, Token, _timed, spell, without_parts
 from pyrover.voting import MinRiskVoter, _add
 
 __all__ = ["JoinSplits", "SplitMergeCost", "SplitMergeROVER"]
@@ -61,10 +59,10 @@ class JoinSplits:
                 )
             if canonical in self.convention and self.convention[canonical] != canonical:
                 raise ValueError(f"convention must not chain: {form!r} -> {canonical!r} is a key")
-        self._canonical = set(self.convention.values())
+        self._runs = {canonical: canonical for canonical in self.convention.values()} | self.convention
 
     def join(self, hypotheses: Sequence[Hypothesis]) -> list[Hypothesis]:
-        """The hypotheses with the joins applied. A joined token is a `_Joined`."""
+        """The hypotheses with the joins applied. A joined token is a `JoinedToken`."""
         vocab = [{t.value for t in h.tokens if isinstance(t.value, str)} for h in hypotheses]
         joined = []
         for i, hyp in enumerate(hypotheses):
@@ -78,13 +76,13 @@ class JoinSplits:
 
         A token that the table produced takes no part: the table writes its slot.
         """
-        values = {t.value for h in joined for t in h.tokens if _is_joined(t) and not t.tabled}
+        values = {t.value for h in joined for t in h.tokens if t.parts and not t.tabled}
         forms: dict[str, dict[str, float]] = {v: {} for v in values}
         for hyp in joined:
             for t in hyp.tokens:
                 value = t.value
-                if value in values and not (_is_joined(t) and t.tabled):
-                    form = t.form if _is_joined(t) else value
+                if value in values and not t.tabled:
+                    form = " ".join(p.value for p in t.parts) if t.parts else value
                     forms[value][form] = forms[value].get(form, 0.0) + hyp.weight
         return {
             value: max(weights, key=lambda f: (weights[f], len(f), f))
@@ -99,12 +97,10 @@ class JoinSplits:
                 if len(run) < n or not all(isinstance(t.value, str) for t in run):
                     continue
                 form = " ".join(t.value for t in run)
-                if form in self.convention:
-                    out.append(_join_tokens(self.convention[form], run, form, tabled=True))
-                elif form in self._canonical:
-                    out.append(_join_tokens(form, run, form, tabled=True))
+                if form in self._runs:
+                    out.append(_join_tokens(self._runs[form], run, tabled=True))
                 elif (value := "".join(t.value for t in run)) in others:
-                    out.append(_join_tokens(self.convention.get(value, value), run, form, tabled=value in self.convention))
+                    out.append(_join_tokens(self.convention.get(value, value), run, tabled=value in self.convention))
                 else:
                     continue
                 k += n
@@ -112,42 +108,21 @@ class JoinSplits:
             else:
                 token = tokens[k]
                 if isinstance(token.value, str) and token.value in self.convention:
-                    token = _join_tokens(self.convention[token.value], (token,), token.value, tabled=True)
+                    token = _join_tokens(self.convention[token.value], (token,), tabled=True)
                 out.append(token)
                 k += 1
         return dataclasses.replace(hyp, tokens=tuple(out))
 
 
-@dataclass(frozen=True, slots=True)
-class _Joined(Token):
-    """The token of a join: `form` is the split form, `parts` the tokens it replaces. Never in a result."""
-
-    form: str = ""
-    parts: tuple[Token, ...] = ()
-    tabled: bool = False
-
-
-def _is_joined(token: Token) -> bool:
-    return isinstance(token, _Joined)
-
-
-def _unjoin(hyp: Hypothesis) -> Hypothesis:
-    """The source as it was before `JoinSplits.join`."""
-    if not any(_is_joined(t) for t in hyp.tokens):
-        return hyp
-    return dataclasses.replace(hyp, tokens=tuple(p for t in hyp.tokens for p in (t.parts if _is_joined(t) else (t,))))
-
-
-def _join_tokens(value: str, run: Sequence[Token], form: str, tabled: bool = False) -> Token:
+def _join_tokens(value: str, run: Sequence[Token], tabled: bool) -> JoinedToken:
     timed = _timed(run)
     conf = None if any(t.conf is None for t in run) else _add(t.conf for t in run) / len(run)
-    return _Joined(
+    return JoinedToken(
         value,
         run[0].start if timed else None,
         run[-1].end if timed else None,
         conf,
         own_times=all(t.own_times for t in run),
-        form=form,
         parts=tuple(run),
         tabled=tabled,
     )
@@ -219,61 +194,21 @@ class SplitMergeROVER(CrowdKitROVER):
         result = super()._decide(network)
         spellings = self.joiner.spellings([network.sources[s] for s in network.order])
         for d in result.decisions:
-            if _supported_by_join(d, network):
+            winner = {c.key: c for c in d.candidates}[d.key]  # by hash: NaN is not equal to itself
+            cells = [network.tokens(d.index, s) for s in winner.sources]
+            # a cell has two tokens after a 2:1 move of `SplitMergeCost`
+            if any(len(cell) > 1 or any(len(t.parts) > 1 for t in cell) for cell in cells):
                 d.flags.add("joined")
             single = len(d.tokens) == 1
             spelling = spellings.get(d.key) if single else None
-            if single and _supported_by_table(d, network):
+            if single and any(t.tabled for cell in cells for t in cell):
                 # The value is the canonical form, whatever the weights; it can hold spaces.
                 words = d.key.split(" ")
-                d.tokens = _spell(d.tokens[0], words) if len(words) > 1 else (_plain(d.tokens[0]),)
+                d.tokens = spell(d.tokens[0], words) if len(words) > 1 else (without_parts(d.tokens[0]),)
                 d.flags.add("convention")
             elif spelling is not None and spelling != d.key:
-                d.tokens = _spell(d.tokens[0], spelling.split(" "))
+                d.tokens = spell(d.tokens[0], spelling.split(" "))
                 d.flags.add("split_merge")
             else:
-                d.tokens = tuple(_plain(t) for t in d.tokens)
+                d.tokens = tuple(without_parts(t) for t in d.tokens)
         return result
-
-
-def _supported_by_join(decision, network: Network) -> bool:
-    """True when a supporter of the winning key has a token joined from 2 or more tokens, or a cell of 2 or more tokens."""
-    winner = {c.key: c for c in decision.candidates}[decision.key]  # by hash: NaN is not equal to itself
-    return any(
-        len(cell) > 1 or any(isinstance(t, _Joined) and len(t.parts) > 1 for t in cell)
-        for cell in (network.tokens(decision.index, s) for s in winner.sources)
-    )
-
-
-def _supported_by_table(decision, network: Network) -> bool:
-    """True when a source that supports the winning key wrote a token that the table produced."""
-    winner = {c.key: c for c in decision.candidates}[decision.key]  # by hash: NaN is not equal to itself
-    return any(is_tabled(network.tokens(decision.index, s)) for s in winner.sources)
-
-
-def is_tabled(tokens: Sequence[Token]) -> bool:
-    return any(isinstance(t, _Joined) and t.tabled for t in tokens)
-
-
-def _plain(token: Token) -> Token:
-    return Token(token.value, token.start, token.end, token.conf, token.meta, token.own_times) if _is_joined(token) else token
-
-
-def _spell(token: Token, words: list[str]) -> tuple[Token, ...]:
-    """The source's own parts when they spell `words` and all have times, else equal parts of the span."""
-    parts = token.parts if _is_joined(token) else ()
-    if [str(t.value) for t in parts] == words and _timed(parts):
-        return tuple(_plain(t) for t in parts)
-    n = len(words)
-    timed = token.start is not None and token.end is not None
-    step = (token.end - token.start) / n if timed else 0.0
-    return tuple(
-        Token(
-            w,
-            token.start + step * k if timed else None,
-            (token.start + step * (k + 1) if k + 1 < n else token.end) if timed else None,
-            token.conf,
-            own_times=token.own_times,
-        )
-        for k, w in enumerate(words)
-    )
