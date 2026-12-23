@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import math
 import os
 import random
@@ -10,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
+from helpers import bench, close
 from pyrover import (
     AvgConfidenceROVER,
     Calibrate,
@@ -22,6 +24,7 @@ from pyrover import (
     nce,
     word_labels,
 )
+from pyrover.bootstrap import paired_bootstrap, segment_counts
 from pyrover.metrics import edit_counts
 from pyrover.sim import Channel, simulate
 
@@ -559,44 +562,46 @@ def source_scores(items, refs, k):
     return conf, label
 
 
-@pytest.mark.parametrize("method", ["histogram", "platt"])
-def test_calibrate_on_held_out_simulation_lowers_ece_and_raises_nce(method):
+@functools.lru_cache(maxsize=None)
+def held_out(method):
+    """For each source: the raw and the calibrated ECE and NCE on 150 items that the fit did not see."""
     train, train_refs = make_items(1)
     test, test_refs = make_items(2)
     cal = Calibrate(method=method).fit(train, train_refs)
     after = [cal.apply(h) for h in test]
-    conf, label = source_scores(test, test_refs, 0)
-    conf2, _ = source_scores(after, test_refs, 0)
-    print(f"{method}: source 0 held out ECE {ece(conf, label):.4f} -> {ece(conf2, label):.4f}, "
-          f"NCE {nce(conf, label):.4f} -> {nce(conf2, label):.4f}")
-    assert ece(conf2, label) < ece(conf, label)
-    assert nce(conf2, label) > nce(conf, label)
+    out = []
+    for k in range(3):
+        (raw, label), (calibrated, _) = source_scores(test, test_refs, k), source_scores(after, test_refs, k)
+        out.append({"ece": [ece(raw, label), ece(calibrated, label)], "nce": [nce(raw, label), nce(calibrated, label)]})
+    return out
+
+
+@pytest.mark.parametrize("method", ["histogram", "platt"])
+def test_calibrate_on_held_out_simulation_lowers_ece_and_raises_nce(method):
+    first, *others = held_out(method)
+    assert first["ece"][1] < first["ece"][0]
+    assert first["nce"][1] > first["nce"][0]
     # the other sources are not worse in ECE by much (they are already near calibrated)
-    for k in (1, 2):
-        c1, l1 = source_scores(test, test_refs, k)
-        c2, _ = source_scores(after, test_refs, k)
-        assert ece(c2, l1) < ece(c1, l1) + 0.02
+    assert all(x["ece"][1] < x["ece"][0] + 0.02 for x in others)
+    assert close([first, *others], bench("results").load("calibration")["scores"][method])
 
 
-def test_avg_confidence_rover_is_better_on_calibrated_confidences():
-    from pyrover import paired_bootstrap, segment_counts
+@functools.lru_cache(maxsize=None)
+def vote(seed):
+    """The (words, errors) of each of 100 held-out items, with the raw and with the calibrated confidences."""
+    train, train_refs = make_items(10 + seed)
+    test, test_refs = make_items(20 + seed, count=100)
+    cal = Calibrate(method="histogram").fit(train, train_refs)
+    rover = AvgConfidenceROVER(alpha=0.2, null_conf=0.8)
+    return [segment_counts(test_refs, [rover(h) for h in hyps]) for hyps in (test, [cal.apply(h) for h in test])]
 
-    rows = []
-    for seed in range(1, 6):
-        train, train_refs = make_items(10 + seed)
-        test, test_refs = make_items(20 + seed, count=100)
-        cal = Calibrate(method="histogram").fit(train, train_refs)
-        rover = AvgConfidenceROVER(alpha=0.2, null_conf=0.8)
-        raw = [rover(h) for h in test]
-        cooked = [rover(cal.apply(h)) for h in test]
-        a = segment_counts(test_refs, raw)
-        b = segment_counts(test_refs, cooked)
-        pi = paired_bootstrap(a, b, B=500, alpha=0.025, seed=seed)
-        rows.append((sum(e for _, e in a) / sum(n for n, _ in a), sum(e for _, e in b) / sum(n for n, _ in b), pi))
-        print(f"seed {seed}: WER raw {rows[-1][0]:.4f} calibrated {rows[-1][1]:.4f} "
-              f"delta {pi.delta:+.4f} [{pi.low:+.4f}, {pi.high:+.4f}]")
-    # source 0 is miscalibrated on purpose (cubed): the calibrated vote wins in all five seeds
-    assert all(pi.delta > 0 and pi.low > 0 for _, _, pi in rows)
+
+@pytest.mark.parametrize("seed", range(1, 6))
+def test_avg_confidence_rover_is_better_on_calibrated_confidences(seed):
+    # source 0 is miscalibrated on purpose (cubed)
+    raw, calibrated = vote(seed)
+    assert paired_bootstrap(raw, calibrated, B=500, alpha=0.025, seed=seed).low > 0
+    assert close(bench("calibration").votes(seed), bench("results").load("calibration")["votes"][str(seed)])
 
 
 # --- determinism, surface ----------------------------------------------------------------------

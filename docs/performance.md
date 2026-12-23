@@ -20,6 +20,10 @@ Peak memory comes from `tracemalloc`. The memory of `edit_counts` depends on the
 
 A short n-gram is unique by chance when the alphabet is small. The input is 400 tokens over 4 letters with a repeated phrase, 20 % substitutions, 10 % deletions and 10 % insertions. Each row has 100 inputs. `exact_cells=1`. The script of both tables of anchors is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
 
+![On 4 letters, 81 % of the alignments are optimal with anchors of 4 tokens, and 100 % with anchor="auto".](img/anchors-size.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/anchors.json`.
+
 | `anchor` | Optimal alignments of 100 |
 | :--- | :--- |
 | 4 | 81 |
@@ -34,6 +38,10 @@ With 26 letters and the same noise, `anchor="auto"` (n = 5) gives 99 of 100. Use
 ## Limits of anchors
 
 An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`) is the reference. Each row is `anchor="auto"` with `exact_cells=1`, on 26 letters. An input of the second row is at the exact cost when each of its 3 merges is at the exact cost of that merge. The excess is that of one merge.
+
+![With a gap of 300 tokens, 41 % of the inputs are at the exact cost. With 4 noisy sources and no such gap, 97 % are.](img/anchors-limits.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/anchors.json`.
 
 | Case | Alignments at the exact cost | Largest excess |
 | :--- | :--- | :--- |

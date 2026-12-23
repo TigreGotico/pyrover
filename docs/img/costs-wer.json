@@ -1,0 +1,34 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "CharCost minus ZeroOne",
+   "kind": "intervals",
+   "x": "WER difference in points, 95 % interval",
+   "series": {
+    "cost": {
+     "random substitutions, 10 %": [
+      0.46666666666666673,
+      0.17777777777777778,
+      0.7555555555555555
+     ],
+     "random substitutions, 25 %": [
+      4.144444444444444,
+      3.6222222222222227,
+      4.688888888888889
+     ],
+     "one-letter substitutions, 10 %": [
+      -0.8222222222222223,
+      -1.0444444444444443,
+      -0.6111111111111112
+     ],
+     "one-letter substitutions, 25 %": [
+      -3.0,
+      -3.4000000000000004,
+      -2.611111111111111
+     ]
+    }
+   }
+  }
+ ]
+}

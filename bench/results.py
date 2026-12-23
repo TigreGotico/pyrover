@@ -21,9 +21,9 @@ def save(name: str, data) -> None:
     (DATA / f"{name}.json").write_text(text + "\n", encoding="utf-8")
 
 
-def against(counts, base, seed: int) -> dict:
+def against(counts, base, seed: int, samples: int = B) -> dict:
     """The rate of `counts` minus the rate of `base`, with the paired 95 % interval. A count is (units, errors)."""
-    pair = paired_bootstrap(counts, base, B=B, alpha=ALPHA, seed=seed)
+    pair = paired_bootstrap(counts, base, B=samples, alpha=ALPHA, seed=seed)
     return {"delta": pair.delta, "low": pair.low, "high": pair.high}
 
 

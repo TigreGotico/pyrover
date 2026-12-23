@@ -1,0 +1,21 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "Anchored alignment with a gap of 300 words",
+   "kind": "bars",
+   "x": "% of the inputs at the exact cost",
+   "series": {
+    "ZeroOne": {
+     "26 letters": 36.666666666666664,
+     "300 words": 100.0
+    },
+    "CharCost": {
+     "26 letters": 38.333333333333336,
+     "300 words": 93.33333333333333
+    }
+   },
+   "format": ".0f"
+  }
+ ]
+}

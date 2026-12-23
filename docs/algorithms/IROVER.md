@@ -142,9 +142,13 @@ The item "f f f" has no disagreement, so it does not train. The other 8 items ea
 
 ## Simulation
 
-The numbers come from `tests/test_irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples and alpha 0.025, so they are 95 % intervals.
+`bench/irover.py` writes the numbers to `docs/data/irover.json` and prints the tables. The generator is in `tests/test_irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples and alpha 0.025, so they are 95 % intervals.
 
 **Informative confidence.** Sources with the substitution rates 0.12, 0.15, 0.18, 0.20 and 0.25. The confidence is `"informative"`.
+
+![IROVER has a WER of 1.93 %, against 3.23 % for ROVER, and the 95 % interval is below 0. It is also below 0 against MaxConfidenceROVER with its defaults. Against the settings chosen on the training part, the interval holds 0.](../img/irover-confidence.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/irover.json`.
 
 | System | WER (%) |
 | :--- | :--- |
@@ -164,6 +168,10 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 
 **Noise confidence, equal sources.** Five equal sources with the substitution rate 0.2 and the confidence `"noise"`. The test repeats this on 6 seeds, and it also trains and tests `IROVER` with the confidences removed.
 
+![The 95 % interval of IROVER minus ROVER is below 0 in 5 of 6 seeds. The mean difference is -0.86 points.](../img/irover-noise.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/irover.json`.
+
 | Seed | `ROVER()` | `IROVER` | `IROVER`, no confidence | `IROVER` minus `ROVER()`, 95 % interval |
 | :--- | :--- | :--- | :--- | :--- |
 | 21 | 4.93 | 3.87 | 3.70 | -1.07 [-1.53, -0.63] |
@@ -175,6 +183,10 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 
 `IROVER` has a lower WER than `ROVER()` in every seed, by 0.9 points on average. The interval is below 0 on 5 seeds. On seed 22, it holds 0. `IROVER` has the same gain with no confidence: the mean difference between the two columns of `IROVER` is 0.03 points. So the gain does not come from the noise. It comes from the features of the vote. On seed 21 without confidence, `IROVER` changes 48 decisions of `ROVER()`, and the errors go from 148 to 111:
 
+![43 of the 48 decisions that IROVER changes are ties of ROVER.](../img/irover-slots.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/irover.json`.
+
 | Slot in `ROVER()` | Votes | `ROVER()` gives | `IROVER` gives | Decisions |
 | :--- | :--- | :--- | :--- | ---: |
 | tie | 2 against 2 | null | a word | 25 |
@@ -182,11 +194,15 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 | no tie | 3 against 2 | null | a word | 5 |
 | tie | 1 against 1 | null | a word | 2 |
 
-43 of the 48 changes are ties, which `ROVER()` gives to the earliest supporter in merge order. `IROVER` learns a better rule for ties, mostly a word against the null. A null penalty chosen on the training part takes most of this gain with no classifier: see the baseline below. The test asserts that `IROVER` is better than `ROVER()` and that the confidence adds nothing.
+43 of the 48 changes are ties, which `ROVER()` gives to the earliest supporter in merge order. `IROVER` learns a better rule for ties, mostly a word against the null. A null penalty chosen on the training part takes most of this gain with no classifier: see the baseline below.
 
 **Noise confidence, unequal sources.** Substitution rates 0.05, 0.15, 0.30, 0.40 and 0.50. The WER is 4.13 % for `IROVER` and 4.43 % for `ROVER()`. The difference is -0.30 points, with the 95 % interval -0.50 to -0.13. The confidence has no information, so the gain comes from the source indicators and the vote features.
 
 **Unequal sources, no confidence.** Substitution rates 0.05, 0.12, 0.20, 0.30 and 0.40, with `BayesROVER` fitted on the same training part. WER in percent:
+
+![With unequal sources and no confidence, the 95 % interval of IROVER against ROVER and against BayesROVER is below 0 in every seed.](../img/irover-unequal.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/irover.json`.
 
 | Seed | `IROVER` | `ROVER()` | `BayesROVER` | `IROVER` minus `ROVER()`, 95 % interval | `IROVER` minus `BayesROVER`, 95 % interval |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -199,6 +215,10 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 `IROVER` has a lower WER than `ROVER()` and `BayesROVER` in each of the 5 seeds, and every interval is below 0. These sources make independent errors.
 
 **Baseline with a null penalty.** Most of the gain without informative confidence comes from the null. `ROVER(voter=FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`. For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. On a tie, the largest `p` wins. WER in percent on the test part:
+
+![Against ROVER with a null penalty chosen on the training part, the 95 % interval of IROVER is below 0 on seeds 23 and 26 and holds 0 on the other 9 seeds. On seed 23, the upper end is close to 0, at -0.03 points.](../img/irover-penalty.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/irover.json`.
 
 | Sources | Seed | Chosen `p` | `ROVER`, null penalty `p` | `IROVER` | `IROVER` minus the penalty, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -214,7 +234,7 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 | Unequal, no confidence | 14 | 0.6 | 2.57 | 2.53 | -0.03 [-0.30, +0.23] |
 | Unequal, no confidence | 15 | 0.6 | 1.90 | 1.93 | +0.03 [-0.27, +0.30] |
 
-The means are 3.90 % against 3.76 % for the equal sources, and 2.21 % against 2.26 % for the unequal sources. The interval of the difference is below 0 on seeds 23 and 26, where `IROVER` has fewer errors. On seed 23, the upper end is close to 0. The interval holds 0 on the other 9 seeds. Without informative confidence, these data do not show that one of the two is better. Try the null penalty first: it has one parameter and no classifier.
+The means are 3.89 % against 3.76 % for the equal sources, and 2.21 % against 2.26 % for the unequal sources. The interval of the difference is below 0 on seeds 23 and 26, where `IROVER` has fewer errors. On seed 23, the upper end is close to 0. The interval holds 0 on the other 9 seeds. Without informative confidence, these data do not show that one of the two is better. Try the null penalty first: it has one parameter and no classifier.
 
 ## Limits
 

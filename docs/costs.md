@@ -60,6 +60,10 @@ It takes about 55 seconds. The rover is `CrowdKitROVER(mbr=0.5, null_penalty=0.8
 
 `ProgressiveAligner(anchor="auto")` can give a higher cost than the exact alignment. Setup: 60 inputs per row. Source 1 has 600 words, and source 2 is the same words without words 150 to 449, with 10 % of its words replaced at random. The words come from the 26 letters, or from 300 random words of 3 to 8 letters. The table gives the inputs where the anchored cost equals the exact cost. The script of this table is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
 
+![With 26 letters, the anchored cost equals the exact cost in 37 to 38 % of the inputs. With 300 words, it does in 93 to 100 %.](img/anchors-costs.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/anchors.json`.
+
 | Words | `ZeroOne` | `CharCost` |
 | :--- | :--- | :--- |
 | 26 letters | 22 of 60 | 23 of 60 |
@@ -78,6 +82,10 @@ The largest excess over the exact cost is 5.0 for `ZeroOne` and 8.0 for `CharCos
 ### WER on simulated sources
 
 Each row has 300 cases. A case has 5 sources of a 30-word reference. The reference words come from a vocabulary of 500 random words of 3 to 8 letters, so the words are unlike each other. Substitution rate: the error rate in the first column. Deletion and insertion: 5 % each. The seed of case k comes from its row and k. The WER of a case is the edit errors of the output divided by 30. The table gives the mean over the cases.
+
+![With random substitutions, CharCost has a higher WER than ZeroOne, and with one-letter substitutions a lower one. No 95 % interval holds 0.](img/costs-wer.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/costs.json`.
 
 | Variant | Error rate | Mean WER `ZeroOne` | Mean WER `CharCost` | `CharCost` better | `ZeroOne` better | `CharCost` minus `ZeroOne`, mean WER, 95 % interval |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

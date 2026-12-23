@@ -1,0 +1,19 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "Decisions of ROVER that IROVER changes, seed 21",
+   "kind": "bars",
+   "x": "decisions",
+   "series": {
+    "decisions": {
+     "tie, 2 against 2, null to a word": 25,
+     "tie, 2 against 2, a word to another word": 16,
+     "no tie, 3 against 2, null to a word": 5,
+     "tie, 1 against 1, null to a word": 2
+    }
+   },
+   "format": "d"
+  }
+ ]
+}

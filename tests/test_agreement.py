@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import itertools
 import os
 import random
@@ -14,7 +15,7 @@ import pytest
 from pyrover import ROVER, AgreementROVER, DawidSkeneROVER, Hypothesis, Protect, ReliabilityVoter, edit_counts
 from pyrover.bootstrap import paired_bootstrap
 
-from helpers import make_items
+from helpers import bench, close, make_items
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -137,9 +138,12 @@ def test_the_order_of_the_accuracies_is_recovered_without_references():
         data = make_items(ACCURACIES, seed)
         p = AgreementROVER().fit([srcs for _, srcs in data]).accuracies
         recovered += p[0] > p[1] > max(p[2], p[3]) > p[4]
-    assert recovered >= 19, recovered
+    assert recovered == 20
+    page = (ROOT / "docs" / "algorithms" / "AgreementROVER.md").read_text(encoding="utf-8")
+    assert f"the accuracies come out in the right order in {recovered} of 20 seeds" in page
 
 
+@functools.lru_cache(maxsize=None)
 def pooled(correlation, seeds=range(5)):
     """Dev part fits, test part scores; one (words, errors) pair per test item, pooled over the seeds."""
     counts = {"ROVER": [], "AgreementROVER": [], "DawidSkeneROVER": []}
@@ -163,20 +167,26 @@ def difference(counts, name, base):
 
 
 def test_independent_errors_the_vote_does_not_change():
-    counts, _ = pooled(0.0)
+    counts, _ = pooled((0.0,) * 5)
     for name in ("AgreementROVER", "DawidSkeneROVER"):
         d = difference(counts, name, "ROVER")
         assert d.low <= d.delta <= d.high and d.low <= 0 <= d.high
 
 
 def test_shared_errors_of_the_weak_sources_pull_the_weights_to_the_majority():
-    counts, fitted = pooled([0.0, 0.5, 0.5, 0.5, 0.5])
+    counts, fitted = pooled((0.0, 0.5, 0.5, 0.5, 0.5))
     # the source with the accuracy 0.95 gets less than a weak source in each of the 5 seeds
     assert all(p[0] < max(p[2], p[3]) for p in fitted)
     d = difference(counts, "AgreementROVER", "ROVER")
     assert d.low > 0  # worse than ROVER()
     d = difference(counts, "AgreementROVER", "DawidSkeneROVER")
     assert d.low <= 0 <= d.high
+
+
+def test_the_simulation_gives_the_result_file():
+    script = bench("agreement")
+    for case, correlation in script.CASES.items():
+        assert close(script.study(correlation), bench("results").load("agreement")[case]), case
 
 
 SCRIPT = f"""

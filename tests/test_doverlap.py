@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import itertools
 import os
 import random
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
+from helpers import bench, close
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.intervals import (
     DOVER,
@@ -753,6 +755,7 @@ SEEDS = range(5)
 ITEMS = 20
 
 
+@functools.lru_cache(maxsize=None)
 def study(seed):
     """Per item: the counts of each source, of DOVER on the sources without overlap, and of DOVER-Lap with both ranks."""
     rows = []
@@ -792,3 +795,8 @@ def test_dover_lap_beats_the_mean_source_and_is_compared_with_dover_and_the_best
         f"paper-DOVER {d_dover.delta:+.4f} [{d_dover.low:+.4f}, {d_dover.high:+.4f}] "
         f"paper-centroid {d_rank.delta:+.4f} [{d_rank.low:+.4f}, {d_rank.high:+.4f}]"
     )
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_the_simulation_gives_the_result_file(seed):
+    assert close(bench("dover").run("DOVERLap", seed), bench("results").load("dover")["DOVERLap"][seed])

@@ -1,7 +1,8 @@
 """The docs tables of simulated results, their files in docs/data and the bench scripts agree.
 
 The page shows the table of the file, and the script gives a small part of the file again. The simulations of
-class-aware, chars, consensus-mt, labels and fuzz are in the test file of their classes, which runs them again.
+agreement, calibration, chars, class-aware, consensus-mt, dover, fuzz, irover and labels are in the test files of their
+classes, which run them again.
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import aligners  # noqa: E402
 import cnc  # noqa: E402
 import fuzz  # noqa: E402
 import g2p  # noqa: E402
+import irover  # noqa: E402
 import iterative  # noqa: E402
 import llm  # noqa: E402
 import ocr  # noqa: E402
@@ -31,12 +33,16 @@ from plot_results import FIGURES  # noqa: E402
 DOCS = ROOT / "docs"
 ALGORITHMS = "algorithms/"
 PAGES = {
+    "agreement": {"*": [ALGORITHMS + "AgreementROVER"]},
     "aligners": {"*": ["aligners"]},
+    "calibration": {"*": ["calibration"]},
     "chars": {"CharROVER": [ALGORITHMS + "CharROVER"], "TwoLevelROVER": [ALGORITHMS + "TwoLevelROVER"]},
     "class_aware": {"*": [ALGORITHMS + "ClassAwareROVER"]},
     "cnc": {"*": [ALGORITHMS + "ConfusionNetworkCombination"]},
     "consensus_mt": {"*": [ALGORITHMS + "ConsensusMT"]},
+    "dover": {"DOVER": [ALGORITHMS + "DOVER"], "DOVERLap": [ALGORITHMS + "DOVERLap"]},
     "g2p": {"*": ["domains/g2p"]},
+    "irover": {"*": [ALGORITHMS + "IROVER"]},
     "iterative": {"*": [ALGORITHMS + "IterativeROVER"]},
     "labels": {
         "weights, error rates": [ALGORITHMS + "LabelROVER"], "weights, differences": [ALGORITHMS + "LabelROVER"],
@@ -173,6 +179,73 @@ def test_the_seeds_that_the_text_about_character_votes_counts():
     assert f"not below that of `ROVER` on any seed, with an interval above 0 on {sum(x['low'] > 0 for x in left)} of 5 seeds" in text
 
 
+def test_the_numbers_in_the_text_about_irover():
+    text, data = page(ALGORITHMS + "IROVER"), results.load("irover")
+
+    def ends(x, system="ROVER"):
+        return [f"{100 * x['against'][system][k]:.2f}" for k in ("delta", "low", "high")]
+
+    def means(name, system):
+        return results.mean(irover.wer(x, system) for x in data[name].values())
+
+    x = data["informative"]["1"]
+    assert "The difference is {} points, with the 95 % interval {} to {}.".format(*ends(x)) in text
+    x = data["unequal noise"]["3"]
+    assert (f"The WER is {irover.wer(x, 'IROVER'):.2f} % for `IROVER` and {irover.wer(x, 'ROVER'):.2f} % for `ROVER()`. "
+            "The difference is {} points, with the 95 % interval {} to {}.".format(*ends(x))) in text
+    assert f"in every seed, by {means('equal noise', 'ROVER') - means('equal noise', 'IROVER'):.1f} points on average" in text
+    gap = means("equal noise", "IROVER") - means("equal noise", "IROVER, no confidence")
+    assert f"the mean difference between the two columns of `IROVER` is {gap:.2f} points" in text
+    penalty = [f"{means(name, system):.2f} %" for name in ("equal noise", "unequal") for system in ("ROVER, null penalty", "IROVER")]
+    assert "The means are {} against {} for the equal sources, and {} against {} for the unequal sources.".format(*penalty) in text
+    slots = data["changed slots"]
+    ties, changed = sum(n for tie, *_, n in slots if tie), sum(n for *_, n in slots)
+    assert f"{ties} of the {changed} changes are ties" in text
+    first = data["equal noise"]["21"]["errors"]
+    assert (f"`IROVER` changes {changed} decisions of `ROVER()`, and the errors go from {sum(first['ROVER'])} "
+            f"to {sum(first['IROVER, no confidence'])}:") in text
+
+    def below(system, *names):
+        runs = {seed: x["against"][system] for name in names for seed, x in data[name].items()}
+        return [seed for seed, x in runs.items() if x["high"] < 0], [seed for seed, x in runs.items() if x["low"] <= 0 <= x["high"]]
+
+    low, holds = below("ROVER", "equal noise")
+    assert holds == ["22"] and f"The interval is below 0 on {len(low)} seeds. On seed 22, it holds 0." in text
+    low, holds = below("ROVER, null penalty", "equal noise", "unequal")
+    assert low == ["23", "26"] and "below 0 on seeds 23 and 26, where `IROVER` has fewer errors" in text
+    assert f"The interval holds 0 on the other {len(holds)} seeds." in text
+
+
+def test_the_text_about_agreement_and_dawid_skene():
+    pairs = [x["against"]["AgreementROVER minus DawidSkeneROVER"] for x in results.load("agreement").values()]
+    assert max(abs(x["delta"]) for x in pairs) < 0.0011 and all(x["low"] <= 0 <= x["high"] for x in pairs)
+    assert "differ by less than 0.11 points in each row, and the interval of their difference contains 0" in page(ALGORITHMS + "AgreementROVER")
+
+
+def test_the_text_about_agreement_and_dawid_skene_on_the_public_sets():
+    text, sets = page(ALGORITHMS + "AgreementROVER"), results.load("public")["sets"]
+    ours, other = ({s: x["classes"][name]["against_rover"] for s, x in sets.items()} for name in ("AgreementROVER", "DawidSkeneROVER"))
+    assert [s for s in sets if ours[s] != other[s]] == ["voxpopuli"]
+    x = other["voxpopuli"]
+    assert set(ours["voxpopuli"].values()) == {0}
+    assert f"its WER is {x['delta']:.2f} points lower than that of `DawidSkeneROVER`" in text
+    assert f"against `ROVER()`, {x['delta']:+.2f} [{x['delta_low']:+.2f}, {x['delta_high']:+.2f}], is thus" in text
+
+
+def test_the_text_about_doverlap_and_dover():
+    runs = [r["against"]["DOVERLap minus DOVER"] for r in results.load("dover")["DOVERLap"]]
+    assert all(x["delta"] < 0 for x in runs)
+    held = [seed for seed, x in enumerate(runs) if x["low"] <= 0 <= x["high"]]
+    assert len(held) == 1
+    assert f"a lower rate than DOVER in all seeds, and the interval of seed {held[0]} includes 0" in page(ALGORITHMS + "DOVERLap")
+
+
+def test_the_text_about_the_two_ranks_of_doverlap():
+    ranks = [r["against"]["DOVERLap minus DOVERLap, centroid"] for r in results.load("dover")["DOVERLap"]]
+    assert max(abs(x["delta"]) for x in ranks) < 0.005 and all(x["low"] <= 0 <= x["high"] for x in ranks)
+    assert f"the closest is seed 1, from {ranks[1]['low']:+.4f} to {ranks[1]['high']:+.4f}" in page(ALGORITHMS + "DOVERLap")
+
+
 def test_a_half_goes_away_from_0():
     # 1 / 2000 = 0.0005 and 835 / 2000 = 0.4175 are halves, 834 / 2000 = 0.417 is not
     assert [llm.decimals(n, 2000) for n in (1, -1, 835, 834, 2000, 0)] == ["0.001", "-0.001", "0.418", "0.417", "1.000", "0.000"]
@@ -199,21 +272,18 @@ def test_one_run_of_the_ocr_engines():
     references, sources, systems = ocr.fitted(3, "shared")
     assert stored["characters"] == [len(r) for r in references]
     assert list(systems) == list(stored["methods"])
-    base = stored["methods"]["ROVER"]["errors"]
     for name, method in systems.items():
-        x = stored["methods"][name]
-        assert ocr.errors(references[:20], sources[:20], method) == x["errors"][:20], name
-        assert close({**ocr.rates(stored["characters"], x["errors"], base, 3), "errors": x["errors"]}, x)
+        assert ocr.errors(references[:20], sources[:20], method) == stored["methods"][name]["errors"][:20], name
 
 
 def test_the_ocr_rates_follow_from_the_errors_of_the_lines():
     for runs in results.load("ocr").values():
-        for r in runs:
-            total, base = sum(r["characters"]), sum(r["methods"]["ROVER"]["errors"])
+        for seed, r in enumerate(runs):
+            base = r["methods"]["ROVER"]["errors"]
             assert len(r["characters"]) == 200
             for x in r["methods"].values():
                 assert len(x["errors"]) == 200
-                assert (x["cer"], x["delta"]) == pytest.approx((sum(x["errors"]) / total, (sum(x["errors"]) - base) / total), abs=1e-12)
+                assert close({**ocr.rates(r["characters"], x["errors"], base, seed), "errors": x["errors"]}, x)
 
 
 def test_the_statement_about_equal_accuracies_of_the_classes():

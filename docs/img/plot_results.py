@@ -15,8 +15,10 @@ from plot_style import save
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
 from cnc import RATES  # noqa: E402
+from costs import wer_table  # noqa: E402
 from fuzz import by_class  # noqa: E402
 from report_public import NAMES, against_crowdkit  # noqa: E402
+from irover import PENALTY_ROWS, wer  # noqa: E402
 from results import load, mean  # noqa: E402
 
 POINTS = "difference in points, 95 % interval"
@@ -66,7 +68,9 @@ def _rows(ax, theme, p: dict) -> None:
                 y = labels.index(label) + (start + i + 0.5) * step - 0.4
                 if p["kind"] == "bars":
                     ax.barh(y, v, height=step * 0.86, color=color)
-                    ax.annotate(format(v, p["format"]), (v, y), (3, 0), textcoords="offset points", va="center", fontsize=8)
+                    side = -1 if v < 0 else 1
+                    ax.annotate(format(v, p["format"]), (v, y), (3 * side, 0), textcoords="offset points", va="center",
+                                ha="left" if v >= 0 else "right", fontsize=8)
                 elif p["kind"] == "dots":
                     ax.plot(v, [y] * len(v), "o", color=color, markersize=6, markeredgecolor=theme["surface"])
                 else:
@@ -627,12 +631,174 @@ def label_stacked():
         f"{rates['precision_recall']:.2f} % for precision_recall. Every 95 % interval of the difference is below 0.")
 
 
+def _irover(name: str, *systems: str) -> dict[str, dict]:
+    """`IROVER` minus each system, for each seed of a study."""
+    return {system: {f"seed {seed}": points(x["against"][system], 100) for seed, x in load("irover")[name].items()} for system in systems}
+
+
+def irover_confidence():
+    x = load("irover")["informative"]["1"]
+    names = {"ROVER": "ROVER", "MaxConfidenceROVER": "MaxConfidenceROVER, defaults", "MaxConfidenceROVER, chosen": "MaxConfidenceROVER, chosen settings"}
+    rows = {label: points(x["against"][n], 100) for n, label in names.items()}
+    first, default, chosen = rows.values()
+    assert first[2] < 0 and default[2] < 0 and chosen[1] <= 0 <= chosen[2]
+    return {"columns": 1, "panels": [panel("IROVER minus another class, informative confidence", "intervals", WER_POINTS, {"class": rows})]}, (7.5, 2.4), (
+        f"IROVER has a WER of {wer(x, 'IROVER'):.2f} %, against {wer(x, 'ROVER'):.2f} % for ROVER, and the 95 % interval is below 0. It is also below 0 against "
+        "MaxConfidenceROVER with its defaults. Against the settings chosen on the training part, the interval holds 0.")
+
+
+def irover_noise():
+    series = _irover("equal noise", "ROVER")
+    rows = list(series["ROVER"].values())
+    return {"columns": 1, "panels": [panel("IROVER minus ROVER, equal sources, noise confidence", "intervals", WER_POINTS, series)]}, (7, 3), (
+        f"The 95 % interval of IROVER minus ROVER is below 0 in {sum(v[2] < 0 for v in rows)} of {len(rows)} seeds. "
+        f"The mean difference is {mean(v[0] for v in rows):+.2f} points.")
+
+
+def irover_slots():
+    rows = {f"{'tie' if tie else 'no tie'}, {a} against {b}, {'null' if null else 'a word'} to {'a word' if null else 'another word'}": n
+            for tie, null, a, b, n in load("irover")["changed slots"]}
+    ties, total = sum(n for label, n in rows.items() if label.startswith("tie")), sum(rows.values())
+    return {"columns": 1, "panels": [panel("Decisions of ROVER that IROVER changes, seed 21", "bars", "decisions", {"decisions": rows}, format="d")]}, (7.5, 2.4), (
+        f"{ties} of the {total} decisions that IROVER changes are ties of ROVER.")
+
+
+def irover_unequal():
+    series = _irover("unequal", "ROVER", "BayesROVER")
+    assert all(v[2] < 0 for row in series.values() for v in row.values())
+    return {"columns": 1, "panels": [panel("IROVER minus another class, unequal sources", "intervals", WER_POINTS, series)]}, (7, 3.4), (
+        "With unequal sources and no confidence, the 95 % interval of IROVER against ROVER and against BayesROVER is below 0 in every seed.")
+
+
+def irover_penalty():
+    rows = {f"{label.split(',')[0].lower()}, seed {seed}": points(x["against"]["ROVER, null penalty"], 100)
+            for name, label in PENALTY_ROWS.items() for seed, x in load("irover")[name].items()}
+    below = [label.split(" seed ")[1] for label, v in rows.items() if v[2] < 0]
+    assert not any(v[1] > 0 for v in rows.values())
+    return {"columns": 1, "panels": [panel("IROVER minus ROVER with a chosen null penalty", "intervals", WER_POINTS, {"seed": rows})]}, (7, 3.8), (
+        f"Against ROVER with a null penalty chosen on the training part, the 95 % interval of IROVER is below 0 on seeds {_and(below)} "
+        f"and holds 0 on the other {len(rows) - len(below)} seeds. On seed 23, the upper end is close to 0, at {rows['equal, seed 23'][2]:.2f} points.")
+
+
+def _dover(study: str) -> dict[str, dict]:
+    return {pair: {f"seed {i}": points(r["against"][pair], 100) for i, r in enumerate(load("dover")[study])}
+            for pair in load("dover")[study][0]["against"]}
+
+
+ERROR_POINTS = f"error rate {POINTS}"
+
+
+def dover():
+    series = _dover("DOVER")
+    rows = series["DOVER minus best"].values()
+    assert all(v[2] < 0 for v in rows)
+    return {"columns": 1, "panels": [panel("DOVER minus the best source", "intervals", ERROR_POINTS, series)]}, (7, 2.8), (
+        f"The error rate of DOVER is {-max(v[0] for v in rows):.1f} to {-min(v[0] for v in rows):.1f} points lower than that of the best source. "
+        "The 95 % interval of the difference is below 0 in every seed.")
+
+
+def doverlap():
+    series = _dover("DOVERLap")
+    best, vote = (series[f"DOVERLap minus {n}"] for n in ("best", "DOVER"))
+    assert all(v[2] < 0 for v in best.values())
+    return {"columns": 2, "sharey": True, "note": OWN_X, "panels": [
+        panel("DOVERLap minus the best source", "intervals", ERROR_POINTS, {"seed": best}),
+        panel("DOVERLap minus DOVER", "intervals", ERROR_POINTS, {"seed": vote})]}, (9, 3), (
+        "The 95 % interval of DOVERLap minus the best source is below 0 in every seed. "
+        f"Against DOVER it is below 0 in {sum(v[2] < 0 for v in vote.values())} of {len(vote)} seeds and holds 0 in the other.")
+
+
+def calibration_scores():
+    scores = load("calibration")["scores"]
+    sources = ("cubed", "informative", "overlap")
+    panels = []
+    for metric, title, x in (("ece", "ECE, lower is better", "expected calibration error"), ("nce", "NCE, higher is better", "normalized cross entropy")):
+        series = {"raw": {s: scores["histogram"][i][metric][0] for i, s in enumerate(sources)},
+                  **{label: {s: scores[m][i][metric][1] for i, s in enumerate(sources)} for m, label in (("histogram", "histogram"), ("platt", "Platt, logit"))}}
+        panels.append(panel(title, "bars", x, series, format=".3f"))
+    for p, sign in zip(panels, (1, -1)):
+        raw, *fitted = p["series"].values()
+        assert all(sign * row[s] < sign * raw[s] for row in fitted for s in sources)
+    raw, histogram, _ = panels[0]["series"].values()
+    return {"columns": 2, "sharey": True, "panels": panels}, (10, 3.6), (
+        f"Both methods give each source a lower ECE and a higher NCE on held-out items. The ECE of the cubed source goes from {raw['cubed']:.3f} to {histogram['cubed']:.3f} with the histogram. "
+        "The values have no intervals.")
+
+
+def calibration_vote():
+    rows = {f"seed {seed}": points(x["delta"], 100) for seed, x in load("calibration")["votes"].items()}
+    assert all(v[1] > 0 for v in rows.values())
+    return {"columns": 1, "panels": [panel("WER with raw confidences minus WER with calibrated ones", "intervals", WER_POINTS, {"seed": rows})]}, (7, 2.8), (
+        f"The raw confidences give a WER that is {min(v[0] for v in rows.values()):.2f} to {max(v[0] for v in rows.values()):.2f} points higher than the calibrated ones. "
+        "Every 95 % interval is above 0.")
+
+
+def agreement():
+    cases = dict(zip(("independent errors", "shared, correlation 0.3", "shared, correlation 0.5"), load("agreement").values()))
+    series = {n: {case: points(x["against"][f"{n} minus ROVER"], 100) for case, x in cases.items()} for n in ("AgreementROVER", "DawidSkeneROVER")}
+    assert all(list(row.values())[2][1] > 0 and all(v[1] <= 0 <= v[2] for v in list(row.values())[:2]) for row in series.values())
+    a, b = (row["shared, correlation 0.5"][0] for row in series.values())
+    return {"columns": 1, "panels": [panel("Against ROVER", "intervals", WER_POINTS, series)]}, (7.5, 3), (
+        f"With shared errors at a correlation of 0.5, AgreementROVER is {a:+.2f} and DawidSkeneROVER {b:+.2f} points from ROVER, and both 95 % intervals are above 0. "
+        "With independent errors and at a correlation of 0.3, the intervals hold 0.")
+
+
+def agreement_benchmark():
+    sets = load("public")["sets"]
+    rows = {name: public_points(sets[s]["classes"]["AgreementROVER"]["against_rover"]) for s, name in NAMES.items()}
+    above = [n for n, v in rows.items() if v[1] > 0]
+    assert len(above) == 1 and not any(v[2] < 0 for v in rows.values())
+    return {"columns": 1, "panels": [panel("AgreementROVER against ROVER", "intervals", WER_POINTS, {"class": rows})]}, (7, 3), (
+        f"No 95 % interval of AgreementROVER against ROVER is below 0. On {above[0]} the interval is above 0, at {rows[above[0]][0]:+.2f} points. On the other sets it holds 0.")
+
+
+def costs_wer():
+    names = {"simulator": "random substitutions", "close spellings": "one-letter substitutions"}
+    rows = {f"{names[variant]}, {100 * rate:.0f} %": [100 * x for x in (d.delta, d.low, d.high)] for variant, rate, *_, d in wer_table(load("costs"))}
+    assert all(v[1] > 0 if n.startswith("random") else v[2] < 0 for n, v in rows.items())
+    return {"columns": 1, "panels": [panel("CharCost minus ZeroOne", "intervals", WER_POINTS, {"cost": rows})]}, (7.5, 2.6), (
+        "With random substitutions, CharCost has a higher WER than ZeroOne, and with one-letter substitutions a lower one. No 95 % interval holds 0.")
+
+
+def _exact(excess: list[float]) -> float:
+    return 100 * sum(e <= 0 for e in excess) / len(excess)
+
+
+EXACT = "% of the inputs at the exact cost"
+
+
+def anchors_costs():
+    data = load("anchors")["gap_60"]
+    series = {cost: {label: _exact(data[n][cost]) for n, label in (("letters", "26 letters"), ("words", "300 words"))} for cost in ("ZeroOne", "CharCost")}
+    letters, words = ([row[label] for row in series.values()] for label in ("26 letters", "300 words"))
+    return {"columns": 1, "panels": [panel("Anchored alignment with a gap of 300 words", "bars", EXACT, series, format=".0f")]}, (7, 2.6), (
+        f"With 26 letters, the anchored cost equals the exact cost in {min(letters):.0f} to {max(letters):.0f} % of the inputs. With 300 words, it does in {min(words):.0f} to {max(words):.0f} %.")
+
+
+def anchors_size():
+    data = load("anchors")["alphabet_size"]["4_letters"]
+    rows = {'"auto"' if n == "auto" else f"n = {n}": _exact(data[n]) for n in ("4", "6", "8", "10", "11", "auto")}
+    assert list(rows.values()) == sorted(rows.values()) and rows['"auto"'] == 100
+    return {"columns": 1, "panels": [panel("Anchor size on 4 letters", "bars", "% of the alignments that are optimal", {"anchor": rows}, format=".0f")]}, (7, 2.8), (
+        f'On 4 letters, {rows["n = 4"]:.0f} % of the alignments are optimal with anchors of 4 tokens, and 100 % with anchor="auto".')
+
+
+def anchors_limits():
+    data = load("anchors")
+    rows = {"one gap of 300 tokens": _exact(data["gap_200"]["letters"]["ZeroOne"]), "4 sources, 25 % noise": _exact(data["four_sources"]["letters"]["ZeroOne"])}
+    gap, noise = rows.values()
+    return {"columns": 1, "panels": [panel('anchor="auto" on 26 letters', "bars", EXACT, {"case": rows}, format=".0f")]}, (7, 1.9), (
+        f"With a gap of 300 tokens, {gap:.0f} % of the inputs are at the exact cost. With 4 noisy sources and no such gap, {noise:.0f} % are.")
+
+
 FIGURES = {f.__name__.replace("_", "-"): f for f in (
     benchmark, benchmark_best, benchmark_rover, benchmark_sources, benchmark_shared, benchmark_order, benchmark_bounds,
     shared_errors, shared_errors_overlap, shared_errors_classes, shared_errors_order, ties_share, ties_difference,
     cross_scoring, crowd_wer, crowd_difference, crowd_workers, crowd_prior, split_merge, class_aware, class_aware_benchmark,
     aligners_mixed, aligners_substitutions, cnc_cases, cnc_wer, iterative, g2p, llm, ocr_mean, ocr_seeds, fuzz, chars,
-    consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked)}
+    consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked,
+    irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
+    agreement, agreement_benchmark, costs_wer, anchors_costs, anchors_size, anchors_limits)}
 
 
 if __name__ == "__main__":

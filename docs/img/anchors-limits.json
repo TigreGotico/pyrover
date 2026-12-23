@@ -1,0 +1,17 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "anchor=\"auto\" on 26 letters",
+   "kind": "bars",
+   "x": "% of the inputs at the exact cost",
+   "series": {
+    "case": {
+     "one gap of 300 tokens": 41.0,
+     "4 sources, 25 % noise": 96.66666666666667
+    }
+   },
+   "format": ".0f"
+  }
+ ]
+}

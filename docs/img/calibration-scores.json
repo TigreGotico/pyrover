@@ -1,0 +1,52 @@
+{
+ "columns": 2,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "ECE, lower is better",
+   "kind": "bars",
+   "x": "expected calibration error",
+   "series": {
+    "raw": {
+     "cubed": 0.37943173218045284,
+     "informative": 0.21505772737486128,
+     "overlap": 0.18634520465738932
+    },
+    "histogram": {
+     "cubed": 0.007087981273045056,
+     "informative": 0.003691230410136715,
+     "overlap": 0.010748840291583827
+    },
+    "Platt, logit": {
+     "cubed": 0.026757696954119142,
+     "informative": 0.027443872338036673,
+     "overlap": 0.06958102841229594
+    }
+   },
+   "format": ".3f"
+  },
+  {
+   "title": "NCE, higher is better",
+   "kind": "bars",
+   "x": "normalized cross entropy",
+   "series": {
+    "raw": {
+     "cubed": -0.30440920438064445,
+     "informative": 0.46933232119565355,
+     "overlap": 0.14290185595813265
+    },
+    "histogram": {
+     "cubed": 0.8091034089753569,
+     "informative": 0.807881843331494,
+     "overlap": 0.3409347084863847
+    },
+    "Platt, logit": {
+     "cubed": 0.8351683596526646,
+     "informative": 0.7937382805104801,
+     "overlap": 0.2943282385277515
+    }
+   },
+   "format": ".3f"
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import functools
 import itertools
 import os
 import random
@@ -11,6 +12,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
+from helpers import bench, close
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.io import read_rttm, write_rttm
 from pyrover.intervals import (
@@ -518,6 +520,7 @@ SEEDS = range(5)
 ITEMS = 20
 
 
+@functools.lru_cache(maxsize=None)
 def study(seed):
     """Per item: the (reference time, errors) of each source and of DOVER."""
     rows = []
@@ -544,6 +547,11 @@ def test_dover_beats_the_mean_source_and_is_compared_with_the_best(seed):
     delta = paired_bootstrap([d for _, d in rows], [c[best] for c, _ in rows], B=1000, alpha=0.025, seed=seed)
     print(f"seed {seed}: mean source {mean_source:.4f}, best source {per_source[best]:.4f}, DOVER {dover:.4f}, "
           f"delta {delta.delta:+.4f} [{delta.low:+.4f}, {delta.high:+.4f}], P(delta < 0) {delta.poi:.3f}")
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_the_simulation_gives_the_result_file(seed):
+    assert close(bench("dover").run("DOVER", seed), bench("results").load("dover")["DOVER"][seed])
 
 
 # --- determinism ------------------------------------------------------------------------------------------------

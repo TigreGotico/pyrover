@@ -1,0 +1,29 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "IROVER minus another class, informative confidence",
+   "kind": "intervals",
+   "x": "WER difference in points, 95 % interval",
+   "series": {
+    "class": {
+     "ROVER": [
+      -1.3,
+      -1.7000000000000002,
+      -0.8999999999999999
+     ],
+     "MaxConfidenceROVER, defaults": [
+      -0.3,
+      -0.5333333333333333,
+      -0.06666666666666667
+     ],
+     "MaxConfidenceROVER, chosen settings": [
+      0.33333333333333337,
+      0.0,
+      0.6666666666666667
+     ]
+    }
+   }
+  }
+ ]
+}

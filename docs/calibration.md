@@ -106,7 +106,11 @@ print([t.conf for t in calibrate.apply(hyps[1])[0].tokens])  # [0.75, 0.75, 0.75
 
 ## Simulation
 
-The numbers come from `pyrover.sim`: 30 words in the vocabulary, references of 20 words, three sources. The second and third source have the `informative` and `overlap` confidence of `Channel`. The first source has the `informative` confidence cubed, so it is too low. The calibrators are fitted on 150 items and applied to 150 other items (about 3000 words for each source). The tests in `tests/test_calibrate.py` print the first source of the first table and the whole second table.
+The numbers come from `pyrover.sim`: 30 words in the vocabulary, references of 20 words, three sources. The second and third source have the `informative` and `overlap` confidence of `Channel`. The first source has the `informative` confidence cubed, so it is too low. The calibrators are fitted on 150 items and applied to 150 other items (about 3000 words for each source). `bench/calibration.py` writes the numbers to `docs/data/calibration.json` and prints the tables. The generator is in `tests/test_calibrate.py`.
+
+![Both methods give each source a lower ECE and a higher NCE on held-out items. The ECE of the cubed source goes from 0.379 to 0.007 with the histogram. The values have no intervals.](img/calibration-scores.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/calibration.json`.
 
 | Source | Method | ECE raw | ECE calibrated | NCE raw | NCE calibrated |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -118,6 +122,10 @@ The numbers come from `pyrover.sim`: 30 words in the vocabulary, references of 2
 | 2 (overlap) | Platt, logit | 0.1863 | 0.0696 | 0.1429 | 0.2943 |
 
 Then `AvgConfidenceROVER(alpha=0.2, null_conf=0.8)` combines the three sources of 100 held-out items, with the raw and with the histogram-calibrated confidences. For each of five seeds, the calibrators are fitted on 150 items. `delta` is the WER of the raw run minus the WER of the calibrated run, with the 95 % paired bootstrap interval of `paired_bootstrap` (B = 500, alpha = 0.025).
+
+![The raw confidences give a WER that is 5.15 to 6.30 points higher than the calibrated ones. Every 95 % interval is above 0.](img/calibration-vote.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/calibration.json`.
 
 | Seed | WER raw | WER calibrated | delta | Interval |
 | ---: | ---: | ---: | ---: | :--- |

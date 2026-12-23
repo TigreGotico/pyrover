@@ -104,9 +104,13 @@ In the stretch from 20 to 30, the label x is in all three sources and y is in tw
 
 ## Simulation
 
-The test `test_dover_lap_beats_the_mean_source_and_is_compared_with_dover_and_the_best` builds a reference of 600 units with 4 labels. One speaker has the turn, and a second speaker talks inside 75% of the turns of 12 units or more. The overlap is 15% of the speech time (measured: 0.15 on the mean of 100 items). Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. Sources 0 to 2 keep 60% of the overlapping stretches. Sources 3 and 4 have none. For each seed there are 20 items. The rate is the summed errors over the summed reference time, with `interval_error` against the overlapping reference.
+`bench/dover.py` writes the numbers to `docs/data/dover.json` and prints the table. The generator is in `tests/test_doverlap.py`. It builds a reference of 600 units with 4 labels. One speaker has the turn, and a second speaker talks inside 75% of the turns of 12 units or more. The overlap is 15% of the speech time (measured: 0.15 on the mean of 100 items). Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. Sources 0 to 2 keep 60% of the overlapping stretches. Sources 3 and 4 have none. For each seed there are 20 items. The rate is the summed errors over the summed reference time, with `interval_error` against the overlapping reference.
 
 DOVER cannot take overlap. It gets the same 5 sources with the overlap removed: in each stretch with two or more labels, it keeps the label that has the longest total time in the source, and the first label on a tie. The paired bootstrap (B = 1000, alpha = 0.025, so a 95 % interval) is over the 20 items of a seed, on counts in units of 0.01. A negative difference means a lower error for the first system.
+
+![The 95 % interval of DOVERLap minus the best source is below 0 in every seed. Against DOVER it is below 0 in 4 of 5 seeds and holds 0 in the other.](../img/doverlap.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/dover.json`.
 
 | Seed | Mean source | Best source | DOVER | DOVERLap | DOVERLap, centroid | DOVERLap minus best, 95% interval | DOVERLap minus DOVER, 95% interval |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
