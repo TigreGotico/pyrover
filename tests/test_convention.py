@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from enum import Enum
+
 import pytest
 
 from pyrover import Hypothesis, SplitMergeROVER, Token
 from pyrover.metrics import oracle_wer
-from pyrover.policies import Abstain, Blend, Protect
+from pyrover.policies import Abstain, Arbitrate, Blend, Protect
 from pyrover.splitmerge import JoinSplits
 
 TABLE = {"sopra tutto": "soprattutto", "sopratutto": "soprattutto"}
@@ -251,3 +253,119 @@ def test_a_tabled_form_does_not_respell_a_slot_where_the_sources_wrote_the_canon
     result = SplitMergeROVER(convention={"e-mail": "email"}).combine(["send email now then e-mail me"] * 2)
     assert result.text == "send email now then email me"
     assert [sorted(d.flags) for d in result.decisions] == [[], [], [], [], ["convention"], []]
+
+
+# --- a word of the table in a cell of two tokens (the 2:1 move of `align21`) ---
+
+
+def timed(*rows):
+    return Hypothesis(tuple(Token(*row) for row in rows))
+
+
+@pytest.mark.parametrize("table, texts, words", [
+    ({"nyc": "New York"}, ["NewYorkcity", "nyc city", "nyc city"], ["New", "York", "city"]),
+    ({"nyc": "New York"}, ["cityNewYork", "city nyc", "city nyc"], ["city", "New", "York"]),
+    ({"sf": "San Jose", "nyc": "New York"}, ["SanJoseNewYork", "sf nyc", "sf nyc"], ["San", "Jose", "New", "York"]),
+    ({"colour": "color"}, ["colorchart", "colour charts", "colour charts"], ["color", "charts"]),
+])
+def test_a_table_word_in_a_cell_of_two_tokens(table, texts, words):
+    result = combine(texts, convention=table, align21=True)
+    assert len(result.decisions) == 1
+    assert [t.value for t in result.tokens] == words
+    assert result.decisions[0].flags == {"convention", "joined"}
+
+
+def test_a_cell_of_two_tokens_that_the_table_did_not_write_has_no_flag():
+    result = combine(["colorchart", "color charts", "color charts"], convention={"colour": "color"}, align21=True)
+    assert result.text == "color charts"
+    assert result.decisions[0].flags == {"joined"}
+
+
+def test_the_words_of_the_table_share_the_time_of_their_own_token():
+    two = timed(("nyc", 0, 2, 0.5), ("city", 2, 5, 0.75))
+    result = SplitMergeROVER(convention={"nyc": "New York"}, align21=True).combine([timed(("NewYorkcity", 0, 5, 0.5)), two, two])
+    # "nyc" lasts from 0 to 2, so each of its two words has 1 s
+    assert [(t.value, t.start, t.end) for t in result.tokens] == [("New", 0, 1), ("York", 1, 2), ("city", 2, 5)]
+    assert [t.conf for t in result.tokens] == [0.5, 0.5, 0.75]
+    assert not any(t.parts for t in result.tokens)
+
+
+def test_a_run_that_spells_the_canonical_form_keeps_its_times_in_a_cell_of_two_tokens():
+    three = timed(("New", 0, 0.5), ("York", 0.5, 2), ("city", 2, 5))
+    result = SplitMergeROVER(convention={"nyc": "New York"}, align21=True).combine([timed(("NewYorkcityy", 0, 5)), three, three])
+    assert [(t.value, t.start, t.end) for t in result.tokens] == [("New", 0, 0.5), ("York", 0.5, 2), ("city", 2, 5)]
+
+
+def test_words_with_times_in_a_cell_without_times_take_the_borrowed_span():
+    # the three words take the 6 s of the other source in equal parts
+    three = timed(("New", 0, 2), ("York", 2, 5), ("city",))
+    result = SplitMergeROVER(convention={"nyc": "New York"}, align21=True).combine([timed(("NewYorkcityy", 0, 6)), three, three])
+    assert [(t.value, t.start, t.end) for t in result.tokens] == [("New", 0, 2), ("York", 2, 4), ("city", 4, 6)]
+    assert "time_borrowed" in result.decisions[0].flags
+
+
+def squash(values):
+    return "".join(values).replace(" ", "").lower() or None
+
+
+@pytest.mark.parametrize("front, words", [
+    # one token of 6 s for three words
+    ([("newyorkcity", 0, 6)], [("New", 0, 2), ("York", 2, 4), ("City", 4, 6)]),
+    # two tokens: "New York" has the time of the first, "City" of the second
+    ([("newyork", 0, 4), ("city", 4, 6)], [("New", 0, 2), ("York", 2, 4), ("City", 4, 6)]),
+])
+def test_with_a_key_one_cell_with_a_table_word_writes_the_whole_slot(front, words):
+    # the form in front has the weight 2 and no word of the table
+    sources = [timed(("newyorkcity", 0, 6)), timed(*front), timed(*front), timed(("nyc", 0, 4), ("City", 4, 6))]
+    result = SplitMergeROVER(weights=[0.5, 1, 1, 1], convention={"nyc": "New York"}, align21=True, key=squash).combine(sources)
+    assert [(t.value, t.start, t.end) for t in result.tokens] == words
+    assert result.decisions[0].flags == {"convention", "joined"}
+
+
+@pytest.mark.parametrize("policy, flags", [
+    (Abstain(min_margin=2, outcome="keep_anchor", anchor=1), {"convention", "kept_anchor"}),
+    (Blend(lambda d, n: {c.key: float(len(c.sources)) for c in d.candidates}, threshold=9), {"convention", "joined"}),
+])
+def test_a_policy_after_the_vote_writes_the_same_words(policy, flags):
+    result = combine(["NewYorkcity", "nyc city", "nyc city"], convention={"nyc": "New York"}, align21=True, policies=[policy])
+    assert [t.value for t in result.tokens] == ["New", "York", "city"]
+    assert result.decisions[0].flags == flags
+
+
+def test_a_mask_replaces_a_cell_with_a_table_word():
+    result = combine(["NewYorkcity", "nyc city", "nyc city"], convention={"nyc": "New York"}, align21=True, policies=[Abstain(2)])
+    assert result.text == "<?>"
+    assert result.decisions[0].flags == {"abstained"}
+
+
+def test_a_canonical_form_of_one_word_is_the_value_of_the_table():
+    class Form(str, Enum):
+        COLOR = "color"
+
+    result = combine(["Color", "Color", "colour"], convention={"colour": Form.COLOR}, key=lambda v: "".join(v).lower() or None)
+    assert result.tokens[0].value is Form.COLOR
+
+
+# --- a cell of which only some words have times ---
+
+
+def chosen(d, n):
+    """Blend and Protect: the cell of two tokens."""
+    return {c.key: float(isinstance(c.key, tuple)) for c in d.candidates}
+
+
+@pytest.mark.parametrize("table, canonical", [(None, "newyork"), ({"new york": "new york"}, "new york")])
+@pytest.mark.parametrize("policy", [
+    Blend(chosen, threshold=0.5),
+    Protect({"c": {"city"}}, action="keep_anchor", anchor=2),
+    Abstain(min_margin=9, outcome="keep_anchor", anchor=2),
+    Arbitrate(lambda span: ("new", "york", "city"), min_margin=9),
+], ids=lambda p: type(p).__name__)
+def test_the_words_of_a_cell_without_all_times_share_the_borrowed_span(policy, table, canonical):
+    # "city" has no times, so the cell has none, and its three words take the 6 s of the other sources in equal parts
+    sources = [timed(("newyork", 0, 6)), timed(("newyorkcityy", 0, 6)), timed(("new", 0, 2), ("york", 2, 5), ("city",))]
+    result = SplitMergeROVER(weights=[1, 1, 0.5], convention=table, align21=True, policies=[policy]).combine(sources)
+    assert [tuple(d.key) for d in result.decisions] == [(canonical, "city")]
+    assert [(t.value, t.start, t.end) for t in result.tokens] == [("new", 0, 2), ("york", 2, 4), ("city", 4, 6)]
+    assert "time_borrowed" in result.decisions[0].flags
+    assert result.decisions[0].time_source == 0

@@ -8,6 +8,7 @@ from pyrover.crowdkit import CrowdKitROVER
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot, Span
 from pyrover.result import Result
+from pyrover.rover import _retime, _span
 from pyrover.tokens import Hypothesis, JoinedToken, Token, _timed, spell, without_parts
 from pyrover.voting import MinRiskVoter, _add
 
@@ -128,6 +129,17 @@ def _join_tokens(value: str, run: Sequence[Token], tabled: bool) -> JoinedToken:
     )
 
 
+def _write_canonical(tokens: tuple[Token, ...], cell: tuple[Token, ...]) -> tuple[Token, ...]:
+    """The words of `cell`, with its canonical forms, in the times of `tokens`: token by token when the lengths are equal."""
+    if len(tokens) == len(cell) > 1:
+        return tuple(word for pair in zip(tokens, cell) for word in _write_canonical(pair[:1], pair[1:]))
+    words = [w for t in cell for w in (t.value.split(" ") if t.tabled and " " in t.value else [t.value])]
+    token = tokens[0] if len(tokens) == 1 else _join_tokens("", tokens, tabled=True)
+    if len(words) > 1:
+        return spell(token, words)
+    return (without_parts(token if token.value == words[0] else replace(token, value=words[0])),)
+
+
 class SplitMergeCost(Cost):
     """Edit-distance cost with the 2:1 merge move (see docs/algorithms/SplitMergeROVER.md)."""
 
@@ -201,16 +213,14 @@ class SplitMergeROVER(CrowdKitROVER):
             # a cell has two tokens after a 2:1 move of `SplitMergeCost`
             if any(len(cell) > 1 or any(len(t.parts) > 1 for t in cell) for cell in cells):
                 d.flags.add("joined")
-            canonical = [cell[0].value for cell in cells if len(cell) == 1 and cell[0].tabled]
-            single = len(d.tokens) == 1
-            spelling = spellings.get(d.tokens[0].value) if single else None
+            canonical = [cell for cell in cells if any(t.tabled for t in cell)]
+            spelling = spellings.get(d.tokens[0].value) if len(d.tokens) == 1 else None
             if canonical and d.tokens:
-                # The canonical form wins whatever the weights; it can hold spaces.
-                token = d.tokens[0] if single else _join_tokens(canonical[0], d.tokens, tabled=True)
-                if token.value not in canonical:  # a key can put another form in front
-                    token = replace(token, value=canonical[0])
-                words = token.value.split(" ")
-                d.tokens = spell(token, words) if len(words) > 1 else (without_parts(token),)
+                # The canonical form wins whatever the weights. A key can put another form in front.
+                front = [t.value for t in d.tokens]
+                d.tokens = _write_canonical(d.tokens, next((c for c in canonical if [t.value for t in c] == front), canonical[0]))
+                if "time_borrowed" in d.flags:  # equal parts for the words, not for the tokens of the cell
+                    d.tokens = _retime(d.tokens, *_span(d.tokens))
                 d.flags.add("convention")
             elif spelling is not None and spelling != d.tokens[0].value:
                 d.tokens = spell(d.tokens[0], spelling.split(" "))

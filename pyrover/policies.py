@@ -60,8 +60,7 @@ def _switch(decision: Decision, candidate: Candidate, network: Network) -> str |
     slot = network.slots[decision.index]
     tokens, time_flag, time_source = ROVER._output_tokens(candidate, slot, network)
     own = own_words(tokens)
-    if not _timed(own) and _timed(tokens):
-        # a joined word whose source words lack times shares the span of its token in equal parts
+    if time_flag:  # equal parts for the words, not for the tokens of the cell
         own = _retime(own, *_span(tokens))
     replace_words(decision, candidate.key, own, time_source)
     if not candidate.sources:
