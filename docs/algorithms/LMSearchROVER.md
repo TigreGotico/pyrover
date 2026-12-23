@@ -47,4 +47,4 @@ By hand, with the weight `w`: "do" scores `-3.4 w + log10(2/3)` and "to" scores 
 
 ## Source
 
-Original to pyrover (`original` in [sources](../sources.md)).
+Original to pyrover (`original` in [sources](../sources.md)). Background: Matusov et al. (2006, `matusov2006`, section 3.4, p. 37) rescore an N-best list of their combined network with a language model and other models. This class scores every path of the network, with the votes and one n-gram model.

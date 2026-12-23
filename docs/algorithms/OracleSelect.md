@@ -4,6 +4,8 @@
 
 ## Algorithm
 
+Matusov et al. (2006, section 3.5, pp. 37 and 38) compare their consensus with this choice: "for each sentence we simply selected the translation with the lowest WER from the original 4 MT system outputs."
+
 ```
 score(W) = -(number of word errors of W against the reference)
 ```
@@ -32,4 +34,4 @@ print(selection.text, selection.index, selection.scores)
 
 ## Source
 
-Key `original`: original to pyrover. See [sources](../sources.md).
+Key `matusov2006`: Matusov et al. 2006, section 3.5, pp. 37 and 38. The paper has several references for a sentence, and the class takes one. The tie rule is a choice of pyrover. See [sources](../sources.md).

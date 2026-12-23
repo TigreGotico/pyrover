@@ -22,8 +22,8 @@ Each decision that step 3 decided has the flag `char_vote`, also when the charac
 
 | `align` | Rule |
 | :--- | :--- |
-| `"aligned"` (default) | `ProgressiveAligner` aligns the strings with `align()`, in merge order, with the cost `ZeroOne`. |
-| `"right"` | The strings are right-aligned and padded on the left with the null character. This is the choice of Correia and Luck. |
+| `"aligned"` (default) | A choice of pyrover. `ProgressiveAligner` aligns the strings with `align()`, in merge order, with the cost `ZeroOne`. |
+| `"right"` | The strings are right-aligned and padded on the left with the null character. This is the rule of Correia and Luck. |
 | `"left"` | The strings are left-aligned and padded on the right with the null character. The ISRI `vote` program pads in this way inside a region, but it also ends the region when the null candidate wins (see [ISRIVote](ISRIVote.md)). |
 
 A tie between two characters in one position goes to the character of the first source in merge order. A tie with the null character goes to the null character when its source is first.
@@ -102,4 +102,4 @@ A paired bootstrap against `ROVER` (B = 2000, two-sided 95 %) puts the interval 
 
 ## Source
 
-Key `correia2022`: section 3.2.1 (journal pp. 16 and 17). `correia2022` right-aligns the values, and the ISRI program votes from the left. The step-by-step procedure here is pyrover's. See [sources](../sources.md).
+Key `correia2022`: section 3.2.1 (journal pp. 16 and 17). `correia2022` right-aligns the values: use `align="right"` for the rule of the paper. The default `align="aligned"` is original to pyrover. The ISRI program votes from the left. The step-by-step procedure here is pyrover's. See [sources](../sources.md).

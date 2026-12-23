@@ -20,6 +20,8 @@ class _Arc(NamedTuple):
 class FrameROVER(Select):
     """The path through the words of all sources with the lowest frame word error (hoffmeister2006, Eq. 5 and 6)."""
 
+    reads_token_times = True
+
     def __init__(self, alpha: float = 0.05, frame: float = 0.02, **kwargs):
         if not (_is_number(alpha) and 0 <= alpha <= 1):
             raise ValueError(f"alpha must be a number in [0, 1], got {alpha!r}")

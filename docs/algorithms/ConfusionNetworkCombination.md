@@ -34,8 +34,7 @@ The sum includes the null word. `1 - sum` is 0 for two equal distributions and 1
 The score of a word `w` in a bin, with `p_l(w)` the posterior of `w` in the bin of source `l` (0 when absent), `lambda_l` the weight of the source, and `L` the sum of all weights:
 
 ```
-rule "sum":  score(w) = sum over l of lambda_l * p_l(w)  /  L
-rule "max":  score(w) = max over l of lambda_l * p_l(w)  /  L
+score(w) = sum over l of lambda_l * p_l(w)  /  L
 ```
 
 Ties go, in order, to the larger summed weight of the sources whose bin holds the word, and to the earlier source in the merge order. The candidates of a slot are the words with a posterior above 0 in any bin. Their order is the first occurrence in the merge order, then the bin order.
@@ -47,7 +46,6 @@ A winning word gives one token with the word as value and the score as confidenc
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `weights` | `None` | One weight for each source, finite and greater than 0. `combine(weights=...)` wins over this value. A weight on a `ConfusionNetwork` is used when no weight is given here. |
-| `rule` | `"sum"` | `"sum"` or `"max"`. |
 | `order` | `"given"` | The merge order of the sources, as for `ROVER`. |
 | `tokenizer`, `detokenizer` | `str.split`, `" ".join` | For text sources and for `Result.text`. |
 
@@ -126,6 +124,6 @@ Only the interval of the sources with 30 % errors is below 0. At 10 and 20 % the
 
 ## Source
 
-Key `hoffmeister2006`. Mangu et al. 2000 (`mangu2000` in [sources](../sources.md)): "Given an alignment and posterior probabilities, it is easy to see that the hypothesis with the lowest expected word error is obtained by picking the word with the highest posterior at each position in the alignment. We call this the consensus hypothesis."
+Key `hoffmeister2006`: Eq. 3, the sum. [MaxPosteriorCombination](MaxPosteriorCombination.md) takes the maximum, which is not in the paper. Mangu et al. 2000 (`mangu2000` in [sources](../sources.md)): "Given an alignment and posterior probabilities, it is easy to see that the hypothesis with the lowest expected word error is obtained by picking the word with the highest posterior at each position in the alignment. We call this the consensus hypothesis."
 
 Hoffmeister et al. 2006 (`hoffmeister2006`), section 3 "CNC": "A generalized ROVER algorithm is used to align the CNs derived from several systems [4]. The result is a new CN. The word posterior probabilities for the ith confusion set in the super CN can easily be calculated as the joint probability of the system specific posteriors": p(w|i) = sum over systems l of p(S_l|i) p(w|S_l, i). Section 4.2 of the same paper, about the frame-based combination: "The system priors p(S_l|t, x) are approximated by a system dependent constant λ_l." pyrover uses the same approximation for the system priors p(S_l|i) of the CNC formula. The weight of a source is `λ_l`; the sum is divided by the summed weight so that the scores add to 1.

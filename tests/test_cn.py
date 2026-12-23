@@ -15,6 +15,7 @@ from pyrover import (
     BinCost,
     ConfusionNetwork,
     ConfusionNetworkCombination,
+    MaxPosteriorCombination,
     Hypothesis,
     Network,
     PosteriorVoter,
@@ -281,34 +282,32 @@ def test_a_null_winner_gives_no_token():
     ]
 
 
-def test_rule_max():
+def test_the_largest_posterior_against_the_largest_sum():
     one = cn([{"a": 0.6, "b": 0.4}])
     two = cn([{"b": 0.5, "c": 0.5}])
     three = cn([{"b": 0.5, "c": 0.5}])
     # sum: a = .6 / 3 = .2, b = (.4 + .5 + .5) / 3 = .467, c = 1 / 3; max: a = .6 / 3 = .2, b = .5 / 3, c = .5 / 3
     assert ConfusionNetworkCombination().combine([one, two, three]).text == "b"
-    result = ConfusionNetworkCombination(rule="max").combine([one, two, three])
+    result = MaxPosteriorCombination().combine([one, two, three])
     assert result.text == "a"  # the one largest posterior, .6, wins
     assert [(c.key, c.score) for c in result.decisions[0].candidates] == [
         ("a", pytest.approx(0.2)), ("b", pytest.approx(0.5 / 3)), ("c", pytest.approx(0.5 / 3)),
     ]
     # weights: max of weight * posterior over the summed weight
-    result = ConfusionNetworkCombination(rule="max", weights=[1, 4, 1]).combine([one, two, three])
+    result = MaxPosteriorCombination(weights=[1, 4, 1]).combine([one, two, three])
     assert result.text == "b" and result.decisions[0].score == pytest.approx(2.0 / 6)
-    with pytest.raises(ValueError):
-        PosteriorVoter("min")
 
 
 def test_tie_chain_is_score_then_summed_weight_then_merge_order():
-    # max rule: a and b both score .5 * 1 / 2; equal weight; the bin lists a first
+    # a and b both score .5 * 1 / 2; equal weight; the bin lists a first
     equal = cn([{"a": 0.5, "b": 0.5}])
-    result = ConfusionNetworkCombination(rule="max").combine([equal, equal])
+    result = MaxPosteriorCombination().combine([equal, equal])
     assert [c.key for c in result.decisions[0].candidates] == ["a", "b"]
     # a is held by the sources 0 and 1 (weight 2), b by the source 1 only (weight 1): the score ties at .5 / 3
     first = cn([{"a": 0.5, "c": 0.5}])
     second = cn([{"a": 0.5, "b": 0.5}])
     third = cn([{"c": 0.5, "b": 0.5}], weight=1.0)
-    result = ConfusionNetworkCombination(rule="max").combine([first, second, third])
+    result = MaxPosteriorCombination().combine([first, second, third])
     # a: max(.5, .5) / 3, b: max(.5, .5) / 3, c: max(.5, .5) / 3, each held by 2 sources; a and c have source 0 first, so the text decides
     assert [c.key for c in result.decisions[0].candidates] == ["a", "c", "b"]
     assert {c.score for c in result.decisions[0].candidates} == {0.5 / 3}
@@ -322,11 +321,18 @@ def test_one_best_input_is_the_frequency_vote():
     assert ConfusionNetworkCombination(weights=[1, 1, 3])(texts) == WeightedROVER([1, 1, 3])(texts) == "a cat sat"
 
 
+def test_the_largest_posterior_of_one_best_input_with_equal_weights_is_the_frequency_vote():
+    rng = random.Random(6)
+    for _ in range(200):
+        texts = [" ".join(rng.choice("abc") for _ in range(rng.randint(0, 6))) for _ in range(rng.randint(1, 5))]
+        assert MaxPosteriorCombination()(texts) == ConfusionNetworkCombination()(texts)
+
+
 # ---- determinism
 
 SCRIPT = """
 import random
-from pyrover import ConfusionNetwork, ConfusionNetworkCombination
+from pyrover import ConfusionNetwork, ConfusionNetworkCombination, MaxPosteriorCombination
 
 rng = random.Random(11)
 for _ in range(40):
@@ -337,8 +343,8 @@ for _ in range(40):
             chosen = rng.sample(["a", "b", "c", "d", None], rng.randint(1, 3))
             bins.append({w: rng.choice([1, 2, 3]) for w in chosen})
         sources.append(ConfusionNetwork.of(bins, weight=rng.choice([1.0, 2.0]), normalize=True))
-    for rule in ("sum", "max"):
-        result = ConfusionNetworkCombination(rule=rule).combine(sources)
+    for make in (ConfusionNetworkCombination, MaxPosteriorCombination):
+        result = make().combine(sources)
         print(result.text)
         print([(d.key, d.score, d.margin, sorted(d.flags), [(c.key, c.score) for c in d.candidates]) for d in result.decisions])
         print(result.network.pretty())

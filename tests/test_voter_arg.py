@@ -12,11 +12,15 @@ from pyrover import (
     ROVER,
     AvgConfidenceROVER,
     CrowdKitROVER,
+    FrequencyVoter,
     Hypothesis,
+    LabelVoter,
     LVROVER,
     MaxConfidenceROVER,
+    MaxPosteriorVoter,
     MinRiskROVER,
     MinRiskVoter,
+    PosteriorVoter,
     SCTKROVER,
     SplitMergeROVER,
     TimeROVER,
@@ -109,3 +113,11 @@ def test_same_voter_as_the_arguments_gives_the_golden_output():
         given = SplitMergeROVER(weights=w, voter=Same(0.5, 0.8))
         built = SplitMergeROVER(weights=w, mbr=0.5, null_penalty=0.8)
         assert given(texts) == built(texts), row["id"]
+
+
+@pytest.mark.parametrize("make", [PosteriorVoter, MaxPosteriorVoter, lambda t: LabelVoter(tie_break=t), lambda t: FrequencyVoter(1, t), lambda t: MinRiskVoter(tie_break=t)])
+def test_a_text_is_not_a_chain_of_tie_break_keys(make):
+    for text in ("max", "sum", "score"):
+        with pytest.raises(TypeError, match=f"tie_break is a sequence of keys, got the text '{text}'"):
+            make(text)
+    assert make(["score"]).tie_break == ("score",)

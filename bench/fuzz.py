@@ -35,7 +35,7 @@ from pyrover.sim import Channel, corrupt  # noqa: E402
 
 CASE_SECONDS = 20
 # The ceiling for the share of refused cases of one class is our own choice, not a rule of the contract:
-# the largest measured share is 0.41 (WPDVContextROVER), and the margin is 0.09.
+# the largest measured share is 0.40 (WPDVContextROVER), and the margin is 0.10.
 REFUSED_CEILING = 0.5
 MIN_CASES = 200  # a class with fewer cases is too small for a share
 FIRST = 300  # the result file names the refused cases among the first ones, and tests/test_fuzz.py runs these cases again
@@ -107,7 +107,7 @@ REFUSALS = [
     (r"(TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV|WPDVContext|MemoryBased)ROVER", r"tokens, the reference has", lambda h, spec, e: train_unequal(spec, len(h))),
     (r"positional", r"token count|same|equal", lambda h, spec, e: _unequal(h)),
     (r"IROVER\(fit\)", r"no slot with disagreement", lambda h, spec, e: not trained_disagreement(spec, len(h))),
-    (r"Select|FrameROVER", r"no source to choose from", lambda h, spec, e: not h),
+    (r"Select|FrameROVER|CharVote", r"no source to choose from", lambda h, spec, e: not h),
     (r"policy", r"anchor ", anchor_refusal),
 ]
 
@@ -182,10 +182,7 @@ def generate_spec(rng, vocab, nsrc):
     if r < 0.35:
         return ("class", rng.choice(CLASSES))
     if r < 0.40:
-        return rng.choice([
-            ("kw", "MajoritySelect", (("aggregate", "mean"),)),
-            ("kw", "TwoLevelROVER", (("align", rng.choice(["aligned", "right", "left"])), ("contested", rng.choice(["tie", "no_majority"])))),
-        ])
+        return ("kw", "TwoLevelROVER", (("align", rng.choice(["aligned", "right", "left"])), ("contested", rng.choice(["tie", "no_majority"]))))
     if r < 0.45 and nsrc > 0:
         return ("fit", rng.choice(FIT_CLASSES), rng.randrange(10**6), tuple(vocab))
     if r < 0.75:

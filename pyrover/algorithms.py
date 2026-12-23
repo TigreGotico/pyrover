@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
-from pyrover.cn import ConfusionNetworkCombination
+from pyrover.cn import ConfusionNetworkCombination, MaxPosteriorCombination
 from pyrover.compat import CrowdKitROVER
 from pyrover.frames import FrameROVER
 from pyrover.intervals import DOVER, DOVERLap, GlobalMappingDOVER, IntervalVote, MultiAnchorDOVER
@@ -33,6 +33,7 @@ from pyrover.rover import (
 )
 from pyrover.selection import (
     RASA,
+    CharVote,
     ConfidenceSelect,
     HybridSelect,
     MajoritySelect,
@@ -40,6 +41,9 @@ from pyrover.selection import (
     OracleSelect,
     SequenceMajorityVoting,
     SequenceMaximumSimilarity,
+    WeightedAverageSelect,
+    WeightedCharVote,
+    WeightedSumSelect,
     WeightedWordVote,
 )
 from pyrover.splitmerge import SplitMergeROVER
@@ -99,7 +103,7 @@ class Algorithm:
 _TABLE = (
     Algorithm(ROVER, "fiscus1997", "vote", "The frequency vote: the base class and its parameters"),
     Algorithm(SCTKROVER, "sctk_rover", "vote", "The methods of the SCTK rover program"),
-    Algorithm(WeightedROVER, "original", "vote", "The frequency vote with source weights", frozenset({"weights"})),
+    Algorithm(WeightedROVER, "matusov2006", "vote", "The frequency vote with source weights", frozenset({"weights"})),
     Algorithm(MinRiskROVER, "original", "vote", "The candidate with the lowest expected edit distance to the others"),
     Algorithm(CrowdKitROVER, "pavlichenko2021", "vote", "The ROVER of Crowd-Kit, with weights and minimum risk"),
     Algorithm(SplitMergeROVER, "original", "vote", "The Crowd-Kit vote with a repair of split and merged words"),
@@ -127,6 +131,9 @@ _TABLE = (
 
     Algorithm(
         ConfusionNetworkCombination, "hoffmeister2006", "network", "Alignment of confusion networks and a vote on the summed posteriors",
+    ),
+    Algorithm(
+        MaxPosteriorCombination, "original", "network", "Alignment of confusion networks. The word with the largest single posterior wins",
     ),
     Algorithm(NBestROVER, "stolcke2000", "network", "All hypotheses of N-best lists vote, with posterior weights", frozenset({"nbest"})),
     Algorithm(LMROVER, "schwenk2000", "network", "An n-gram model chooses among the tied words, and the ARPA format", frozenset({"lm"})),
@@ -207,7 +214,15 @@ _TABLE = (
     Algorithm(CharROVER, "wemhoener2013", "characters", "ROVER on characters, for OCR text", writes_ctm=False),
     Algorithm(ISRIVote, "rice1996", "characters", "The region vote of the ISRI vote program on characters", writes_ctm=False),
     Algorithm(
-        TwoLevelROVER, "correia2022", "characters", "A word vote, then a character vote in each slot that the word vote leaves open",
+        CharVote, "preiss2022", "characters", "A vote on each character position, with no alignment", takes_weights=False, writes_ctm=False,
+    ),
+    Algorithm(
+        WeightedCharVote, "preiss2022", "characters", "The vote on each character position, with points from a ranking of the sources",
+        frozenset({"fit"}), takes_weights=False, writes_ctm=False,
+    ),
+    Algorithm(
+        TwoLevelROVER, "correia2022", "characters",
+        "A word vote, then a character vote in each slot that the word vote leaves open. The paper aligns to the right; the default alignment is original to pyrover",
     ),
 
     Algorithm(ConsensusMT, "rosti2007", "translation", "Translations reordered to a skeleton, then aligned and voted"),
@@ -216,10 +231,12 @@ _TABLE = (
         "Every translation is the skeleton once, and the consensus closest to the sources wins",
     ),
 
-    Algorithm(MajoritySelect, "wang2022", "selection", "The answer with the most summed weight"),
+    Algorithm(MajoritySelect, "wang2022", "selection", "The answer that most sources give", takes_weights=False),
+    Algorithm(WeightedSumSelect, "wang2022", "selection", "The answer with the largest summed weight"),
+    Algorithm(WeightedAverageSelect, "wang2022", "selection", "The answer with the largest mean weight"),
     Algorithm(MBRSelect, "xu2011", "selection", "The source with the lowest expected edit distance to all sources"),
     Algorithm(
-        ConfidenceSelect, "original", "selection", "The source with the highest mean token confidence times weight", frozenset({"confidences"}),
+        ConfidenceSelect, "preiss2022", "selection", "The source with the highest mean token confidence times weight", frozenset({"confidences"}),
     ),
     Algorithm(
         WeightedWordVote, "preiss2022", "selection", "The whole prediction with the most points, from a ranking of the sources",
@@ -240,11 +257,11 @@ _TABLE = (
     ),
     Algorithm(HybridSelect, "original", "selection", "The vote of a ROVER when the sources agree, else a choice"),
     Algorithm(
-        OracleSelect, "original", "selection", "The source with the fewest errors against a reference: a bound", frozenset({"reference"}),
+        OracleSelect, "matusov2006", "selection", "The source with the fewest errors against a reference: a bound", frozenset({"reference"}),
     ),
 
     Algorithm(
-        IntervalVote, "original", "intervals", "A vote on labelled intervals of a continuous axis, with labels in one space",
+        IntervalVote, "stolcke2019", "intervals", "A vote on labelled intervals of a continuous axis, with labels in one space",
         frozenset({"intervals"}), takes_weights=False, writes_ctm=False,
     ),
     Algorithm(

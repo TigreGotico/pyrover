@@ -4,7 +4,7 @@
 
 The labels of all sources must be in one space, for example event classes. For anonymous labels use [DOVER](DOVER.md), which maps the labels first.
 
-`IntervalVote` is original to pyrover. It is the voting step of DOVER, without the label mapping.
+`IntervalVote` is the voting step of DOVER (Stolcke and Yoshioka 2019, section 2.2), without the label mapping: "The combined (or consensus) labeling is then obtained by stringing the majority labels for all regions together."
 
 ## Algorithm
 
@@ -82,4 +82,4 @@ Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, whi
 
 ## Source
 
-Original to pyrover. The vote and the speech rule come from Stolcke and Yoshioka (2019), key `stolcke2019`. See [sources](../sources.md).
+Key `stolcke2019`: Stolcke and Yoshioka 2019, sections 2.2 and 2.3 and Figure 1 (PDF pp. 2 and 3), the vote, the speech rule and the tie rule. The use on labels that are in one space from the start is a choice of pyrover. See [sources](../sources.md).

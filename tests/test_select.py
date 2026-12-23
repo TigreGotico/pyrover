@@ -28,6 +28,8 @@ from pyrover import (
     ROVER,
     Select,
     Selection,
+    WeightedAverageSelect,
+    WeightedSumSelect,
     SequenceMajorityVoting,
     SequenceMaximumSimilarity,
     SplitMergeROVER,
@@ -141,9 +143,9 @@ def test_majority_planted_majority():
     assert sel.index == 0 and sel.text == "42"
 
 
-def test_majority_weights_reverse_the_majority():
+def test_weighted_sum_reverses_the_majority():
     # 42 (x3) has weight 1 + 1 + 1 = 3; 17 has 5; total 8: 3/8 against 5/8.
-    sel = MajoritySelect().combine(["42", "42", "17", "42"], weights=[1, 1, 5, 1])
+    sel = WeightedSumSelect().combine(["42", "42", "17", "42"], weights=[1, 1, 5, 1])
     assert sel.scores == pytest.approx((3 / 8, 3 / 8, 5 / 8, 3 / 8), abs=1e-12)
     assert sel.text == "17" and sel.index == 2
 
@@ -169,8 +171,8 @@ def test_majority_a_none_key_takes_no_part_and_stays_in_the_divisor():
     assert sel.index == 0
 
 
-def test_majority_a_none_key_with_a_big_weight_never_wins():
-    sel = MajoritySelect(key=lambda h: None if h.tokens[0].value == "x" else h.tokens[0].value).combine(
+def test_weighted_sum_a_none_key_with_a_big_weight_never_wins():
+    sel = WeightedSumSelect(key=lambda h: None if h.tokens[0].value == "x" else h.tokens[0].value).combine(
         ["x", "a", "b"], weights=[100, 1, 1]
     )
     assert sel.index == 1  # a and b tie at 1/102; the weights are equal; the first wins
@@ -180,6 +182,46 @@ def test_majority_a_none_key_with_a_big_weight_never_wins():
 def test_majority_all_none_raises():
     with pytest.raises(ValueError):
         MajoritySelect(key=lambda h: None).combine(["a", "b"])
+
+
+def test_the_majority_gives_each_source_one_vote():
+    for vote in (lambda: MajoritySelect(weights=[1, 2]), lambda: MajoritySelect().combine(["a", "b"], weights=[1, 2])):
+        with pytest.raises(TypeError, match="MajoritySelect takes no weights: each source has one vote"):
+            vote()
+    sel = MajoritySelect().combine([Hypothesis.of("a"), Hypothesis.of("b", weight=9), Hypothesis.of("a")])
+    assert (sel.text, sel.scores) == ("a", pytest.approx((2 / 3, 1 / 3, 2 / 3)))
+
+
+def test_the_majority_matches_the_word_vote_of_the_thesis():
+    # preiss2022, p. 15: the prediction that occurs most often, and the first maximum on a tie
+    rng = random.Random(12)
+    for _ in range(500):
+        texts = [rng.choice(["a", "b", "a b", ""]) for _ in range(rng.randint(1, 7))]
+        most = max(texts.count(text) for text in texts)
+        want = next(i for i, text in enumerate(texts) if texts.count(text) == most)
+        sel = MajoritySelect().combine(texts)
+        assert (sel.index, sel.score) == (want, pytest.approx(most / len(texts)))
+
+
+def test_the_average_matches_avgprob_of_the_thesis():
+    # preiss2022, p. 16: the mean confidence of the equal predictions, and the best mean wins
+    rng = random.Random(13)
+    differs = 0
+    for _ in range(1000):
+        texts = [rng.choice(["a", "b", "a b"]) for _ in range(rng.randint(1, 7))]
+        confidences = [Fraction(rng.randint(1, 1000), 1000) for _ in texts]
+        mean = {}
+        for text in texts:
+            own = [c for other, c in zip(texts, confidences) if other == text]
+            mean[text] = sum(own) / len(own)
+        best = max(mean.values())
+        if list(mean.values()).count(best) > 1:
+            continue  # the tie rule has its own test in test_llm.py
+        sel = WeightedAverageSelect().combine(texts, weights=[float(c) for c in confidences])
+        assert mean[sel.text] == best
+        assert sel.scores == pytest.approx([float(mean[text]) for text in texts])
+        differs += sel.text != texts[confidences.index(max(confidences))]  # MaxProb
+    assert differs > 50
 
 
 # --- SequenceMajorityVoting and SequenceMaximumSimilarity, li2019 sections 3.1 and 3.2 ---
@@ -387,6 +429,8 @@ ALL = [
     lambda: MBRSelect(),
     lambda: ConfidenceSelect(default_conf=0.5),
     lambda: MajoritySelect(),
+    lambda: WeightedSumSelect(),
+    lambda: WeightedAverageSelect(),
     lambda: SequenceMajorityVoting(lambda h: (float(len(h.tokens)), 1.0)),
     lambda: SequenceMaximumSimilarity(lambda h: (float(len(h.tokens)), 1.0)),
     lambda: HybridSelect(),
@@ -398,7 +442,7 @@ def test_the_tie_chain_equal_scores_then_the_higher_weight_then_the_first():
     assert MajoritySelect().combine(["a", "b", "c"]).index == 0
     # Same scores 1/4 each (not the weights): the key groups put a (1) b (1)... use equal sums with unequal weights:
     # sources a(w 1), b(w 2), c(w 2) with key = last letter group: b and c share a key, a has its own.
-    sel = MajoritySelect(key=lambda h: "x" if h.tokens[0].value in "bc" else "y").combine(
+    sel = WeightedSumSelect(key=lambda h: "x" if h.tokens[0].value in "bc" else "y").combine(
         ["a", "b", "c"], weights=[4, 1, 1]
     )
     # scores: a -> 4/6, b -> 2/6, c -> 2/6: a wins by score.
@@ -457,8 +501,8 @@ def test_input_rules_are_those_of_rover():
     assert MBRSelect(weights=[1, 1, 5]).combine(["a b", "a b", "x y"]).text == "x y"
     assert MBRSelect().combine(["a b", "a b", "x y"]).text == "a b"
     # the weights of combine win over the constructor
-    assert MajoritySelect(weights=[1, 1, 5]).combine(["a", "a", "b"], weights=[1, 1, 1]).text == "a"
-    assert MajoritySelect(weights=[1, 1, 5]).combine(["a", "a", "b"]).text == "b"
+    assert WeightedSumSelect(weights=[1, 1, 5]).combine(["a", "a", "b"], weights=[1, 1, 1]).text == "a"
+    assert WeightedSumSelect(weights=[1, 1, 5]).combine(["a", "a", "b"]).text == "b"
     with pytest.raises(ValueError):
         MBRSelect().combine(["a", "b"], weights=[1.0])
     with pytest.raises(ValueError):
@@ -521,13 +565,13 @@ def test_the_chosen_text_is_the_same_for_every_order_of_four_sources():
 SCRIPT = """
 import random
 from pyrover import (ConfidenceSelect, HybridSelect, MajoritySelect, MBRSelect, OracleSelect, SequenceMajorityVoting,
-                     SequenceMaximumSimilarity, Hypothesis, Token)
+                     SequenceMaximumSimilarity, WeightedAverageSelect, WeightedSumSelect, Hypothesis, Token)
 rng = random.Random(5)
 for _ in range(60):
     n = rng.randint(1, 5)
     hyps = [Hypothesis.of([Token(rng.choice("abcd"), conf=rng.random()) for _ in range(rng.randint(0, 6))],
                           weight=rng.choice([1, 2, 0.5])) for _ in range(n)]
-    for sel in (MBRSelect(), ConfidenceSelect(), MajoritySelect(), HybridSelect(),
+    for sel in (MBRSelect(), ConfidenceSelect(), MajoritySelect(), WeightedSumSelect(), WeightedAverageSelect(), HybridSelect(),
                 SequenceMajorityVoting(lambda h: (len(h.tokens) + 1.0, sum(t.conf for t in h.tokens))),
                 SequenceMaximumSimilarity(lambda h: (len(h.tokens) + 1.0, sum(t.conf for t in h.tokens)))):
         out = sel.combine(hyps)
@@ -545,7 +589,7 @@ def run(hashseed):
 
 def test_output_is_identical_for_two_hash_seeds():
     first, second = run(0), run(1)
-    assert len(first.splitlines()) == 60 * 7
+    assert len(first.splitlines()) == 60 * 9
     assert first == second
 
 
@@ -556,14 +600,14 @@ def test_a_perfect_score_is_zero_and_not_minus_zero():
 
 def test_a_tie_of_rounded_sums_goes_to_the_higher_weight():
     # .1 + .2 == .3 for the caller, but not in floats
-    assert MajoritySelect()(["x", "x", "y"], weights=[0.1, 0.2, 0.3]) == "y"
-    assert MajoritySelect()(["y", "x", "x"], weights=[0.3, 0.1, 0.2]) == "y"
+    assert WeightedSumSelect()(["x", "x", "y"], weights=[0.1, 0.2, 0.3]) == "y"
+    assert WeightedSumSelect()(["y", "x", "x"], weights=[0.3, 0.1, 0.2]) == "y"
     # both risks are .9: .1 * 2 + .7 * 1 and .1 * 3 + .6 * 1
     assert MBRSelect().combine(["", "a b", "a b c"], weights=[0.1, 0.6, 0.7]).index == 2
 
 
 def test_a_real_difference_is_not_a_tie():
-    assert MajoritySelect()(["x", "x", "y"], weights=[0.1, 0.2 + 1e-9, 0.3]) == "x"
+    assert WeightedSumSelect()(["x", "x", "y"], weights=[0.1, 0.2 + 1e-9, 0.3]) == "x"
 
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf")])

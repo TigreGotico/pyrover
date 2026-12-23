@@ -4,6 +4,8 @@
 
 ## Algorithm
 
+Preiß (2022), section 4.3.3, printed p. 16, MaxProb: "the base learner prediction with the highest confidence score is simply returned at the end." A prediction of the thesis has one confidence score. pyrover has one confidence for each token, so it takes their mean. The mean and the weight are additions of pyrover. With one token in each source and no weights, the score is that of the thesis.
+
 ```
 score(W) = (sum of conf(t) over the tokens t of W / number of tokens of W) * weight(W)
 ```
@@ -36,4 +38,4 @@ print(selection.text, selection.index, selection.scores)
 
 ## Source
 
-Key `original`: original to pyrover. See [sources](../sources.md).
+Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 16 (PDF p. 30). The mean over the tokens and the weight are original to pyrover. The AvgProb of the thesis is [WeightedAverageSelect](WeightedAverageSelect.md). See [sources](../sources.md).

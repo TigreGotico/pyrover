@@ -76,7 +76,7 @@ def _refusal(name: str, fmt: str, allowed: Iterable[str]) -> CliError:
         known = {n.lower(): n for n in classes}
         close = difflib.get_close_matches(name.lower(), known, 1)
         reason = f"unknown class {name}" + (f" (did you mean {known[close[0]]}?)" if close else "")
-    elif missing := classes[name].needs - GIVEN[fmt]:
+    elif (missing := classes[name].needs - GIVEN[fmt]) - {"fit"} or name in fit_classes(fmt):
         needs = " and ".join(words for need, words in NEEDS.items() if need in missing)
         if missing <= GIVEN["ctm"]:
             advice = "use --format ctm, with a file that has them"

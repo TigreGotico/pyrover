@@ -14,7 +14,15 @@ from pyrover.bootstrap import (
 )
 from pyrover.calibrate import Calibrate, HistogramBinning, PlattScaling, carry, ece, nce, word_labels
 from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
-from pyrover.cn import Bin, BinCost, ConfusionNetwork, ConfusionNetworkCombination, PosteriorVoter
+from pyrover.cn import (
+    Bin,
+    BinCost,
+    ConfusionNetwork,
+    ConfusionNetworkCombination,
+    MaxPosteriorCombination,
+    MaxPosteriorVoter,
+    PosteriorVoter,
+)
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, DistanceCost, TimeCost, ZeroOne
 from pyrover.cross import cross_posteriors
@@ -108,6 +116,7 @@ from pyrover.rover import (
 )
 from pyrover.selection import (
     RASA,
+    CharVote,
     ConfidenceSelect,
     HybridSelect,
     MajoritySelect,
@@ -117,6 +126,9 @@ from pyrover.selection import (
     Selection,
     SequenceMajorityVoting,
     SequenceMaximumSimilarity,
+    WeightedAverageSelect,
+    WeightedCharVote,
+    WeightedSumSelect,
     WeightedWordVote,
 )
 from pyrover.settings import describe
@@ -185,6 +197,8 @@ __all__ = [
     "BinCost",
     "ConfusionNetwork",
     "ConfusionNetworkCombination",
+    "MaxPosteriorCombination",
+    "MaxPosteriorVoter",
     "PosteriorVoter",
     "Arbitrate",
     "Blend",
@@ -199,11 +213,15 @@ __all__ = [
     "Candidate",
     "ConfidenceSelect",
     "WeightedWordVote",
+    "CharVote",
+    "WeightedCharVote",
     "SequenceMajorityVoting",
     "SequenceMaximumSimilarity",
     "RASA",
     "HybridSelect",
     "MajoritySelect",
+    "WeightedSumSelect",
+    "WeightedAverageSelect",
     "MBRSelect",
     "OracleSelect",
     "Select",

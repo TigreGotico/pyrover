@@ -6,15 +6,17 @@ import operator
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from itertools import zip_longest
 from typing import Any
 
+from pyrover.chars import _CharacterEngine, _refuse_tokenizer
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
 from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _distinct, _Items
 from pyrover.result import Result
-from pyrover.rover import ROVER
+from pyrover.rover import ROVER, TimeROVER
 from pyrover.splitmerge import _unjoin
 from pyrover.stacked import WPDVWordROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
@@ -50,6 +52,7 @@ class Select:
     """Score every source and return the best one. A subclass implements `scores`."""
 
     _sources = ROVER._sources  # the input rules of ROVER
+    reads_token_times = False
 
     def __init__(
         self,
@@ -146,37 +149,77 @@ def _token_values(h: Hypothesis) -> tuple:
     return tuple(t.value for t in h.tokens)
 
 
-class MajoritySelect(Select):
-    """The answer with the most summed weight (wang2022). `key` maps a source to the answer.
+class _AnswerSelect(Select):
+    """A choice between answers. `key` maps a source to its answer, or to None when the source takes no part."""
 
-    `aggregate="mean"` is the weighted average of wang2022: the summed weight of the answer divided by the number of sources with that answer."""
-
-    def __init__(self, key: Callable[[Hypothesis], Hashable | None] | None = None, aggregate: str = "sum", **kwargs):
-        if aggregate not in ("sum", "mean"):
-            raise ValueError(f"aggregate must be 'sum' or 'mean', got {aggregate!r}")
+    def __init__(self, key: Callable[[Hypothesis], Hashable | None] | None = None, **kwargs):
         super().__init__(**kwargs)
         self.key = key or _token_values
-        self.aggregate = aggregate
 
-    def scores(self, sources):
-        total = _add(h.weight for h in sources)
+    def _answers(self, sources) -> tuple[list[Hashable | None], dict[Hashable, list[float]]]:
+        """The answer of each source, and the weights of the sources with each answer."""
         keys = [self.key(h) for h in sources]
-        groups: dict[Hashable, list[float]] = {}
+        weights = defaultdict(list)
         for k, h in zip(keys, sources):
             if k is not None:
-                groups.setdefault(k, []).append(h.weight)
-        share = {k: _add(ws) / (total if self.aggregate == "sum" else len(ws)) for k, ws in groups.items()}
+                weights[k].append(h.weight)
+        return keys, weights
+
+
+class WeightedSumSelect(_AnswerSelect):
+    """The answer with the largest summed weight (wang2022, Table 1, weighted sum)."""
+
+    def scores(self, sources):
+        keys, weights = self._answers(sources)
+        total = _add(h.weight for h in sources)
+        share = {k: _add(ws) / total for k, ws in weights.items()}
         return [None if k is None else share[k] for k in keys]
 
 
-class WeightedWordVote(_Items, Select):
-    """The prediction with the most points (preiss2022, section 4.3.3): the best of k sources gives k points, the last gives 1.
+class WeightedAverageSelect(_AnswerSelect):
+    """The answer with the largest mean weight (wang2022, Table 1, weighted average; preiss2022, section 4.3.3, AvgProb)."""
+
+    def scores(self, sources):
+        keys, weights = self._answers(sources)
+        mean = {k: _add(ws) / len(ws) for k, ws in weights.items()}
+        return [None if k is None else mean[k] for k in keys]
+
+
+class _PointSelect(Select):
+    """A vote where the class gives each source its points, so the caller gives no weights. Here each source has 1 point."""
+
+    why_no_weights = "each source has one vote"
+
+    def __init__(self, *args, **kwargs):
+        if "weights" in kwargs:
+            self._refuse_weights()
+        super().__init__(*args, **kwargs)
+
+    def _refuse_weights(self):
+        raise TypeError(f"{type(self).__name__} takes no weights: {self.why_no_weights}")
+
+    def _prepare(self, hyps, weights):
+        if weights is not None:
+            self._refuse_weights()
+        hyps = _source_list(hyps)
+        return super()._prepare(hyps, self._points(len(hyps)))
+
+    def _points(self, n: int) -> list[float]:
+        return [1.0] * n
+
+
+class MajoritySelect(_PointSelect, WeightedSumSelect):
+    """The answer that most sources give (wang2022, majority vote; preiss2022, section 4.3.3, WordVote)."""
+
+
+class _RankedSelect(_Items, _PointSelect):
+    """The points of preiss2022, section 4.3.3: the best of k sources has k points, the last has 1.
 
     `ranking` holds the indexes of the sources of the caller, the best source first. `fit` makes it from references."""
 
+    why_no_weights = "the points of the ranking are the weights"
+
     def __init__(self, ranking: Sequence[int] | None = None, **kwargs):
-        if "weights" in kwargs:
-            raise TypeError(NO_RANK_WEIGHTS)
         super().__init__(**kwargs)
         if ranking is not None:
             ranking = tuple(ranking)
@@ -184,7 +227,7 @@ class WeightedWordVote(_Items, Select):
                 raise ValueError(f"ranking must hold each index from 0 to k - 1 once, got {ranking!r}")
         self.ranking = ranking
 
-    def fit(self, hyps_list, references) -> WeightedWordVote:
+    def fit(self, hyps_list, references):
         """Rank the sources by the number of items where the prediction equals the reference; the first source wins a tie."""
         items = self._items(hyps_list)
         references = list(references)
@@ -192,23 +235,25 @@ class WeightedWordVote(_Items, Select):
             raise ValueError(f"{len(references)} references for {len(items)} items")
         hits = [0] * len(items[0])
         for hyps, reference in zip(items, references):
-            wanted, *predictions = [_token_values(h) for h in self._sources([reference, *hyps], None)]
+            wanted, *predictions = [self._prediction(h) for h in self._sources([reference, *hyps], None)]
             for i, prediction in enumerate(predictions):
                 hits[i] += prediction == wanted
         self.ranking = tuple(sorted(range(len(hits)), key=lambda i: -hits[i]))
         return self
 
-    def _prepare(self, hyps, weights):
-        """The points become the weights of the sources, so a tie goes to the source with the best rank."""
-        if weights is not None:
-            raise TypeError(NO_RANK_WEIGHTS)
+    def _prediction(self, h: Hypothesis) -> list:
+        return list(_token_values(h))
+
+    def _points(self, n):
         if self.ranking is None:
             raise ValueError("call fit() first or give a ranking")
-        hyps = _source_list(hyps)
-        if len(hyps) != len(self.ranking):
-            raise ValueError(f"a ranking of {len(self.ranking)} sources for {len(hyps)} sources")
-        points = [len(hyps) - self.ranking.index(i) for i in range(len(hyps))]
-        return super()._prepare(hyps, points)
+        if n != len(self.ranking):
+            raise ValueError(f"a ranking of {len(self.ranking)} sources for {n} sources")
+        return [n - self.ranking.index(i) for i in range(n)]
+
+
+class WeightedWordVote(_RankedSelect):
+    """The whole prediction with the most points (preiss2022, section 4.3.3)."""
 
     def scores(self, sources):
         points = Counter()
@@ -217,7 +262,49 @@ class WeightedWordVote(_Items, Select):
         return [points[_token_values(h)] for h in sources]
 
 
-NO_RANK_WEIGHTS = "WeightedWordVote takes no weights: the points of the ranking are the weights"
+class CharVote(_PointSelect):
+    """A vote on each character position (preiss2022, section 4.3.3). There is no alignment: blanks at the end bring the
+    texts to one length, and the blanks at the end of the output go."""
+
+    def __init__(self, **kwargs):
+        _refuse_tokenizer(self, kwargs)
+        super().__init__(tokenizer=list, detokenizer="".join, **kwargs)
+
+    def _sources(self, hyps, weights):
+        return super()._sources([_characters(h) if isinstance(h, Hypothesis) else h for h in hyps], weights)
+
+    def combine(self, hyps, weights: Sequence[float] | None = None) -> Selection:
+        sources = self._prepare(hyps, weights)
+        voters = sorted(sources, key=lambda h: -h.weight)  # the first maximum wins a tie, so the best source is first
+        chosen, won = [], 0
+        for column in zip_longest(*map(_token_values, voters), fillvalue=" "):
+            points = Counter()
+            for character, h in zip(column, voters):
+                points[character] += h.weight
+            best = max(points, key=points.get)
+            chosen.append(best)
+            won += points[best]
+        share = won / (len(chosen) * sum(h.weight for h in sources)) if chosen else 1.0
+        return Selection(None, Hypothesis(tuple(map(Token, _cut(chosen))), "vote"), share, (), tuple(sources), None, self.detokenizer)
+
+
+class WeightedCharVote(_RankedSelect, CharVote):
+    """`CharVote` with the points of a ranking of the sources (preiss2022, section 4.3.3)."""
+
+    def _prediction(self, h):
+        return _cut(super()._prediction(h))
+
+
+def _cut(characters: list) -> list:
+    """The characters without the blanks at the end."""
+    while characters and characters[-1] == " ":
+        characters.pop()
+    return characters
+
+
+def _characters(h: Hypothesis) -> Hypothesis:
+    """The words of a hypothesis, joined by blanks, as characters with no confidence and no times."""
+    return replace(h, tokens=tuple(map(Token, " ".join(str(t.value) for t in h.tokens))))
 
 
 class _EmbeddingChoice(Select):
@@ -433,6 +520,13 @@ class HybridSelect(Select):
             raise ValueError(f"min_agreement must be between 0 and 1, got {min_agreement!r}")
         if isinstance(select, OracleSelect):
             raise TypeError("select must work without a reference: OracleSelect needs one")
+        if isinstance(select, CharVote) or isinstance(select, HybridSelect) and isinstance(select.rover, _CharacterEngine):
+            raise TypeError(f"the output of {type(select).__name__} is characters, not words: give another select")
+        if isinstance(rover, _CharacterEngine) and select is not None and select.reads_token_times:
+            raise TypeError(
+                f"{type(select).__name__} reads the times of each token, and a character of {type(rover).__name__} "
+                "has only those of its word: give another rover or select"
+            )
         if isinstance(rover, ConfusionNetworkCombination):
             raise TypeError("the sources of ConfusionNetworkCombination are bins, not words: give another rover")
         if isinstance(rover, WPDVWordROVER):
@@ -442,6 +536,10 @@ class HybridSelect(Select):
         self.rover = rover or ROVER()
         self.select = select or MBRSelect()
         self.min_agreement = min_agreement
+
+    @property
+    def reads_token_times(self) -> bool:
+        return self.select.reads_token_times or isinstance(self.rover, TimeROVER)
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Selection:
         hyps = _source_list(hyps)

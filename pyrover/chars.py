@@ -19,13 +19,17 @@ def _agrees(slot: Slot) -> bool:
     return len(slot.weights) == 1
 
 
+def _refuse_tokenizer(engine, kwargs) -> None:
+    for name in ("tokenizer", "detokenizer"):
+        if name in kwargs:
+            raise ValueError(f"{type(engine).__name__} sets its own {name}")
+
+
 class _CharacterEngine(ROVER):
     """The tokens are the characters of the sources, the space included."""
 
     def __init__(self, *, word_conf: bool = True, **rover_kwargs):
-        for name in ("tokenizer", "detokenizer"):
-            if name in rover_kwargs:
-                raise ValueError(f"{type(self).__name__} sets its own {name}")
+        _refuse_tokenizer(self, rover_kwargs)
         super().__init__(tokenizer=list, detokenizer="".join, **rover_kwargs)
         self.word_conf = word_conf
 

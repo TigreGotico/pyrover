@@ -321,7 +321,8 @@ class Voter:
 | `TotPrecisionVoter` | `qualities=None`, `tie_break=None` | the sum of the accuracies of the sources that propose the tag | `TotPrecisionROVER` |
 | `TagPrecisionVoter` | `qualities=None`, `tie_break=None` | the sum of the precisions on the tag of the sources that propose it | `TagPrecisionROVER` |
 | `PrecisionRecallVoter` | `qualities=None`, `tie_break=None` | the sum over the sources of the precision on the tag when the source proposes it, else 1 minus the recall on the tag | `PrecisionRecallROVER` |
-| `PosteriorVoter` | `rule="sum"`, `tie_break=None` | the weighted posterior of the word over all sources, as a sum (`"sum"`) or a maximum (`"max"`), divided by the total source weight | `ConfusionNetworkCombination` |
+| `PosteriorVoter` | `tie_break=None` | the sum over the sources of the weight times the posterior of the word, divided by the total source weight | `ConfusionNetworkCombination` |
+| `MaxPosteriorVoter` | `tie_break=None` | the largest weight times posterior of the word, divided by the total source weight | `MaxPosteriorCombination` |
 | `StackedVoter` | `rover` (a `StackedROVER`), `cases=None` (the features of each token; `None` reads them from the tags of the network) | the score of the tag from the model of the rover | `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER`, `MemoryBasedROVER` |
 
 `StackedVoter`, `LabelVoter` and the three voters that are its subclasses need a network of single-token cells, as `PositionalAligner` builds. The three subclasses also need `qualities`. `StackedVoter(rover)` with a `WPDVWordROVER` raises `ValueError`, because a network holds no words. `ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` takes a sequence of accuracies, one for each source index of the caller, or a mapping from a source name (`Hypothesis.source`) to an accuracy. With a mapping, `default` is the accuracy of a name that the mapping lacks, and with `default=None` such a name raises `ValueError`; two sources of one vote with the same name raise `ValueError`. `default` with a sequence raises `TypeError`. `ReliabilityVoter`, `ClassReliabilityVoter` and `NaiveBayesVoter` belong to the classes of [BayesROVER](algorithms/BayesROVER.md), [ClassAwareROVER](algorithms/ClassAwareROVER.md) and [NaiveBayesROVER](algorithms/NaiveBayesROVER.md).
@@ -357,7 +358,7 @@ The confidence of a non-null cell is the mean `conf` of its tokens. A token with
 A voter is a subclass of `Voter`. It has one required method and one optional attribute.
 
 - `score(candidates, slot, net)` sets `Candidate.score` on every candidate of the slot. A higher score is better. `ROVER` calls it once for each slot, with the candidates in first-support order, then ranks them with `tie_break`. It returns nothing.
-- `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it.
+- `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it. A text raises `TypeError`: give a sequence of keys.
 - `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
 - A voter must not change `key`, `sources` or the network.
 
@@ -395,7 +396,7 @@ the cot sat
 
 **Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER`, `AcousticROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `NBestROVER`, `BayesROVER`, `AgreementROVER`, `ClassAwareROVER`, `NaiveBayesROVER`, `DawidSkeneROVER`, `IROVER`, `LabelROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `StackedROVER`, `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER`, `MemoryBasedROVER`, `LVROVER`, `OracleROVER` and `ISRIVote` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote. `BayesROVER`, `AgreementROVER`, `ClassAwareROVER` and `DawidSkeneROVER` build a voter from their accuracies, and they raise `TypeError` for `weights` too: "the accuracies are the weights". `NaiveBayesROVER` builds a `NaiveBayesVoter` from its counts, and it raises `TypeError` for `weights` and `gaps` too. `OracleROVER` does not vote: it raises `ValueError` for `policies` as well.
 
-**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Two of them, `RASA` and `WeightedWordVote`, raise `TypeError` for `weights` too: their reliabilities and their points are the weights.
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Five of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights. `MajoritySelect` and `CharVote` give each source one vote.
 
 ## 6. Result (`pyrover/result.py`)
 

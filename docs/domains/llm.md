@@ -1,6 +1,6 @@
 # Language model samples
 
-A language model can give m sampled outputs for one question. Self-consistency (Wang et al. 2022) takes the answer that most samples reach. pyrover has this vote in `MajoritySelect`. pyrover makes no call to a model and imports no model library: the caller gives the sampled outputs, and the token log probabilities when they exist.
+A language model can give m sampled outputs for one question. Self-consistency (Wang et al. 2022) takes the answer that most samples reach. pyrover has this vote in [MajoritySelect](../algorithms/MajoritySelect.md). pyrover makes no call to a model and imports no model library: the caller gives the sampled outputs, and the token log probabilities when they exist.
 
 ## Fixed answer
 
@@ -22,21 +22,21 @@ print(selection.text, selection.index)
 so it is 7 0
 ```
 
-The output is a source of the winning answer, not a rewrite of the answer. When several sources have that answer, the output is the one with the highest weight, then the first of them.
+The output is a source of the winning answer, not a rewrite of the answer. When several sources have that answer, the output is the first of them.
 
 ### Weights from token log probabilities
 
 The paper says: "one can also weight each (r_i, a_i) by P(r_i, a_i | prompt, question) when aggregating the answers" (p. 3). The probability is "the unnormalized probability of the model generating (r_i, a_i) given (prompt, question)", or "we can normalize the conditional probability by the output length", Eq. 1: exp((1/K) sum of the log probabilities of the K tokens).
 
-`sample_weights` gives one weight for each sample from its token log probabilities. `normalize=True` is Eq. 1: the score of a sample is the mean of its log probabilities. `normalize=False` is the unnormalized probability: the score is the sum. The function returns exp(score - best score), so the best sample has weight 1.0. This shift is a choice of pyrover. It keeps the weights of long outputs from underflowing to 0.0. The shift only raises weights. It changes no vote with `aggregate="sum"`, because the score is a share of the total weight. With `aggregate="mean"` the score carries the scale of the weights, and a tie is a difference of 1e-12 or less. So the shift changes no vote while the weights are not below about 1e-12. The weights of `sample_weights` are safe in this way, because the best weight is 1.0.
+`sample_weights` gives one weight for each sample from its token log probabilities. `normalize=True` is Eq. 1: the score of a sample is the mean of its log probabilities. `normalize=False` is the unnormalized probability: the score is the sum. The function returns exp(score - best score), so the best sample has weight 1.0. This shift is a choice of pyrover. It keeps the weights of long outputs from underflowing to 0.0. The shift only raises weights. It changes no choice of `WeightedSumSelect`, because the score is a share of the total weight. In `WeightedAverageSelect` the score carries the scale of the weights, and a tie is a difference of 1e-12 or less. So the shift changes no vote while the weights are not below about 1e-12. The weights of `sample_weights` are safe in this way, because the best weight is 1.0.
 
 ```python
-from pyrover import MajoritySelect, sample_weights
+from pyrover import WeightedSumSelect, sample_weights
 
 texts = ["so it is 7", "I think 7", "maybe 3"]
 logprobs = [[-0.2, -0.2, -0.4, -0.4], [-0.3, -0.3, -0.3], [-0.1, -0.1]]
 weights = sample_weights(logprobs)
-selection = MajoritySelect(key=lambda h: h.tokens[-1].value).combine(texts, weights)
+selection = WeightedSumSelect(key=lambda h: h.tokens[-1].value).combine(texts, weights)
 print([round(w, 3) for w in weights])
 print(selection.text, selection.index, [round(s, 3) for s in selection.scores])
 ```
@@ -50,7 +50,7 @@ The mean log probabilities are -0.3, -0.3 and -0.1. The weights are exp(-0.2) = 
 
 ### The weighted average
 
-`MajoritySelect(aggregate="mean")` is the weighted average of the paper: "each a gets a score of its weighted sum divided by sum_{i=1}^{m} 1(a_i = a)" (p. 3). The paper reports that it "results in a much worse performance". The default `aggregate="sum"` is the weighted sum.
+[WeightedAverageSelect](../algorithms/WeightedAverageSelect.md) is the weighted average of the paper: "each a gets a score of its weighted sum divided by sum_{i=1}^{m} 1(a_i = a)" (p. 3). The paper reports that it "results in a much worse performance". [WeightedSumSelect](../algorithms/WeightedSumSelect.md) is the weighted sum.
 
 A weight below the smallest normal float, `sys.float_info.min` (about 2.2e-308), is raised to it. `Hypothesis` refuses a weight of 0.0, and a product with a smaller float loses its digits. Such a sample takes part with almost no weight. This happens when the score of a sample is about 708 or more below the best score: with `normalize=False` and long outputs, or with a normalized sample of one token with a very low log probability.
 

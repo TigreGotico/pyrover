@@ -1,4 +1,5 @@
 import errno
+import glob
 import io
 import os
 import re
@@ -321,15 +322,22 @@ def test_the_help_and_the_docs_of_inspect_name_the_classes(capsys):
     assert "MinRiskROVER" in shown and "TimeROVER" in shown
     assert not any(name in shown for name in NO_NETWORK)
     bullet = next(l for l in DOC.read_text(encoding="utf-8").splitlines() if l.startswith("- `inspect`: "))
-    assert set(re.findall(r"`(\w+)`", bullet.split("does not take")[1])) == CTM_SET & NO_NETWORK
+    assert set(re.findall(r"`(\w+)`", bullet.split("does not take")[1])) == (TEXT_SET | CTM_SET) & NO_NETWORK
 
 
 @pytest.mark.parametrize("fmt", ["text", "ctm"])
 def test_combine_names_tune_for_each_class_with_a_fit(tmp_path, capsys, fmt):
     write(tmp_path, **{k.replace(".", "_"): v for k, v in ALL_INPUT[fmt].items()})
-    for name in FIT_SET:
+    for name in fit_classes(fmt):
         err = error_line(*run(capsys, "combine", *(tmp_path / k for k in ALL_INPUT[fmt]), "--format", fmt, "--class", name))
         assert "a fit on items with references: pyrover tune runs it, or use it from Python;" in err, name
+
+
+def test_a_ctm_refuses_a_character_vote_with_a_fit_for_its_output(tmp_path, capsys):
+    write(tmp_path, **{k.replace(".", "_"): v for k, v in ALL_INPUT["ctm"].items()})
+    files = [tmp_path / k for k in ALL_INPUT["ctm"]]
+    err = error_line(*run(capsys, "combine", *files, "--format", "ctm", "--class", "WeightedCharVote"))
+    assert "class WeightedCharVote cannot write ctm: the space between two words is a token of its output;" in err
 
 
 # diagnose
@@ -368,14 +376,15 @@ def test_diagnose_source_item_not_in_reference(tmp_path, capsys):
 
 TEXT_SET = {
     "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "POAROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
-    "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "ISRIVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRSelect", "MajoritySelect", "HybridSelect",
+    "ConfusionNetworkCombination", "MaxPosteriorCombination", "LabelROVER", "CharROVER", "ISRIVote", "CharVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRSelect", "MajoritySelect",
+    "WeightedSumSelect", "WeightedAverageSelect", "HybridSelect",
 }
 NO_NETWORK = {
-    "MajoritySelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
+    "CharVote", "WeightedCharVote", "MajoritySelect", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
     "RASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "MultiAnchorDOVER", "GlobalMappingDOVER", "DOVERLap",
 }
-# CharROVER and ISRIVote write the space between two words as a token, which a CTM record cannot hold
-CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "FrameROVER", "ConfidenceSelect"}
+# CharROVER, ISRIVote and CharVote write the space between two words as a token, which a CTM record cannot hold
+CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote", "CharVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "FrameROVER", "ConfidenceSelect"}
 
 
 @pytest.mark.parametrize("fmt, expected", [("text", TEXT_SET), ("segments", TEXT_SET), ("ctm", CTM_SET)])
@@ -405,7 +414,7 @@ def test_classes_without_a_format_prints_every_class_in_its_family(capsys):
     assert [block[0] for block in blocks] == list(FAMILIES.values())
     assert [l.split()[0] for block in blocks for l in block[1:]] == list(catalogue())
     assert blocks[0][1].split() == ["ROVER", "fiscus1997"]
-    assert blocks[0][3].split() == ["WeightedROVER", "original", "weights"]
+    assert blocks[0][3].split() == ["WeightedROVER", "matusov2006", "weights"]
     assert ["RASA", "li2019", "embed,", "fit-unlabelled"] in [l.split() for l in blocks[8]]
 
 
@@ -666,9 +675,10 @@ def test_label_rover_votes_by_position_and_refuses_unequal_lengths(tmp_path, cap
 
 
 @pytest.mark.parametrize("fmt", ["text", "segments", "ctm"])
-def test_only_label_rover_takes_no_weights(fmt):
-    # by hand: LabelROVER weighs the sources by their qualities, every other accepted class takes source weights
-    assert {name for name, a in accepted_classes(fmt).items() if not a.takes_weights} == {"LabelROVER"}
+def test_the_classes_that_take_no_weights(fmt):
+    # by hand: LabelROVER weighs the sources by their qualities, and MajoritySelect and CharVote give each source one vote
+    none = {name for name, a in accepted_classes(fmt).items() if not a.takes_weights}
+    assert none == {"LabelROVER", "MajoritySelect"} | ({"CharVote"} if fmt != "ctm" else set())
 
 
 def test_weights_with_a_class_that_takes_none_is_one_line(tmp_path, capsys):
@@ -987,7 +997,7 @@ def test_parameters_print_as_pairs():
 
 FIT_SET = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedWordVote",
+    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedCharVote", "WeightedWordVote",
 }
 
 
@@ -996,7 +1006,7 @@ def test_fit_classes(fmt):
     # by hand: they build with no argument and take fit(sources, references).
     # LabelROVER also fits, but combines with no fit, so it is an accepted class.
     # AgreementROVER and DawidSkeneROVER take no references; ClassAwareROVER needs classes.
-    assert set(fit_classes(fmt)) == FIT_SET
+    assert set(fit_classes(fmt)) == FIT_SET - ({"WeightedCharVote"} if fmt == "ctm" else set())  # its output holds spaces
     assert not FIT_SET & set(accepted_classes(fmt))
 
 
@@ -1483,16 +1493,38 @@ def default_sigint():
     signal.signal(signal.SIGINT, signal.SIG_DFL)
 
 
+def reader_sleeps(pipe) -> bool:
+    """Another process has the pipe open and sleeps. The open is over then, so it sleeps in its read."""
+    for fd in glob.glob("/proc/[0-9]*/fd/*"):
+        pid = int(fd.split("/")[2])
+        try:
+            if pid != os.getpid() and os.readlink(fd) == os.path.realpath(pipe):
+                return Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0] == "S"
+        except OSError:  # the process or the file is gone
+            continue
+    return False
+
+
 def open_for_the_reader(pipe):
-    """The write end of a named pipe. It opens when the command opens the other end, so the command is inside its read."""
+    """The write end of a named pipe, given when the command waits in its read of the other end.
+
+    A SIGINT between the open and the read of the command is lost in the read, and the command hangs."""
     deadline = time.monotonic() + 60
     while True:
         try:
-            return open(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK), "w")
+            end = open(os.open(pipe, os.O_WRONLY | os.O_NONBLOCK), "w")
+            break
         except OSError as e:
             if e.errno != errno.ENXIO or time.monotonic() > deadline:
                 raise
         time.sleep(0.05)
+    if not os.path.exists("/proc/self/fd"):
+        time.sleep(0.5)
+        return end
+    while not reader_sleeps(pipe):
+        assert time.monotonic() < deadline, "the command does not wait in its read"
+        time.sleep(0.01)
+    return end
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs a named pipe")

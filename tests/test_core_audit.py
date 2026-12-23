@@ -20,6 +20,7 @@ from pyrover import (
     ConfidenceSelect,
     ConfidenceVoter,
     ConfusionNetwork,
+    CharVote,
     ConfusionNetworkCombination,
     ConsensusMT,
     MultiSkeletonMT,
@@ -53,6 +54,7 @@ from pyrover import (
     Token,
     TwoLevelROVER,
     WeightedROVER,
+    WeightedSumSelect,
     contested,
 )
 from pyrover import costs, tune
@@ -122,6 +124,7 @@ BARE_STR = {
     "MBRSelect": lambda: MBRSelect()("abc"),
     "ConfidenceSelect": lambda: ConfidenceSelect(default_conf=1.0)("abc"),
     "MajoritySelect": lambda: MajoritySelect()("abc"),
+    "CharVote": lambda: CharVote()("abc"),
     "HybridSelect": lambda: HybridSelect()("abc"),
     "NBestROVER": lambda: NBestROVER()("abc"),
     "NBestList": lambda: NBestList("abc", [[0.0]] * 3),
@@ -266,7 +269,7 @@ class Narrow(float):
 
 
 def test_weights_of_a_narrow_float_type_do_not_overflow():
-    for engine in (ROVER(), MajoritySelect()):
+    for engine in (ROVER(), WeightedSumSelect()):
         assert engine(["a", "b", "b"], [Narrow(2e38)] * 3) == "b"
     result = ROVER().combine(["a", "b", "b"], [Narrow(2e38)] * 3)
     assert result.decisions[0].agreement == pytest.approx(2 / 3)

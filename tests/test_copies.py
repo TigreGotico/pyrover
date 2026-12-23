@@ -49,6 +49,7 @@ FITTED = {
     "WPDVWordROVER": ((), (*X_RIGHT, [["w"]] * 6), (*Y_RIGHT, [["w"]] * 6), lambda e: e.combine(VOTE, ["w"]).text),
     "RASA": ((counts,), ([[["x"], ["y"], ["y"]]] * 6,), ([[["x"], ["x"], ["y"]]] * 6,), scores),
     "WeightedWordVote": ((), X_RIGHT, Y_RIGHT, scores),
+    "WeightedCharVote": ((), X_RIGHT, Y_RIGHT, lambda e: e.combine(VOTE).text),
     "IROVER": ((), X_RIGHT, Y_RIGHT, lambda e: e.combine(VOTE).text),
 }
 

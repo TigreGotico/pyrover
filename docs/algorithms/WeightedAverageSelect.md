@@ -1,0 +1,54 @@
+# WeightedAverageSelect
+
+`WeightedAverageSelect` returns a source with the answer that has the largest mean weight. The number of sources with an answer does not count for it.
+
+## Algorithm
+
+Two papers give the same rule:
+
+- Wang et al. (2022, p. 3), "Weighted avg" in Table 1: "each a gets a score of its weighted sum divided by sum_{i=1}^{m} 1(a_i = a)". The weight is the probability of a sample.
+- Preiß (2022, printed p. 16), AvgProb: "From all identical base learner predictions the average of the confidence scores is calculated. Just like in the MaxProb procedure, the prediction with the highest confidence score is then returned." The weight is the confidence of a prediction.
+
+In plain text:
+
+```
+key(W)   = the answer of source W
+score(W) = sum of weight(W') over the sources W' with key(W') = key(W), divided by the number of those sources
+```
+
+A source whose key is `None` takes no part, and its score is `None`. When every key is `None`, `ValueError`.
+
+### Ties
+
+Ties go to the higher weight, then to the first source in the order of the caller, as in every `Select` class. Wang et al. give no tie rule. Preiß (p. 15) takes "the first found maximum" and does not name the order of the search. A search in the order of the caller can give another answer when two answers have the same mean and different weights.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `key` | `None` | As in [MajoritySelect](MajoritySelect.md#parameters). |
+| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | Give one weight for each source: a probability or a confidence, greater than 0. With no weights, all answers tie and the first source is the output. |
+
+The class does not read `Token.conf`. For AvgProb, give the confidence of each prediction as its weight.
+
+## Example
+
+```python
+from pyrover import WeightedAverageSelect
+
+selection = WeightedAverageSelect().combine(["7", "7", "7", "3"], weights=[0.5, 0.5, 0.5, 0.9])
+print(selection.text, selection.scores)
+# 3 (0.5, 0.5, 0.5, 0.9)
+```
+
+[WeightedSumSelect](WeightedSumSelect.md) gives 7 for the same input.
+
+## Limits
+
+- Wang et al. (p. 3) report that this score "results in a much worse performance".
+- The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".
+- The score has the scale of the weights, and scores within 1e-12 of the highest are tied. Weights below about 1e-12 can tie answers that differ.
+
+## Source
+
+Key `wang2022`: Wang et al. 2022, p. 3 and Table 1. Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 16 (PDF p. 30), and section 6.2.4, printed p. 36 (PDF p. 50). See [sources](../sources.md).

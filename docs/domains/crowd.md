@@ -26,13 +26,13 @@ The seven workers of one recording are not the seven workers of the next recordi
 
 | Applies | Class | Reason |
 | :--- | :--- | :--- |
-| Yes | `ROVER`, `CrowdKitROVER`, `CharROVER`, `TwoLevelROVER` | The vote uses no source identity. |
+| Yes | `ROVER`, `CrowdKitROVER`, `CharROVER`, `CharVote`, `TwoLevelROVER` | The vote uses no source identity. |
 | Yes | `MBRSelect`, `MajoritySelect`, `HybridSelect` | The choice uses the answers of one item only. |
 | Yes, as a bound | `OracleSelect` | It needs the reference. |
 | Yes, with `by="source"` | `BayesROVER`, `DawidSkeneROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
 | Yes, with an embedding function | `SequenceMajorityVoting`, `SequenceMaximumSimilarity` | The choice uses the answers of one item only. |
 | Yes, with an embedding function and `by="source"` | `RASA` | It keeps one reliability for each worker name. |
-| No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER`, `WeightedWordVote` | They keep one accuracy, weight or rank for each source index of the caller. |
+| No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER`, `WeightedWordVote`, `WeightedCharVote` | They keep one accuracy, weight or rank for each source index of the caller. |
 
 By default, `accuracies[i]` of `BayesROVER`, `DawidSkeneROVER` and `AgreementROVER` belongs to the source at index i of the caller. Index i is a position in the list, and in CrowdSpeech position i is a different worker on each item. With `by="source"`, the key of a source is `Hypothesis.source`, which `read_crowd` sets to the worker. The accuracy of a worker is counted over all items of that worker, and the items may have different numbers of workers. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. A worker name is therefore the key of the models, and the index is the case where the observers are fixed systems.
 

@@ -51,4 +51,6 @@ print(CrowdKitROVER()(["a", "b"]))                           # b
 
 Key `pavlichenko2021`. See [sources](../sources.md).
 
+`weights`, `mbr` and `null_penalty` are additions of pyrover: Crowd-Kit does not have them. With `mbr` above 0, the vote is that of [MinRiskROVER](MinRiskROVER.md).
+
 Behaviour of the ROVER class of Crowd-Kit (Apache-2.0, Copyright 2020 Crowd-Kit team authors); pyrover's code is its own.

@@ -1,4 +1,4 @@
-"""Weights of sampled language model outputs for `MajoritySelect` (wang2022, Eq. 1)."""
+"""Weights of sampled language model outputs for `WeightedSumSelect` and `WeightedAverageSelect` (wang2022, Eq. 1)."""
 from __future__ import annotations
 
 import math
@@ -15,8 +15,8 @@ def sample_weights(logprobs: Iterable[Iterable[float]], normalize: bool = True) 
 
     The score of a sample is the mean of its token log probabilities (`normalize=True`, Eq. 1) or their sum.
     A weight below the smallest normal float (about 2.2e-308) is raised to it: the sample takes part with almost no weight.
-    The shift by the best score only raises weights. It changes no vote with `aggregate="sum"`. With
-    `aggregate="mean"` it changes none while the weights are not below about 1e-12, the absolute tolerance of a tie."""
+    The shift by the best score only raises weights. It changes no choice of `WeightedSumSelect`. It changes
+    none of `WeightedAverageSelect` while the weights are not below about 1e-12, the absolute tolerance of a tie."""
     if not isinstance(normalize, bool):
         raise ValueError(f"normalize must be True or False, got {normalize!r}")
     samples = [list(sample) for sample in logprobs]

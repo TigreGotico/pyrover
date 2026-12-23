@@ -162,23 +162,22 @@ class BinCost(Cost):
 
 
 class PosteriorVoter(Voter):
-    """The score of a word is its weighted posterior over all sources.
+    """The score of a word is the weighted sum of its posteriors, divided by the summed source weight."""
 
-    `rule="sum"`: the weighted sum of the posteriors, divided by the summed source weight.
-    `rule="max"`: the largest weighted posterior, divided by the summed source weight."""
-
-    def __init__(self, rule: str = "sum", tie_break=None):
-        super().__init__(tie_break)
-        if rule not in ("sum", "max"):
-            raise ValueError(f"rule must be 'sum' or 'max', got {rule!r}")
-        self.rule = rule
+    pool = staticmethod(_add)
 
     def score(self, candidates, slot, net):
         total = total_weight(net)
         bins = cell_bins(slot, net)
         for c in candidates:
             terms = [net.weight(s) * b.posterior(c.key) for s, b in bins]
-            c.score = (_add(terms) if self.rule == "sum" else max(terms)) / total
+            c.score = self.pool(terms) / total
+
+
+class MaxPosteriorVoter(PosteriorVoter):
+    """The score of a word is its largest weighted posterior, divided by the summed source weight."""
+
+    pool = max
 
 
 class ConfusionNetworkCombination(ROVER):
@@ -186,17 +185,18 @@ class ConfusionNetworkCombination(ROVER):
 
     A source is a `ConfusionNetwork`, a `Hypothesis` or text; the last two give one bin of one word per token."""
 
+    voter_class = PosteriorVoter
+
     def __init__(
         self,
         *,
         weights: Sequence[float] | None = None,
-        rule: str = "sum",
         order="given",
         tokenizer: Callable[[str], Sequence] = str.split,
         detokenizer: Callable[[list[str]], str] = " ".join,
     ):
         super().__init__(
-            voter=PosteriorVoter(rule),
+            voter=self.voter_class(),
             aligner=ProgressiveAligner(cost=BinCost(), order=order),
             weights=weights,
             tokenizer=tokenizer,
@@ -246,3 +246,9 @@ class ConfusionNetworkCombination(ROVER):
             return (Token(win.key, conf=win.score),), None, None
         _, source, b = best
         return (Token(win.key, b.start, b.end, conf=win.score),), None, source
+
+
+class MaxPosteriorCombination(ConfusionNetworkCombination):
+    """`ConfusionNetworkCombination` that takes the word with the largest single posterior, not the largest sum."""
+
+    voter_class = MaxPosteriorVoter

@@ -35,6 +35,8 @@ from pyrover import (
     SequenceMaximumSimilarity,
     TimeROVER,
     Token,
+    WeightedAverageSelect,
+    WeightedSumSelect,
     ece,
     interval_error,
     nce,
@@ -159,6 +161,15 @@ def test_confidences_are_not_added_in_their_narrow_type():
     selection = ConfidenceSelect().combine([long, short])
     assert selection.index == 0
     assert selection.scores == pytest.approx((float(_half(0.9)), float(_half(0.6))))
+
+
+def test_the_weights_of_an_answer_are_not_added_in_their_narrow_type():
+    # the sum of 5,000 halves of 0.9 stops at 2,048, which is a mean of 0.41
+    texts, weights = ["a"] * 5000 + ["b"], [_half(0.9)] * 5000 + [_half(0.6)]
+    mean = WeightedAverageSelect().combine(texts, weights)
+    assert (mean.text, mean.score) == ("a", pytest.approx(float(_half(0.9))))
+    share = WeightedSumSelect().combine(texts, weights)
+    assert share.scores[-1] == pytest.approx(0.6 / 4500.6, rel=1e-3)
 
 
 def test_a_narrow_default_confidence_is_not_added_in_its_type():

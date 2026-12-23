@@ -45,3 +45,5 @@ In the middle slot, `b` has risk 1.8, `x` has risk 2.8 and the null cell has ris
 ## Source
 
 Key `original`: original to pyrover. The risk form follows minimum Bayes risk decoding (see `xu2011` in [sources](../sources.md)), but the formula above is not from that paper.
+
+One special case is known, for candidates of one character. With `mbr=1`, `null_penalty=1` and equal weights, the winner is then the consensus character of Shamir (1999, `shamir_lec05`, Definition 5.5, PDF p. 5): "the consensus character in column i of M is the character that minimizes the summed distance to it from all the characters in column i." The definition is on single characters. A candidate here can be a word, and the distance is the character edit distance. The choice is limited to the candidates of the slot.

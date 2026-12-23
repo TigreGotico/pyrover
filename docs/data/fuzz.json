@@ -3,10 +3,10 @@
  "seed": 0,
  "first_refused": [
   2,
+  13,
   21,
   29,
   34,
-  45,
   49,
   64,
   73,
@@ -15,8 +15,8 @@
   91,
   102,
   103,
-  107,
   118,
+  140,
   153,
   155,
   163,
@@ -24,13 +24,11 @@
   177,
   194,
   195,
-  196,
   210,
   219,
   221,
   225,
   230,
-  232,
   238,
   244,
   267,
@@ -42,83 +40,87 @@
  ],
  "engines": {
   "AvgConfidenceROVER": [
-   1419,
-   138
+   1211,
+   116
   ],
   "BayesROVER(fit)": [
-   396,
+   370,
    0
   ],
   "CharROVER": [
-   1387,
+   1205,
    0
   ],
+  "CharVote": [
+   1279,
+   127
+  ],
   "ConfidenceSelect": [
-   1520,
-   316
+   1244,
+   234
   ],
   "ConfusionNetworkCombination": [
-   1440,
+   1216,
    0
   ],
   "ConsensusMT": [
-   1412,
+   1320,
    0
   ],
   "CrowdKitROVER": [
-   1519,
+   1244,
    0
   ],
   "FrameROVER": [
-   1468,
-   344
+   1269,
+   284
   ],
   "HybridSelect": [
-   1473,
-   112
+   1238,
+   103
   ],
   "IROVER(fit)": [
-   395,
-   133
+   359,
+   124
   ],
   "ISRIVote": [
-   1471,
+   1209,
    0
   ],
   "IterativeROVER": [
-   1425,
+   1301,
    0
   ],
   "LVROVER": [
-   1516,
+   1283,
    0
   ],
   "LabelROVER": [
-   1479,
-   520
+   1283,
+   449
   ],
   "MBRSelect": [
-   1486,
-   126
+   1276,
+   105
   ],
   "MajoritySelect": [
-   1481,
-   125
-  ],
-  "MajoritySelect[aggregate=mean]": [
-   2564,
-   230
+   1268,
+   104
   ],
   "MaxConfidenceROVER": [
-   1471,
-   159
+   1219,
+   116
+  ],
+  "MaxPosteriorCombination": [
+   1265,
+   0
   ],
   "MemoryBasedROVER(fit)": [
-   399,
-   145
+   363,
+   133
   ],
   "MinRiskROVER": [
-   1422,
+   1219,
    0
   ],
   "MinRiskROVER+Abstain": [
@@ -458,15 +460,15 @@
    33
   ],
   "MultiSkeletonMT": [
-   1484,
+   1213,
    0
   ],
   "NaiveBayesROVER(fit)": [
-   411,
+   362,
    0
   ],
   "POAROVER": [
-   1436,
+   1178,
    0
   ],
   "POAROVER[cost=char]": [
@@ -482,11 +484,11 @@
    0
   ],
   "PrecisionRecallROVER(fit)": [
-   396,
-   144
+   362,
+   130
   ],
   "ROVER": [
-   1431,
+   1247,
    0
   ],
   "ROVER+Abstain": [
@@ -906,77 +908,89 @@
    0
   ],
   "SCTKROVER": [
-   1398,
+   1207,
    0
   ],
   "SplitMergeROVER": [
-   1470,
+   1255,
    0
   ],
   "StarROVER": [
-   1417,
+   1259,
    0
   ],
   "TagPairROVER(fit)": [
-   398,
-   131
+   364,
+   123
   ],
   "TagPrecisionROVER(fit)": [
-   415,
-   147
+   384,
+   134
   ],
   "TimeROVER": [
-   1451,
-   152
+   1257,
+   139
   ],
   "TotPrecisionROVER(fit)": [
-   423,
-   167
+   379,
+   149
   ],
   "TwoLevelROVER": [
-   1480,
+   1350,
    0
   ],
   "TwoLevelROVER[align=aligned,contested=no_majority]": [
-   395,
+   819,
    0
   ],
   "TwoLevelROVER[align=aligned,contested=tie]": [
-   390,
+   845,
    0
   ],
   "TwoLevelROVER[align=left,contested=no_majority]": [
-   405,
+   792,
    0
   ],
   "TwoLevelROVER[align=left,contested=tie]": [
-   483,
+   860,
    0
   ],
   "TwoLevelROVER[align=right,contested=no_majority]": [
-   411,
+   882,
    0
   ],
   "TwoLevelROVER[align=right,contested=tie]": [
-   419,
+   869,
    0
   ],
   "WPDVContextROVER(fit)": [
-   407,
-   167
-  ],
-  "WPDVROVER(fit)": [
-   432,
+   381,
    152
   ],
+  "WPDVROVER(fit)": [
+   402,
+   139
+  ],
+  "WeightedAverageSelect": [
+   1210,
+   113
+  ],
+  "WeightedCharVote(fit)": [
+   439,
+   0
+  ],
+  "WeightedSumSelect": [
+   1231,
+   108
+  ],
   "WeightedWordVote(fit)": [
-   475,
+   382,
    0
   ]
  },
  "status": {
-  "ok": 90100,
-  "refused": 9900
+  "ok": 90426,
+  "refused": 9574
  },
  "permutation_failures": 0,
  "hash_cases": 1000,

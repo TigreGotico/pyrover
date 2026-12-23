@@ -59,13 +59,14 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 
 
 PLAIN = {
-    "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
-    "FrameROVER", "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER", "MultiSkeletonMT",
+    "AvgConfidenceROVER", "CharROVER", "CharVote", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
+    "FrameROVER", "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MaxPosteriorCombination", "MinRiskROVER", "MultiSkeletonMT",
     "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
+    "WeightedAverageSelect", "WeightedSumSelect",
 }
 FITTED = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedWordVote",
+    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedCharVote", "WeightedWordVote",
 }
 NOT_FUZZED = {
     "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "GlobalMappingDOVER", "IntervalVote",
@@ -202,7 +203,7 @@ def test_fit_classes_run_and_reach_unproposed_winners():
         except ValueError:
             continue
         ran.add(engine[1])
-        if engine[1] != "WeightedWordVote" and any("unproposed" in d.flags for d in result.decisions):  # it returns a Selection
+        if engine[1] not in ("WeightedCharVote", "WeightedWordVote") and any("unproposed" in d.flags for d in result.decisions):  # they return a Selection
             unproposed.add(engine[1])
     assert ran == set(fuzz.FIT_CLASSES)
     assert {"TagPairROVER", "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER"} <= unproposed

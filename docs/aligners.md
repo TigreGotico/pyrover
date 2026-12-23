@@ -184,4 +184,4 @@ The sum of pairs, the order sensitivity and the WER are means over the 5 seeds. 
 
 ## Source
 
-The sum of pairs and the centre-star bound are from Shamir (1999), key `shamir_lec05`. The refinement is from Barton and Sternberg (1987), key `barton1987`, and its acceptance rule from Edgar (2004), key `edgar2004`. The order sensitivity and the comparison are pyrover's own. See [sources](sources.md).
+The sum of pairs and the centre-star bound are from Shamir (1999), key `shamir_lec05`. The refinement is from Barton and Sternberg (1987), key `barton1987`, and the acceptance rule of `iter_better` and the stop rule of `iter_stable` are taken from Edgar (2004), key `edgar2004`. The order sensitivity and the comparison are pyrover's own. See [sources](sources.md).

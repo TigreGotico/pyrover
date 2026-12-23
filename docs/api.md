@@ -38,8 +38,10 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`NBestROVER`](algorithms/NBestROVER.md) | All hypotheses of the N-best lists vote, with posterior weights |
 | [`FrameROVER`](algorithms/FrameROVER.md) | The path through the timed words of all sources with the lowest frame word error. Returns a `Selection`, because it has no slots |
 | [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | Aligns confusion networks and adds the posteriors of each word |
+| [`MaxPosteriorCombination`](algorithms/MaxPosteriorCombination.md) | Aligns confusion networks and takes the word with the largest single posterior |
 | [`CharROVER`](algorithms/CharROVER.md) | Votes on characters |
 | [`ISRIVote`](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program |
+| [`CharVote`](algorithms/CharVote.md) | Votes on each character position, with no alignment. Returns a `Selection`, because it has no slots |
 | [`TwoLevelROVER`](algorithms/TwoLevelROVER.md) | Votes on words, then on characters in the slots that stay open |
 | [`ConsensusMT`](algorithms/ConsensusMT.md) | Reorders translations to a skeleton, then aligns and votes |
 | [`MultiSkeletonMT`](algorithms/MultiSkeletonMT.md) | Uses every translation as the skeleton once, then keeps the closest consensus |
@@ -56,6 +58,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`AgreementROVER`](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources |
 | [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | Accuracies learned by EM, with no references |
 | [`IROVER`](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate |
+| [`WeightedCharVote`](algorithms/WeightedCharVote.md) | `CharVote` with points from a ranking of the sources |
 | [`LogisticRegression`](algorithms/IROVER.md#logisticregression) | The default classifier of `IROVER` |
 
 ## Combine label sequences
@@ -96,7 +99,9 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 
 | Name | What it does |
 | :--- | :--- |
-| [`MajoritySelect`](algorithms/MajoritySelect.md) | The answer with the most summed weight |
+| [`MajoritySelect`](algorithms/MajoritySelect.md) | The answer that most sources give |
+| [`WeightedSumSelect`](algorithms/WeightedSumSelect.md) | The answer with the largest summed weight |
+| [`WeightedAverageSelect`](algorithms/WeightedAverageSelect.md) | The answer with the largest mean weight |
 | [`MBRSelect`](algorithms/MBRSelect.md) | The source with the lowest expected distance to all sources |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | The source with the highest mean confidence times weight |
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources |
@@ -105,7 +110,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`RASA`](algorithms/RASA.md) | The source closest to the mean embedding, weighted by a reliability of each source learned without references |
 | [`HybridSelect`](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else the choice of a `Select` |
 | [`Select`](algorithms/HybridSelect.md) | The base class. A subclass implements `scores` |
-| [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source. The index is `None` when a vote made the output, as in `HybridSelect` and `FrameROVER` |
+| [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source. The index is `None` when a vote made the output, as in `HybridSelect`, `FrameROVER` and `CharVote` |
 
 ## Read and write files
 
@@ -177,7 +182,8 @@ Give a voter to `ROVER(voter=...)`.
 | [`ConfidenceVoter`](contract.md#public-voters) | The vote share mixed with the confidence |
 | [`SystemWeightedConfidenceVoter`](contract.md#public-voters) | The vote of `SystemWeightedConfidenceROVER` |
 | [`AcousticVoter`](contract.md#public-voters) | The vote share mixed with an outside score |
-| [`PosteriorVoter`](contract.md#public-voters) | The weighted posterior of a word over all sources |
+| [`PosteriorVoter`](contract.md#public-voters) | The weighted sum of the posteriors of a word over all sources |
+| [`MaxPosteriorVoter`](contract.md#public-voters) | The largest weighted posterior of a word |
 | [`LabelVoter`](contract.md#public-voters) | The vote of `LabelROVER` |
 | [`TotPrecisionVoter`](contract.md#public-voters) | The vote of `TotPrecisionROVER` |
 | [`TagPrecisionVoter`](contract.md#public-voters) | The vote of `TagPrecisionROVER` |

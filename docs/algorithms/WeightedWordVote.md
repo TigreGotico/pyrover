@@ -67,7 +67,7 @@ Reader 1 is right in three cells, and readers 0 and 2 in two. Reader 0 stands be
 - With three sources, the output is always the prediction of the best source. When the other two agree, they have 2 + 1 = 3 points, which is a tie with the 3 points of the best source. Use at least four sources.
 - The points depend on the places only. A source that is much better than the next one gives one point more.
 - The class is not measured on real data. The simulation of [OCR](../domains/ocr.md) does not have it.
-- `WeightedCharVote` of the thesis votes on each character. [Rank weights](../domains/ocr.md#rank-weights) shows a near relative.
+- The vote is on whole predictions. [WeightedCharVote](WeightedCharVote.md) gives the same points to each character.
 
 ## Source
 

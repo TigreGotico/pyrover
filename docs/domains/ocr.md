@@ -45,7 +45,7 @@ print(TwoLevelROVER()(["the 1ong road", "the long r0ad", "the long road"]))   # 
 
 ## Rank weights
 
-Preiß (2022) ranks the engines on a validation set. The best of k engines gives k points, the second k - 1 and the last 1 (section 4.3.3, printed pp. 15 and 16). The thesis has two votes with these points.
+Preiß (2022) ranks the engines on a validation set. The best of k engines gives k points, the second k - 1 and the last 1 (section 4.3.3, printed pp. 15 and 16). The thesis has two votes with these points, and a third vote with no points.
 
 **Whole predictions.** `WeightedWordVote` adds the points of all equal predictions, and the prediction with the most points wins. The output is always the text of one engine. Use it for short texts, such as one word or one number. See [WeightedWordVote](../algorithms/WeightedWordVote.md).
 
@@ -56,7 +56,17 @@ engines = ["x", "y", "x", "y", "y"]                  # engine 0 is the best on t
 print(WeightedWordVote([0, 1, 2, 3, 4])(engines))    # x
 ```
 
-**Characters.** For WeightedCharVote, the thesis brings all predictions to the same length "with the appending of blanks. Then, for each position of the character level, the weighted voting just described takes place" (printed p. 16). pyrover does not have this vote. A `ROVER` on characters with the same points as `weights` is close to it, with one difference: the engine aligns the strings, so one missing character does not move all the later ones to another position.
+**Characters.** `WeightedCharVote` gives the same points to each character position. `CharVote` gives each engine one vote. Both append blanks to bring the texts to one length, and neither aligns them. See [CharVote](../algorithms/CharVote.md) and [WeightedCharVote](../algorithms/WeightedCharVote.md).
+
+```python
+from pyrover import CharVote, WeightedCharVote
+
+numbers = ["176", "116", "118", "118", "118"]          # engine 0 is the best on the validation lines
+print(CharVote()(numbers))                             # 118
+print(WeightedCharVote([0, 1, 2, 3, 4])(numbers))      # 116
+```
+
+The thesis (printed p. 36) concludes that "Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value". One missing character moves all the later ones to another position. A `ROVER` on characters with the points as `weights` aligns the strings first:
 
 ```python
 from pyrover import ROVER
@@ -67,7 +77,7 @@ ranked = ROVER(tokenizer=list, detokenizer="".join, weights=[k - i for i in rang
 print(ranked(lines))   # the long road
 ```
 
-The simulation below measures neither of the two.
+The simulation below measures none of these votes.
 
 ## NaiveBayesROVER
 

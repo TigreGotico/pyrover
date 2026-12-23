@@ -9,7 +9,7 @@ import random
 import sys
 from pathlib import Path
 
-from pyrover import Hypothesis, MajoritySelect, sample_weights
+from pyrover import Hypothesis, MajoritySelect, WeightedAverageSelect, WeightedSumSelect, sample_weights
 from pyrover.bootstrap import paired_bootstrap
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -30,10 +30,10 @@ CORRECT = 0
 
 METHODS = ("first", "majority", "sum normalized", "sum unnormalized", "mean normalized", "mean unnormalized")
 VARIANTS = {
-    "sum normalized": ("sum", True),
-    "sum unnormalized": ("sum", False),
-    "mean normalized": ("mean", True),
-    "mean unnormalized": ("mean", False),
+    "sum normalized": (WeightedSumSelect, True),
+    "sum unnormalized": (WeightedSumSelect, False),
+    "mean normalized": (WeightedAverageSelect, True),
+    "mean unnormalized": (WeightedAverageSelect, False),
 }
 
 
@@ -63,9 +63,9 @@ def errors(seed: int, m: int, setting: str) -> dict[str, list[int]]:
         hyps = [Hypothesis.of([answer]) for answer, _ in samples]
         logprobs = [lp for _, lp in samples]
         picks = {"first": samples[0][0], "majority": MajoritySelect().combine(hyps).values[0]}
-        for name, (aggregate, normalize) in VARIANTS.items():
+        for name, (make, normalize) in VARIANTS.items():
             weights = sample_weights(logprobs, normalize)
-            picks[name] = MajoritySelect(aggregate=aggregate).combine(hyps, weights).values[0]
+            picks[name] = make().combine(hyps, weights).values[0]
         for name in METHODS:
             out[name].append(int(picks[name] != CORRECT))
     return out

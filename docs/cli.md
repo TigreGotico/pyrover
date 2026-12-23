@@ -265,7 +265,7 @@ A dash stands for a ratio that has no value.
 - `--subsets prefix|all` tries the best systems of each size (`prefix`, the default), or every subset of each size (`all`, at most 12 systems).
 - `--grid NAME=V1,V2,...` gives the values of one parameter of the class. Repeat it for more parameters: every combination is tried. A value is read as JSON, so `0.5`, `3`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that is repeated, a name with no values and a name that the class does not take are errors. A value that makes the class fail, for example `gaps=x`, is an error that names the `--grid` values.
 - `--class` is the class to tune. The default is `ROVER`.
-- The errors are counted in the words of the files. The words of an output are the parts of its text between spaces, also for `CharROVER` and `ISRIVote`, which vote on characters.
+- The errors are counted in the words of the files. The words of an output are the parts of its text between spaces, also for `CharROVER`, `ISRIVote`, `CharVote` and `WeightedCharVote`, which vote on characters.
 
 Groups:
 
@@ -277,7 +277,7 @@ Groups:
 
 A run with fewer than 2 groups is an error.
 
-Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER` and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` needs at least four systems, for example `--ks 4,5`: with three, its output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`) and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -371,7 +371,7 @@ $ pyrover classes
 Vote on words
   ROVER                          fiscus1997
   SCTKROVER                      sctk_rover
-  WeightedROVER                  original            weights
+  WeightedROVER                  matusov2006         weights
   MinRiskROVER                   original
   CrowdKitROVER                  pavlichenko2021
   SplitMergeROVER                original
@@ -392,6 +392,7 @@ Vote with confidences, scores or time frames
 
 Networks, N-best lists and language models
   ConfusionNetworkCombination    hoffmeister2006
+  MaxPosteriorCombination        original
   NBestROVER                     stolcke2000         nbest
   LMROVER                        schwenk2000         lm
   LMNetworkROVER                 schwenk2000         lm
@@ -420,6 +421,8 @@ Label sequences
 Characters
   CharROVER                      wemhoener2013
   ISRIVote                       rice1996
+  CharVote                       preiss2022
+  WeightedCharVote               preiss2022          fit
   TwoLevelROVER                  correia2022
 
 Translations
@@ -428,17 +431,19 @@ Translations
 
 Choose one whole source
   MajoritySelect                 wang2022
+  WeightedSumSelect              wang2022
+  WeightedAverageSelect          wang2022
   MBRSelect                      xu2011
-  ConfidenceSelect               original            confidences
+  ConfidenceSelect               preiss2022          confidences
   WeightedWordVote               preiss2022          fit
   SequenceMajorityVoting         li2019              embed
   SequenceMaximumSimilarity      li2019              embed
   RASA                           li2019              embed, fit-unlabelled
   HybridSelect                   original
-  OracleSelect                   original            reference
+  OracleSelect                   matusov2006         reference
 
 Labelled intervals
-  IntervalVote                   original            intervals
+  IntervalVote                   stolcke2019         intervals
   DOVER                          stolcke2019         intervals
   MultiAnchorDOVER               stolcke2019         intervals
   GlobalMappingDOVER             raj2021             intervals
@@ -467,11 +472,11 @@ The needs are:
 The needs tell which command takes a class:
 
 - `combine`: a class with no needs. With `--format ctm`, also a class that needs only `confidences` or `times`. A CTM file with no confidence column makes the confidence classes fail with an error.
-- `inspect`: the classes of `combine` that make a network. So it does not take `MajoritySelect`, `MBRSelect`, `ConfidenceSelect`, `HybridSelect` and `FrameROVER`.
+- `inspect`: the classes of `combine` that make a network. So it does not take `MajoritySelect`, `WeightedSumSelect`, `WeightedAverageSelect`, `MBRSelect`, `ConfidenceSelect`, `HybridSelect`, `CharVote` and `FrameROVER`.
 - `tune`: the classes of `combine`, and a class that needs only `fit`.
 - No command: every other class. Use it from Python.
 
-`CharROVER` and `ISRIVote` are refused for `ctm`: their output holds the space between two words as a token, and a CTM record cannot hold white space.
+`CharROVER`, `ISRIVote`, `CharVote` and `WeightedCharVote` are refused for `ctm`: their output holds the space between two words as a token, and a CTM record cannot hold white space.
 
 `pyrover classes --format F` prints only the classes that `combine` accepts for the format, one on each line, with the source key. `text` and `segments` have the same list.
 
@@ -487,13 +492,17 @@ StarROVER                    shamir_lec05
 IterativeROVER               barton1987
 POAROVER                     lee2002
 ConfusionNetworkCombination  hoffmeister2006
+MaxPosteriorCombination      original
 LabelROVER                   vanhalteren2001
 CharROVER                    wemhoener2013
 ISRIVote                     rice1996
+CharVote                     preiss2022
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
 MultiSkeletonMT              matusov2006
 MajoritySelect               wang2022
+WeightedSumSelect            wang2022
+WeightedAverageSelect        wang2022
 MBRSelect                    xu2011
 HybridSelect                 original
 ```
@@ -514,16 +523,19 @@ AvgConfidenceROVER           fiscus1997
 MaxConfidenceROVER           fiscus1997
 FrameROVER                   hoffmeister2006
 ConfusionNetworkCombination  hoffmeister2006
+MaxPosteriorCombination      original
 LabelROVER                   vanhalteren2001
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
 MultiSkeletonMT              matusov2006
 MajoritySelect               wang2022
+WeightedSumSelect            wang2022
+WeightedAverageSelect        wang2022
 MBRSelect                    xu2011
-ConfidenceSelect             original
+ConfidenceSelect             preiss2022
 HybridSelect                 original
 ```
 
-`LabelROVER` is the majority vote. Its weighted subclasses need a fit, so only `tune` runs them. For `LabelROVER`, each system must have every item, and the items must have the same number of words in every system. `LabelROVER` takes no `--weights`.
+`LabelROVER` is the majority vote. Its weighted subclasses need a fit, so only `tune` runs them. For `LabelROVER`, each system must have every item, and the items must have the same number of words in every system. `LabelROVER`, `MajoritySelect` and `CharVote` take no `--weights`. `WeightedSumSelect` is the majority vote with weights.
 
 An error for a refused class names its needs and lists the accepted classes. The error for a class name that does not exist names the closest class, when one is close.

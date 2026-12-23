@@ -133,6 +133,7 @@ The rows are in reading order.
 | Class | What you get there | Needs |
 | :--- | :--- | :--- |
 | [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors | — |
+| [MaxPosteriorCombination](algorithms/MaxPosteriorCombination.md) | Alignment of confusion networks. The word with the largest single posterior wins | — |
 | [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights | `nbest` |
 | [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format | `lm` |
 | [LMNetworkROVER](algorithms/LMNetworkROVER.md) | An n-gram model chooses on the whole network. The vote counts only break its ties | `lm` |
@@ -170,7 +171,9 @@ The rows are in reading order.
 | :--- | :--- | :--- |
 | [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text | — |
 | [ISRIVote](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program on characters | — |
-| [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open | — |
+| [CharVote](algorithms/CharVote.md) | A vote on each character position, with no alignment | — |
+| [WeightedCharVote](algorithms/WeightedCharVote.md) | The vote on each character position, with points from a ranking of the sources | `fit` |
+| [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open. The paper aligns to the right; the default alignment is original to pyrover | — |
 
 #### Translations
 
@@ -185,7 +188,9 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 
 | Class | What you get there | Needs |
 | :--- | :--- | :--- |
-| [MajoritySelect](algorithms/MajoritySelect.md) | The answer with the most summed weight | — |
+| [MajoritySelect](algorithms/MajoritySelect.md) | The answer that most sources give | — |
+| [WeightedSumSelect](algorithms/WeightedSumSelect.md) | The answer with the largest summed weight | — |
+| [WeightedAverageSelect](algorithms/WeightedAverageSelect.md) | The answer with the largest mean weight | — |
 | [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources | — |
 | [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight | `confidences` |
 | [WeightedWordVote](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources | `fit` |

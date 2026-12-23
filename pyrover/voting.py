@@ -65,6 +65,8 @@ class Voter:
     tie_break: tuple[str, ...] = ("score", "weight", "order")
 
     def __init__(self, tie_break: tuple[str, ...] | None = None):
+        if isinstance(tie_break, str):
+            raise TypeError(f"tie_break is a sequence of keys, got the text {tie_break!r}")
         if tie_break is not None:
             self.tie_break = tuple(tie_break)
 

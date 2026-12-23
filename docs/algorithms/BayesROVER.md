@@ -131,4 +131,4 @@ With `by="source"`:
 
 ## Source
 
-Key `original`: the vote is Eq. 14 of Zhang et al. (2016), key `zhang2016` in [sources](../sources.md), pages 13 and 14. The count on a development set and the add-one smoothing are original to pyrover. BAYCOM is `sankar2005` (not read).
+Key `original`: the vote is Eq. 14 of Zhang et al. (2016), key `zhang2016` in [sources](../sources.md), pages 13 and 14. The count on a development set and the add-one smoothing are original to pyrover. Background: Dawid and Skene (1979, `dawid1979`, Eq. 1.1, p. 21, and Case 1, pp. 22 and 23) count error rates on known answers and then use the theorem of Bayes, with one rate for each pair of a true and a given answer. This class has one accuracy for each source. [NaiveBayesROVER](NaiveBayesROVER.md) has a rate for each pair. BAYCOM is `sankar2005` (not read).
