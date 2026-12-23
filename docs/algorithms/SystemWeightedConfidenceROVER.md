@@ -112,7 +112,7 @@ WER in percent on the test part, pooled over the 20 seeds. A difference is the c
 - In "equal", the chosen weights are worse than unit weights: +0.014 points at a correlation of 0, interval [+0.003, +0.025], and +0.008 points at 0.5, interval [+0.002, +0.015].
 - In "two noise", the search rarely lowers both weights of the two sources with random confidence. It does so in at most 1 of 20 seeds in each cell.
 
-A correction for the nine cells uses the errors of each seed: an exact two-sided sign-flip test on the 20 differences, at the Bonferroni level 0.05/9. No difference against `MaxConfidenceROVER` passes it, and the smallest p is 0.027. Against unit weights, the two gains in "one good" at correlations of 0.2 and 0.5 pass it, with p below 0.00001, and no other cell passes.
+A correction for the nine cells uses the errors of each seed: an exact two-sided sign-flip test on the 20 differences, at the Bonferroni level 0.05/9. No difference against `MaxConfidenceROVER` passes it, and the smallest p is 0.027. Against unit weights, the two gains in "one good" at correlations of 0.2 and 0.5 pass it, with p below 0.00001, and no other cell passes. Two cells against unit weights cannot pass: in "equal", only 6 seeds differ from 0 at a correlation of 0.2 and 7 at 0.5, so the smallest p that this test can give there is 0.0312 and 0.0156.
 
 ## Limits
 

@@ -71,84 +71,133 @@ The rows are in reading order.
 | Page | What you get there |
 | :--- | :--- |
 | [Concepts](concepts.md) | The words that all pages use, with one example from the sources to the output |
-| [ROVER](algorithms/ROVER.md) | The frequency vote: the base class and its parameters |
 | [Command line](cli.md) | `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` on files |
 | [Readers and joins](io.md) | Segment files, Vosk JSON, word lists, CTM and RTTM files, hOCR and ALTO text, and `union_segments`, `join_segments` and `cut` |
 
-### Choose a class: the sources are plain text
+### Classes by family
 
-| Page | What you get there |
+**Start with `ROVER`, the first row.** The table [above](#which-class-to-start-with) tells when another class is better. `pyrover.catalogue()` holds the same groups, and `pyrover classes` prints them.
+
+"Needs" names what the class cannot work without. A class with no needs takes plain strings. Some classes also take what a fit learns as an argument, for example the `accuracies` of `BayesROVER`.
+
+| Need | What the class cannot work without |
 | :--- | :--- |
-| [WeightedROVER](algorithms/WeightedROVER.md) | The frequency vote with source weights |
-| [MinRiskROVER](algorithms/MinRiskROVER.md) | The candidate with the lowest expected edit distance to the others |
-| [CrowdKitROVER](algorithms/CrowdKitROVER.md) | The ROVER of Crowd-Kit, with weights and minimum risk |
-| [SplitMergeROVER](algorithms/SplitMergeROVER.md) | The Crowd-Kit vote with a repair of split and merged words |
-| [LVROVER](algorithms/LVROVER.md) | A vote on the token count, positional alignment and a vote with a lexicon check |
-| [StarROVER](algorithms/StarROVER.md) | Centre-star alignment: each source is aligned to the most central source |
-| [IterativeROVER](algorithms/IterativeROVER.md) | A base alignment, refined by the realignment of each source with the others |
-| [POAROVER](algorithms/POAROVER.md) | Partial order alignment and the heaviest-link consensus path |
+| `confidences` | a confidence on each token |
+| `times` | a start and an end on each token |
+| `nbest` | N-best lists as sources |
+| `intervals` | labelled intervals as sources |
+| `weights` | one weight for each source |
+| `system_weights` | the system weights, alpha and null_conf |
+| `classes` | a definition of the token classes |
+| `lm` | a language model |
+| `embed` | an embedding function |
+| `scorer` | a function that scores the candidates |
+| `fit` | a fit on items with references |
+| `fit-unlabelled` | a fit on items without references |
+| `reference` | the reference of each item |
 
-### Choose a class: the sources have confidences, scores or times
+#### Vote on words
 
-| Page | What you get there |
-| :--- | :--- |
-| [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md) | Vote share and average confidence |
-| [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md) | Vote share and maximum confidence |
-| [SystemWeightedConfidenceROVER](algorithms/SystemWeightedConfidenceROVER.md) | Vote share and confidences with one weight for each system |
-| [SCTKROVER](algorithms/SCTKROVER.md) | The methods of the SCTK `rover` program |
-| [TimeROVER](algorithms/TimeROVER.md) | Alignment by word times, as in `rover -T` |
-| [FrameROVER](algorithms/FrameROVER.md) | No alignment: the cheapest path through the timed words of all sources, by the vote in each time frame |
-| [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors |
-| [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights |
-| [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format |
-| [LMNetworkROVER](algorithms/LMNetworkROVER.md) | An n-gram model chooses on the whole network. The vote counts only break its ties |
-| [LMSearchROVER](algorithms/LMSearchROVER.md) | The votes and an n-gram model score each path together |
-| [AcousticROVER](algorithms/AcousticROVER.md) | Vote share and an outside score of each candidate, such as a forced-alignment likelihood |
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [ROVER](algorithms/ROVER.md) | The frequency vote: the base class and its parameters | — |
+| [SCTKROVER](algorithms/SCTKROVER.md) | The methods of the SCTK `rover` program | — |
+| [WeightedROVER](algorithms/WeightedROVER.md) | The frequency vote with source weights | `weights` |
+| [MinRiskROVER](algorithms/MinRiskROVER.md) | The candidate with the lowest expected edit distance to the others | — |
+| [CrowdKitROVER](algorithms/CrowdKitROVER.md) | The ROVER of Crowd-Kit, with weights and minimum risk | — |
+| [SplitMergeROVER](algorithms/SplitMergeROVER.md) | The Crowd-Kit vote with a repair of split and merged words | — |
+| [LVROVER](algorithms/LVROVER.md) | A vote on the token count, positional alignment and a vote with a lexicon check | — |
 
-### Choose a class: learn how good each source is
+#### Vote on another alignment
 
-| Page | What you get there |
-| :--- | :--- |
-| [BayesROVER](algorithms/BayesROVER.md) | One accuracy for each source, counted on a development set with references |
-| [ClassAwareROVER](algorithms/ClassAwareROVER.md) | One accuracy for each source and class of word, counted on a development set |
-| [NaiveBayesROVER](algorithms/NaiveBayesROVER.md) | The vote of Boschetti et al. for OCR: P(key of each source given the true key), counted on items with a reference |
-| [IROVER](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate of each slot |
-| [AgreementROVER](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources, with no references |
-| [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | Accuracies that EM learns with no references, and its limit with sources that share errors |
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [StarROVER](algorithms/StarROVER.md) | Centre-star alignment: each source is aligned to the most central source | — |
+| [IterativeROVER](algorithms/IterativeROVER.md) | A base alignment, refined by the realignment of each source with the others | — |
+| [POAROVER](algorithms/POAROVER.md) | Partial order alignment and the heaviest-link consensus path | — |
+| [TimeROVER](algorithms/TimeROVER.md) | Alignment by word times, as in `rover -T` | `times` |
 
-### Choose a class: labels, characters, translations and intervals
+#### Vote with confidences, scores or time frames
 
-| Page | What you get there |
-| :--- | :--- |
-| [LabelROVER](algorithms/LabelROVER.md) | Majority vote of aligned label sequences |
-| [TotPrecisionROVER](algorithms/TotPrecisionROVER.md) | Each source votes with its accuracy |
-| [TagPrecisionROVER](algorithms/TagPrecisionROVER.md) | Each source votes with its precision on the tag that it proposes |
-| [PrecisionRecallROVER](algorithms/PrecisionRecallROVER.md) | The precision for the proposed tag, and 1 minus the recall for each other candidate |
-| [TagPairROVER](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag given the two tags. A tag that no source proposed can win |
-| [WPDVROVER](algorithms/WPDVROVER.md) | The probability of each tag given each subset of the source tags, weighted by the size of the subset |
-| [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text |
-| [ISRIVote](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program on characters |
-| [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open |
-| [ConsensusMT](algorithms/ConsensusMT.md) | Translations reordered to a skeleton, then aligned and voted |
-| [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) | Every translation is the skeleton once, and the consensus closest to the sources wins |
-| [IntervalVote](algorithms/IntervalVote.md) | A vote on labelled intervals of a continuous axis, with labels in one space |
-| [DOVER](algorithms/DOVER.md) | The interval vote after a mapping of anonymous labels, as in speaker diarization |
-| [DOVERLap](algorithms/DOVERLap.md) | The mapping of all sources at once, and a vote that keeps several labels in one region |
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md) | Vote share and average confidence | `confidences` |
+| [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md) | Vote share and maximum confidence | `confidences` |
+| [SystemWeightedConfidenceROVER](algorithms/SystemWeightedConfidenceROVER.md) | Vote share and confidences with one weight for each system | `confidences`, `system_weights` |
+| [FrameROVER](algorithms/FrameROVER.md) | No alignment: the cheapest path through the timed words of all sources, by the vote in each time frame | `times` |
+| [AcousticROVER](algorithms/AcousticROVER.md) | Vote share and an outside score of each candidate, such as a forced-alignment likelihood | `scorer` |
 
-### Choose one whole source
+#### Networks, N-best lists and language models
+
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors | — |
+| [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights | `nbest` |
+| [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format | `lm` |
+| [LMNetworkROVER](algorithms/LMNetworkROVER.md) | An n-gram model chooses on the whole network. The vote counts only break its ties | `lm` |
+| [LMSearchROVER](algorithms/LMSearchROVER.md) | The votes and an n-gram model score each path together | `lm` |
+| [OracleROVER](algorithms/OracleROVER.md) | The path through the network with the fewest errors against a reference: a bound | `reference` |
+
+#### Learn how good each source is
+
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [BayesROVER](algorithms/BayesROVER.md) | One accuracy for each source, counted on a development set with references | `fit` |
+| [ClassAwareROVER](algorithms/ClassAwareROVER.md) | One accuracy for each source and class of word, counted on a development set | `classes`, `fit` |
+| [NaiveBayesROVER](algorithms/NaiveBayesROVER.md) | The vote of Boschetti et al. for OCR: P(key of each source given the true key), counted on items with a reference | `fit` |
+| [IROVER](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate of each slot | `fit` |
+| [AgreementROVER](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources, with no references | `fit-unlabelled` |
+| [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | Accuracies that EM learns with no references, and its limit with sources that share errors | `fit-unlabelled` |
+
+#### Label sequences
+
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [LabelROVER](algorithms/LabelROVER.md) | Majority vote of aligned label sequences | — |
+| [TotPrecisionROVER](algorithms/TotPrecisionROVER.md) | Each source votes with its accuracy | `fit` |
+| [TagPrecisionROVER](algorithms/TagPrecisionROVER.md) | Each source votes with its precision on the tag that it proposes | `fit` |
+| [PrecisionRecallROVER](algorithms/PrecisionRecallROVER.md) | The precision for the proposed tag, and 1 minus the recall for each other candidate | `fit` |
+| [TagPairROVER](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag given the two tags. A tag that no source proposed can win | `fit` |
+| [WPDVROVER](algorithms/WPDVROVER.md) | The probability of each tag given each subset of the source tags, weighted by the size of the subset | `fit` |
+
+#### Characters
+
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text | — |
+| [ISRIVote](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program on characters | — |
+| [TwoLevelROVER](algorithms/TwoLevelROVER.md) | A word vote, then a character vote in each slot that the word vote leaves open | — |
+
+#### Translations
+
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [ConsensusMT](algorithms/ConsensusMT.md) | Translations reordered to a skeleton, then aligned and voted | — |
+| [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) | Every translation is the skeleton once, and the consensus closest to the sources wins | — |
+
+#### Choose one whole source
 
 The output of these classes is one source, not a new word string. `HybridSelect` can also give the output of a vote.
 
-| Page | What you get there |
-| :--- | :--- |
-| [MajoritySelect](algorithms/MajoritySelect.md) | The answer with the most summed weight |
-| [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources |
-| [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight |
-| [WeightedWordVote](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources |
-| [SequenceMajorityVoting](algorithms/SequenceMajorityVoting.md) | The source that is closest to the mean of all sources in an embedding space |
-| [SequenceMaximumSimilarity](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources |
-| [RASA](algorithms/RASA.md) | The mean embedding weighted by the reliability of each source, learned from many items with no references |
-| [HybridSelect](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else a choice |
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [MajoritySelect](algorithms/MajoritySelect.md) | The answer with the most summed weight | — |
+| [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources | — |
+| [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight | `confidences` |
+| [WeightedWordVote](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources | `fit` |
+| [SequenceMajorityVoting](algorithms/SequenceMajorityVoting.md) | The source that is closest to the mean of all sources in an embedding space | `embed` |
+| [SequenceMaximumSimilarity](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources | `embed` |
+| [RASA](algorithms/RASA.md) | The mean embedding weighted by the reliability of each source, learned from many items with no references | `embed`, `fit-unlabelled` |
+| [HybridSelect](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else a choice | — |
+| [OracleSelect](algorithms/OracleSelect.md) | The source with the fewest errors against a reference: a bound | `reference` |
+
+#### Labelled intervals
+
+| Class | What you get there | Needs |
+| :--- | :--- | :--- |
+| [IntervalVote](algorithms/IntervalVote.md) | A vote on labelled intervals of a continuous axis, with labels in one space | `intervals` |
+| [DOVER](algorithms/DOVER.md) | The interval vote after a mapping of anonymous labels, as in speaker diarization | `intervals` |
+| [DOVERLap](algorithms/DOVERLap.md) | The mapping of all sources at once, and a vote that keeps several labels in one region | `intervals` |
 
 ### Recipes for one kind of token
 
@@ -189,8 +238,6 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [Translation edit rate](ter.md) | `ter`, the edit rate with shifts of blocks of words |
 | [Confidence intervals](evaluation.md) | Bootstrap intervals for the WER, and the paired bootstrap for two systems |
 | [Diagnostics](diagnostics.md) | `agreement`, `error_overlap` and `contested` tell why a combination helps or not |
-| [OracleROVER](algorithms/OracleROVER.md) | The path through the network with the fewest errors against a reference: a bound |
-| [OracleSelect](algorithms/OracleSelect.md) | The source with the fewest errors against a reference: a bound |
 
 ### Evidence
 

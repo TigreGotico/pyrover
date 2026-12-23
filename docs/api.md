@@ -255,7 +255,7 @@ Give policies to `ROVER(policies=[...])`.
 
 | Name | What it does |
 | :--- | :--- |
-| [`catalogue`](contract.md#7-rover-pyroverroverpy) | The name of each algorithm class with the key of its source |
+| [`catalogue`](contract.md#7-rover-pyroverroverpy) | Each algorithm class with its source, its family, its needs and one line of text |
 | [`describe`](contract.md#6-result-pyroverresultpy) | The class, the version and the settings of an engine, ready for JSON |
 | [`__version__`](cli.md) | The version string, as `pyrover --version` prints it |
 | [`sim.simulate`](shared-errors.md#method) | Makes synthetic sources from a reference |

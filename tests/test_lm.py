@@ -26,7 +26,6 @@ from pyrover import (
     ProgressiveAligner,
     ReliabilityVoter,
     SplitMergeCost,
-    catalogue,
     describe,
 )
 from pyrover.rover import ROVER as RoverClass
@@ -515,10 +514,9 @@ def test_the_example_of_the_docs_runs_as_written():
     assert total(["I", "want", "do", "go"]) == pytest.approx(-3.4)
 
 
-def test_catalogue_and_exports():
+def test_exports():
     import pyrover
 
-    assert [catalogue()[c.__name__] for c in CLASSES] == ["schwenk2000", "schwenk2000", "original"]
     for name in ("LM", "ArpaLM", "LMROVER", "LMNetworkROVER", "LMSearchROVER"):
         assert name in pyrover.__all__
 

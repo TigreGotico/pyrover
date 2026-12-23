@@ -383,16 +383,20 @@ def test_the_cells_that_pass_a_correction_for_nine_comparisons():
             sums = {s: sums.get(s - d, 0) + sums.get(s + d, 0) for s in {t + e for t in sums for e in (d, -d)}}
         return sum(n for s, n in sums.items() if abs(s) >= abs(sum(differences))) / 2 ** len(differences)
 
-    p = {}
+    p, smallest = {}, {}
     for scenario, cells in results.load("system-weights")["scenarios"].items():
         for c, cell in cells.items():
             errors = cell["seed_errors"]
             for other in ("MaxConfidenceROVER", "unit weights"):
-                p[other, scenario, c] = sign_flip([a - b for a, b in zip(errors["SystemWeightedConfidenceROVER"], errors[other])])
+                differences = [a - b for a, b in zip(errors["SystemWeightedConfidenceROVER"], errors[other])]
+                p[other, scenario, c] = sign_flip(differences)
+                smallest[other, scenario, c] = 2 / 2 ** sum(d != 0 for d in differences)  # all differences on one side
     assert {key for key, value in p.items() if value < 0.05 / 9} == {
         ("unit weights", "one good", "0.2"), ("unit weights", "one good", "0.5")}
     assert max(p["unit weights", "one good", c] for c in ("0.2", "0.5")) < 0.00001
     assert round(min(v for key, v in p.items() if key[0] == "MaxConfidenceROVER"), 3) == 0.027
+    assert {key: value for key, value in smallest.items() if value >= 0.05 / 9} == {
+        ("unit weights", "equal", "0.2"): 2 / 2**6, ("unit weights", "equal", "0.5"): 2 / 2**7}
 
 
 # ---- the fuzz ------------------------------------------------------------------------------------------------

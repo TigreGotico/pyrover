@@ -250,7 +250,7 @@ The prompt does not give the weights or the number of sources for each form. Add
 
 ### What to expect
 
-pyrover has no measurement of `Arbitrate` with a language model or any other judge. Ma et al. 2024 (arXiv:2409.09554v2) measured zero-shot correction of recognised speech with GPT-4, on whole sentences. No result below is for spans.
+pyrover has no measurement of `Arbitrate` with a language model or any other judge. Ma et al. 2024 (arXiv:2409.09554v2, key `ma2024` in [sources](sources.md)) measured zero-shot correction of recognised speech with GPT-4, on whole sentences. No result below is for spans.
 
 Several recognisers (Table XI, LibriSpeech test other): the input is a list of five hypotheses from two recognisers. The baseline is ROVER on that list. "Closest" lets GPT-4 write freely, then takes the hypothesis of the list with the smallest edit distance to the reply. "Free" keeps the reply.
 

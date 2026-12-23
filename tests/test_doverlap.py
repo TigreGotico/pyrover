@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
 from helpers import bench, close
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.intervals import (
@@ -463,11 +462,6 @@ def test_max_tuples_limits_the_size_of_the_cost_tensor():
 def test_bad_parameters_raise(kwargs):
     with pytest.raises(ValueError):
         DOVERLap(**kwargs).combine([L((0, 5, "a"))])
-
-
-def test_the_catalogue_and_the_package_export_dover_lap():
-    assert pyrover.catalogue()["DOVERLap"] == "raj2021"
-    assert pyrover.DOVERLap is DOVERLap and "DOVERLap" in pyrover.__all__
 
 
 def test_the_example_of_the_docs_runs_as_written():

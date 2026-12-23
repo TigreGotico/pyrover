@@ -15,8 +15,9 @@ import pytest
 import pyrover
 import pyrover.cli as cli
 from pyrover import tune
-from pyrover.cli import _fit_probe, _grid, _params, _parser, accepted_classes, fit_classes, main, _probe
-from pyrover.io import read_ctm, read_segments, write_ctm
+from pyrover.algorithms import FAMILIES, Algorithm, catalogue
+from pyrover.cli import _grid, _params, _parser, accepted_classes, fit_classes, main
+from pyrover.io import read_ctm, read_segments
 from pyrover.version import VERSION_STR
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "cli.md"
@@ -160,17 +161,23 @@ def test_unknown_class(abc, capsys):
     assert "unknown class NoSuchROVER" in err
 
 
-@pytest.mark.parametrize("name", ["IROVER", "BayesROVER", "WeightedROVER", "LMROVER", "LMNetworkROVER", "LMSearchROVER", "AvgConfidenceROVER", "TimeROVER", "FrameROVER", "DOVER"])
-def test_class_that_needs_a_fit_or_an_argument(abc, capsys, name):
+@pytest.mark.parametrize("name, needs, advice", [
+    ("IROVER", "a fit on items with references", "pyrover tune runs it, or use it from Python"),
+    ("AgreementROVER", "a fit on items without references", "use it from Python"),
+    ("ClassAwareROVER", "a definition of the token classes and a fit on items with references", "use it from Python"),
+    ("WeightedROVER", "one weight for each source", "use it from Python"),
+    ("LMROVER", "a language model", "use it from Python"),
+    ("RASA", "an embedding function and a fit on items without references", "use it from Python"),
+    ("AcousticROVER", "a function that scores the candidates", "use it from Python"),
+    ("OracleSelect", "the reference of each item", "use it from Python"),
+    ("NBestROVER", "N-best lists as sources", "use it from Python"),
+    ("DOVER", "labelled intervals as sources", "use it from Python"),
+    ("MaxConfidenceROVER", "a confidence on each token", "use --format ctm, with a file that has them"),
+    ("FrameROVER", "a start and an end on each token", "use --format ctm, with a file that has them"),
+])
+def test_a_refused_class_names_its_needs(abc, capsys, name, needs, advice):
     err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", name))
-    assert f"class {name} cannot combine text input: it needs a fit or an argument" in err
-    assert "output does not fit the format" not in err
-
-
-@pytest.mark.parametrize("name", ["SequenceMajorityVoting", "SequenceMaximumSimilarity", "RASA"])
-def test_a_missing_argument_is_named_without_the_class_of_the_constructor(abc, capsys, name):
-    err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", name))
-    assert f"class {name} cannot" in err and "(missing 1 required positional argument: 'embed')" in err
+    assert err.startswith(f"pyrover: error: class {name} needs {needs}: {advice}; accepted classes for text: ROVER, ")
 
 
 def test_missing_file(abc, capsys):
@@ -294,8 +301,35 @@ def test_inspect_item_by_segment_and_ctm_key(tmp_path, capsys):
 
 def test_inspect_errors(abc, capsys):
     error_line(*run(capsys, "inspect", abc / "a.txt", abc / "b.txt", "--item", "9"))
-    err = error_line(*run(capsys, "inspect", abc / "a.txt", abc / "b.txt", "--item", "1", "--class", "MBRSelect"))
-    assert "no network" in err
+
+
+@pytest.mark.parametrize("fmt, name", [(fmt, name) for fmt in ("text", "segments", "ctm") for name in catalogue()])
+def test_inspect_takes_the_classes_that_make_a_network(tmp_path, capsys, fmt, name):
+    write(tmp_path, **{k.replace(".", "_"): v for k, v in ALL_INPUT[fmt].items()})
+    item = {"text": "1", "segments": "k@0.0", "ctm": "m1:1"}[fmt]
+    code, out, err = run(capsys, "inspect", *(tmp_path / k for k in ALL_INPUT[fmt]), "--format", fmt, "--item", item, "--class", name)
+    accepted = (CTM_SET if fmt == "ctm" else TEXT_SET) - NO_NETWORK
+    if name in accepted:
+        assert (code, err) == (0, "") and "slot 0: " in out
+        return
+    assert (error_line(code, out, err).startswith(f"pyrover: error: class {name} makes no network to inspect;")) == (name in NO_NETWORK)
+    assert set(err.split(f"accepted classes for {fmt}: ")[1].strip().split(", ")) == accepted
+
+
+def test_the_help_and_the_docs_of_inspect_name_the_classes(capsys):
+    shown = re.sub(r"\s+", "", run(capsys, "inspect", "--help")[1])
+    assert "MinRiskROVER" in shown and "TimeROVER" in shown
+    assert not any(name in shown for name in NO_NETWORK)
+    bullet = next(l for l in DOC.read_text(encoding="utf-8").splitlines() if l.startswith("- `inspect`: "))
+    assert set(re.findall(r"`(\w+)`", bullet.split("does not take")[1])) == CTM_SET & NO_NETWORK
+
+
+@pytest.mark.parametrize("fmt", ["text", "ctm"])
+def test_combine_names_tune_for_each_class_with_a_fit(tmp_path, capsys, fmt):
+    write(tmp_path, **{k.replace(".", "_"): v for k, v in ALL_INPUT[fmt].items()})
+    for name in FIT_SET:
+        err = error_line(*run(capsys, "combine", *(tmp_path / k for k in ALL_INPUT[fmt]), "--format", fmt, "--class", name))
+        assert "a fit on items with references: pyrover tune runs it, or use it from Python;" in err, name
 
 
 # diagnose
@@ -332,55 +366,47 @@ def test_diagnose_source_item_not_in_reference(tmp_path, capsys):
 
 # classes and version
 
-def probe_ok(name, hyps):
-    try:
-        result = getattr(pyrover, name)().combine(hyps)
-        if hyps is TIMED:
-            write_ctm(os.devnull, {("probe", "1"): result.tokens})
-    except Exception:
-        return False
-    return True
-
-
-PLAIN = ["the cat sat", "the cat sad"]
-TIMED = [
-    pyrover.Hypothesis((pyrover.Token("the", 0.0, 0.3, 0.9), pyrover.Token("cat", 0.3, 0.6, 0.9))),
-    pyrover.Hypothesis((pyrover.Token("the", 0.0, 0.3, 0.8), pyrover.Token("hat", 0.3, 0.6, 0.7))),
-]
 TEXT_SET = {
     "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "POAROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
     "ConfusionNetworkCombination", "LabelROVER", "CharROVER", "ISRIVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRSelect", "MajoritySelect", "HybridSelect",
+}
+NO_NETWORK = {
+    "MajoritySelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
+    "RASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "DOVERLap",
 }
 # CharROVER and ISRIVote write the space between two words as a token, which a CTM record cannot hold
 CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "FrameROVER", "ConfidenceSelect"}
 
 
-@pytest.mark.parametrize("fmt, hyps, expected", [("text", PLAIN, TEXT_SET), ("segments", PLAIN, TEXT_SET), ("ctm", TIMED, CTM_SET)])
-def test_accepted_classes_follow_the_rule(fmt, hyps, expected):
-    rule = {name: source for name, source in pyrover.catalogue().items() if probe_ok(name, hyps)}
-    assert accepted_classes(fmt) == rule
+@pytest.mark.parametrize("fmt, expected", [("text", TEXT_SET), ("segments", TEXT_SET), ("ctm", CTM_SET)])
+def test_accepted_classes(fmt, expected):
     # by hand: these classes build with no argument and need no fit
-    assert set(rule) == expected
+    assert set(accepted_classes(fmt)) == expected
 
 
 def test_char_rover_is_refused_for_ctm_because_a_record_has_no_white_space(tmp_path, capsys):
-    reason = _probe(True)[1]["CharROVER"]
-    assert "white space" in reason and "' '" in reason
-    assert "CharROVER" in accepted_classes("text") and "CharROVER" in accepted_classes("segments")
     write(tmp_path, a_ctm="m1 1 0.00 0.30 the 0.90\n", b_ctm="m1 1 0.00 0.30 the 0.80\n")
-    code, _, err = run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm", "--format", "ctm", "--class", "CharROVER")
-    assert code != 0 and "class CharROVER cannot combine ctm input" in err and ", or its output does not fit the format (" in err and "white space" in err
+    err = error_line(*run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm", "--format", "ctm", "--class", "CharROVER"))
+    assert "class CharROVER cannot write ctm: the space between two words is a token of its output" in err
     assert "TwoLevelROVER" in err.split("accepted classes for ctm:")[1]
 
 
-def test_classes_command(capsys):
+@pytest.mark.parametrize("fmt, expected", [("text", TEXT_SET), ("segments", TEXT_SET), ("ctm", CTM_SET)])
+def test_classes_of_a_format_have_one_line_each(capsys, fmt, expected):
+    code, out, _ = run(capsys, "classes", "--format", fmt)
+    assert code == 0
+    assert [l.split() for l in out.splitlines()] == [[name, a.source] for name, a in catalogue().items() if name in expected]
+
+
+def test_classes_without_a_format_prints_every_class_in_its_family(capsys):
     code, out, _ = run(capsys, "classes")
     assert code == 0
-    assert [l.split() for l in out.splitlines()] == [[n, s] for n, s in accepted_classes().items()]
-    assert ["ROVER", "fiscus1997"] in [l.split() for l in out.splitlines()]
-    code, out, _ = run(capsys, "classes", "--format", "ctm")
-    assert [l.split()[0] for l in out.splitlines()] == [n for n in pyrover.catalogue() if n in CTM_SET]
-    assert ["MaxConfidenceROVER", "fiscus1997"] in [l.split() for l in out.splitlines()]
+    blocks = [block.splitlines() for block in out.split("\n\n")]
+    assert [block[0] for block in blocks] == list(FAMILIES.values())
+    assert [l.split()[0] for block in blocks for l in block[1:]] == list(catalogue())
+    assert blocks[0][1].split() == ["ROVER", "fiscus1997"]
+    assert blocks[0][3].split() == ["WeightedROVER", "original", "weights"]
+    assert ["RASA", "li2019", "embed,", "fit-unlabelled"] in [l.split() for l in blocks[8]]
 
 
 def test_combine_help_lists_the_classes(capsys):
@@ -428,7 +454,7 @@ def test_doc_examples(tmp_path, capsys, monkeypatch):
             assert out == rest, first
             assert err == (following if following.startswith("pyrover: warning: ") else ""), first
             ran += 1
-    assert ran == 15
+    assert ran == 16
 
 
 # classes that need confidences or times
@@ -445,7 +471,7 @@ def test_confidence_class_on_ctm(tmp_path, capsys):
 
 def test_confidence_class_on_text_names_the_reason(abc, capsys):
     err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", "MaxConfidenceROVER"))
-    assert "confidences or times" in err and "accepted classes for text" in err
+    assert "needs a confidence on each token: use --format ctm" in err
     assert "MaxConfidenceROVER" not in err.split("accepted classes for text:")[1]
 
 
@@ -595,10 +621,10 @@ def test_mbr_select_on_ctm_keeps_the_times_and_confidences_of_the_chosen_file(tm
 
 def test_refusal_names_the_reason_and_the_format(abc, capsys):
     err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", "IROVER"))
-    assert "(IROVER needs fit)" in err and "accepted classes for text:" in err
+    assert "class IROVER needs a fit on items with references: pyrover tune runs it, or use it from Python" in err and "accepted classes for text:" in err
     write(abc, a_ctm="m1 1 0.0 0.3 a\n")
     err = error_line(*run(capsys, "combine", abc / "a.ctm", "--format", "ctm", "--class", "IROVER"))
-    assert "(IROVER needs fit)" in err and "accepted classes for ctm:" in err
+    assert "class IROVER needs a fit on items with references: pyrover tune runs it, or use it from Python" in err and "accepted classes for ctm:" in err
     err = error_line(*run(capsys, "combine", abc / "a.ctm", "--format", "ctm", "--class", "NoSuch"))
     assert "accepted classes for ctm:" in err
 
@@ -642,13 +668,13 @@ def test_label_rover_votes_by_position_and_refuses_unequal_lengths(tmp_path, cap
 @pytest.mark.parametrize("fmt", ["text", "segments", "ctm"])
 def test_only_label_rover_takes_no_weights(fmt):
     # by hand: LabelROVER weighs the sources by their qualities, every other accepted class takes source weights
-    assert set(_probe(fmt == "ctm")[2]) == {"LabelROVER"}
+    assert {name for name, a in accepted_classes(fmt).items() if not a.takes_weights} == {"LabelROVER"}
 
 
 def test_weights_with_a_class_that_takes_none_is_one_line(tmp_path, capsys):
     write(tmp_path, a_txt="DT NN\n", b_txt="DT JJ\n")
     err = error_line(*run(capsys, "combine", tmp_path / "a.txt", tmp_path / "b.txt", "--class", "LabelROVER", "--weights", "1,2"))
-    assert "class LabelROVER takes no --weights (" in err
+    assert err == "pyrover: error: class LabelROVER takes no --weights\n"
 
 
 # tune
@@ -886,10 +912,10 @@ def test_tune_a_bad_value_of_a_parameter_is_one_line(tri, capsys):
 
 
 @pytest.mark.parametrize("name, reason", [
-    ("DawidSkeneROVER", "cannot be tuned"),
-    ("WeightedROVER", "cannot be tuned"),
-    ("AvgConfidenceROVER", "confidences or times"),
-    ("OracleROVER", "cannot be tuned"),
+    ("DawidSkeneROVER", "class DawidSkeneROVER needs a fit on items without references: use it from Python"),
+    ("WeightedROVER", "class WeightedROVER needs one weight for each source: use it from Python"),
+    ("AvgConfidenceROVER", "class AvgConfidenceROVER needs a confidence on each token: use --format ctm"),
+    ("OracleROVER", "class OracleROVER needs the reference of each item: use it from Python"),
     ("NoSuchROVER", "unknown class NoSuchROVER"),
 ])
 def test_tune_refused_class(tri, capsys, name, reason):
@@ -964,29 +990,13 @@ FIT_SET = {
 }
 
 
-def probe_fits(name, hyps):
-    train = [[pyrover.Hypothesis.of("the cat sat"), pyrover.Hypothesis.of("the cat sad")], [pyrover.Hypothesis.of("a b c"), pyrover.Hypothesis.of("a x c")]]
-    try:
-        getattr(pyrover, name)().fit(train, [["the", "cat", "sat"], ["a", "b", "c"]]).combine(hyps)
-    except Exception:
-        return False
-    return True
-
-
-@pytest.mark.parametrize("fmt, hyps", [("text", PLAIN), ("segments", PLAIN), ("ctm", TIMED)])
-def test_fit_classes_follow_the_rule(fmt, hyps):
-    rule = {name: source for name, source in pyrover.catalogue().items() if not probe_ok(name, hyps) and probe_fits(name, hyps)}
-    assert fit_classes(fmt) == rule
-    # by hand: BayesROVER, IROVER, NaiveBayesROVER, TagPairROVER, WPDVROVER, WeightedWordVote and the three weighted label classes build with no argument and take fit(sources, references);
-    # the probe hypotheses have equal token counts, so the two stacked label classes fit and combine.
-    # LabelROVER also fits, but combines with no fit, so it is an accepted class. The three weighted label classes need a fit.
+@pytest.mark.parametrize("fmt", ["text", "segments", "ctm"])
+def test_fit_classes(fmt):
+    # by hand: they build with no argument and take fit(sources, references).
+    # LabelROVER also fits, but combines with no fit, so it is an accepted class.
     # AgreementROVER and DawidSkeneROVER take no references; ClassAwareROVER needs classes.
-    assert set(rule) == FIT_SET
-    assert not set(rule) & set(accepted_classes(fmt))
-
-
-def test_fit_probe_is_cached():
-    assert _fit_probe(False) is _fit_probe(False)
+    assert set(fit_classes(fmt)) == FIT_SET
+    assert not FIT_SET & set(accepted_classes(fmt))
 
 
 def test_docs_name_the_fit_classes():
@@ -1033,7 +1043,7 @@ def test_tune_error_in_combine_without_a_grid_is_a_traceback(tri, monkeypatch):
         def combine(self, hyps):
             raise TypeError("broken combine")
 
-    monkeypatch.setattr(pyrover, "ROVER", Broken)
+    monkeypatch.setattr(cli, "catalogue", lambda: {"ROVER": Algorithm(Broken, "original", "vote", "")})
     with pytest.raises(TypeError, match="broken combine"):
         main(["tune", str(tri / "a.txt"), str(tri / "b.txt"), str(tri / "c.txt"), "--ref", str(tri / "r.txt"), "--groups", str(tri / "g.txt")])
 
@@ -1066,18 +1076,11 @@ def test_tune_attribute_error_with_a_grid_is_one_line_and_without_it_propagates(
         def combine(self, hyps):
             raise AttributeError("no attribute 'tokens'")
 
-    monkeypatch.setattr(pyrover, "ROVER", Broken)
+    monkeypatch.setattr(cli, "catalogue", lambda: {"ROVER": Algorithm(Broken, "original", "vote", "")})
     err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "x=1,2")
     assert "class ROVER failed with the --grid values x=1,2: no attribute 'tokens'" in err
     with pytest.raises(AttributeError):
         main(["tune", str(tri / "a.txt"), str(tri / "b.txt"), str(tri / "c.txt"), "--ref", str(tri / "r.txt"), "--groups", str(tri / "g.txt")])
-
-
-def test_doc_table_of_refused_classes_is_the_probe():
-    text = DOC.read_text(encoding="utf-8")
-    rows = text.split("| Class | Reason |")[1].split("\n\n")[0].splitlines()[2:]
-    documented = {name for row in rows for name in re.findall(r"`(\w+)`", row.split("|")[1])}
-    assert documented == set(pyrover.catalogue()) - set(accepted_classes("text"))
 
 
 # a no-break space is part of a word in a segment file and in a CTM file
@@ -1350,7 +1353,6 @@ def test_a_type_error_without_a_parameter_is_a_defect_and_propagates(abc, monkey
     def broken(self, hyps, weights=None):
         raise TypeError("defect")
 
-    accepted_classes("text")
     monkeypatch.setattr(pyrover.ROVER, "combine", broken)
     with pytest.raises(TypeError, match="defect"):
         main(["combine", str(abc / "a.txt")])

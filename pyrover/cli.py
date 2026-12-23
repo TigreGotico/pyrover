@@ -6,7 +6,6 @@ import collections
 import contextlib
 import dataclasses
 import difflib
-import functools
 import io
 import json
 import math
@@ -16,22 +15,24 @@ import shlex
 import signal
 import sys
 import tempfile
+from collections.abc import Iterable
 from pathlib import Path
 from types import SimpleNamespace
 
-import pyrover
 from pyrover import tune
+from pyrover.algorithms import FAMILIES, NEEDS, Algorithm, catalogue
 from pyrover.bootstrap import bootstrap_wer
 from pyrover.diagnostics import agreement, error_overlap
 from pyrover.io import _read_text, read_ctm, read_segments, write_ctm
 from pyrover.metrics import EditCounts, edit_counts
-from pyrover.result import Result
-from pyrover.tokens import Hypothesis, Token
+from pyrover.selection import NO_NETWORK
+from pyrover.tokens import Hypothesis
 from pyrover.version import VERSION_STR
 
-FORMATS = ("text", "segments", "ctm")
+# The needs that a file of each format can meet.
+GIVEN = {"text": frozenset(), "segments": frozenset(), "ctm": frozenset({"confidences", "times"})}
+FORMATS = tuple(GIVEN)
 _EMPTY = Hypothesis(())
-_PROBE = ["the cat sat", "the cat sad"]
 _LINE_FEED = re.compile("\n")
 _NUMBER = re.compile(r"-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?")
 
@@ -50,71 +51,47 @@ class _Parser(argparse.ArgumentParser):
         raise SystemExit(2)
 
 
-def _probe_hyps(timed: bool) -> list:
-    if timed:
-        return [Hypothesis((Token("the", 0.0, 0.3, 0.9), Token("cat", 0.3, 0.6, 0.9))), Hypothesis((Token("the", 0.0, 0.3, 0.8), Token("hat", 0.3, 0.6, 0.7)))]
-    return ["the cat sat", "the cat sad"]
+def _classes_that_miss(missing: set[str], fmt: str) -> dict[str, Algorithm]:
+    return {name: a for name, a in catalogue().items() if a.needs - GIVEN[fmt] == missing and (a.writes_ctm or fmt != "ctm")}
 
 
-@functools.lru_cache(maxsize=None)
-def _probe(timed: bool) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
-    """Accepted classes (name -> source key), refused ones (name -> reason) and accepted ones that take no weights (name -> reason),
-    for plain text or for timed tokens with confidences. For timed tokens, the output must also be writable as a CTM."""
-    hyps = _probe_hyps(timed)
-    accepted, refused, unweighted = {}, {}, {}
-    for name, source in pyrover.catalogue().items():
-        try:
-            result = getattr(pyrover, name)().combine(hyps)
-            if timed:
-                write_ctm(os.devnull, {("probe", "1"): result.tokens})  # a CTM word has no white space
-        except Exception as e:  # the class needs an argument, a fit, confidences or times, or its output does not fit a CTM
-            refused[name] = " ".join(str(e).split()).split(".__init__() ")[-1]  # the class can inherit the method
+def fit_classes(fmt: str = "text") -> dict[str, Algorithm]:
+    """The classes that `tune` fits on the training part: they need a fit with references, and nothing else that the format lacks."""
+    return _classes_that_miss({"fit"}, fmt)
+
+
+def accepted_classes(fmt: str = "text") -> dict[str, Algorithm]:
+    """The classes that `combine` can use with the format."""
+    return _classes_that_miss(set(), fmt)
+
+
+def _inspected_classes(fmt: str) -> dict[str, Algorithm]:
+    return {name: a for name, a in accepted_classes(fmt).items() if not issubclass(a.cls, NO_NETWORK)}
+
+
+def _refusal(name: str, fmt: str, allowed: Iterable[str]) -> CliError:
+    """The error for a class that is not in `allowed`: its needs in plain words."""
+    classes = catalogue()
+    if name not in classes:
+        known = {n.lower(): n for n in classes}
+        close = difflib.get_close_matches(name.lower(), known, 1)
+        reason = f"unknown class {name}" + (f" (did you mean {known[close[0]]}?)" if close else "")
+    elif missing := classes[name].needs - GIVEN[fmt]:
+        needs = " and ".join(words for need, words in NEEDS.items() if need in missing)
+        if missing <= GIVEN["ctm"]:
+            advice = "use --format ctm, with a file that has them"
         else:
-            accepted[name] = source
-            try:
-                getattr(pyrover, name)().combine(hyps, [1.0, 2.0])
-            except Exception as e:
-                unweighted[name] = " ".join(str(e).split())
-    return accepted, refused, unweighted
-
-
-@functools.lru_cache(maxsize=None)
-def _fit_probe(timed: bool) -> dict[str, str]:
-    """Classes that `_probe` refuses and that build with no argument, take `fit(sources, references)` and then combine the probe inputs: name -> source key."""
-    train = [[Hypothesis.of("the cat sat"), Hypothesis.of("the cat sad")], [Hypothesis.of("a b c"), Hypothesis.of("a x c")]]
-    references = [["the", "cat", "sat"], ["a", "b", "c"]]
-    fitted = {}
-    for name, source in pyrover.catalogue().items():
-        if name in _probe(timed)[0]:
-            continue
-        try:
-            getattr(pyrover, name)().fit(train, references).combine(_probe_hyps(timed))
-        except Exception:  # any failure means that the class needs an argument or has another fit
-            continue
-        fitted[name] = source
-    return fitted
-
-
-def fit_classes(fmt: str = "text") -> dict[str, str]:
-    """Class name -> source key, for each class that `tune` fits on the training part: no argument, `fit(sources, references)`."""
-    return _fit_probe(fmt == "ctm")
-
-
-def accepted_classes(fmt: str = "text") -> dict[str, str]:
-    """Class name -> source key, for each class that `combine` can use with the format: no argument, no `fit`."""
-    return _probe(fmt == "ctm")[0]
-
-
-def _unknown(name: str) -> str:
-    known = {n.lower(): n for n in pyrover.catalogue()}
-    close = difflib.get_close_matches(name.lower(), known, 1)
-    return f"unknown class {name}" + (f" (did you mean {known[close[0]]}?)" if close else "")
+            advice = "pyrover tune runs it, or use it from Python" if missing == {"fit"} else "use it from Python"
+        reason = f"class {name} needs {needs}: {advice}"
+    else:
+        reason = f"class {name} cannot write {fmt}: the space between two words is a token of its output"
+    return CliError(f"{reason}; accepted classes for {fmt}: {', '.join(allowed)}")
 
 
 def _build(name: str, params: dict, given: str):
     """The class with the parameters of an option; `given` is the option as the user wrote it."""
     try:
-        return getattr(pyrover, name)(**params)
+        return catalogue()[name].cls(**params)
     except (TypeError, AttributeError) as e:
         if "unexpected keyword argument" in str(e):
             raise CliError(f"class {name} does not take the parameters {', '.join(params)} ({e})") from None
@@ -130,20 +107,6 @@ def _blame(name: str, params: dict, given: str):
         if not params:
             raise
         raise CliError(f"class {name} failed with {given}: {e}") from None
-
-
-def _class(name: str, fmt: str, params: dict, given: str):
-    accepted, refused, _ = _probe(fmt == "ctm")
-    if name in accepted:
-        return _build(name, params, given)
-    if name in refused:
-        output = ", or its output does not fit the format" if fmt == "ctm" else ""
-        raise CliError(
-            f"class {name} cannot combine {fmt} input: it needs a fit or an argument, or confidences or times in the input"
-            f"{output} ({refused[name]}); "
-            f"accepted classes for {fmt}: {', '.join(accepted)}"
-        )
-    raise CliError(f"{_unknown(name)}; accepted classes for {fmt}: {', '.join(accepted)}")
 
 
 def _lines(path: str) -> list[str]:
@@ -263,22 +226,23 @@ def _values(h: Hypothesis) -> list:
     return [t.value for t in h.tokens]
 
 
-def _engine(args) -> tuple:
+def _engine(args, allowed: dict[str, Algorithm]) -> tuple:
     """The class with the parameters of `--param`, and the `_blame` for its runs."""
+    if args.cls not in allowed:
+        raise _refusal(args.cls, args.format, allowed)
     params = _given_params(args.param)
     given = "the --param values " + ", ".join(args.param or [])
-    return _class(args.cls, args.format, params, given), _blame(args.cls, params, given)
+    return _build(args.cls, params, given), _blame(args.cls, params, given)
 
 
 def _combine(args) -> str:
-    rover, blame = _engine(args)
+    rover, blame = _engine(args, accepted_classes(args.format))
     names = _names(args, args.files)
     weights = _weights(args.weights, len(args.files))
     if weights is not None and "weights" in _given_params(args.param):
         raise CliError("give the weights once: --weights or --param weights=")
-    unweighted = _probe(args.format == "ctm")[2]
-    if weights is not None and args.cls in unweighted:
-        raise CliError(f"class {args.cls} takes no --weights ({unweighted[args.cls]})")
+    if weights is not None and not catalogue()[args.cls].takes_weights:
+        raise CliError(f"class {args.cls} takes no --weights")
     items = _load(args.files, args.format, names)
     with blame:
         results = [rover.combine(hyps, weights) for _, hyps in items]
@@ -330,7 +294,10 @@ def _score(args) -> str:
 
 
 def _inspect(args) -> str:
-    rover, blame = _engine(args)
+    allowed = _inspected_classes(args.format)
+    if args.cls in catalogue() and issubclass(catalogue()[args.cls].cls, NO_NETWORK):
+        raise CliError(f"class {args.cls} makes no network to inspect; accepted classes for {args.format}: {', '.join(allowed)}")
+    rover, blame = _engine(args, allowed)
     names = _names(args, args.files)
     items = {_label(k, args.format): hyps for k, hyps in _load(args.files, args.format, names)}
     if args.item not in items:
@@ -339,8 +306,6 @@ def _inspect(args) -> str:
         raise CliError(f"no item {args.item!r} in the files; " + (keys if items else "they have no items"))
     with blame:
         result = rover.combine(items[args.item])
-    if not isinstance(result, Result):
-        raise CliError(f"class {args.cls} makes no network to inspect")
     lines = [result.network.pretty()]
     for d in result.decisions:
         word = " ".join(str(t.value) for t in d.tokens) or "*"
@@ -389,19 +354,11 @@ class _TextWords:
 
 
 def _tune_class(name: str, fmt: str) -> bool:
-    """Whether `tune` fits the class on the training part: a class of `fit_classes`, and not an accepted class."""
-    accepted, refused, _ = _probe(fmt == "ctm")
-    if name in accepted:
-        return False
-    if name in fit_classes(fmt):
-        return True
-    allowed = ", ".join(list(accepted) + list(fit_classes(fmt)))
-    if name in refused:
-        raise CliError(
-            f"class {name} cannot be tuned: it needs an argument or confidences or times in the input, or it has no fit(sources, references) "
-            f"({refused[name]}); classes for {fmt}: {allowed}"
-        )
-    raise CliError(f"{_unknown(name)}; classes for {fmt}: {allowed}")
+    """Whether `tune` fits the class on the training part."""
+    accepted, fitted = accepted_classes(fmt), fit_classes(fmt)
+    if name not in accepted and name not in fitted:
+        raise _refusal(name, fmt, [*accepted, *fitted])
+    return name in fitted
 
 
 def _ks(text: str | None) -> list[int] | None:
@@ -532,9 +489,17 @@ def _tune(args) -> str:
 
 
 def _classes(args) -> str:
-    classes = accepted_classes(args.format)
-    width = max(map(len, classes))
-    return "".join(f"{name.ljust(width)}  {source}\n" for name, source in classes.items())
+    """The accepted classes of `--format`, one on each line; without a format, every class under the title of its family."""
+    rows = catalogue() if args.format is None else accepted_classes(args.format)
+    width = max(map(len, rows))
+    if args.format:
+        return "".join(f"{name.ljust(width)}  {a.source}\n" for name, a in rows.items())
+    sources = max(len(a.source) for a in rows.values())
+    groups = {family: [title] for family, title in FAMILIES.items()}
+    for name, a in rows.items():
+        needs = ", ".join(need for need in NEEDS if need in a.needs)
+        groups[a.family].append(f"  {name.ljust(width)}  {a.source.ljust(sources)}  {needs}".rstrip())
+    return "\n".join("\n".join(lines) + "\n" for lines in groups.values())
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -548,11 +513,13 @@ def _parser() -> argparse.ArgumentParser:
             p.add_argument("files", nargs="+", metavar="FILE", help=files)
         p.add_argument("--format", choices=FORMATS, default="text", help="file format (default text)")
 
-    cls_help = (
-        "class of pyrover.catalogue() that needs no argument and no fit (default ROVER). "
-        f"text and segments: {', '.join(accepted_classes('text'))}. "
-        f"ctm, with confidences and times: {', '.join(accepted_classes('ctm'))}"
-    )
+    def class_option(p, needs: str, classes):
+        p.add_argument(
+            "--class", dest="cls", default="ROVER", metavar="CLASS",
+            help=f"class of pyrover.catalogue() that {needs} (default ROVER). text and segments: {', '.join(classes('text'))}. "
+            f"ctm, with confidences and times: {', '.join(classes('ctm'))}",
+        )
+
     format_help = (
         "text: one item per line, the line number is the key, every file has the same number of lines. "
         "segments: tab-separated name, start, end, text; a key that a file lacks is an empty output of that system. "
@@ -561,7 +528,7 @@ def _parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("combine", help="combine each item of the files into one output", epilog=format_help)
     common(p, "one file for each system; one file is enough")
-    p.add_argument("--class", dest="cls", default="ROVER", metavar="CLASS", help=cls_help)
+    class_option(p, "needs nothing more than the files", accepted_classes)
     p.add_argument("--param", action="append", metavar="NAME=VALUE", help="a parameter of the class, read as JSON or as plain text; repeat for more parameters")
     p.add_argument("--weights", help="one weight for each file, separated by commas")
     p.add_argument("--names", help="names of the systems, separated by commas (default the file stems)")
@@ -581,7 +548,7 @@ def _parser() -> argparse.ArgumentParser:
     p = sub.add_parser("inspect", help="the network and the decisions of one item", epilog=format_help)
     common(p)
     p.add_argument("--item", required=True, help="the item: a line number (text), name@start (segments) or waveform:channel (ctm)")
-    p.add_argument("--class", dest="cls", default="ROVER", metavar="CLASS", help=cls_help)
+    class_option(p, "needs nothing more than the files and makes a network", _inspected_classes)
     p.add_argument("--param", action="append", metavar="NAME=VALUE", help="a parameter of the class, read as JSON or as plain text; repeat for more parameters")
     p.add_argument("--names", help="names of the systems, separated by commas")
     p.set_defaults(run=_inspect)
@@ -597,7 +564,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--ref", required=True, metavar="REF", help="the reference file in the same format; it sets the items")
     p.add_argument(
         "--class", dest="cls", default="ROVER", metavar="CLASS",
-        help=f"class of pyrover.catalogue() that needs no argument (default ROVER). Run with no fit: {', '.join(accepted_classes('text'))}. "
+        help=f"class of pyrover.catalogue() that needs nothing more than the files and a fit (default ROVER). Run with no fit: {', '.join(accepted_classes('text'))}. "
         f"Fitted on the training part: {', '.join(fit_classes('text'))}",
     )
     p.add_argument("--names", help="names of the systems, separated by commas (default the file stems)")
@@ -608,8 +575,11 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--grid", action="append", metavar="NAME=V1,V2,...", help="values of one parameter of the class, read as JSON or as plain text; repeat for more parameters")
     p.set_defaults(run=_tune)
 
-    p = sub.add_parser("classes", help="the class names that combine accepts, with their source keys")
-    p.add_argument("--format", choices=FORMATS, default="text", help="file format (default text); ctm accepts the classes that need confidences or times")
+    p = sub.add_parser(
+        "classes", help="the algorithm classes in groups, with their source keys and needs",
+        epilog="combine takes a class with no needs for each format, and one that needs only confidences or times for ctm. tune also takes one that needs only a fit.",
+    )
+    p.add_argument("--format", choices=FORMATS, help="only the classes that combine accepts for the format, one on each line with its source key")
     p.set_defaults(run=_classes)
     return parser
 

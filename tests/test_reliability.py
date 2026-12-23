@@ -26,7 +26,6 @@ from pyrover import (
     Token,
     WeightedROVER,
     build_candidates,
-    catalogue,
     describe,
 )
 from pyrover.gaps import without
@@ -352,13 +351,6 @@ def test_accuracies_given_to_the_constructor_vote_without_a_fit():
         rover = cls([0.9, 0.6, 0.6], labels=3)
         assert rover.accuracies == (0.9, 0.6, 0.6)
         assert rover(["x", "y", "y"]) == "x"
-
-
-def test_catalogue_and_exports():
-    assert catalogue()["BayesROVER"] == "original"
-    assert catalogue()["DawidSkeneROVER"] == "zhang2016"
-    for name in ("BayesROVER", "DawidSkeneROVER", "ReliabilityVoter"):
-        assert name in pyrover.__all__
 
 
 def test_describe_lists_the_accuracies():

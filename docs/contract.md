@@ -511,7 +511,26 @@ class ROVER:
 - `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
 - `gaps` is a `MemberGaps` or `None`. See [Member gaps](gaps.md). `segment_bounds` is described in "Output times".
 - `detokenizer` gets the list of `str(value)` of the output tokens.
-- `catalogue()` in `pyrover/__init__.py` returns the name of every algorithm class with its source key in `docs/sources.md`.
+- `catalogue()` returns a dict from the name of every algorithm class to its `Algorithm`, one family after the other. The table is in `pyrover/algorithms.py`. The command line reads it, and the tests compare it with a run of each class and with the docs.
+
+`Algorithm` is a frozen dataclass:
+
+| Field | Meaning |
+| :--- | :--- |
+| `cls` | The class |
+| `source` | A key of [Sources](sources.md) |
+| `family` | A key of `FAMILIES`, which holds the title of each group |
+| `summary` | One line of plain text, the same words as in the [index](index.md#classes-by-family) |
+| `needs` | The keys of `NEEDS` that the class cannot work without. Empty: the class takes plain strings |
+| `takes_weights` | Whether `combine` takes `weights` |
+| `writes_ctm` | Whether `write_ctm` can write the output for timed sources |
+
+```python
+from pyrover import catalogue
+
+rasa = catalogue()["RASA"]
+print(rasa.source, rasa.family, sorted(rasa.needs))  # li2019 selection ['embed', 'fit-unlabelled']
+```
 
 ## 8. Fixed rules
 

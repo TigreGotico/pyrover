@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, MemberGaps, NaiveBayesROVER, Hypothesis, WeightedROVER, catalogue, describe
+from pyrover import ROVER, MemberGaps, NaiveBayesROVER, Hypothesis, WeightedROVER, describe
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -213,10 +213,6 @@ def test_the_default_smoothing_is_1():
     # same table as the smoothing 1 case: slot b b a has a = 25/3773 and b = 30/3773
     assert rover(["b", "b", "a"]) == "b"
     assert scores(rover, ["b", "b", "a"])["b"] == pytest.approx(math.log(F(30, 3773)), abs=1e-12)
-
-
-def test_the_class_is_in_the_catalogue_with_its_source():
-    assert catalogue()["NaiveBayesROVER"] == "boschetti2009"
 
 
 def test_describe_lists_the_parameters():

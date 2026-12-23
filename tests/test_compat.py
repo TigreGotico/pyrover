@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from helpers import build
-from pyrover import CrowdKitROVER, ROVER, catalogue
+from pyrover import CrowdKitROVER, ROVER
 
 GOLDEN = [
     json.loads(line)
@@ -138,10 +138,6 @@ def test_weights_move_the_vote():
 
 def test_mbr_ties_go_to_the_first_word():
     assert CrowdKitROVER(mbr=0.5)(["b", "a"]) == "a"
-
-
-def test_catalogue_entry():
-    assert catalogue()["CrowdKitROVER"] == "pavlichenko2021"
 
 
 def test_text_desc_ranks_later_words_first():

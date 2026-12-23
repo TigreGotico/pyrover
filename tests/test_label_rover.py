@@ -367,11 +367,10 @@ def test_the_class_sets_its_own_voter_aligner_and_weights():
         LabelROVER().combine([["a"], ["a"]], weights=[1, 2])
 
 
-def test_catalogue_and_exports():
+def test_exports():
     assert issubclass(LabelROVER, ROVER)
     assert "LabelQualities" in pyrover.__all__
     for cls in CLASSES:
-        assert pyrover.catalogue()[cls.__name__] == "vanhalteren2001"
         assert issubclass(cls, LabelROVER)
         assert {cls.__name__, type(cls().voter).__name__} <= set(pyrover.__all__)
 

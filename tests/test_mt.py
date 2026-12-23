@@ -590,9 +590,7 @@ def test_the_limits_reach_the_reordering():
     assert [" ".join(t.value for t in h.tokens) for h in r.network.sources] == NIGHT
 
 
-def test_catalogue_and_policies():
-    assert pyrover.catalogue()["ConsensusMT"] == "rosti2007"
-    assert pyrover.catalogue()["MultiSkeletonMT"] == "matusov2006"
+def test_policies():
     assert issubclass(ConsensusMT, ROVER) and issubclass(MultiSkeletonMT, ROVER)
     result = ConsensusMT(policies=[lambda res: None]).combine(NIGHT)
     assert result.text == "i saw him last night at the park"

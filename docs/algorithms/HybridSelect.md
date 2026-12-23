@@ -18,7 +18,7 @@ With the vote: `index` is `None`, `hypothesis` holds the tokens of the result, `
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` raises `TypeError`, because its sources are bins. |
+| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` raises `TypeError`, because its sources are bins. `FrameROVER`, the `Select` classes and the interval classes raise it too, because they give no network. |
 | `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. |
 | `min_agreement` | 0.5 | From 0 to 1. Another value raises `ValueError`. |
 

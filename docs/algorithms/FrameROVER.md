@@ -238,7 +238,7 @@ The paper found no gain over ROVER on real recognisers: "For the first experimen
   ```
 
   The path with the words of `a` and `c` costs 1.302. The path with the one word of `b` costs 1.449. So equation 5 gives the doubled word.
-- **No use in `HybridSelect`.** `HybridSelect(rover=FrameROVER())` cannot combine, because `FrameROVER` gives no network.
+- **No use in `HybridSelect`.** `HybridSelect(rover=FrameROVER())` raises `TypeError`, because `FrameROVER` gives no network.
 
 - **Deletions.** The cost has a bias to fewer and longer words. The thesis (`hoffmeister2011`, p. 55) says that the rule "causes a deletion bias", with "a high deletion ratio [...] which increases with larger α". With two sources of equal weight, a gap across two words of the other source costs less than the two words, and wins.
 - **Shifted times.** A source with a constant offset votes for the wrong word in the frames near each boundary.

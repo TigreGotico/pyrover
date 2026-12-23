@@ -1,6 +1,7 @@
 """Sequence combination by alignment and voting."""
 from __future__ import annotations
 
+from pyrover.algorithms import catalogue
 from pyrover.align import PREFER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, Step, align
 from pyrover.bootstrap import (
     PairedInterval,
@@ -132,64 +133,6 @@ from pyrover.voting import (
     rank,
 )
 from pyrover.version import VERSION_STR as __version__
-
-
-def catalogue() -> dict[str, str]:
-    """Algorithm class name -> source key in docs/sources.md."""
-    return {
-        "ROVER": "fiscus1997",
-        "AvgConfidenceROVER": "fiscus1997",
-        "MaxConfidenceROVER": "fiscus1997",
-        "SystemWeightedConfidenceROVER": "hoffmeister2006",
-        "SCTKROVER": "sctk_rover",
-        "OracleROVER": "sctk_rover",
-        "TimeROVER": "sctk_time_distance",
-        "WeightedROVER": "original",
-        "StarROVER": "shamir_lec05",
-        "IterativeROVER": "barton1987",
-        "POAROVER": "lee2002",
-        "MinRiskROVER": "original",
-        "CrowdKitROVER": "pavlichenko2021",
-        "SplitMergeROVER": "original",
-        "LVROVER": "stuner2017",
-        "ConfusionNetworkCombination": "hoffmeister2006",
-        "FrameROVER": "hoffmeister2006",
-        "NBestROVER": "stolcke2000",
-        "LMROVER": "schwenk2000",
-        "LMNetworkROVER": "schwenk2000",
-        "LMSearchROVER": "original",
-        "BayesROVER": "original",
-        "AgreementROVER": "original",
-        "ClassAwareROVER": "original",
-        "NaiveBayesROVER": "boschetti2009",
-        "DawidSkeneROVER": "zhang2016",
-        "IROVER": "hillard2007",
-        "LabelROVER": "vanhalteren2001",
-        "TotPrecisionROVER": "vanhalteren2001",
-        "TagPrecisionROVER": "vanhalteren2001",
-        "PrecisionRecallROVER": "vanhalteren2001",
-        "TagPairROVER": "vanhalteren2001",
-        "WPDVROVER": "vanhalteren2001",
-        "CharROVER": "wemhoener2013",
-        "ISRIVote": "rice1996",
-        "TwoLevelROVER": "correia2022",
-        "ConsensusMT": "rosti2007",
-        "MultiSkeletonMT": "matusov2006",
-        "MBRSelect": "xu2011",
-        "ConfidenceSelect": "original",
-        "MajoritySelect": "wang2022",
-        "WeightedWordVote": "preiss2022",
-        "SequenceMajorityVoting": "li2019",
-        "SequenceMaximumSimilarity": "li2019",
-        "RASA": "li2019",
-        "OracleSelect": "original",
-        "HybridSelect": "original",
-        "IntervalVote": "original",
-        "DOVER": "stolcke2019",
-        "DOVERLap": "raj2021",
-        "AcousticROVER": "original",
-    }
-
 
 __all__ = [
     "AcousticROVER",

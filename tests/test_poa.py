@@ -315,7 +315,3 @@ def test_the_path_follows_a_changed_network():
 
 def test_the_path_of_a_network_of_another_aligner():
     assert POAROVER().vote(ROVER().align(["a c", "a c", "a x y c"])).text == "a c"
-
-
-def test_poa_is_in_the_catalogue():
-    assert pyrover.catalogue()["POAROVER"] == "lee2002"

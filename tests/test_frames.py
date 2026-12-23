@@ -8,7 +8,7 @@ from fractions import Fraction
 
 import pytest
 
-from pyrover import FrameROVER, HybridSelect, Hypothesis, Token, catalogue, read_ctm
+from pyrover import DOVER, ROVER, DOVERLap, FrameROVER, HybridSelect, Hypothesis, IntervalVote, MajoritySelect, Token, read_ctm
 from pyrover.cli import main
 
 
@@ -175,9 +175,21 @@ def test_a_time_goes_to_the_nearest_frame():
 
 
 def test_hybrid_select_cannot_use_the_frame_vote():
-    # there is no network to read an agreement from
-    with pytest.raises((AttributeError, TypeError)):
-        HybridSelect(rover=FrameROVER()).combine([A, B, C])
+    class MyFrames(FrameROVER):
+        pass
+
+    for rover in (FrameROVER(), MyFrames(), MajoritySelect(), HybridSelect(), IntervalVote(), DOVER(), DOVERLap()):
+        with pytest.raises(TypeError, match=f"{type(rover).__name__} gives no network to read the agreement from"):
+            HybridSelect(rover=rover)
+
+
+def test_hybrid_select_takes_a_subclass_of_rover():
+    class MyVote(ROVER):
+        pass
+
+    # the first slot is 2 of 3 for "a", the second 3 of 3: a mean agreement of 5/6
+    chosen = HybridSelect(rover=MyVote()).combine(["a b", "a b", "x b"])
+    assert (chosen.text, chosen.score) == ("a b", pytest.approx(5 / 6))
 
 
 def test_the_starts_of_the_output_can_decrease():
@@ -300,10 +312,6 @@ def test_the_search_finds_the_cheapest_of_all_paths():
 
 
 # --- the package and the command line -------------------------------------------------------------
-
-
-def test_the_catalogue_key():
-    assert catalogue()["FrameROVER"] == "hoffmeister2006"
 
 
 def test_the_command_line_reads_ctm(tmp_path, capsys):

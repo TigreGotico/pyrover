@@ -188,7 +188,7 @@ The aligners use the word anchor for another thing. Their parameter `anchor` is 
 | :--- | :--- |
 | Anchor | In a policy, the source that the policy follows in place of the vote. In an aligner, a run of equal tokens that a long alignment keeps fixed |
 | Candidate | One option of a slot: a word, or the null |
-| Catalogue | The list of the algorithm classes, `pyrover.catalogue()`. It maps each class name to its source key |
+| Catalogue | The table of the algorithm classes, `pyrover.catalogue()`. It gives the source, the family and the needs of each class. `pyrover classes` prints it |
 | Cell | The part of one source in one slot |
 | Development set | Utterances with references that are used to choose settings, weights or sources. The utterances that measure the final result are not in it |
 | Hypothesis | One source as pyrover holds it: the object `Hypothesis`, with tokens, a name and a weight |

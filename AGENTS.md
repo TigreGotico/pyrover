@@ -6,7 +6,8 @@ pyrover combines several token sequences for the same input into one: it aligns 
 
 | Path | Holds |
 | :--- | :--- |
-| `pyrover/__init__.py` | The public names (`__all__`) and `catalogue()` |
+| `pyrover/__init__.py` | The public names (`__all__`) |
+| `pyrover/algorithms.py` | The table of the algorithm classes that `catalogue()` returns: source, family, needs. The command line reads it |
 | `pyrover/tokens.py`, `pyrover/network.py` | `Token`, `Hypothesis`, `Slot`, `Network` |
 | `pyrover/costs.py`, `pyrover/align.py`, `pyrover/poa.py` | Alignment costs, the DP, the aligners, partial order alignment |
 | `pyrover/voting.py` | Voters and the tie chain |
@@ -47,7 +48,7 @@ CI runs the suite on Python 3.11 to 3.14 (`.github/workflows/build-tests.yml`).
 - The engine never changes a token value. Normalisation is a caller hook.
 - `docs/api.md` has one row for each public name, and `docs/index.md` has one row for each docs page (`tests/test_entry_pages.py`).
 - Every Python example of the docs runs, unless it is marked `no-run`, and its stated output is the real output (`tests/test_examples.py`).
-- Every algorithm class is in `pyrover.catalogue()` and has a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
+- Every algorithm class has a row in `pyrover/algorithms.py`, with needs that a run of the class confirms, a row in the same group of `docs/index.md`, and a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
 
 ## Rules for contributors
 

@@ -24,7 +24,6 @@ from pyrover import (
     Token,
     ZeroOne,
     align,
-    catalogue,
 )
 from pyrover.costs import Cost
 
@@ -351,10 +350,6 @@ def test_sctk_rover_time_align():
 def test_sctk_rover_time_align_and_cost_conflict():
     with pytest.raises(ValueError, match="time_align"):
         SCTKROVER(time_align=True, cost=ZeroOne())
-
-
-def test_time_rover_is_in_the_catalogue():
-    assert catalogue()["TimeROVER"] == "sctk_time_distance"
 
 
 def _timed_sources(n=200):

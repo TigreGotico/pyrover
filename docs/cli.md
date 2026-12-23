@@ -8,7 +8,7 @@ pyrover score REF HYP [--format F] [--lower] [--per-item] [--interval] [--groups
 pyrover inspect FILE... --item KEY [--class CLASS] [--param NAME=VALUE]... [--names N,N,...] [--format F]
 pyrover diagnose FILE FILE... [--ref REF] [--names N,N,...] [--format F]
 pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--grid NAME=V,V,...]...
-pyrover classes
+pyrover classes [--format F]
 pyrover --version
 ```
 
@@ -64,7 +64,7 @@ A key to name one item, for `inspect`, is the line number for `text`, `name@star
 
 One file is enough. The output then has the words of that file. `ROVER` breaks ties by the order of the files, so give the best system first.
 
-- `--class` is the name of the class. The default is `ROVER`. `pyrover classes` lists the accepted names. A class is accepted when it builds with no argument and combines two short hypotheses with no `fit`. The test uses plain texts for `text` and `segments`, and tokens with times and confidences for `ctm`, where the output must also be writable as a CTM. A class that fails the test, such as `IROVER`, is an error. The message names the reason. See [classes](#classes) for the lists.
+- `--class` is the name of the class. The default is `ROVER`. `pyrover classes --format F` lists the accepted names. A class is accepted when the files meet all its needs: no needs for `text` and `segments`, and only confidences or times for `ctm`, where the output must also be writable as a CTM. Any other class, such as `IROVER`, is an error that names what the class needs. See [classes](#classes) for the lists.
 - `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that the class does not take is an error. [tune](#tune) prints the parameters that it chose in this form.
 - With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file.
 - `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error. `--weights` together with `--param weights=...` is an error.
@@ -218,7 +218,7 @@ groups                       2
 
 ## inspect
 
-`pyrover inspect FILE... --item KEY` prints the network of one item (`Network.pretty`), then one line for each slot: the winner (`*` for a null), its score and its flags (`-` for none). The class must make a network, so a class of selection, such as `MBRSelect`, is an error. `--param` works as for `combine`. A key that the files do not have is an error. It names the nearest keys, or the first keys when none is near.
+`pyrover inspect FILE... --item KEY` prints the network of one item (`Network.pretty`), then one line for each slot: the winner (`*` for a null), its score and its flags (`-` for none). The class must make a network. The classes that choose a whole source, such as `MBRSelect`, and `FrameROVER` make none, so they are an error with every format. `--param` works as for `combine`. A key that the files do not have is an error. It names the nearest keys, or the first keys when none is near.
 
 ```text
 $ pyrover inspect a.txt b.txt c.txt --item 1
@@ -277,7 +277,7 @@ Groups:
 
 A run with fewer than 2 groups is an error.
 
-Classes: the class is tuned when it is in the accepted list of `pyrover classes`, or when it builds with no argument, takes `fit(sources, references)`, and then combines two short hypotheses. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER` and `WeightedWordVote`. `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` needs at least four systems, for example `--ks 4,5`: with three, its output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER` and `WeightedWordVote`. `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` needs at least four systems, for example `--ks 4,5`: with three, its output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -364,21 +364,122 @@ m
 
 ## classes
 
-`pyrover classes [--format F]` prints the accepted class names for `combine`, each with its source key in [Sources](sources.md). The list depends on the format, because some classes need confidences or times in the input.
-
-For `text` and `segments`:
+`pyrover classes` prints every algorithm class under its family, with its source key in [Sources](sources.md) and its needs. The groups are those of the [index](index.md#classes-by-family).
 
 ```text
 $ pyrover classes
+Vote on words
+  ROVER                          fiscus1997
+  SCTKROVER                      sctk_rover
+  WeightedROVER                  original            weights
+  MinRiskROVER                   original
+  CrowdKitROVER                  pavlichenko2021
+  SplitMergeROVER                original
+  LVROVER                        stuner2017
+
+Vote on another alignment
+  StarROVER                      shamir_lec05
+  IterativeROVER                 barton1987
+  POAROVER                       lee2002
+  TimeROVER                      sctk_time_distance  times
+
+Vote with confidences, scores or time frames
+  AvgConfidenceROVER             fiscus1997          confidences
+  MaxConfidenceROVER             fiscus1997          confidences
+  SystemWeightedConfidenceROVER  hoffmeister2006     confidences, system_weights
+  FrameROVER                     hoffmeister2006     times
+  AcousticROVER                  original            scorer
+
+Networks, N-best lists and language models
+  ConfusionNetworkCombination    hoffmeister2006
+  NBestROVER                     stolcke2000         nbest
+  LMROVER                        schwenk2000         lm
+  LMNetworkROVER                 schwenk2000         lm
+  LMSearchROVER                  original            lm
+  OracleROVER                    sctk_rover          reference
+
+Learn how good each source is
+  BayesROVER                     original            fit
+  ClassAwareROVER                original            classes, fit
+  NaiveBayesROVER                boschetti2009       fit
+  IROVER                         hillard2007         fit
+  AgreementROVER                 original            fit-unlabelled
+  DawidSkeneROVER                zhang2016           fit-unlabelled
+
+Label sequences
+  LabelROVER                     vanhalteren2001
+  TotPrecisionROVER              vanhalteren2001     fit
+  TagPrecisionROVER              vanhalteren2001     fit
+  PrecisionRecallROVER           vanhalteren2001     fit
+  TagPairROVER                   vanhalteren2001     fit
+  WPDVROVER                      vanhalteren2001     fit
+
+Characters
+  CharROVER                      wemhoener2013
+  ISRIVote                       rice1996
+  TwoLevelROVER                  correia2022
+
+Translations
+  ConsensusMT                    rosti2007
+  MultiSkeletonMT                matusov2006
+
+Choose one whole source
+  MajoritySelect                 wang2022
+  MBRSelect                      xu2011
+  ConfidenceSelect               original            confidences
+  WeightedWordVote               preiss2022          fit
+  SequenceMajorityVoting         li2019              embed
+  SequenceMaximumSimilarity      li2019              embed
+  RASA                           li2019              embed, fit-unlabelled
+  HybridSelect                   original
+  OracleSelect                   original            reference
+
+Labelled intervals
+  IntervalVote                   original            intervals
+  DOVER                          stolcke2019         intervals
+  DOVERLap                       raj2021             intervals
+```
+
+The needs are:
+
+| Need | What the class cannot work without |
+| :--- | :--- |
+| `confidences` | a confidence on each token |
+| `times` | a start and an end on each token |
+| `nbest` | N-best lists as sources |
+| `intervals` | labelled intervals as sources |
+| `weights` | one weight for each source |
+| `system_weights` | the system weights, alpha and null_conf |
+| `classes` | a definition of the token classes |
+| `lm` | a language model |
+| `embed` | an embedding function |
+| `scorer` | a function that scores the candidates |
+| `fit` | a fit on items with references |
+| `fit-unlabelled` | a fit on items without references |
+| `reference` | the reference of each item |
+
+The needs tell which command takes a class:
+
+- `combine`: a class with no needs. With `--format ctm`, also a class that needs only `confidences` or `times`. A CTM file with no confidence column makes the confidence classes fail with an error.
+- `inspect`: the classes of `combine` that make a network. So it does not take `MajoritySelect`, `MBRSelect`, `ConfidenceSelect`, `HybridSelect` and `FrameROVER`.
+- `tune`: the classes of `combine`, and a class that needs only `fit`.
+- No command: every other class. Use it from Python.
+
+`CharROVER` and `ISRIVote` are refused for `ctm`: their output holds the space between two words as a token, and a CTM record cannot hold white space.
+
+`pyrover classes --format F` prints only the classes that `combine` accepts for the format, one on each line, with the source key. `text` and `segments` have the same list.
+
+```text
+$ pyrover classes --format text
 ROVER                        fiscus1997
 SCTKROVER                    sctk_rover
-StarROVER                    shamir_lec05
-IterativeROVER               barton1987
-POAROVER                     lee2002
 MinRiskROVER                 original
 CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original
 LVROVER                      stuner2017
+StarROVER                    shamir_lec05
+IterativeROVER               barton1987
+POAROVER                     lee2002
 ConfusionNetworkCombination  hoffmeister2006
 LabelROVER                   vanhalteren2001
 CharROVER                    wemhoener2013
@@ -386,58 +487,37 @@ ISRIVote                     rice1996
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
 MultiSkeletonMT              matusov2006
-MBRSelect                    xu2011
 MajoritySelect               wang2022
+MBRSelect                    xu2011
 HybridSelect                 original
 ```
-
-For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER`, `FrameROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error. The list drops `CharROVER` and `ISRIVote`: their output holds the space between two words as a token, and a CTM record cannot hold white space. A class is accepted for `ctm` only when its output can be written as a CTM.
 
 ```text
 $ pyrover classes --format ctm
 ROVER                        fiscus1997
-AvgConfidenceROVER           fiscus1997
-MaxConfidenceROVER           fiscus1997
 SCTKROVER                    sctk_rover
-TimeROVER                    sctk_time_distance
-StarROVER                    shamir_lec05
-IterativeROVER               barton1987
-POAROVER                     lee2002
 MinRiskROVER                 original
 CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original
 LVROVER                      stuner2017
-ConfusionNetworkCombination  hoffmeister2006
+StarROVER                    shamir_lec05
+IterativeROVER               barton1987
+POAROVER                     lee2002
+TimeROVER                    sctk_time_distance
+AvgConfidenceROVER           fiscus1997
+MaxConfidenceROVER           fiscus1997
 FrameROVER                   hoffmeister2006
+ConfusionNetworkCombination  hoffmeister2006
 LabelROVER                   vanhalteren2001
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
 MultiSkeletonMT              matusov2006
+MajoritySelect               wang2022
 MBRSelect                    xu2011
 ConfidenceSelect             original
-MajoritySelect               wang2022
 HybridSelect                 original
 ```
 
 `LabelROVER` is the majority vote. Its weighted subclasses need a fit, so only `tune` runs them. For `LabelROVER`, each system must have every item, and the items must have the same number of words in every system. `LabelROVER` takes no `--weights`.
 
-`combine` refuses every catalogue class that is not in the lists above. For `text` and `segments`, the refused classes and their reasons are:
-
-| Class | Reason |
-| :--- | :--- |
-| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | confidence: the input has no confidence on a token |
-| `TimeROVER`, `FrameROVER` | times: the input has no times on a token |
-| `WeightedROVER` | argument: `weights` |
-| `SystemWeightedConfidenceROVER` | arguments: `system_weights`, `alpha`, `null_conf` |
-| `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` | argument: `lm` |
-| `ClassAwareROVER` | argument: `classes` |
-| `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `RASA` | argument: `embed` |
-| `AcousticROVER` | argument: `scorer` |
-| `BayesROVER`, `AgreementROVER`, `DawidSkeneROVER` | fit or accuracies: call `fit` first, or give accuracies |
-| `IROVER`, `NaiveBayesROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER` | fit: call `fit` first |
-| `WeightedWordVote` | fit or ranking: call `fit` first, or give a `ranking` |
-| `OracleROVER`, `OracleSelect` | reference: `combine` needs the reference |
-| `NBestROVER` | input shape: the sources are N-best lists |
-| `IntervalVote`, `DOVER`, `DOVERLap` | input shape: the sources are labellings of intervals |
-
-For `ctm`, the confidence and times classes of the table are accepted, and `CharROVER` and `ISRIVote` are refused, because their output has a token with white space. Every other class of the table is refused for `ctm` too. A class with a fit, an argument or a reference needs Python code. The error for a class name that does not exist names the closest class, when one is close.
+An error for a refused class names its needs and lists the accepted classes. The error for a class name that does not exist names the closest class, when one is close.

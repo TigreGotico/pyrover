@@ -581,8 +581,7 @@ def test_the_example_of_the_docs_runs_as_written():
     assert engine.trained == (2, 1)
 
 
-def test_the_class_is_in_the_catalogue():
-    assert pyrover.catalogue()["IROVER"] == "hillard2007"
+def test_exports():
     assert "IROVER" in pyrover.__all__ and "LogisticRegression" in pyrover.__all__
 
 

@@ -405,9 +405,7 @@ def test_the_normalizer_applies_in_fit_and_in_vote(cls):
     assert [(c.key, c.score) for c in got.decisions[0].candidates] == [(c.key, c.score) for c in want.decisions[0].candidates]
 
 
-def test_catalogue_and_exports():
-    cat = pyrover.catalogue()
-    assert cat["TagPairROVER"] == cat["WPDVROVER"] == "vanhalteren2001"
+def test_exports():
     assert issubclass(TagPairROVER, ROVER) and issubclass(WPDVROVER, ROVER)
     assert {"TagPairROVER", "WPDVROVER", "StackedROVER", "StackedVoter"} <= set(pyrover.__all__)
 
