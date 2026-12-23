@@ -78,7 +78,7 @@ The run prints the refused share of each class. The command fails when a class w
 | `MBRSelect`, `HybridSelect` | 0.08 |
 | every other class | 0 |
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
 
 A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 
@@ -89,5 +89,5 @@ The tests check the fuzz itself. A planted defect in the library fails them: a w
 - The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation. Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
 - I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
-- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` takes more than the limit of 20 s for six sources of 44 to 52 tokens that use only two distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
+- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took about 30 s of CPU time on one input of the fuzz, with six sources of 44 to 52 tokens over two distinct words (issue #105, [limits](algorithms/MultiSkeletonMT.md#limits)).
 - Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.

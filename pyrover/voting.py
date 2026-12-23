@@ -193,6 +193,39 @@ class ConfidenceVoter(Voter):
         return weighted if self.mode == "share" else weighted / weight
 
 
+class SystemWeightedConfidenceVoter(ConfidenceVoter):
+    """Hoffmeister et al. 2006, Eq. 2: score(w) = 1/L * sum_l [alpha * delta(w, w_l) + (1 - alpha) * lambda_l * conf_l(w)].
+
+    `system_weights` holds lambda_l, one for each source index. conf_l(w) is 0 when source l does not have w, and
+    `null_conf` for the null word of a source that has a null cell."""
+
+    def __init__(
+        self,
+        system_weights: Sequence[float],
+        alpha: float,
+        null_conf: float,
+        default_conf: float | None = None,
+        tie_break=None,
+    ):
+        super().__init__("avg", alpha, null_conf, default_conf=default_conf, tie_break=tie_break)
+        system_weights = tuple(system_weights)
+        if not all(_is_number(x) and x >= 0 for x in system_weights):
+            raise ValueError(f"system_weights must be finite numbers, 0 or greater, got {system_weights!r}")
+        self.system_weights = tuple(_plain(x) for x in system_weights)
+
+    def score(self, candidates, slot, net):
+        if len(self.system_weights) != len(net.sources):
+            raise ValueError(f"{len(self.system_weights)} system weights for {len(net.sources)} sources")
+        super().score(candidates, slot, net)
+
+    def _conf(self, c, slot, net, total):
+        """The sum over all sources, so a source without the candidate lowers it."""
+        return _add(
+            net.weight(s) * self.system_weights[s] * cell_conf(net, slot, s, self.null_conf, self.default_conf)
+            for s in c.sources
+        ) / total
+
+
 def edit_distance(a: str, b: str) -> int:
     prev = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):

@@ -338,6 +338,21 @@ def shared_errors_order():
         f"A random order of the sources changes the WER of ROVER by at most {max(values):.2f} points in the 15 cells.")
 
 
+def system_weights():
+    scenarios = load("system-weights")["scenarios"]
+    panels = [panel(f"minus {name}", "intervals", WER_POINTS,
+                    {s: {f"correlation {c}": points(x["against"][name]) for c, x in cells.items()} for s, cells in scenarios.items()})
+              for name in ("MaxConfidenceROVER", "unit weights")]
+    main = scenarios["two noise"]["0.2"]["against"]["MaxConfidenceROVER"]
+    best = scenarios["one good"]["0.5"]["against"]["MaxConfidenceROVER"]
+    gain = scenarios["one good"]["0.5"]["against"]["unit weights"]
+    assert main["low"] < 0 < main["high"] and best["high"] < 0 and gain["high"] < 0
+    return {"columns": 2, "sharey": True, "panels": panels, "note": OWN_X}, (9, 4.2), (
+        f"The main comparison with MaxConfidenceROVER shows no difference: {main['delta']:+.3f} points of WER, and the interval holds 0. "
+        f"With one good source at a correlation of 0.5, the weights change the WER by {gain['delta']:+.3f} points against unit weights, "
+        f"and the class is {best['delta']:+.3f} points from MaxConfidenceROVER.")
+
+
 def cross_scoring():
     arms = ("mean, T=1", "mean, T=0.1", "product, T=0.1", "mean, T=0.1, own score None")
     panels = []
@@ -810,7 +825,8 @@ FIGURES = {f.__name__.replace("_", "-"): f for f in (
     aligners_mixed, aligners_substitutions, cnc_cases, cnc_wer, iterative, g2p, llm, ocr_mean, ocr_seeds, fuzz, chars,
     consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked,
     irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
-    agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits)}
+    agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits,
+    system_weights)}
 
 
 if __name__ == "__main__":

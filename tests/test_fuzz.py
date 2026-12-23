@@ -69,7 +69,8 @@ FITTED = {
 }
 NOT_FUZZED = {
     "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "IntervalVote",
-    "LMNetworkROVER", "LMROVER", "LMSearchROVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity", "WeightedROVER",
+    "LMNetworkROVER", "LMROVER", "LMSearchROVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
+    "SystemWeightedConfidenceROVER", "WeightedROVER",
 }
 
 

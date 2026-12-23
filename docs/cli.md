@@ -428,6 +428,7 @@ HybridSelect                 original
 | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | confidence: the input has no confidence on a token |
 | `TimeROVER`, `FrameROVER` | times: the input has no times on a token |
 | `WeightedROVER` | argument: `weights` |
+| `SystemWeightedConfidenceROVER` | arguments: `system_weights`, `alpha`, `null_conf` |
 | `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` | argument: `lm` |
 | `ClassAwareROVER` | argument: `classes` |
 | `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `RASA` | argument: `embed` |

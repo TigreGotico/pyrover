@@ -29,6 +29,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`TimeROVER`](algorithms/TimeROVER.md) | `ROVER` that aligns by word times, as SCTK `rover -T` |
 | [`AvgConfidenceROVER`](algorithms/AvgConfidenceROVER.md) | Mixes the vote share with the mean confidence |
 | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | Mixes the vote share with the largest confidence |
+| [`SystemWeightedConfidenceROVER`](algorithms/SystemWeightedConfidenceROVER.md) | Mixes the vote share with the confidences, with one weight for each system |
 | [`SCTKROVER`](algorithms/SCTKROVER.md) | The scoring methods of the SCTK `rover` program |
 | [`AcousticROVER`](algorithms/AcousticROVER.md) | Mixes the vote share with an outside score of each candidate |
 | [`LMROVER`](algorithms/LMROVER.md) | Chooses among the tied words with an n-gram model |
@@ -169,6 +170,7 @@ Give a voter to `ROVER(voter=...)`.
 | [`FrequencyVoter`](contract.md#public-voters) | The share of the source weight. The default of `ROVER` |
 | [`MinRiskVoter`](contract.md#public-voters) | The lowest expected distance to the other candidates |
 | [`ConfidenceVoter`](contract.md#public-voters) | The vote share mixed with the confidence |
+| [`SystemWeightedConfidenceVoter`](contract.md#public-voters) | The vote of `SystemWeightedConfidenceROVER` |
 | [`AcousticVoter`](contract.md#public-voters) | The vote share mixed with an outside score |
 | [`PosteriorVoter`](contract.md#public-voters) | The weighted posterior of a word over all sources |
 | [`LabelVoter`](contract.md#public-voters) | The vote of `LabelROVER` |

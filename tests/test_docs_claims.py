@@ -40,6 +40,7 @@ def names(text):
 ARGUMENTS = {
     "ClassAwareROVER": ({"digit": str.isdigit},),
     "WeightedROVER": ([1, 1],),
+    "SystemWeightedConfidenceROVER": ([1, 1], 0.5, 0.5),
     "AcousticROVER": (lambda candidate: {},),
     "LMROVER": (pyrover.ArpaLM({("a",): -1.0}, {}, 1),),
     "LMNetworkROVER": (pyrover.ArpaLM({("a",): -1.0}, {}, 1),),

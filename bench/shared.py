@@ -1,7 +1,8 @@
 """Study of shared errors on simulated sources.
 
 Run: python bench/shared.py            writes docs/data/shared.json
-The design is in docs/shared-errors.md.
+     python bench/shared.py --system-weights     writes docs/data/system-weights.json
+The design is in docs/shared-errors.md, and for the system weights in docs/algorithms/SystemWeightedConfidenceROVER.md.
 """
 from __future__ import annotations
 
@@ -9,10 +10,12 @@ import argparse
 import json
 import random
 import time
+from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
 
 from public import shared_errors
+from results import difference, save, table
 
 from pyrover import (
     ROVER,
@@ -20,6 +23,7 @@ from pyrover import (
     BayesROVER,
     DawidSkeneROVER,
     MaxConfidenceROVER,
+    SystemWeightedConfidenceROVER,
     WeightedROVER,
     edit_counts,
     paired_bootstrap,
@@ -46,6 +50,16 @@ ORDERS = 10
 B, ALPHA, SEED = 2000, 0.025, 0
 CLASSES = ("ROVER", "WeightedROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "BayesROVER", "DawidSkeneROVER")
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "shared.json"
+# scenario -> (substitution of each source, confidence of each source), for the system weights
+WEIGHT_SCENARIOS = {
+    "equal": (SUBSTITUTION["equal"], ["overlap"] * SOURCES),
+    "one good": (SUBSTITUTION["one good"], ["overlap"] * SOURCES),
+    "two noise": ([0.12] * SOURCES, ["overlap"] * 3 + ["noise"] * 2),
+}
+WEIGHT_CORRELATIONS = (0.0, 0.2, 0.5)
+LAMBDAS = (0.0, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0)
+WEIGHT_SEEDS = range(100, 120)
+WEIGHT_JOBS = 3  # worker processes of the weight study; the numbers do not depend on it
 
 
 def references(seed: int) -> list[list[str]]:
@@ -185,10 +199,101 @@ def run_cell_pooled(source_set: str, sharing: str, c: float) -> dict:
     }
 
 
+def choose_system_weights(dev_errors) -> tuple:
+    """(weights, alpha, null_conf) with the fewest development errors: alpha and null_conf at unit weights, then one
+    weight at a time for at most two passes, then alpha and null_conf again. A change needs fewer errors."""
+    grid = list(product(ALPHAS, NULL_CONFS))
+    weights = (1.0,) * SOURCES
+    alpha, null_conf = first_lowest(grid, [dev_errors(weights, *g) for g in grid])
+    best = dev_errors(weights, alpha, null_conf)
+    for _ in range(2):
+        for k, value in product(range(SOURCES), LAMBDAS):
+            trial = (*weights[:k], value, *weights[k + 1:])
+            found = dev_errors(trial, alpha, null_conf)
+            if found < best:
+                weights, best = trial, found
+    for g in grid:
+        found = dev_errors(weights, *g)
+        if found < best:
+            (alpha, null_conf), best = g, found
+    return weights, alpha, null_conf
+
+
+def weight_nets(scenario: str, c: float, seed: int) -> tuple[list, list]:
+    """The references of a seed and their networks."""
+    refs = references(seed)
+    vocabulary = [f"w{i}" for i in range(VOCABULARY)]
+    channels = [Channel(s, DELETION, INSERTION, kind) for s, kind in zip(*WEIGHT_SCENARIOS[scenario])]
+    base = ROVER()
+    nets = []
+    for i, ref in enumerate(refs):
+        sims = simulate(ref, channels, vocabulary, seed=seed * 1000 + i, correlation=c)
+        nets.append(base.align([Hypothesis(tuple(Token(v, conf=x) for v, x in zip(*sim))) for sim in sims]))
+    return refs, nets
+
+
+def run_weights_seed(scenario: str, c: float, seed: int) -> dict:
+    """Test errors of each method. Every choice sees only the development part (the first DEV references)."""
+    refs, nets = weight_nets(scenario, c, seed)
+    base = ROVER()
+
+    def test(rover) -> list[int]:
+        return [errors(r, rover.vote(n).text) for r, n in zip(refs[DEV:], nets[DEV:])]
+
+    def dev(rover) -> int:
+        return sum(errors(r, rover.vote(n).text) for r, n in zip(refs[:DEV], nets[:DEV]))
+
+    grid = list(product(ALPHAS, NULL_CONFS))
+    out = {"ROVER": test(base)}
+    for name, cls in (("AvgConfidenceROVER", AvgConfidenceROVER), ("MaxConfidenceROVER", MaxConfidenceROVER)):
+        out[name] = test(cls(*first_lowest(grid, [dev(cls(*g)) for g in grid])))
+    unit = first_lowest(grid, [dev(SystemWeightedConfidenceROVER([1] * SOURCES, *g)) for g in grid])
+    out["unit weights"] = test(SystemWeightedConfidenceROVER([1] * SOURCES, *unit))
+    weights, alpha, null_conf = choose_system_weights(lambda *p: dev(SystemWeightedConfidenceROVER(*p)))
+    out["SystemWeightedConfidenceROVER"] = test(SystemWeightedConfidenceROVER(weights, alpha, null_conf))
+    return {"test_errors": out, "chosen": [list(weights), alpha, null_conf]}
+
+
+def run_system_weights() -> dict:
+    results = {"design": {"references": REFERENCES, "length": LENGTH, "development": DEV, "seeds": list(WEIGHT_SEEDS),
+                          "B": B, "alpha": ALPHA, "seed": SEED, "lambdas": list(LAMBDAS)},
+               "scenarios": {}}
+    cells = list(product(WEIGHT_SCENARIOS, WEIGHT_CORRELATIONS))
+    with ProcessPoolExecutor(WEIGHT_JOBS) as pool:
+        seeds = pool.map(run_weights_seed, *zip(*((*cell, seed) for cell in cells for seed in WEIGHT_SEEDS)))
+        for scenario, c in cells:
+            runs = [next(seeds) for _ in WEIGHT_SEEDS]
+            errs = {name: [e for run in runs for e in run["test_errors"][name]] for name in runs[0]["test_errors"]}
+            ours = errs["SystemWeightedConfidenceROVER"]
+            cell = {"wer": {name: wer(e) for name, e in errs.items()},
+                    "against": {name: interval(ours, e) for name, e in errs.items() if e is not ours},
+                    "seed_errors": {name: [sum(run["test_errors"][name]) for run in runs] for name in errs},
+                    "chosen": [run["chosen"] for run in runs]}
+            results["scenarios"].setdefault(scenario, {})[str(c)] = cell
+            print(scenario, c, " ".join(f"{name} {value:.2f}" for name, value in cell["wer"].items()), flush=True)
+    return results
+
+
+def system_weight_table(data: dict) -> str:
+    names = ("ROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "unit weights", "SystemWeightedConfidenceROVER")
+    header = ["Scenario", "Correlation", "`ROVER`", "`AvgConfidenceROVER`", "`MaxConfidenceROVER`", "Unit weights",
+              "`SystemWeightedConfidenceROVER`", "Minus `MaxConfidenceROVER`", "Minus unit weights"]
+    rows = [[scenario, c, *(f"{cell['wer'][name]:.2f}" for name in names),
+             *(difference(cell["against"][name], 3, 1) for name in ("MaxConfidenceROVER", "unit weights"))]
+            for scenario, cells in data["scenarios"].items() for c, cell in cells.items()]
+    return table(header, "lrrrrrrll", rows)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--system-weights", action="store_true")
     ap.add_argument("--out", type=Path, default=OUT)
     a = ap.parse_args()
+    if a.system_weights:
+        data = run_system_weights()
+        save("system-weights", data)
+        print(system_weight_table(data))
+        return
     results = {
         "design": {"references": REFERENCES, "length": LENGTH, "vocabulary": VOCABULARY, "development": DEV,
                    "seeds": len(SEEDS), "B": B, "alpha": ALPHA, "seed": SEED, "orders": ORDERS,

@@ -94,6 +94,7 @@ The rows are in reading order.
 | :--- | :--- |
 | [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md) | Vote share and average confidence |
 | [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md) | Vote share and maximum confidence |
+| [SystemWeightedConfidenceROVER](algorithms/SystemWeightedConfidenceROVER.md) | Vote share and confidences with one weight for each system |
 | [SCTKROVER](algorithms/SCTKROVER.md) | The methods of the SCTK `rover` program |
 | [TimeROVER](algorithms/TimeROVER.md) | Alignment by word times, as in `rover -T` |
 | [FrameROVER](algorithms/FrameROVER.md) | No alignment: the cheapest path through the timed words of all sources, by the vote in each time frame |

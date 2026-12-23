@@ -28,6 +28,7 @@ import llm  # noqa: E402
 import ocr  # noqa: E402
 import report_public  # noqa: E402
 import results  # noqa: E402
+import shared  # noqa: E402
 from helpers import close  # noqa: E402
 from plot_results import FIGURES  # noqa: E402
 
@@ -332,6 +333,66 @@ def test_the_ocr_rates_follow_from_the_errors_of_the_lines():
 def test_the_statement_about_equal_accuracies_of_the_classes():
     flat = results.load("class-aware")["flat"]
     assert flat["ROVER"]["errors"] == flat["BayesROVER"]["errors"] == flat["ClassAwareROVER"]["errors"]
+
+
+# ---- the system weights --------------------------------------------------------------------------------------
+
+def test_the_system_weight_table_is_that_of_the_file():
+    assert shared.system_weight_table(results.load("system-weights")) in page(ALGORITHMS + "SystemWeightedConfidenceROVER")
+
+
+def test_the_chosen_system_weights_give_the_stored_errors():
+    data = results.load("system-weights")
+    cell = data["scenarios"]["one good"]["0.2"]
+    refs, nets = shared.weight_nets("one good", 0.2, data["design"]["seeds"][0])
+    rover = shared.SystemWeightedConfidenceROVER(*cell["chosen"][0])
+    found = sum(shared.errors(r, rover.vote(n).text) for r, n in zip(refs[shared.DEV:], nets[shared.DEV:]))
+    assert found == cell["seed_errors"]["SystemWeightedConfidenceROVER"][0]
+
+
+def test_the_system_weight_errors_of_the_seeds_give_the_stored_wer():
+    data = results.load("system-weights")
+    design = data["design"]
+    assert design["seeds"] == list(shared.WEIGHT_SEEDS) and design["lambdas"] == list(shared.LAMBDAS)
+    words = len(design["seeds"]) * (design["references"] - design["development"]) * design["length"]
+    for cells in data["scenarios"].values():
+        for cell in cells.values():
+            for name, errors in cell["seed_errors"].items():
+                assert 100 * sum(errors) / words == pytest.approx(cell["wer"][name])
+
+
+def test_the_system_weight_page_says_what_the_seeds_and_the_weights_give():
+    scenarios = results.load("system-weights")["scenarios"]
+    errors = scenarios["two noise"]["0.2"]["seed_errors"]
+    differences = [a - b for a, b in zip(errors["SystemWeightedConfidenceROVER"], errors["MaxConfidenceROVER"])]
+    assert (sum(d < 0 for d in differences), differences.count(0), sum(d > 0 for d in differences)) == (9, 4, 7)
+    # 5000 words in the test part of one seed
+    assert (min(differences) / 50, max(differences) / 50) == (-0.06, 0.1)
+    chosen = [c["chosen"] for cells in scenarios.values() for c in cells.values()]
+    assert max(w for cell in chosen for weights, _, _ in cell for w in weights) == 8
+    good = [weights[0] for weights, _, _ in scenarios["one good"]["0.5"]["chosen"]]
+    assert (good.count(8), good.count(4)) == (16, 4)
+    for cell in scenarios["two noise"].values():
+        assert sum(weights[3] < 1 and weights[4] < 1 for weights, _, _ in cell["chosen"]) <= 1
+
+
+def test_the_cells_that_pass_a_correction_for_nine_comparisons():
+    def sign_flip(differences):
+        sums = {0: 1}
+        for d in differences:
+            sums = {s: sums.get(s - d, 0) + sums.get(s + d, 0) for s in {t + e for t in sums for e in (d, -d)}}
+        return sum(n for s, n in sums.items() if abs(s) >= abs(sum(differences))) / 2 ** len(differences)
+
+    p = {}
+    for scenario, cells in results.load("system-weights")["scenarios"].items():
+        for c, cell in cells.items():
+            errors = cell["seed_errors"]
+            for other in ("MaxConfidenceROVER", "unit weights"):
+                p[other, scenario, c] = sign_flip([a - b for a, b in zip(errors["SystemWeightedConfidenceROVER"], errors[other])])
+    assert {key for key, value in p.items() if value < 0.05 / 9} == {
+        ("unit weights", "one good", "0.2"), ("unit weights", "one good", "0.5")}
+    assert max(p["unit weights", "one good", c] for c in ("0.2", "0.5")) < 0.00001
+    assert round(min(v for key, v in p.items() if key[0] == "MaxConfidenceROVER"), 3) == 0.027
 
 
 # ---- the fuzz ------------------------------------------------------------------------------------------------

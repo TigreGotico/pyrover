@@ -372,3 +372,32 @@ def test_the_label_counts_on_the_page_come_from_the_stored_numbers():
     assert (len(chosen["BayesROVER"]), chosen["BayesROVER"].count(3)) == (75, 75)
     assert (len(chosen["DawidSkeneROVER"]), chosen["DawidSkeneROVER"].count(3)) == (75, 73)
     assert sorted(set(chosen["DawidSkeneROVER"])) == [3, 100, 500]
+
+
+def test_the_weight_search_makes_a_second_pass():
+    # the first weight helps only after the fourth is 0
+    def dev_errors(weights, alpha, null_conf):
+        return 10 if weights[3] else 5 if weights[0] == 2 else 8
+
+    assert shared.choose_system_weights(dev_errors) == ((2.0, 1.0, 1.0, 0.0, 1.0), 0.2, 0.0)
+
+
+def test_the_weight_search_chooses_alpha_and_null_conf_again():
+    def dev_errors(weights, alpha, null_conf):
+        if weights[0] != 2:
+            return 10
+        return 3 if (alpha, null_conf) == (0.8, 0.5) else 5
+
+    assert shared.choose_system_weights(dev_errors) == ((2.0, 1.0, 1.0, 1.0, 1.0), 0.8, 0.5)
+
+
+def test_the_weight_study_chooses_on_the_development_references(monkeypatch):
+    # One source says x with confidence 0.9, four say y with 0.1. The development reference is x, so the
+    # first source needs weight 2. The test reference is y, which unit weights already give.
+    words = [("x", 0.9)] + [("y", 0.1)] * 4
+    net = ROVER().align([Hypothesis((Token(v, conf=c),)) for v, c in words])
+    monkeypatch.setattr(shared, "weight_nets", lambda *cell: ([["x"], ["y"]], [net, net]))
+    monkeypatch.setattr(shared, "DEV", 1)
+    run = shared.run_weights_seed("equal", 0.0, 0)
+    assert run["chosen"] == [[2.0, 1.0, 1.0, 1.0, 1.0], 0.2, 0.0]
+    assert (run["test_errors"]["SystemWeightedConfidenceROVER"], run["test_errors"]["unit weights"]) == ([1], [0])

@@ -1,0 +1,123 @@
+{
+ "columns": 2,
+ "sharey": true,
+ "panels": [
+  {
+   "title": "minus MaxConfidenceROVER",
+   "kind": "intervals",
+   "x": "WER difference in points, 95 % interval",
+   "series": {
+    "equal": {
+     "correlation 0.0": [
+      -0.013,
+      -0.027,
+      0.001
+     ],
+     "correlation 0.2": [
+      -0.018000000000000002,
+      -0.032,
+      -0.004
+     ],
+     "correlation 0.5": [
+      -0.01,
+      -0.022000000000000002,
+      0.001
+     ]
+    },
+    "one good": {
+     "correlation 0.0": [
+      -0.009000000000000001,
+      -0.029,
+      0.01
+     ],
+     "correlation 0.2": [
+      -0.055999999999999994,
+      -0.127,
+      0.012
+     ],
+     "correlation 0.5": [
+      -0.105,
+      -0.20400000000000001,
+      -0.006
+     ]
+    },
+    "two noise": {
+     "correlation 0.0": [
+      0.01,
+      -0.009000000000000001,
+      0.03
+     ],
+     "correlation 0.2": [
+      0.006,
+      -0.01,
+      0.022000000000000002
+     ],
+     "correlation 0.5": [
+      0.003,
+      -0.008,
+      0.013999999999999999
+     ]
+    }
+   }
+  },
+  {
+   "title": "minus unit weights",
+   "kind": "intervals",
+   "x": "WER difference in points, 95 % interval",
+   "series": {
+    "equal": {
+     "correlation 0.0": [
+      0.013999999999999999,
+      0.003,
+      0.025
+     ],
+     "correlation 0.2": [
+      0.009000000000000001,
+      0.0,
+      0.019
+     ],
+     "correlation 0.5": [
+      0.008,
+      0.002,
+      0.015
+     ]
+    },
+    "one good": {
+     "correlation 0.0": [
+      0.01,
+      -0.005,
+      0.024
+     ],
+     "correlation 0.2": [
+      -0.245,
+      -0.308,
+      -0.183
+     ],
+     "correlation 0.5": [
+      -2.619,
+      -2.771,
+      -2.476
+     ]
+    },
+    "two noise": {
+     "correlation 0.0": [
+      0.013,
+      -0.003,
+      0.03
+     ],
+     "correlation 0.2": [
+      0.006,
+      -0.006999999999999999,
+      0.02
+     ],
+     "correlation 0.5": [
+      0.009000000000000001,
+      -0.001,
+      0.019
+     ]
+    }
+   }
+  }
+ ],
+ "note": "Each panel has its own x scale."
+}

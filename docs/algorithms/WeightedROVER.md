@@ -29,4 +29,4 @@ print(WeightedROVER([1, 1, 3])(["a", "a", "b"]))  # b
 
 ## Source
 
-Key `original`: original to pyrover. The weights multiply the votes. Hoffmeister et al. 2006 (`hoffmeister2006` in [sources](../sources.md), page 537, Eq. 2) weight only the confidence term of the Fiscus score, so at `alpha = 1` their system weights have no effect. pyrover does not implement that scheme.
+Key `original`: original to pyrover. The weights multiply the votes. Hoffmeister et al. 2006 (`hoffmeister2006` in [sources](../sources.md), page 537, Eq. 2) weight only the confidence term of the Fiscus score, so at `alpha = 1` their system weights have no effect. [`SystemWeightedConfidenceROVER`](SystemWeightedConfidenceROVER.md) implements that scheme.

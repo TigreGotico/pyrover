@@ -103,6 +103,7 @@ class Bigrams:
 
 ARGUMENTS = {
     "WeightedROVER": ([1, 2, 1.5],),
+    "SystemWeightedConfidenceROVER": ([1, 2, 1.5], 0.5, 0.5),
     "AcousticROVER": (longest,),
     "LMROVER": (Bigrams(),),
     "LMNetworkROVER": (Bigrams(),),

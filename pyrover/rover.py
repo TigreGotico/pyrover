@@ -15,6 +15,7 @@ from pyrover.voting import (
     ConfidenceVoter,
     FrequencyVoter,
     MinRiskVoter,
+    SystemWeightedConfidenceVoter,
     Voter,
     build_candidates,
     _add,
@@ -278,6 +279,17 @@ class MaxConfidenceROVER(ROVER):
     def __init__(self, alpha: float = 0.7, null_conf: float = 0.6, default_conf=None, **kwargs):
         _refuse_voter(self, kwargs)
         voter = ConfidenceVoter("max", alpha, null_conf, default_conf=default_conf)
+        super().__init__(voter=voter, **kwargs)
+
+
+class SystemWeightedConfidenceROVER(ROVER):
+    """The weighted ROVER of Hoffmeister et al. 2006 (`SystemWeightedConfidenceVoter`)."""
+
+    def __init__(
+        self, system_weights: Sequence[float], alpha: float, null_conf: float, default_conf=None, **kwargs,
+    ):
+        _refuse_voter(self, kwargs)
+        voter = SystemWeightedConfidenceVoter(system_weights, alpha, null_conf, default_conf)
         super().__init__(voter=voter, **kwargs)
 
 

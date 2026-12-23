@@ -10,6 +10,7 @@ EXPECTED = {
     "ROVER": "fiscus1997",
     "AvgConfidenceROVER": "fiscus1997",
     "MaxConfidenceROVER": "fiscus1997",
+    "SystemWeightedConfidenceROVER": "hoffmeister2006",
     "SCTKROVER": "sctk_rover",
     "OracleROVER": "sctk_rover",
     "TimeROVER": "sctk_time_distance",
