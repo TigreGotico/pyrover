@@ -31,7 +31,8 @@ The paper says: "one can also weight each (r_i, a_i) by P(r_i, a_i | prompt, que
 `sample_weights` gives one weight for each sample from its token log probabilities. `normalize=True` is Eq. 1: the score of a sample is the mean of its log probabilities. `normalize=False` is the unnormalized probability: the score is the sum. The function returns exp(score - best score), so the best sample has weight 1.0. This shift is a choice of pyrover. It keeps the weights of long outputs from underflowing to 0.0. The shift only raises weights. It changes no choice of `WeightedSumSelect`, because the score is a share of the total weight. In `WeightedAverageSelect` the score carries the scale of the weights, and a tie is a difference of 1e-12 or less. So the shift changes no vote while the weights are not below about 1e-12. The weights of `sample_weights` are safe in this way, because the best weight is 1.0.
 
 ```python
-from pyrover import WeightedSumSelect, sample_weights
+from pyrover import WeightedSumSelect
+from pyrover.llm import sample_weights
 
 texts = ["so it is 7", "I think 7", "maybe 3"]
 logprobs = [[-0.2, -0.2, -0.4, -0.4], [-0.3, -0.3, -0.3], [-0.1, -0.1]]

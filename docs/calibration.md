@@ -1,10 +1,10 @@
 # Calibration of word confidences
 
-`AvgConfidenceROVER`, `MaxConfidenceROVER` and `SCTKROVER` read `conf` as the probability that a word is right. A recogniser seldom gives that: its scores can be too high, too low or only a rank. `Calibrate` maps the confidences of each source to probabilities, with a development set that has references. Two measures, `nce` and `ece`, show how good the confidences are.
+`AvgConfidenceROVER`, `MaxConfidenceROVER` and `SCTKROVER` read `conf` as the probability that a word is right. A recogniser seldom gives that: its scores can be too high, too low or only a rank. `Calibrate` maps the confidences of each source to probabilities, with a development set that has references. Two measures, `pyrover.calibrate.nce` and `pyrover.calibrate.ece`, show how good the confidences are.
 
 ## Labels
 
-`word_labels(reference, hypothesis)` gives one label for each word of the hypothesis. The label is 1 when the alignment of `pyrover.alignment` pairs the word with an equal reference word. It is 0 for a substitution and for an insertion. A deletion has no hypothesis word and gives no label. The comparison is on token values. The arguments can be strings (cut by `tokenizer`), a `Hypothesis`, or a sequence of tokens or values.
+`pyrover.calibrate.word_labels(reference, hypothesis)` gives one label for each word of the hypothesis. The label is 1 when the alignment of `pyrover.metrics.alignment` pairs the word with an equal reference word. It is 0 for a substitution and for an insertion. A deletion has no hypothesis word and gives no label. The comparison is on token values. The arguments can be strings (cut by `tokenizer`), a `Hypothesis`, or a sequence of tokens or values.
 
 ## Measures
 
@@ -40,11 +40,11 @@ Both methods take `fit(confidences, labels)`, which returns the calibrator, and 
 
 ### Histogram binning
 
-`HistogramBinning(bins=10)` follows section 2.5 of Zadrozny and Elkan, who use `b = 10`. The words are sorted by confidence and cut into `bins` groups of nearly equal size: the sizes differ by at most 1, and the first groups take the extra words. With fewer words than bins, each bin holds one word. Equal confidences are always in one group, because a bin is a range of scores: a cut inside a run of equal confidences moves to the end of the run, and a group that is then empty is dropped. So there can be fewer groups than `bins`, and the result does not depend on the order of the words. The calibrator stores the largest confidence of each group (`boundaries`) and its share of hits (`shares`). A confidence goes to the first group whose boundary is at least the confidence, and a larger one goes to the last group. The result is the share of hits of that group.
+`pyrover.calibrate.HistogramBinning(bins=10)` follows section 2.5 of Zadrozny and Elkan, who use `b = 10`. The words are sorted by confidence and cut into `bins` groups of nearly equal size: the sizes differ by at most 1, and the first groups take the extra words. With fewer words than bins, each bin holds one word. Equal confidences are always in one group, because a bin is a range of scores: a cut inside a run of equal confidences moves to the end of the run, and a group that is then empty is dropped. So there can be fewer groups than `bins`, and the result does not depend on the order of the words. The calibrator stores the largest confidence of each group (`boundaries`) and its share of hits (`shares`). A confidence goes to the first group whose boundary is at least the confidence, and a larger one goes to the last group. The result is the share of hits of that group.
 
 ### Platt scaling
 
-`PlattScaling(on="logit")` fits `P(1) = 1 / (1 + exp(A f + B))`. The fit is the regularised maximum likelihood problem of Lin, Lin and Weng (Eq. 1 and 2), with the targets `(N+ + 1) / (N+ + 2)` for a hit and `1 / (N- + 2)` for an error. The solver is their Algorithm 1: Newton's method with a backtracking line search, as in their pseudo code. pyrover stops when both gradient components are below 1e-10, and the paper stops at 1e-5. `history` holds the objective after each accepted step.
+`pyrover.calibrate.PlattScaling(on="logit")` fits `P(1) = 1 / (1 + exp(A f + B))`. The fit is the regularised maximum likelihood problem of Lin, Lin and Weng (Eq. 1 and 2), with the targets `(N+ + 1) / (N+ + 2)` for a hit and `1 / (N- + 2)` for an error. The solver is their Algorithm 1: Newton's method with a backtracking line search, as in their pseudo code. pyrover stops when both gradient components are below 1e-10, and the paper stops at 1e-5. `history` holds the objective after each accepted step.
 
 The feature `f` is the choice of pyrover. With `on="logit"`, `f = log(c / (1 - c))` with `c` clamped as in sclite, so `A = -1` and `B = 0` leave a calibrated confidence as it is. With `on="conf"`, `f = c`. The primary paper of Platt was not read. The form of the sigmoid and the targets come from the note of Lin, Lin and Weng.
 
@@ -63,12 +63,13 @@ Isotonic regression is not built.
 A decoder with a language model often gives no word confidences, while the plain output of the same model has them. `carry(source, target, *, default=0.0)` copies the confidences of `source` onto `target`.
 
 - `source` and `target` are anything that `Hypothesis.of` takes. `source` gives the confidences. A plain value has no confidence, so a carried token gets `None`.
-- `pyrover.alignment` aligns the token values, with `source` as the reference. A token of `target` that aligns to a token of `source` with an equal value takes its `conf`. Every other token of `target` gets `default`, a number in 0 to 1 or `None`. Any other `default` raises `ValueError`.
+- `pyrover.metrics.alignment` aligns the token values, with `source` as the reference. A token of `target` that aligns to a token of `source` with an equal value takes its `conf`. Every other token of `target` gets `default`, a number in 0 to 1 or `None`. Any other `default` raises `ValueError`.
 - The tokens keep their value, start, end and meta. Only `conf` changes. The result has the source name and weight of `target` when `target` is a `Hypothesis`, else those of `source`.
 - `alignment` takes the path with the lowest cost, then the path with the most hits. Remaining ties go back from the end of both sequences, and prefer a pair, then a deletion, then an insertion. For `source` "a b" and `target` "b a", the path with one hit matches "a", so the "b" of `target` gets `default`. For `source` "a a" and `target` "a", the word of `target` aligns to the last "a" of `source`. For `source` "a" and `target` "a a", the last "a" of `target` aligns to it, and the first gets `default`.
 
 ```python
-from pyrover import Hypothesis, Token, carry
+from pyrover import Hypothesis, Token
+from pyrover.calibrate import carry
 
 plain = Hypothesis((Token("red", conf=0.9), Token("fox", conf=0.6), Token("runs", conf=0.8)))
 lm = carry(plain, "red box runs far")

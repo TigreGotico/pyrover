@@ -1,6 +1,6 @@
 # Readers and joins
 
-`pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM and RTTM files, and joins or cuts hypotheses by time. It uses only the standard library. The package exports all its functions.
+`pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM and RTTM files, and joins or cuts hypotheses by time. It uses only the standard library. Import its functions from `pyrover.io`.
 
 A file that is not valid in its encoding raises `ValueError` with the path and the line number.
 
@@ -87,7 +87,7 @@ Example. The spacing object has no word, so the filter drops it:
 import tempfile
 from pathlib import Path
 
-from pyrover import read_words
+from pyrover.io import read_words
 
 words = """{"words": [{"type": "word", "text": "red", "start": 0.5, "end": 0.9},
            {"type": "spacing", "text": " ", "start": 0.9, "end": 1.0},
@@ -148,7 +148,8 @@ Three systems write one CTM file each. `union_segments` collects the hypotheses 
 import tempfile
 from pathlib import Path
 
-from pyrover import ROVER, read_ctm, union_segments, write_ctm
+from pyrover import ROVER
+from pyrover.io import read_ctm, union_segments, write_ctm
 
 files = {
     "one.ctm": "utt01 1 0.00 0.30 the 0.9\nutt01 1 0.30 0.30 cat 0.8\nutt02 1 0.10 0.40 stop 0.7\n",
@@ -196,7 +197,8 @@ Three systems write the segments of one recording. For each segment, `ROVER` com
 import tempfile
 from pathlib import Path
 
-from pyrover import ROVER, read_segments, union_segments
+from pyrover import ROVER
+from pyrover.io import read_segments, union_segments
 
 files = {
     "one.tsv": "kitchen\t0.5\t2.0\tput the red cup\nkitchen\t3.0\t4.0\tit is on the table\n",
@@ -241,7 +243,7 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 - A file id with two channels raises `ValueError`.
 - The reader does not keep the channel. `write_rttm` writes the channel that it is given, `"1"` by default.
 - A speaker name `<NA>` is a label like any other, so all `<NA>` records of one file have the same label. In the plan, `<NA>` makes no claim about the identity of the speaker.
-- Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1", overlap=True)`. An RTTM file can hold overlapping speech. Without `overlap=True`, `Labelling` raises `ValueError` for it. With `overlap=True`, intervals of different speakers can overlap, intervals that touch and have one speaker are joined, and two intervals of one speaker that overlap raise `ValueError`. Use such a source with [DOVERLap](algorithms/DOVERLap.md) and `interval_error`.
+- Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1", overlap=True)`. An RTTM file can hold overlapping speech. Without `overlap=True`, `Labelling` raises `ValueError` for it. With `overlap=True`, intervals of different speakers can overlap, intervals that touch and have one speaker are joined, and two intervals of one speaker that overlap raise `ValueError`. Use such a source with [DOVERLap](algorithms/DOVERLap.md) and `pyrover.intervals.interval_error`.
 
 ### `write_rttm(path, items, *, decimals=3, channel="1")`
 
@@ -258,7 +260,7 @@ Sources: hOCR 1.2, <https://kba.github.io/hocr-spec/1.2/>, and ALTO 4.4, <https:
 ### `read_hocr(text, unit="line")`
 
 ```python
-from pyrover import read_hocr
+from pyrover.io import read_hocr
 
 text = """<div class='ocr_page'>
   <span class='ocr_line' title='bbox 10 10 130 40'>
@@ -285,7 +287,7 @@ The reader uses `html.parser` of the standard library, so it accepts XHTML and l
 ### `read_alto(text, unit="line", hyphen="keep")`
 
 ```python
-from pyrover import read_alto
+from pyrover.io import read_alto
 
 text = """<alto xmlns="http://www.loc.gov/standards/alto/ns-v4#">
   <Description><MeasurementUnit>pixel</MeasurementUnit></Description>
@@ -342,7 +344,8 @@ Takes the text of the file, not a path. Returns `{item: [Hypothesis, ...]}`.
 - A quote that is open at the end of the file raises `ValueError`. The line number is the last line of the file.
 
 ```python
-from pyrover import ROVER, read_crowd
+from pyrover import ROVER
+from pyrover.io import read_crowd
 
 text = (
     "INPUT:audio\tOUTPUT:transcription\tASSIGNMENT:worker_id\n"

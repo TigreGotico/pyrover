@@ -15,21 +15,13 @@ import pytest
 
 import pyrover
 from helpers import bench, close
-from pyrover import (
-    IROVER,
-    ROVER,
-    BayesROVER,
-    Hypothesis,
-    LogisticRegression,
-    ProgressiveAligner,
-    SplitMergeCost,
-    Token,
-    describe,
-    segment_counts,
-    tune,
-)
+from pyrover import IROVER, ROVER, BayesROVER, Hypothesis, ProgressiveAligner, Token, describe, tune
+from pyrover.bootstrap import segment_counts
+from pyrover.irover import LogisticRegression
+from pyrover.splitmerge import SplitMergeCost
 from pyrover.sim import Channel, simulate
 from pyrover.tune import Item
+from pyrover.voting import FrequencyVoter
 
 from helpers import SpanCost
 
@@ -502,8 +494,6 @@ def test_combine_before_fit_raises():
 
 
 def test_voter_is_refused_like_in_the_other_classes():
-    from pyrover import FrequencyVoter
-
     with pytest.raises(TypeError, match="IROVER sets its own voter"):
         IROVER(voter=FrequencyVoter())
 
@@ -581,10 +571,6 @@ def test_the_example_of_the_docs_runs_as_written():
     assert engine.trained == (2, 1)
 
 
-def test_exports():
-    assert "IROVER" in pyrover.__all__ and "LogisticRegression" in pyrover.__all__
-
-
 # --- 5. simulation ------------------------------------------------------------------------------
 
 VOCAB = [f"w{i}" for i in range(40)]
@@ -641,7 +627,7 @@ PENALTIES = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
 
 
 def penalised(p):
-    return ROVER(voter=pyrover.FrequencyVoter(null_penalty=p))
+    return ROVER(voter=FrequencyVoter(null_penalty=p))
 
 
 @functools.lru_cache(maxsize=None)

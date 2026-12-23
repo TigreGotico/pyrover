@@ -35,7 +35,7 @@ The candidates are only the words that the sources wrote. More alternatives give
 | `margin` | 0.0 | Finite and 0 or greater. The smallest lead of the best outside score that the vote uses. |
 | `null_first` | `False` | Decide null against a word before the word choice. |
 
-Other keyword arguments go to `ROVER`. `AcousticVoter` is the voter of the class.
+Other keyword arguments go to `ROVER`. `pyrover.voting.AcousticVoter` is the voter of the class.
 
 ## Example
 

@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from pyrover import ROVER, Hypothesis, read_alto, read_hocr
+from pyrover import ROVER, Hypothesis
+from pyrover.io import read_alto, read_hocr
 
 HOCR = """<?xml version="1.0" encoding="UTF-8"?>
 <html xmlns="http://www.w3.org/1999/xhtml"><head><title></title>

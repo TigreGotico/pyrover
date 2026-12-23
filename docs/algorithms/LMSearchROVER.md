@@ -8,7 +8,7 @@
 
 The LM score, the search, the flag `lm_choice` and the model are those of [LMROVER](LMROVER.md#state-and-search).
 
-A vote score below the smallest normal float (about 2.2e-308) raises `ValueError`. The logarithm of a score of 0 or less is not defined. A positive score below that limit does not keep the ratios between candidates, as the posteriors of [BayesROVER](BayesROVER.md) do not after an underflow. `MinRiskVoter` gives scores of 0 or less, so use another voter.
+A vote score below the smallest normal float (about 2.2e-308) raises `ValueError`. The logarithm of a score of 0 or less is not defined. A positive score below that limit does not keep the ratios between candidates, as the posteriors of [BayesROVER](BayesROVER.md) do not after an underflow. `pyrover.voting.MinRiskVoter` gives scores of 0 or less, so use another voter.
 
 ## Parameters
 

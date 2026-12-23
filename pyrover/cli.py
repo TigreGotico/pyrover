@@ -29,6 +29,8 @@ from pyrover.selection import NO_NETWORK
 from pyrover.tokens import Hypothesis
 from pyrover.version import VERSION_STR
 
+__all__ = ["accepted_classes", "fit_classes", "main"]
+
 # The needs that a file of each format can meet.
 GIVEN = {"text": frozenset(), "segments": frozenset(), "ctm": frozenset({"confidences", "times"})}
 FORMATS = tuple(GIVEN)

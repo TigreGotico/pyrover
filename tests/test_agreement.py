@@ -12,7 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, AgreementROVER, OneCoinROVER, Hypothesis, Protect, ReliabilityVoter, edit_counts
+from pyrover import ROVER, AgreementROVER, OneCoinROVER, Hypothesis, Protect, edit_counts
+from pyrover.reliability import ReliabilityVoter
 from pyrover.bootstrap import paired_bootstrap
 
 from helpers import bench, close, make_items

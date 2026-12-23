@@ -7,10 +7,13 @@ from itertools import groupby
 from pathlib import Path
 
 import pytest
+from helpers import public_objects
 
 import pyrover
-from pyrover import ArpaLM, Hypothesis, Interval, Labelling, NBestList, Token, write_ctm
+from pyrover import ArpaLM, Hypothesis, Interval, Labelling, NBestList, Token
+from pyrover.io import write_ctm
 from pyrover.algorithms import FAMILIES, NEEDS, catalogue
+from pyrover.selection import Select
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 
@@ -79,16 +82,16 @@ EXPECTED = {
     "GlobalMappingDOVER": "raj2021",
     "DOVERLap": "raj2021",
 }
-BASES = {"Select", "StackedROVER"}  # exported, and no algorithm of their own
-ENGINES = (pyrover.ROVER, pyrover.Select, pyrover.IntervalVote, pyrover.DOVER, pyrover.MultiAnchorDOVER, pyrover.DOVERLap)
+BASES = {"Select", "StackedROVER"}  # public, and no algorithm of their own
+ENGINES = (pyrover.ROVER, Select, pyrover.IntervalVote, pyrover.DOVER, pyrover.MultiAnchorDOVER, pyrover.DOVERLap)
 
 
 def test_sources_and_order():
     assert [(name, a.source) for name, a in catalogue().items()] == list(EXPECTED.items())
 
 
-def test_the_table_holds_every_exported_engine():
-    engines = {name for name in pyrover.__all__ if isinstance(cls := getattr(pyrover, name), type) and issubclass(cls, ENGINES)}
+def test_the_table_holds_every_public_engine():
+    engines = {name for name, cls in public_objects().items() if isinstance(cls, type) and issubclass(cls, ENGINES)}
     assert set(catalogue()) == engines - BASES
     for name, algorithm in catalogue().items():
         assert algorithm.cls is getattr(pyrover, name)
@@ -239,7 +242,7 @@ def test_each_source_is_the_source_of_a_class_or_says_what_it_is_for():
             assert cell == f"No class: issue [#{ISSUES[key]}](https://github.com/TigreGotico/pyrover/issues/{ISSUES[key]})", key
         else:
             assert cell.startswith(USES) or cell == "Data", (key, cell)
-            assert set(named) <= set(pyrover.__all__), (key, cell)
+            assert set(named) <= public_objects().keys(), (key, cell)
 
 
 def test_a_page_uses_each_source_as_its_row_says():

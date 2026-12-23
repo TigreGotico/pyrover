@@ -13,21 +13,10 @@ from pathlib import Path
 import pytest
 
 import hook_cases
-from pyrover import (
-    ROVER,
-    Abstain,
-    ArpaLM,
-    ConfidenceVoter,
-    FrequencyVoter,
-    LMNetworkROVER,
-    LMROVER,
-    LMSearchROVER,
-    MinRiskVoter,
-    ProgressiveAligner,
-    ReliabilityVoter,
-    SplitMergeCost,
-    describe,
-)
+from pyrover import ROVER, Abstain, ArpaLM, LMNetworkROVER, LMROVER, LMSearchROVER, ProgressiveAligner, describe
+from pyrover.reliability import ReliabilityVoter
+from pyrover.splitmerge import SplitMergeCost
+from pyrover.voting import ConfidenceVoter, FrequencyVoter, MinRiskVoter
 from pyrover.rover import ROVER as RoverClass
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -514,11 +503,6 @@ def test_the_example_of_the_docs_runs_as_written():
     assert total(["I", "want", "do", "go"]) == pytest.approx(-3.4)
 
 
-def test_exports():
-    import pyrover
-
-    for name in ("LM", "ArpaLM", "LMROVER", "LMNetworkROVER", "LMSearchROVER"):
-        assert name in pyrover.__all__
 
 
 def test_the_hook_default_is_the_vote_winner_and_a_subclass_can_choose():

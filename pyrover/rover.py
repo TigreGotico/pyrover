@@ -23,6 +23,20 @@ from pyrover.voting import (
     total_weight,
 )
 
+__all__ = [
+    "AcousticROVER",
+    "AvgConfidenceROVER",
+    "IterativeROVER",
+    "MaxConfidenceROVER",
+    "MinRiskROVER",
+    "ROVER",
+    "SCTKROVER",
+    "StarROVER",
+    "SystemWeightedConfidenceROVER",
+    "TimeROVER",
+    "WeightedROVER",
+]
+
 
 def _shallow_copy(obj):
     """What `copy.copy` gives without the `__copy__` of the class: `__copy__` calls it."""

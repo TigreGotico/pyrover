@@ -8,6 +8,8 @@ from pyrover.rover import ROVER
 from pyrover.tokens import Hypothesis, _source_list
 from pyrover.voting import total_weight
 
+__all__ = ["MBRAligner", "MBRDecoding"]
+
 TIE = 1e-12  # a share of the total weight: a smaller gain is the rounding of a sum
 PAIR, SKIP, NULL = range(3)  # the three lines of the minimum in Fig. 4 and 5
 

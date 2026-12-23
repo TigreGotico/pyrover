@@ -28,7 +28,7 @@ class Token:
     own_times: bool = True   # excluded from eq, hash and repr
 ```
 
-- `own_times` is `False` when `start` and `end` are the times of a longer token that holds this one. `CharROVER` and `ISRIVote` set it on the characters of a word. `TimeCost` and `FrameROVER` take such a token as a token without times. A `normalizer` never removes the mark, also when it changes `start` or `end`. The rules for [output times](#output-times) do not read it, but a token that gets its times from such a token has the mark too. The joins of `SplitMergeROVER`, the mask of `Abstain` and the `Bin` of `ConfusionNetwork.from_hypothesis` do the same. A file does not hold the mark.
+- `own_times` is `False` when `start` and `end` are the times of a longer token that holds this one. `CharROVER` and `ISRIVote` set it on the characters of a word. `TimeCost` and `FrameROVER` take such a token as a token without times. A `normalizer` never removes the mark, also when it changes `start` or `end`. The rules for [output times](#output-times) do not read it, but a token that gets its times from such a token has the mark too. The joins of `SplitMergeROVER`, the mask of `Abstain` and the `pyrover.cn.Bin` of `ConfusionNetwork.from_hypothesis` do the same. A file does not hold the mark.
 - `value` is any hashable object except `None`. `Token(None)` raises `ValueError`.
 - A value must be equal to itself: `value == value` is true. NaN breaks this rule. The engine does not check the rule. A vote puts one NaN object in one candidate, but two NaN objects are two candidates. The edit counts and each `fit` compare with `==`, so they count a NaN as wrong against the same NaN. Give a missing value another marker, for example the string `"nan"`.
 - `conf` is `None` or a finite real number, by the same rule as a time (section 2.2). Another `conf` raises `ValueError`.
@@ -59,7 +59,7 @@ class Hypothesis:
 
 `weight=None` keeps the weight of a given `Hypothesis`, else 1.0. A weight must be a finite real number greater than 0, else `ValueError`. A `bool`, a string or a `Decimal` is not a real number here. The sum of the weights of the sources must be a finite float: an engine and `Network` raise `ValueError` otherwise.
 
-A list of sources must not be a `str`, because each character would be one source. Every engine, and every `fit`, that takes a list of sources raises `TypeError` for a `str`, and `ConsensusMT.combine_nbest` and `MultiSkeletonMT.combine_nbest` raise it for a `str` entry in its lists. `tune.select`, `NBestList` and `Calibrate.apply` raise it too. `agreement` and `error_overlap` raise `ValueError` for a `str` item. `Network` and the aligners take `Hypothesis` objects only. `ter` takes one `str` reference.
+A list of sources must not be a `str`, because each character would be one source. Every engine, and every `fit`, that takes a list of sources raises `TypeError` for a `str`, and `ConsensusMT.combine_nbest` and `MultiSkeletonMT.combine_nbest` raise it for a `str` entry in its lists. `tune.select`, `NBestList` and `Calibrate.apply` raise it too. `agreement` and `pyrover.diagnostics.error_overlap` raise `ValueError` for a `str` item. `Network` and the aligners take `Hypothesis` objects only. `pyrover.mt.ter` takes one `str` reference.
 
 A `Token` time (`start` or `end`) is `None` or a finite real number (`numbers.Real`, for example `int`, `float` or `Fraction`). A `bool`, a string, a `Decimal`, NaN, an infinite value or an `int` too large for a float raises `ValueError`. A missing time is `None`.
 
@@ -68,7 +68,7 @@ A `Token` time (`start` or `end`) is `None` or a finite real number (`numbers.Re
 `Span` is a subclass of `tuple` for the key of a cell that holds two or more tokens. `Span` overrides `__eq__` and `__hash__`, so a `Span` is never equal to a plain `tuple`:
 
 ```python
-from pyrover import Span
+from pyrover.network import Span
 
 Span(("a", "b")) == ("a", "b")   # False
 hash(Span(("a", "b"))) == hash(("pyrover.Span", "a", "b"))   # True
@@ -321,26 +321,26 @@ class Voter:
 
 ### Public voters
 
-| Voter | Parameters and defaults | Score of a candidate | Used by |
-| :--- | :--- | :--- | :--- |
-| `FrequencyVoter` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
-| `MinRiskVoter` | `mbr=0.5`, `null_penalty=0.8`, `distance=None` (edit distance), `tie_break=None`, `join=" "` | minus the expected distance to the other candidates, weighted by `vote_weight` | `MinRiskROVER`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr` above 0 |
-| `ConfidenceVoter` | `mode="avg"`, `alpha=1.0`, `null_conf=0.0`, `null_conf_mode="fixed"`, `default_conf=None`, `tie_break=None` | `alpha` (from 0 to 1) times the weight share plus `1 - alpha` times the confidence of the candidate (`null_conf` and `default_conf` are finite numbers): the mean (`"avg"`) or the largest (`"max"`), or its share of the confidence of the slot (`"share"`) | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER` |
-| `SystemWeightedConfidenceVoter` | `system_weights`, `alpha`, `null_conf`, `default_conf=None`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the sum over the sources of the source weight times the system weight times the confidence, divided by the total source weight | `SystemWeightedConfidenceROVER` |
-| `AcousticVoter` | `scorer`, `alpha=0.5`, `temperature=1.0`, `margin=0.0`, `null_first=False`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the softmax of the outside scores of the slot; the plain share when the scorer gives `None`, a score is NaN or positive infinity, all scores are negative infinity, no word has a finite score with `null_first`, or the lead is under `margin`; one negative-infinity score remains usable; a wrong-length scorer list raises `ValueError` | `AcousticROVER` |
-| `LabelVoter` | `qualities=None`, `tie_break=None` | the number of sources that propose the tag | `LabelROVER` |
-| `TotPrecisionVoter` | `qualities=None`, `tie_break=None` | the sum of the accuracies of the sources that propose the tag | `TotPrecisionROVER` |
-| `TagPrecisionVoter` | `qualities=None`, `tie_break=None` | the sum of the precisions on the tag of the sources that propose it | `TagPrecisionROVER` |
-| `PrecisionRecallVoter` | `qualities=None`, `tie_break=None` | the sum over the sources of the precision on the tag when the source proposes it, else 1 minus the recall on the tag | `PrecisionRecallROVER` |
-| `PosteriorVoter` | `tie_break=None` | the sum over the sources of the weight times the posterior of the word, divided by the total source weight | `ConfusionNetworkCombination` |
-| `MaxPosteriorVoter` | `tie_break=None` | the largest weight times posterior of the word, divided by the total source weight | `MaxPosteriorCombination` |
-| `StackedVoter` | `rover` (a `StackedROVER`), `cases=None` (the features of each token; `None` reads them from the tags of the network) | the score of the tag from the model of the rover | `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER`, `MemoryBasedROVER` |
+| Voter | Module | Parameters and defaults | Score of a candidate | Used by |
+| :--- | :--- | :--- | :--- | :--- |
+| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
+| `MinRiskVoter` | `pyrover.voting` | `mbr=0.5`, `null_penalty=0.8`, `distance=None` (edit distance), `tie_break=None`, `join=" "` | minus the expected distance to the other candidates, weighted by `vote_weight` | `MinRiskROVER`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr` above 0 |
+| `ConfidenceVoter` | `pyrover.voting` | `mode="avg"`, `alpha=1.0`, `null_conf=0.0`, `null_conf_mode="fixed"`, `default_conf=None`, `tie_break=None` | `alpha` (from 0 to 1) times the weight share plus `1 - alpha` times the confidence of the candidate (`null_conf` and `default_conf` are finite numbers): the mean (`"avg"`) or the largest (`"max"`), or its share of the confidence of the slot (`"share"`) | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER` |
+| `SystemWeightedConfidenceVoter` | `pyrover.voting` | `system_weights`, `alpha`, `null_conf`, `default_conf=None`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the sum over the sources of the source weight times the system weight times the confidence, divided by the total source weight | `SystemWeightedConfidenceROVER` |
+| `AcousticVoter` | `pyrover.voting` | `scorer`, `alpha=0.5`, `temperature=1.0`, `margin=0.0`, `null_first=False`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the softmax of the outside scores of the slot; the plain share when the scorer gives `None`, a score is NaN or positive infinity, all scores are negative infinity, no word has a finite score with `null_first`, or the lead is under `margin`; one negative-infinity score remains usable; a wrong-length scorer list raises `ValueError` | `AcousticROVER` |
+| `LabelVoter` | `pyrover.labels` | `qualities=None`, `tie_break=None` | the number of sources that propose the tag | `LabelROVER` |
+| `TotPrecisionVoter` | `pyrover.labels` | `qualities=None`, `tie_break=None` | the sum of the accuracies of the sources that propose the tag | `TotPrecisionROVER` |
+| `TagPrecisionVoter` | `pyrover.labels` | `qualities=None`, `tie_break=None` | the sum of the precisions on the tag of the sources that propose it | `TagPrecisionROVER` |
+| `PrecisionRecallVoter` | `pyrover.labels` | `qualities=None`, `tie_break=None` | the sum over the sources of the precision on the tag when the source proposes it, else 1 minus the recall on the tag | `PrecisionRecallROVER` |
+| `PosteriorVoter` | `pyrover.cn` | `tie_break=None` | the sum over the sources of the weight times the posterior of the word, divided by the total source weight | `ConfusionNetworkCombination` |
+| `MaxPosteriorVoter` | `pyrover.cn` | `tie_break=None` | the largest weight times posterior of the word, divided by the total source weight | `MaxPosteriorCombination` |
+| `StackedVoter` | `pyrover.stacked` | `rover` (a `StackedROVER`), `cases=None` (the features of each token; `None` reads them from the tags of the network) | the score of the tag from the model of the rover | `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER`, `MemoryBasedROVER` |
 
-`StackedVoter`, `LabelVoter` and the three voters that are its subclasses need a network of single-token cells, as `PositionalAligner` builds. The three subclasses also need `qualities`. `StackedVoter(rover)` with a `WPDVWordROVER` raises `ValueError`, because a network holds no words. `ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` takes a sequence of accuracies, one for each source index of the caller, or a mapping from a source name (`Hypothesis.source`) to an accuracy. With a mapping, `default` is the accuracy of a name that the mapping lacks, and with `default=None` such a name raises `ValueError`; two sources of one vote with the same name raise `ValueError`. `default` with a sequence raises `TypeError`. `DawidSkeneVoter(marginals, error_rates)` takes the probability of each key and one table of error rates for each source, as a sequence or as a mapping from a source name. A missing or empty row is a row with no data: when a source of the slot has none for a key of the slot, the scores are the vote shares. The voter adds a candidate with no source for each other key with a positive probability. See [DawidSkeneROVER](algorithms/DawidSkeneROVER.md). `ReliabilityVoter`, `ClassReliabilityVoter` and `NaiveBayesVoter` belong to the classes of [BayesROVER](algorithms/BayesROVER.md), [ClassAwareROVER](algorithms/ClassAwareROVER.md) and [NaiveBayesROVER](algorithms/NaiveBayesROVER.md).
+`StackedVoter`, `LabelVoter` and the three voters that are its subclasses need a network of single-token cells, as `PositionalAligner` builds. The three subclasses also need `qualities`. `StackedVoter(rover)` with a `WPDVWordROVER` raises `ValueError`, because a network holds no words. `pyrover.reliability.ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` takes a sequence of accuracies, one for each source index of the caller, or a mapping from a source name (`Hypothesis.source`) to an accuracy. With a mapping, `default` is the accuracy of a name that the mapping lacks, and with `default=None` such a name raises `ValueError`; two sources of one vote with the same name raise `ValueError`. `default` with a sequence raises `TypeError`. `pyrover.dawid_skene.DawidSkeneVoter(marginals, error_rates)` takes the probability of each key and one table of error rates for each source, as a sequence or as a mapping from a source name. A missing or empty row is a row with no data: when a source of the slot has none for a key of the slot, the scores are the vote shares. The voter adds a candidate with no source for each other key with a positive probability. See [DawidSkeneROVER](algorithms/DawidSkeneROVER.md). `ReliabilityVoter`, `pyrover.reliability.ClassReliabilityVoter` and `pyrover.naive_bayes.NaiveBayesVoter` belong to the classes of [BayesROVER](algorithms/BayesROVER.md), [ClassAwareROVER](algorithms/ClassAwareROVER.md) and [NaiveBayesROVER](algorithms/NaiveBayesROVER.md).
 
 `StackedROVER` is the base of [TagPairROVER](algorithms/TagPairROVER.md), [WPDVROVER](algorithms/WPDVROVER.md), [WPDVWordROVER](algorithms/WPDVWordROVER.md), [WPDVContextROVER](algorithms/WPDVContextROVER.md) and [MemoryBasedROVER](algorithms/MemoryBasedROVER.md). `WPDVWordROVER` also takes the words in `fit`, `combine` and `vote`. It aligns with `PositionalAligner`, counts the training data in `fit`, and ranks by score, by the accuracy of the most accurate supporting source, by the training frequency of the tag, then by the text of the tag. `StackedVoter` scores every tag that the model gives a score above 0. A tag that no source proposed becomes a candidate with weight 0, and its decision has the flag `unproposed`.
 
-`build_candidates(slot, net)` returns one `Candidate` for each key of the slot, in first-support order. The `weight` of a candidate is the summed source weight of the key, and `sources` are its supporters in merge order. Each `Voter.score` receives this list.
+`pyrover.voting.build_candidates(slot, net)` returns one `Candidate` for each key of the slot, in first-support order. The `weight` of a candidate is the summed source weight of the key, and `sources` are its supporters in merge order. Each `pyrover.voting.Voter.score` receives this list.
 
 `FrequencyVoter` and `MinRiskVoter` take a `null_penalty` that is finite and 0 or greater. Another value raises `ValueError`, as do an `alpha`, a `null_conf` or a `default_conf` outside its range.
 
@@ -358,7 +358,7 @@ The candidates of a slot are ranked by the keys of `tie_break`, in order:
 | `text` | `form(key)` ascending, by code point |
 | `text_desc` | `form(key)` descending, by code point |
 
-`form(key)` is `""` for `None`, `str(v)` for one value, and the `str` of each value joined by one space for a `Span`. Every chain ends with `order`, then `text`, so the ranking is total.
+`form(key)` of `pyrover.voting` is `""` for `None`, `str(v)` for one value, and the `str` of each value joined by one space for a `Span`. Every chain ends with `order`, then `text`, so the ranking is total.
 
 ### 5.4 Confidence of a cell
 
@@ -372,11 +372,13 @@ A voter is a subclass of `Voter`. It has one required method and one optional at
 - `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it. A text raises `TypeError`: give a sequence of keys.
 - `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
 - A voter must not change `key`, `sources` or the network.
+- `total_weight(net)` of `pyrover.voting` is the summed weight of all sources. A voter divides the weight of a candidate by it to get the share.
 
 The example doubles the weight of the words in a set before `MinRiskVoter` computes the risk. In slot 2, "cat" has weight 3 and "cot" has weight 2. The risk of "cat" is 4 x (0.5 + 0.5 x 1) = 4 and the risk of "cot" is 3 x 1 = 3, so the lower risk wins.
 
 ```python
-from pyrover import ROVER, MinRiskVoter
+from pyrover import ROVER
+from pyrover.voting import MinRiskVoter
 
 
 class Favour(MinRiskVoter):
@@ -493,7 +495,7 @@ The rules do not make the output starts non-decreasing. Rule 2 can copy the time
 
 ### `Selection` (`pyrover/selection.py`)
 
-The `Select` classes make no network of their own, so they return a `Selection` and not a `Result`. A `Selection` has no `network` and no `decisions`, and policies do not apply.
+The `pyrover.selection.Select` classes make no network of their own, so they return a `Selection` and not a `Result`. A `Selection` has no `network` and no `decisions`, and policies do not apply.
 
 - `index` is the position of the chosen source in `sources`, and `hypothesis` is that source. `index` is `None` when a vote made the output, as in `HybridSelect` and `FrameROVER`. Then `hypothesis` holds the output, and its `source` is `"vote"`.
 - `sources` holds the sources that took part, after the tokenizer and the `normalizer`.
@@ -535,7 +537,7 @@ class ROVER:
 | `summary` | One line of plain text, the same words as in the [index](index.md#classes-by-family) |
 | `needs` | The keys of `NEEDS` that the class cannot work without. Empty: the class takes plain strings |
 | `takes_weights` | Whether `combine` takes `weights` |
-| `writes_ctm` | Whether `write_ctm` can write the output for timed sources |
+| `writes_ctm` | Whether `pyrover.io.write_ctm` can write the output for timed sources |
 
 ```python
 from pyrover import catalogue

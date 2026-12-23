@@ -12,7 +12,7 @@ S_i(tok) is the tag of source i for the token tok. V(tag, tok) is the vote for a
 
 V(tag, tok) = sum over i of: 1 if S_i(tok) = tag, else 0
 
-The paper says: "The most democratic option is to give each tagger one vote (Majority). This does not require any tuning of the voting mechanism on training data." The voter is `LabelVoter`.
+The paper says: "The most democratic option is to give each tagger one vote (Majority). This does not require any tuning of the voting mechanism on training data." The voter is `pyrover.labels.LabelVoter`.
 
 In a positional network every source has one cell in every slot, so each source adds one term to each candidate, and no candidate is null. The score of a candidate is V, not a share of it. The winner of the slot is the candidate with the highest score.
 
@@ -20,7 +20,7 @@ In a positional network every source has one cell in every slot, so each source 
 
 Prec(T_i, tag) is the share of the tokens that source i labels with the tag, and that have the tag in the reference. Rec(T_i, tag) is the share of the tokens that have the tag in the reference, and that source i labels with the tag. Prec(T_i) is the accuracy: the share of all tokens that source i labels right (van Halteren et al. 2001, PDF p. 5, journal p. 203).
 
-`LabelQualities(accuracy, precision, recall)` holds them: `accuracy[i]` is Prec(T_i), and `precision[i]` and `recall[i]` map a tag to Prec(T_i, tag) and Rec(T_i, tag). Each value is a number in [0, 1], and the three tuples have one entry for each source. `fit(hyps_list, references)` returns the rover and counts them: `hyps_list[j]` holds one label sequence for each source, and `references[j]` has the reference of the same length. The caller can also give the qualities to the constructor or set `qualities`. At vote time the number of sources must equal the length of `accuracy`.
+`pyrover.labels.LabelQualities(accuracy, precision, recall)` holds them: `accuracy[i]` is Prec(T_i), and `precision[i]` and `recall[i]` map a tag to Prec(T_i, tag) and Rec(T_i, tag). Each value is a number in [0, 1], and the three tuples have one entry for each source. `fit(hyps_list, references)` returns the rover and counts them: `hyps_list[j]` holds one label sequence for each source, and `references[j]` has the reference of the same length. The caller can also give the qualities to the constructor or set `qualities`. At vote time the number of sources must equal the length of `accuracy`.
 
 A source that never proposed a tag has no precision for it, and a tag that no reference holds has no recall. Both take Prec(T_i). The paper says that, when no tag is in view, precision and recall are equal and are the accuracy (p. 203), so the accuracy is the best estimate that the counts leave open. `LabelROVER` needs no qualities to vote. With `ties="accuracy"` it uses `accuracy` when it has it. The three other classes raise `ValueError` without qualities.
 

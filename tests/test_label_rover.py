@@ -11,24 +11,12 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
 from helpers import bench, close
 from pyrover import (
-    LabelQualities,
-    LabelROVER,
-    LabelVoter,
-    PrecisionRecallROVER,
-    PrecisionRecallVoter,
-    ROVER,
-    TagPrecisionROVER,
-    TagPrecisionVoter,
-    TotPrecisionROVER,
-    TotPrecisionVoter,
-    describe,
-    interval,
-    PositionalAligner,
+    LabelROVER, PrecisionRecallROVER, ROVER, TagPrecisionROVER, TotPrecisionROVER, describe, PositionalAligner,
     paired_bootstrap,
 )
+from pyrover.labels import LabelQualities, LabelVoter, PrecisionRecallVoter, TagPrecisionVoter, TotPrecisionVoter
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -367,12 +355,10 @@ def test_the_class_sets_its_own_voter_aligner_and_weights():
         LabelROVER().combine([["a"], ["a"]], weights=[1, 2])
 
 
-def test_exports():
+def test_the_classes_are_rovers():
     assert issubclass(LabelROVER, ROVER)
-    assert "LabelQualities" in pyrover.__all__
     for cls in CLASSES:
         assert issubclass(cls, LabelROVER)
-        assert {cls.__name__, type(cls().voter).__name__} <= set(pyrover.__all__)
 
 
 # ---------------------------------------------------------------- determinism

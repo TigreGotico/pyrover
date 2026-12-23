@@ -7,6 +7,8 @@ from collections.abc import Iterable
 
 from pyrover.tokens import _is_number
 
+__all__ = ["sample_weights"]
+
 FLOOR = sys.float_info.min  # the smallest normal float: `Hypothesis` refuses 0.0, and a product with a smaller float loses its digits
 
 

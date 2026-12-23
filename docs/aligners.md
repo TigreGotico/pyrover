@@ -22,7 +22,7 @@ The rows of the iterative aligners in the tables are:
 
 ## Measures
 
-- Sum of pairs (`sum_of_pairs`): for each pair of sources, the slots where the two keys differ, summed over the pairs. A lower score is a tighter alignment. The centre-star bound is about this score (Shamir 1999, Theorem 5.3; see [sources](sources.md)).
+- Sum of pairs (`pyrover.metrics.sum_of_pairs`): for each pair of sources, the slots where the two keys differ, summed over the pairs. A lower score is a tighter alignment. The centre-star bound is about this score (Shamir 1999, Theorem 5.3; see [sources](sources.md)).
 - Order sensitivity: the share of (item, permutation) pairs where the output text of `ROVER` changes when the sources are given in another order. Each item has 3 random permutations, and all aligners get the same permutations.
 - WER of the vote of `ROVER` against the reference. `delta` is the WER of the aligner minus the WER of `order="given"`, with a paired bootstrap (B = 2000, 0.025 in each tail, a two-sided 95 % interval; see [confidence intervals](evaluation.md)).
 

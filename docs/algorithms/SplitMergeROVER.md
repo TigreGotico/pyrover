@@ -4,7 +4,7 @@
 
 ## Part 1: join the splits
 
-`JoinSplits` runs before alignment. It is always on. It joins only a run of `str` tokens, and only to a `str` value of another source. A value that is not a `str` is never joined and never changed. Let `V_i` be the set of `str` token values of source `i`. Let `O_i` be the union of `V_j` for every other source `j`, minus `V_i`.
+`pyrover.splitmerge.JoinSplits` runs before alignment. It is always on. It joins only a run of `str` tokens, and only to a `str` value of another source. A value that is not a `str` is never joined and never changed. Let `V_i` be the set of `str` token values of source `i`. Let `O_i` be the union of `V_j` for every other source `j`, minus `V_i`.
 
 1. Scan source `i` from left to right with index `k`.
 2. At `k`, try `n = 3`, then `n = 2`. Skip a run that holds a value that is not a `str`. When the tokens `k` to `k + n - 1` joined with no separator are in `O_i`, replace them by one token with the joined value. Record the occurrence of the form (the `n` tokens joined with one space). Move `k` on by `n`. Otherwise keep the token and move `k` on by 1.
@@ -71,7 +71,7 @@ Without the table, the forms "sopra tutto" and "soprattutto" share one slot, and
 | `max21` | 0.25 | The largest `c` of a 2:1 move. |
 | `convention` | `None` | A mapping from a form to its canonical form (Part 3). |
 
-Other keyword arguments go to `CrowdKitROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build, and a non-default `mbr` or `null_penalty` with it raises `ValueError` (see [the contract](../contract.md), section 5.5). The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `SplitMergeCost(max21)` is the cost of Part 2.
+Other keyword arguments go to `CrowdKitROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build, and a non-default `mbr` or `null_penalty` with it raises `ValueError` (see [the contract](../contract.md), section 5.5). The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `pyrover.splitmerge.SplitMergeCost(max21)` is the cost of Part 2.
 
 ## Examples
 

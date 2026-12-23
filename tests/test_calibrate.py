@@ -10,20 +10,9 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
 from helpers import bench, close
-from pyrover import (
-    AvgConfidenceROVER,
-    Calibrate,
-    HistogramBinning,
-    Hypothesis,
-    PlattScaling,
-    Token,
-    catalogue,
-    ece,
-    nce,
-    word_labels,
-)
+from pyrover import AvgConfidenceROVER, Calibrate, Hypothesis, Token, catalogue
+from pyrover.calibrate import HistogramBinning, PlattScaling, ece, nce, word_labels
 from pyrover.bootstrap import paired_bootstrap, segment_counts
 from pyrover.metrics import edit_counts
 from pyrover.sim import Channel, simulate
@@ -608,7 +597,8 @@ def test_avg_confidence_rover_is_better_on_calibrated_confidences(seed):
 
 SCRIPT = """
 import random
-from pyrover import Calibrate, Hypothesis, Token, ece, nce, word_labels
+from pyrover import Calibrate, Hypothesis, Token
+from pyrover.calibrate import ece, nce, word_labels
 rng = random.Random(5)
 items, refs = [], []
 for _ in range(30):
@@ -635,10 +625,8 @@ def test_calibrate_is_deterministic_under_hash_seeds():
     assert a.count("histogram") == 1 and "platt" in a
 
 
-def test_names_are_exported_and_not_in_the_catalogue():
+def test_names_are_not_in_the_catalogue():
     for name in ("word_labels", "nce", "ece", "Calibrate", "HistogramBinning", "PlattScaling"):
-        assert name in pyrover.__all__
-        assert hasattr(pyrover, name)
         assert name not in catalogue()
 
 

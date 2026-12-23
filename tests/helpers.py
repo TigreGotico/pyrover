@@ -1,14 +1,23 @@
 from __future__ import annotations
 
 import importlib
+import pkgutil
 import random
 import sys
 from pathlib import Path
 
 import pytest
 
-from pyrover import Hypothesis, ProgressiveAligner, Span, ZeroOne
+import pyrover
+from pyrover import Hypothesis, ProgressiveAligner, ZeroOne
+from pyrover.network import Span
 from pyrover.sim import Channel, simulate
+
+
+def public_objects():
+    """Name -> object, over the `__all__` of every module."""
+    modules = [importlib.import_module(f"pyrover.{m.name}") for m in pkgutil.iter_modules(pyrover.__path__) if m.name not in ("__main__", "version")]
+    return {name: getattr(module, name) for module in modules for name in module.__all__}
 
 
 def hyps(texts, weights=None):

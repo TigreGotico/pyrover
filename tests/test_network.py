@@ -3,16 +3,9 @@ from __future__ import annotations
 import pytest
 
 from helpers import SpanCost, build, check_invariant, hyps, random_cases
-from pyrover import (
-    Hypothesis,
-    Network,
-    ProgressiveAligner,
-    Span,
-    Token,
-    ZeroOne,
-    align,
-    default_key,
-)
+from pyrover import Hypothesis, ProgressiveAligner, Token, ZeroOne
+from pyrover.align import align
+from pyrover.network import Network, Span, default_key
 
 
 def test_span_never_equals_plain_tuple():

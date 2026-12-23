@@ -15,7 +15,8 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
-from pyrover import ROVER, MBRSelect, cross_posteriors, edit_counts, paired_bootstrap
+from pyrover import ROVER, MBRSelect, edit_counts, paired_bootstrap
+from pyrover.cross import cross_posteriors
 from pyrover.sim import Channel, simulate
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "cross.json"

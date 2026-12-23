@@ -5,13 +5,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from pyrover.align import ProgressiveAligner
-from pyrover.compat import CrowdKitROVER
+from pyrover.crowdkit import CrowdKitROVER
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot, Span
 from pyrover.result import Result
 from pyrover.rover import _timed
 from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import MinRiskVoter, _add
+
+__all__ = ["JoinSplits", "SplitMergeCost", "SplitMergeROVER"]
 
 
 def _word(key) -> str:

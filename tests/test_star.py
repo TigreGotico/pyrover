@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import (
-    Hypothesis, Network, ProgressiveAligner, StarAligner, StarROVER, Step, TimeCost, Token, ZeroOne,
-    edit_counts, sum_of_pairs,
-)
+from pyrover import Hypothesis, ProgressiveAligner, StarAligner, StarROVER, TimeCost, Token, ZeroOne, edit_counts
+from pyrover.align import Step
+from pyrover.metrics import sum_of_pairs
+from pyrover.network import Network
 
 ROOT = Path(__file__).resolve().parent.parent
 

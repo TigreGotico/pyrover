@@ -7,15 +7,9 @@ from fractions import Fraction
 
 import pytest
 
-from pyrover import (
-    AcousticROVER,
-    AvgConfidenceROVER,
-    ConsensusMT,
-    SCTKROVER,
-    Token,
-    cross_posteriors,
-    sample_weights,
-)
+from pyrover import AcousticROVER, AvgConfidenceROVER, ConsensusMT, SCTKROVER, Token
+from pyrover.cross import cross_posteriors
+from pyrover.llm import sample_weights
 
 SMALLEST = math.ulp(0.0)  # 5e-324
 

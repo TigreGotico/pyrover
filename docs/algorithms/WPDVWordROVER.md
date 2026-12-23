@@ -65,7 +65,7 @@ W_norm is 5, so P(Q) = (1/2 + 1/3 + 1 + 2) / 5 = 0.767. Without the word, both t
 
 - The cost is 2^(m + 1) subsets for each token, for m sources.
 - The command line does not take the class, because its files have no words next to the labels.
-- `HybridSelect(rover=...)` raises `TypeError` for this class, and `ROVER(voter=StackedVoter(...))` raises `ValueError`. Neither has the words.
+- `HybridSelect(rover=...)` raises `TypeError` for this class, and `ROVER(voter=pyrover.stacked.StackedVoter(...))` raises `ValueError`. Neither has the words.
 - pyrover has no measurement that compares this class with `WPDVROVER`.
 - The limits of [WPDVROVER](WPDVROVER.md#limits) apply.
 

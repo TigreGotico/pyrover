@@ -59,7 +59,7 @@ NOT_RUN = {
     ],
     "docs/domains/ocr.md": [
         'from pyrover import NaiveBayesROVER',
-        'from pyrover import CharROVER, read_hocr',
+        'from pyrover import CharROVER',
     ],
 }
 

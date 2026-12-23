@@ -9,24 +9,12 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    ROVER,
-    AvgConfidenceROVER,
-    CrowdKitROVER,
-    FrequencyVoter,
-    Hypothesis,
-    LabelVoter,
-    LVROVER,
-    MaxConfidenceROVER,
-    MaxPosteriorVoter,
-    MinRiskROVER,
-    MinRiskVoter,
-    PosteriorVoter,
-    SCTKROVER,
-    SplitMergeROVER,
-    TimeROVER,
-    Token,
-    WeightedROVER,
+    ROVER, AvgConfidenceROVER, CrowdKitROVER, Hypothesis, LVROVER, MaxConfidenceROVER, MinRiskROVER, SCTKROVER,
+    SplitMergeROVER, TimeROVER, Token, WeightedROVER,
 )
+from pyrover.cn import MaxPosteriorVoter, PosteriorVoter
+from pyrover.labels import LabelVoter
+from pyrover.voting import FrequencyVoter, MinRiskVoter
 
 
 class Favour(MinRiskVoter):

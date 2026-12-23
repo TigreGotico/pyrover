@@ -7,6 +7,8 @@ from pyrover.policies import REPLACED_FLAGS, _own_words, take_cell
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse_voter, _segment_span
 
+__all__ = ["OracleROVER"]
+
 
 class OracleROVER(ROVER):
     """The path through the network with the fewest errors against a reference: a bound for evaluation."""

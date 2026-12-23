@@ -11,6 +11,8 @@ from pyrover.splitmerge import _Joined, _spell, is_tabled
 from pyrover.tokens import Token
 from pyrover.voting import Candidate, _add, total_weight
 
+__all__ = ["Abstain", "Arbitrate", "Blend", "ContestedSpan", "Protect", "SpanForm"]
+
 OUTCOMES = ("mask", "null", "keep_anchor")
 # flags that describe the tokens of the vote, which a policy replaces
 REPLACED_FLAGS = {"time_borrowed", "time_interpolated", "split_merge", "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "unproposed", "char_vote"}

@@ -13,6 +13,16 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis, _source_list
 from pyrover.voting import Candidate, Voter
 
+__all__ = [
+    "MemoryBasedROVER",
+    "StackedROVER",
+    "StackedVoter",
+    "TagPairROVER",
+    "WPDVContextROVER",
+    "WPDVROVER",
+    "WPDVWordROVER",
+]
+
 
 class StackedVoter(Voter):
     """Scores every tag that the model of the rover gives a positive score, not only the tags that a source proposed.

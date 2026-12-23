@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 import pyrover
-from pyrover import Calibrate, Hypothesis, Token, carry
+from pyrover import Calibrate, Hypothesis, Token
+from pyrover.calibrate import carry
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -111,8 +112,7 @@ def test_a_bad_default_raises(bad):
         carry(SOURCE, "a", default=bad)
 
 
-def test_exported_and_not_in_the_catalogue():
-    assert "carry" in pyrover.__all__
+def test_not_in_the_catalogue():
     assert "carry" not in pyrover.catalogue()
 
 

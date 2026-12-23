@@ -10,7 +10,7 @@ import pytest
 
 from pyrover import ROVER, AvgConfidenceROVER, Hypothesis, ProgressiveAligner, SplitMergeROVER, Token
 from pyrover.align import _centroid_sums
-from pyrover.compat import CrowdKitROVER
+from pyrover.crowdkit import CrowdKitROVER
 from pyrover.sim import Channel, simulate
 
 DATA = Path(__file__).parent / "data" / "wanted_cases.tsv"

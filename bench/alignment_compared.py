@@ -9,7 +9,8 @@ import json
 import random
 from pathlib import Path
 
-from pyrover import IterativeROVER, POAligner, POAROVER, ROVER, StarROVER, edit_counts, sum_of_pairs
+from pyrover import IterativeROVER, POAligner, POAROVER, ROVER, StarROVER, edit_counts
+from pyrover.metrics import sum_of_pairs
 from pyrover.sim import Channel, corrupt
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "alignment-compared.json"

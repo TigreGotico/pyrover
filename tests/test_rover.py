@@ -5,19 +5,10 @@ import random
 import pytest
 
 from pyrover import (
-    ROVER,
-    AvgConfidenceROVER,
-    ConfidenceVoter,
-    FrequencyVoter,
-    Hypothesis,
-    MaxConfidenceROVER,
-    MinRiskROVER,
-    ProgressiveAligner,
-    SCTKROVER,
-    Token,
-    WeightedROVER,
-    wer,
+    ROVER, AvgConfidenceROVER, Hypothesis, MaxConfidenceROVER, MinRiskROVER, ProgressiveAligner, SCTKROVER, Token,
+    WeightedROVER, wer,
 )
+from pyrover.voting import ConfidenceVoter, FrequencyVoter
 from pyrover.sim import Channel, simulate
 
 

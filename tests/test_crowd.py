@@ -1,6 +1,7 @@
 import pytest
 
-from pyrover import Hypothesis, read_crowd
+from pyrover import Hypothesis
+from pyrover.io import read_crowd
 
 HEAD = "INPUT:audio\tOUTPUT:transcription\tASSIGNMENT:worker_id\n"
 

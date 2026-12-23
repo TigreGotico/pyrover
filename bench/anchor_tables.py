@@ -15,7 +15,9 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from test_anchors import hard_case  # noqa: E402
 
-from pyrover import CharCost, Hypothesis, Network, ZeroOne, align  # noqa: E402
+from pyrover import CharCost, Hypothesis, ZeroOne
+from pyrover.align import align
+from pyrover.network import Network  # noqa: E402
 from pyrover.align import _auto_size  # noqa: E402
 from pyrover.sim import Channel, simulate  # noqa: E402
 

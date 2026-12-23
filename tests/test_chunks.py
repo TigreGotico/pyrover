@@ -9,9 +9,10 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    ROVER, Abstain, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, LVROVER, MemberGaps, ProgressiveAligner, TagPairROVER,
-    Token, WPDVROVER, edit_counts, oracle_wer,
+    ROVER, Abstain, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, LVROVER, MemberGaps,
+    ProgressiveAligner, TagPairROVER, Token, WPDVROVER, edit_counts,
 )
+from pyrover.metrics import oracle_wer
 
 ROOT = Path(__file__).resolve().parent.parent
 

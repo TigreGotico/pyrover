@@ -137,7 +137,7 @@ def test_to_dict_form_of_a_span_key():
 
 def test_describe_of_a_crowdkit_rover():
     assert describe(CrowdKitROVER(mbr=0.5, null_penalty=0.8)) == {
-        "class": "pyrover.compat.CrowdKitROVER",
+        "class": "pyrover.crowdkit.CrowdKitROVER",
         "version": importlib.metadata.version("pyrover"),
         "settings": {
             "aligner": {

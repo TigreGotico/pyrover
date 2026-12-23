@@ -6,9 +6,11 @@ import pickle
 import threading
 
 import pytest
+from helpers import public_objects
 
 import pyrover
 from pyrover import Interval, NBestList, Token
+from pyrover.irover import LogisticRegression
 
 VOTE = [["x"], ["y"], ["y"]]
 X_RIGHT = ([VOTE] * 6, [["x"]] * 6)
@@ -56,14 +58,14 @@ FITTED = {
 
 
 def test_the_table_holds_every_public_class_with_a_fit():
-    with_fit = {name for name in pyrover.__all__ if hasattr(getattr(pyrover, name), "fit")}
+    with_fit = {name for name, value in public_objects().items() if hasattr(value, "fit")}
     assert set(FITTED) == with_fit - {"StackedROVER"}  # an abstract base
 
 
 @pytest.mark.parametrize("name", FITTED)
 def test_a_fit_of_a_copy_or_of_the_original_leaves_the_other_as_it_is(name):
     args, first, second, use = FITTED[name]
-    make = getattr(pyrover, name)
+    make = public_objects()[name]
     fits_first, fits_second = use(make(*args).fit(*first)), use(make(*args).fit(*second))
     assert fits_first != fits_second
 
@@ -88,7 +90,7 @@ def test_copies_of_a_naive_bayes_rover_merge_by_their_own_accuracies():
 
 
 def test_a_fit_trains_the_classifier_that_the_caller_gave():
-    classifier = pyrover.LogisticRegression()
+    classifier = LogisticRegression()
     assert pyrover.IROVER(classifier=classifier).fit(*X_RIGHT).classifier is classifier
     assert classifier.weights is not None
 
@@ -144,7 +146,7 @@ def test_every_class_of_the_catalogue_pickles(name):
     assert outcome(name, pickle.loads(pickle.dumps(engine))) == outcome(name, engine)
 
 
-class Locked(pyrover.LogisticRegression):
+class Locked(LogisticRegression):
     """A classifier that `copy.deepcopy` refuses."""
 
     def __init__(self):
@@ -203,7 +205,7 @@ def test_a_copy_of_an_irover_does_not_share_a_model_that_changes_in_place():
     assert (original.combine(VOTE).text, other.combine(VOTE).text) == ("x", "y")
 
 
-class Failing(pyrover.LogisticRegression):
+class Failing(LogisticRegression):
     fails = False
 
     def fit(self, rows, labels):
@@ -271,6 +273,6 @@ def test_a_fit_of_an_irover_forgets_the_classifier_that_it_shared():
 
     engine = pyrover.IROVER(classifier=Locked()).fit(*X_RIGHT)
     copy.copy(engine)
-    engine.classifier = pyrover.LogisticRegression()
+    engine.classifier = LogisticRegression()
     engine.fit(*Y_RIGHT)
     assert pickle.loads(pickle.dumps(engine)).combine(VOTE).text == "y"

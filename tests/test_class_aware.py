@@ -10,9 +10,10 @@ from pathlib import Path
 import pytest
 
 from helpers import bench, class_items, close, make_items
-from pyrover import ROVER, BayesROVER, ClassAwareROVER, ClassReliabilityVoter, ReliabilityVoter, Span, edit_counts
+from pyrover import ROVER, BayesROVER, ClassAwareROVER, edit_counts
+from pyrover.network import Span
+from pyrover.reliability import ClassReliabilityVoter, ReliabilityVoter, CLIP
 from pyrover.bootstrap import paired_bootstrap
-from pyrover.reliability import CLIP
 
 ROOT = Path(__file__).resolve().parent.parent
 DIGIT = {"digit": lambda v: str(v).isdigit()}

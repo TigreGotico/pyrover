@@ -88,7 +88,7 @@ The sum is 1. Other costs read the spelling, a distance of the caller or the wor
 
 Each different content of a slot is a **candidate**. The null is a candidate too, with the key `None`. The **weight** of a candidate is the summed weight of the sources that support it. A **voter** gives each candidate a score, and the highest score wins the slot.
 
-`ROVER` uses `FrequencyVoter`. Its score is the weight of the candidate divided by the weight of all sources:
+`ROVER` uses `pyrover.voting.FrequencyVoter`. Its score is the weight of the candidate divided by the weight of all sources:
 
 ```python
 for decision in result.decisions:
@@ -192,7 +192,7 @@ The aligners use the word anchor for another thing. Their parameter `anchor` is 
 | Cell | The part of one source in one slot |
 | Development set | Utterances with references that are used to choose settings, weights or sources. The utterances that measure the final result are not in it |
 | Hypothesis | One source as pyrover holds it: the object `Hypothesis`, with tokens, a name and a weight |
-| Key | The value that identifies a candidate. By default `default_key` makes it: `None` for the null, the word for one token, and a `Span` for two or more tokens. See [candidate key](contract.md#24-candidate-key) |
+| Key | The value that identifies a candidate. By default `pyrover.network.default_key` makes it: `None` for the null, the word for one token, and a `Span` for two or more tokens. See [candidate key](contract.md#24-candidate-key) |
 | Null | The empty content of a cell: the source has no token there. `pretty()` and `pyrover inspect` print it as `*`, and its key is `None` |
 | `null_conf` | The fixed confidence that a confidence class gives to the null, which has none of its own |
 | Reference | The correct text of an utterance |

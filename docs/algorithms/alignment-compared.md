@@ -17,7 +17,7 @@ This page compares four aligners and two ways to read the partial order graph, o
 
 - WER is the word error rate of the combined text against the reference.
 - The difference is the WER of the row minus the WER of `ROVER`, in points. Its 95 % interval is a paired bootstrap. When the interval holds 0, it is not shown that either is better.
-- Sum of pairs (`sum_of_pairs`) is the mean over the items. It counts the slots where the keys of two sources differ, over all pairs of sources. A lower score is a tighter alignment.
+- Sum of pairs (`pyrover.metrics.sum_of_pairs`) is the mean over the items. It counts the slots where the keys of two sources differ, over all pairs of sources. A lower score is a tighter alignment.
 - Order sensitivity is the share of items where one random other order of the sources changes the output text.
 
 ## Public speech

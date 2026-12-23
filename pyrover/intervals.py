@@ -11,6 +11,22 @@ from typing import Any, NamedTuple
 
 from pyrover.tokens import _is_number, _plain, _source_list
 
+__all__ = [
+    "DOVER",
+    "DOVERLap",
+    "GlobalMappingDOVER",
+    "Interval",
+    "IntervalErrors",
+    "IntervalResult",
+    "IntervalVote",
+    "Labelling",
+    "MultiAnchorDOVER",
+    "OverlapRegionVote",
+    "RegionVote",
+    "interval_error",
+    "regions",
+]
+
 SPEECH_RULES = ("total", "winner")
 RANK_EXPONENT = 0.1
 

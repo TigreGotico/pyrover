@@ -30,7 +30,7 @@ print(selection.text, selection.index, selection.scores)
 ## Limits
 
 - It uses the reference, so it is not a combiner for use.
-- It is a bound for choice of a whole source only. `oracle_wer` of [metrics](../metrics.md) is the bound for a choice per word.
+- It is a bound for choice of a whole source only. `pyrover.metrics.oracle_wer` of [metrics](../metrics.md) is the bound for a choice per word.
 
 ## Source
 

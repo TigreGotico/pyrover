@@ -5,6 +5,8 @@ from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.voting import FrequencyVoter, MinRiskVoter, Voter
 
+__all__ = ["CrowdKitROVER"]
+
 
 class CrowdKitROVER(ROVER):
     """The ROVER of Crowd-Kit, with optional source weights and a minimum-risk vote."""

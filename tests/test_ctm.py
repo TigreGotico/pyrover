@@ -4,7 +4,8 @@ from fractions import Fraction
 
 import pytest
 
-from pyrover import ROVER, Hypothesis, Token, read_ctm, write_ctm
+from pyrover import ROVER, Hypothesis, Token
+from pyrover.io import read_ctm, write_ctm
 
 # The example of the SCTK doc (infmts.htm, ctm): 8 records of waveform 7654, channels A and B.
 SCTK_EXAMPLE = """;;

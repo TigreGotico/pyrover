@@ -5,8 +5,9 @@ import random
 import time
 import tracemalloc
 
-from pyrover import ROVER, Hypothesis, Network, ProgressiveAligner, ZeroOne, align, edit_counts
-from pyrover.align import _anchors, _auto_size
+from pyrover import ROVER, Hypothesis, ProgressiveAligner, ZeroOne, edit_counts
+from pyrover.align import align, _anchors, _auto_size
+from pyrover.network import Network
 from pyrover.sim import Channel, simulate
 
 

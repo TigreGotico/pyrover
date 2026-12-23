@@ -20,27 +20,13 @@ from multiprocessing import Pool
 from pathlib import Path
 
 from pyrover import (
-    ROVER,
-    AgreementROVER,
-    BayesROVER,
-    ClassAwareROVER,
-    ConfusionNetworkCombination,
-    CrowdKitROVER,
-    OneCoinROVER,
-    HybridSelect,
-    LVROVER,
-    MajoritySelect,
-    MBRSelect,
-    MinRiskROVER,
-    OracleSelect,
-    SplitMergeROVER,
-    WeightedROVER,
-    bootstrap_wer,
-    edit_counts,
-    error_overlap,
-    oracle_wer,
-    paired_bootstrap,
+    ROVER, AgreementROVER, BayesROVER, ClassAwareROVER, ConfusionNetworkCombination, CrowdKitROVER, OneCoinROVER,
+    HybridSelect, LVROVER, MajoritySelect, MBRSelect, MinRiskROVER, OracleSelect, SplitMergeROVER, WeightedROVER,
+    edit_counts, paired_bootstrap,
 )
+from pyrover.bootstrap import bootstrap_wer
+from pyrover.diagnostics import error_overlap
+from pyrover.metrics import oracle_wer
 
 SETS = ("commonvoice", "fleurs", "minds14", "mls", "mtedx", "voxpopuli")
 SYSTEMS = (

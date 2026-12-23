@@ -24,7 +24,7 @@ The paper adds: "This way, for example, two second-ranked hypotheses could overr
 1. `NBestList.posteriors()` gives `P_i(h) = exp(a_h) / sum of exp(a_h')` with `a_h = sum_j lambda_j * s_j(h)`. The sum over the hypotheses that contain a word is the sum of the weights that the vote adds up (step 3). The largest `a_h` is subtracted before `exp`, so large scores do not overflow. A posterior that underflows stays 0.0.
 2. Each hypothesis becomes one source with the weight `mu_i * P_i(h)`, the name `"<list.source>#<rank>"` (rank from 1, in the given order) and the tokens of the hypothesis.
 3. All sources go into one network with `ProgressiveAligner`. The paper aligns all hypotheses of all systems but gives no merge order. The default order `"weight"` (the heaviest hypothesis first) is the choice of pyrover. Hypotheses of equal weight keep the order of the caller. Pass `order=` for another order ([order](../order.md)).
-4. `FrequencyVoter` scores a word with its summed weight divided by the total weight. That is equation (2) divided by the sum of the `mu_i`. The division does not change which word wins.
+4. `pyrover.voting.FrequencyVoter` scores a word with its summed weight divided by the total weight. That is equation (2) divided by the sum of the `mu_i`. The division does not change which word wins.
 
 ## Parameters
 

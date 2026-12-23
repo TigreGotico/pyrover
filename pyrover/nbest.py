@@ -9,6 +9,9 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import FrequencyVoter
 
+__all__ = ["NBestList", "NBestROVER"]
+
+
 class NBestList:
     """The N-best hypotheses of one system with their log scores s_j(h|X)."""
 

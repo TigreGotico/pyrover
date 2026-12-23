@@ -3,7 +3,7 @@
 `ter(hypothesis, references)` counts the edits that change a hypothesis into the closest reference, and divides them by the average length of the references (Snover et al. 2006, `snover2006`). An edit is the insertion, deletion or substitution of one word, or the shift of a block of words. Snover et al. write: "All edits, including shifts of any number of words, by any distance, have equal cost." TER is the tool that [ConsensusMT](algorithms/ConsensusMT.md) and [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) use to reorder translations. Punctuation marks are words, and a different case is an edit, unless `key` maps them to one value.
 
 ```python
-from pyrover import ter
+from pyrover.mt import ter
 
 r = ter(
     "this week the saudis denied information published in the new york times",

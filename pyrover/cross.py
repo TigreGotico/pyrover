@@ -8,6 +8,8 @@ from numbers import Integral
 from pyrover.llm import FLOOR
 from pyrover.tokens import _is_number
 
+__all__ = ["cross_posteriors"]
+
 
 def cross_posteriors(
     scores: Sequence[Sequence[float | None]],

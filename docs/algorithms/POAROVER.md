@@ -81,7 +81,7 @@ In the second case, `y` has two votes and `b` has one. The links from `b` to `c`
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `cost` | `None` | The alignment cost, `ZeroOne()` when `None`. Its `span` must be 1, because a node holds one token. |
-| `key` | `None` | The key function of the network, `default_key` when `None`. |
+| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. |
 | `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `segment_bounds` | | As in [ROVER](ROVER.md). |
 
 - `order` and `aligner` raise `TypeError`, because `POAROVER` builds its own aligner.

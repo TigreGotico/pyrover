@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import CrowdKitROVER, MinRiskVoter, SplitMergeROVER
-from pyrover.voting import form
+from pyrover import CrowdKitROVER, SplitMergeROVER
+from pyrover.voting import MinRiskVoter, form
 
 GOLDEN = [
     json.loads(line)

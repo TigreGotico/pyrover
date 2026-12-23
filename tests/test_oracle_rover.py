@@ -10,21 +10,12 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    ROVER,
-    Abstain,
-    CharCost,
-    FrequencyVoter,
-    Hypothesis,
-    JoinSplits,
-    OracleROVER,
-    OracleSelect,
-    ProgressiveAligner,
-    SplitMergeCost,
-    SplitMergeROVER,
-    Token,
+    ROVER, Abstain, CharCost, Hypothesis, OracleROVER, OracleSelect, ProgressiveAligner, SplitMergeROVER, Token,
     edit_counts,
-    oracle_wer,
 )
+from pyrover.metrics import oracle_wer
+from pyrover.splitmerge import JoinSplits, SplitMergeCost
+from pyrover.voting import FrequencyVoter
 from pyrover.sim import Channel, simulate
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -428,7 +419,8 @@ def test_the_weights_of_the_constructor_do_not_apply_to_the_reference():
 def test_a_tuple_token_and_a_form_of_two_tokens_in_one_slot_are_not_confused():
     # one slot: source 0 holds the token ("a", "b"), source 1 holds the two tokens a and b (an n:1 cell).
     # Both forms have the path entry ("a", "b"). Against the reference a b, only the two tokens are right.
-    from pyrover import Hypothesis, Network, Token
+    from pyrover import Hypothesis, Token
+    from pyrover.network import Network
     from pyrover.align import Step
 
     class HandAligner:

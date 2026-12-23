@@ -15,9 +15,12 @@ import pytest
 align_module = importlib.import_module("pyrover.align")
 
 from pyrover import (
-    Hypothesis, IterativeAligner, IterativeROVER, Network, PositionalAligner, ProgressiveAligner, ROVER, StarAligner,
-    CharCost, StarROVER, Step, TimeCost, Token, ZeroOne, sum_of_pairs,
+    Hypothesis, IterativeAligner, IterativeROVER, PositionalAligner, ProgressiveAligner, ROVER, StarAligner,
+    CharCost, StarROVER, TimeCost, Token, ZeroOne,
 )
+from pyrover.align import Step
+from pyrover.metrics import sum_of_pairs
+from pyrover.network import Network
 
 ROOT = Path(__file__).resolve().parent.parent
 COMBINATIONS = [(until, keep) for until in ("rounds", "stable") for keep in ("always", "better")]

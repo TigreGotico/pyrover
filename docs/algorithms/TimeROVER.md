@@ -23,7 +23,7 @@ Other keyword arguments (`voter` for another voter, see [the contract](../contra
 
 ## When it helps
 
-- The sources have measured word times from the same audio, such as the CTM files of several recognisers (`read_ctm`).
+- The sources have measured word times from the same audio, such as the CTM files of several recognisers (`pyrover.io.read_ctm`).
 - The sources make many substitution errors. A wrong word at the right time shares the slot of the right word.
 
 ## When it hurts

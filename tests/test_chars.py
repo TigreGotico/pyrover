@@ -12,32 +12,14 @@ import pytest
 
 from helpers import bench, close
 from pyrover import (
-    Abstain,
-    Candidate,
-    CharROVER,
-    ConfidenceVoter,
-    ConfusionNetwork,
-    ConfusionNetworkCombination,
-    FrequencyVoter,
-    Hypothesis,
-    ISRIVote,
-    MemberGaps,
-    Network,
-    POAligner,
-    ProgressiveAligner,
-    ROVER,
-    Slot,
-    SplitMergeROVER,
-    StarAligner,
-    Step,
-    TimeCost,
-    Token,
-    TwoLevelROVER,
-    ZeroOne,
-    contested,
+    Abstain, CharROVER, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, MemberGaps, POAligner,
+    ProgressiveAligner, ROVER, SplitMergeROVER, StarAligner, TimeCost, Token, TwoLevelROVER, ZeroOne,
 )
+from pyrover.align import Step
+from pyrover.diagnostics import contested
+from pyrover.network import Network, Slot, default_key
+from pyrover.voting import Candidate, ConfidenceVoter, FrequencyVoter
 from pyrover.bootstrap import paired_bootstrap, segment_counts
-from pyrover.network import default_key
 from pyrover.policies import REPLACED_FLAGS
 
 ROOT = Path(__file__).resolve().parent.parent

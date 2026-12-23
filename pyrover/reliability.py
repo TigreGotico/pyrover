@@ -12,6 +12,15 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
+__all__ = [
+    "AgreementROVER",
+    "BayesROVER",
+    "ClassAwareROVER",
+    "ClassReliabilityVoter",
+    "OneCoinROVER",
+    "ReliabilityVoter",
+]
+
 CLIP = 1e-6  # fit keeps each accuracy in [CLIP, 1 - CLIP]
 OTHER, NULL = "other", "null"  # the class of a value in no class, and of the null
 

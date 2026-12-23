@@ -41,7 +41,7 @@ The paper says on page 537 that its experiments gave the best results when the s
 | `null_conf` | required | Confidence of a null cell, a finite number. |
 | `default_conf` | `None` | Confidence for a token without `conf`. With `None`, a missing confidence raises `ValueError`. |
 
-Other keyword arguments go to `ROVER`. The voter is `SystemWeightedConfidenceVoter`, with the same parameters.
+Other keyword arguments go to `ROVER`. The voter is `pyrover.voting.SystemWeightedConfidenceVoter`, with the same parameters.
 
 ## Example
 

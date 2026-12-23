@@ -7,9 +7,9 @@ The method follows Rosti et al. (2007, section 5, `rosti2007`), who extend Sim e
 ## Steps
 
 1. Choose the skeleton (see below).
-2. For each other source, run `ter(source, skeleton)` and take `shifted` as its reordered hypothesis. A reordered hypothesis is a new `Hypothesis` with the same `Token` objects in the shifted order, and the same `source` and `weight`. The tokens do not change.
+2. For each other source, run `pyrover.mt.ter(source, skeleton)` and take `shifted` as its reordered hypothesis. A reordered hypothesis is a new `Hypothesis` with the same `Token` objects in the shifted order, and the same `source` and `weight`. The tokens do not change.
 3. The skeleton seeds the network. The reordered hypotheses merge with the progressive alignment of pyrover (cost `ZeroOne`), in caller order. Rosti et al., who extend Sim et al., align each hypothesis to the skeleton: the merge order is a choice of pyrover.
-4. The normal voter votes. The default is `FrequencyVoter` with the source weights.
+4. The normal voter votes. The default is `pyrover.voting.FrequencyVoter` with the source weights.
 
 `Result.network.sources` holds the reordered hypotheses, in caller order. A caller maps a token back to the source token by identity. `Decision.cells` index the reordered tokens. `Result.network.skeleton` is the index of the skeleton in `network.sources`. `Result.network.order` starts with it.
 

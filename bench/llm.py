@@ -9,7 +9,8 @@ import random
 import sys
 from pathlib import Path
 
-from pyrover import Hypothesis, MajoritySelect, WeightedAverageSelect, WeightedSumSelect, sample_weights
+from pyrover import Hypothesis, MajoritySelect, WeightedAverageSelect, WeightedSumSelect
+from pyrover.llm import sample_weights
 from pyrover.bootstrap import paired_bootstrap
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -8,10 +8,8 @@ from collections import Counter
 
 import pytest
 
-from pyrover import (
-    ROVER, Abstain, DawidSkeneROVER, DawidSkeneVoter, Hypothesis, MemberGaps, PositionalAligner, describe,
-)
-from pyrover.dawid_skene import _em, _posterior
+from pyrover import ROVER, Abstain, DawidSkeneROVER, Hypothesis, MemberGaps, PositionalAligner, describe
+from pyrover.dawid_skene import DawidSkeneVoter, _em, _posterior
 
 # Dawid and Skene 1979, Table 1 (p. 25): for each patient, the three answers of observer 1, then those of observers 2 to 5
 TABLE_1 = """

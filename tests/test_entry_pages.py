@@ -1,7 +1,9 @@
 """The entry pages (README, index, concepts, API reference) against the package, the docs folder and the result file."""
 from __future__ import annotations
 
+import importlib
 import json
+import pkgutil
 import re
 import subprocess
 import sys
@@ -11,23 +13,33 @@ from pathlib import Path
 import pytest
 
 import pyrover
-from pyrover import sim, tune
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-API_ROW = re.compile(r"^\| \[`([\w.]+)`\]\(([^)]+)\) \| .+ \|$", re.M)
+API_ROW = re.compile(r"^\| \[`(\w+)`\]\(([^)]+)\) \| .+ \|$")
 
 
 def public_names():
-    """`__all__`, and the public definitions of the two modules that a caller imports by name."""
-    names = set(pyrover.__all__)
-    for prefix, module in (("tune", tune), ("sim", sim)):
-        names |= {
-            f"{prefix}.{name}"
-            for name, value in vars(module).items()
-            if not name.startswith("_") and getattr(value, "__module__", None) == module.__name__
-        }
+    """(module, name) of each public name: `__all__` of the top level, then the names that are only in a module."""
+    top = {id(getattr(pyrover, name)) for name in pyrover.__all__}
+    names = {("", name) for name in pyrover.__all__}
+    for info in pkgutil.iter_modules(pyrover.__path__):
+        if info.name not in ("__main__", "version"):
+            module = importlib.import_module(f"pyrover.{info.name}")
+            names |= {(info.name, name) for name in module.__all__ if id(getattr(module, name)) not in top}
     return names
+
+
+def api_rows():
+    """(module, name, link) of each row of docs/api.md. The module of a row is in the heading above it."""
+    module, rows = "", []
+    for line in (DOCS / "api.md").read_text().splitlines():
+        heading = re.match(r"#+ (?:`pyrover\.(\w+)`)?", line)
+        if heading:
+            module = heading[1] or ""
+        elif row := API_ROW.match(line):
+            rows.append((module, row[1], row[2]))
+    return rows
 
 
 def slug(heading):
@@ -41,9 +53,15 @@ def slugs(page):
 
 
 def test_the_api_page_lists_each_public_name_once():
-    listed = Counter(name for name, _ in API_ROW.findall((DOCS / "api.md").read_text()))
+    listed = Counter((module, name) for module, name, _ in api_rows())
     assert set(listed) == public_names()
     assert [name for name, count in listed.items() if count > 1] == []
+
+
+def test_each_api_row_has_a_link():
+    rows = [line for line in (DOCS / "api.md").read_text().splitlines() if line.startswith("|")]
+    other = [line for line in rows if not API_ROW.match(line)]
+    assert set(other) == {"| Name | What it does |", "| :--- | :--- |"}
 
 
 def section(page, anchor):
@@ -66,9 +84,9 @@ def section(page, anchor):
 
 def test_each_api_row_links_a_section_that_has_the_name():
     missing = []
-    for name, link in API_ROW.findall((DOCS / "api.md").read_text()):
+    for _, name, link in api_rows():
         path, _, anchor = link.partition("#")
-        word = "--version" if name == "__version__" else name.rpartition(".")[2]
+        word = "--version" if name == "__version__" else name
         if not re.search(rf"(?<!\w){re.escape(word)}(?!\w)", section(DOCS / path, anchor)):
             missing.append((name, link))
     assert missing == []

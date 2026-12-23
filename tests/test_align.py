@@ -3,15 +3,9 @@ from __future__ import annotations
 import pytest
 
 from helpers import SpanCost, build, check_invariant, hyps, lev, random_cases
-from pyrover import (
-    PREFER,
-    Network,
-    ProgressiveAligner,
-    Span,
-    Step,
-    ZeroOne,
-    align,
-)
+from pyrover import ProgressiveAligner, ZeroOne
+from pyrover.align import PREFER, Step, align
+from pyrover.network import Network, Span
 
 
 def seeded(*texts):

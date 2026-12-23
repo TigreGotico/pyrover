@@ -9,7 +9,7 @@ Original to pyrover. The class is a hard-consensus analogue of [OneCoinROVER](On
 1. Round 0: the consensus of each item is the output of `ROVER(**rover_kwargs)` with equal weights. It has the aligner, the costs and the gaps of the class. The `weight` of a `Hypothesis` has no effect on round 0. `fit` applies the `normalizer` to each source once, and the consensus is not normalised again.
 2. For each source i, `slots_i` is the number of slots where the source has a cell, over all slots of all items, and `agree_i` is the number of those slots where the key of the source is the key of the consensus. The consensus is aligned with the sources as the reference of [BayesROVER](BayesROVER.md) is, so the counting is the same code. A source that a `MemberGaps` rule silences in a slot has no cell there.
 3. The accuracy is `(agree_i + 1) / (slots_i + 2)`. A source that equals the consensus everywhere gets (n + 1) / (n + 2), not 1.
-4. The class votes again with these accuracies (`ReliabilityVoter`). The output of each item is the new consensus.
+4. The class votes again with these accuracies (`pyrover.reliability.ReliabilityVoter`). The output of each item is the new consensus.
 5. Steps 2 to 4 repeat until no consensus changes, or until `rounds` rounds have run.
 
 After `fit`, `rounds_run` is the number of rounds, and `converged` is `True` when the last vote changed no consensus. When it is `False`, the accuracies are those that the last round counted. The accuracies do not depend on the order of the items. They follow the sources in any order of the sources when the aligner gives the same cells. The counting uses no iteration over a set.

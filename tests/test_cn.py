@@ -9,20 +9,11 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    ROVER,
-    Abstain,
-    Bin,
-    BinCost,
-    ConfusionNetwork,
-    ConfusionNetworkCombination,
-    MaxPosteriorCombination,
-    Hypothesis,
-    Network,
-    PosteriorVoter,
-    ProgressiveAligner,
-    Token,
-    WeightedROVER,
+    ROVER, Abstain, ConfusionNetwork, ConfusionNetworkCombination, MaxPosteriorCombination, Hypothesis,
+    ProgressiveAligner, Token, WeightedROVER,
 )
+from pyrover.cn import Bin, BinCost, PosteriorVoter
+from pyrover.network import Network
 
 ROOT = Path(__file__).resolve().parent.parent
 

@@ -2,7 +2,8 @@ import math
 
 import pytest
 
-from pyrover import AcousticROVER, AcousticVoter, ROVER
+from pyrover import AcousticROVER, ROVER
+from pyrover.voting import AcousticVoter
 
 
 def table_scorer(table, calls=None):

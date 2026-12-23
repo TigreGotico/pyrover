@@ -12,8 +12,9 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
-from pyrover import LVROVER, ROVER, Abstain, Hypothesis, agreement, alignment, contested, edit_counts, error_overlap
+from pyrover import LVROVER, ROVER, Abstain, Hypothesis, edit_counts
+from pyrover.diagnostics import Contest, agreement, contested, error_overlap
+from pyrover.metrics import alignment
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -251,10 +252,10 @@ def test_contested_by_hand():
     r2 = ROVER().combine(named(R2_TEXTS))
     r3 = ROVER(policies=[Abstain(min_margin=0.0)]).combine(named(R1_TEXTS))
     assert r1.text == "the cat sat" and r2.text == "go home" and r3.text == "the <?> sat"
-    assert contested([r1]) == pyrover.Contest(3, 2, 1, (2, 2, 1, 0), (0, 0, 0, 0), ("n0", "n1", "n2", "n3"), 0)
-    assert contested([r2]) == pyrover.Contest(2, 1, 1, (1, 0, 0, 0), (1, 0, 0, 0), ("n0", "n1", "n2", "n3"), 0)
+    assert contested([r1]) == Contest(3, 2, 1, (2, 2, 1, 0), (0, 0, 0, 0), ("n0", "n1", "n2", "n3"), 0)
+    assert contested([r2]) == Contest(2, 1, 1, (1, 0, 0, 0), (1, 0, 0, 0), ("n0", "n1", "n2", "n3"), 0)
     got = contested([r1, r2, r3])
-    assert got == pyrover.Contest(8, 5, 3, (4, 3, 2, 0), (1, 0, 0, 0), ("n0", "n1", "n2", "n3"), 1)
+    assert got == Contest(8, 5, 3, (4, 3, 2, 0), (1, 0, 0, 0), ("n0", "n1", "n2", "n3"), 1)
 
 
 def test_sources_are_the_caller_indexes_even_when_the_merge_order_differs():
@@ -268,7 +269,7 @@ def test_sources_are_the_caller_indexes_even_when_the_merge_order_differs():
 
 
 def test_contested_without_results_and_with_unequal_networks():
-    assert contested([]) == pyrover.Contest(0, 0, 0, (), (), (), 0)
+    assert contested([]) == Contest(0, 0, 0, (), (), (), 0)
     with pytest.raises(ValueError):
         contested([ROVER().combine(["a b", "a c"]), ROVER().combine(["a b", "a c", "a d"])])
 
@@ -277,7 +278,8 @@ def test_contested_without_results_and_with_unequal_networks():
 
 SCRIPT = """
 import random
-from pyrover import ROVER, agreement, contested, error_overlap
+from pyrover import ROVER
+from pyrover.diagnostics import agreement, contested, error_overlap
 
 rng = random.Random(9)
 refs, items, results = [], [], []

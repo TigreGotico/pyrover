@@ -13,6 +13,8 @@ from pyrover.rover import ROVER, _refuse_voter, _shallow_copy
 from pyrover.tokens import _is_number, _plain, _source_list
 from pyrover.voting import Candidate, _add, total_weight
 
+__all__ = ["IROVER", "LogisticRegression"]
+
 
 def _sigmoid(z: float) -> float:
     if z >= 0:

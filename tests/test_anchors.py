@@ -9,12 +9,13 @@ from pathlib import Path
 import pytest
 
 from helpers import check_invariant, hyps, lev
-from pyrover import ROVER, Hypothesis, Network, ProgressiveAligner, Span, Token, ZeroOne, align
-from pyrover.align import _anchors, _auto_size, _drop_detours, _longest_chain
+from pyrover import ROVER, Hypothesis, ProgressiveAligner, Token, ZeroOne
+from pyrover.align import align, _anchors, _auto_size, _drop_detours, _longest_chain
+from pyrover.network import Network, Span
 from pyrover.sim import Channel, simulate
 
 ROOT = Path(__file__).resolve().parent.parent
-align_module = sys.modules["pyrover.align"]  # `pyrover.align` is the function
+align_module = sys.modules["pyrover.align"]
 
 
 def myers(a, b):

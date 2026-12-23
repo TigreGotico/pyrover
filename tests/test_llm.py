@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import Hypothesis, WeightedAverageSelect, WeightedSumSelect, sample_weights
+from pyrover import Hypothesis, WeightedAverageSelect, WeightedSumSelect
+from pyrover.llm import sample_weights
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("bench_llm", ROOT / "bench" / "llm.py")

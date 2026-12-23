@@ -6,7 +6,7 @@
 
 A source is one of these:
 
-- a `ConfusionNetwork`, made with `ConfusionNetwork.of(bins, source="", weight=1.0, normalize=False)`. Each bin is a mapping from a word to its posterior, a list of (word, posterior) pairs, or a `Bin`. The key `None` is the null word: the system hears no word at that position.
+- a `ConfusionNetwork`, made with `ConfusionNetwork.of(bins, source="", weight=1.0, normalize=False)`. Each bin is a mapping from a word to its posterior, a list of (word, posterior) pairs, or a `pyrover.cn.Bin`. The key `None` is the null word: the system hears no word at that position.
 - a `Hypothesis` or text. `ConfusionNetwork.from_hypothesis` turns it into one bin `{word: 1.0}` for each token. The bin has the times and the `own_times` of the token.
 
 A `Bin` holds finite posteriors from 0 to 1 and at least one entry. The posteriors sum to 1 within 1e-6, or the caller passes `normalize=True`, which divides all posteriors by their sum. A sum that is not finite raises `ValueError`. A `Bin` stores the entries sorted by posterior (largest first), then by `repr` of the word, with the null word last. So two bins that hold the same posteriors compare equal and have the same hash, whatever the order of the input.
@@ -15,7 +15,7 @@ The class cannot read a lattice. The bins must be given: it does not build them.
 
 ## Alignment cost
 
-Original to pyrover. The method of Hoffmeister et al. 2006 refers to the alignment of confusion networks in Evermann and Woodland 2000 (`evermann2000`). That paper is not read, so `BinCost` is a cost that pyrover defines. It is not a copy of the original method.
+Original to pyrover. The method of Hoffmeister et al. 2006 refers to the alignment of confusion networks in Evermann and Woodland 2000 (`evermann2000`). That paper is not read, so `pyrover.cn.BinCost` is a cost that pyrover defines. It is not a copy of the original method.
 
 `ConfusionNetworkCombination` turns each network into a source whose tokens are the bins. A bin whose best entry is the null word stays in the source, because the alignment needs its evidence. `BinCost` aligns the sources progressively, as `ROVER` does, with only 1:1, insert and delete moves.
 

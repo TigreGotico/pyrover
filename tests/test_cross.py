@@ -5,7 +5,8 @@ from itertools import permutations
 
 import pytest
 
-from pyrover import ROVER, MBRSelect, WeightedROVER, cross_posteriors
+from pyrover import ROVER, MBRSelect, WeightedROVER
+from pyrover.cross import cross_posteriors
 
 L2, L3, L4, L6 = math.log(2), math.log(3), math.log(4), math.log(6)
 TINY = sys.float_info.min

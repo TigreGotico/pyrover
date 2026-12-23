@@ -10,6 +10,8 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import Hypothesis
 from pyrover.voting import Candidate, total_weight
 
+__all__ = ["LVROVER"]
+
 
 class LVROVER(ROVER):
     """LV-ROVER (Stuner et al. 2017): count vote, positional alignment, lexicon-verified path vote."""

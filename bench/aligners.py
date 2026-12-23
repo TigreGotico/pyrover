@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import random
 
-from pyrover import ROVER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, edit_counts, sum_of_pairs
+from pyrover import ROVER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, edit_counts
+from pyrover.metrics import sum_of_pairs
 from pyrover.sim import Channel, corrupt
 from results import against, difference, load, mean, report, save, table
 

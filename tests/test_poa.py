@@ -7,8 +7,12 @@ from functools import lru_cache
 
 import pytest
 
-import pyrover
-from pyrover import Abstain, CharCost, Hypothesis, MemberGaps, Network, POAligner, POAROVER, Protect, ROVER, TimeCost, Token, ZeroOne
+from pyrover.splitmerge import SplitMergeCost
+from pyrover.costs import Cost
+from pyrover import (
+    Abstain, CharCost, Hypothesis, MemberGaps, POAligner, POAROVER, Protect, ROVER, TimeCost, Token, ZeroOne,
+)
+from pyrover.network import Network
 from pyrover.poa import _Graph
 
 
@@ -25,7 +29,7 @@ class Uneven(ZeroOne):
     def match(self, tokens, slot, net):
         return 5.0 * super().match(tokens, slot, net)
 
-    pair_row = pyrover.Cost.pair_row
+    pair_row = Cost.pair_row
 
     def insert(self, token, net):
         return 2.0
@@ -199,7 +203,7 @@ def test_a_token_without_both_times_is_named(times):
 
 def test_refused_arguments():
     with pytest.raises(ValueError, match="span 1"):
-        POAligner(cost=pyrover.SplitMergeCost())
+        POAligner(cost=SplitMergeCost())
     with pytest.raises(TypeError, match="takes no order"):
         POAROVER(order="weight")
     with pytest.raises(TypeError, match="takes no aligner"):

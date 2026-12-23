@@ -25,7 +25,7 @@ The paper builds the features from lattices (section 3.3, p. 66) and trains Boos
 | :--- | :--- |
 | One class for each system, and a null class | A score for each candidate of a slot. One feature for each source says whether that source supports the candidate, so the model can learn which source to trust. |
 | Features from lattices: CN confidences, LM and acoustic scores, durations, top error words, character distances, cross-system confidences, min-fWER | Features from the network and the token confidences. Other features come from the `features` hook. |
-| Boostexter | `LogisticRegression` in pure Python. Any object with `fit` and `predict_proba` can replace it. |
+| Boostexter | `pyrover.irover.LogisticRegression` in pure Python. Any object with `fit` and `predict_proba` can replace it. |
 | The null class in every slot | The null candidate exists when a source has no word in the slot. The option `null_threshold` adds the null to other slots. It is off by default. |
 
 ## Steps in pyrover
@@ -214,7 +214,7 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 
 `IROVER` has a lower WER than `ROVER()` and `BayesROVER` in each of the 5 seeds, and every interval is below 0. These sources make independent errors.
 
-**Baseline with a null penalty.** Most of the gain without informative confidence comes from the null. `ROVER(voter=FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`. For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. On a tie, the largest `p` wins. WER in percent on the test part:
+**Baseline with a null penalty.** Most of the gain without informative confidence comes from the null. `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`. For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. On a tie, the largest `p` wins. WER in percent on the test part:
 
 ![Against ROVER with a null penalty chosen on the training part, the 95 % interval of IROVER is below 0 on seeds 23 and 26 and holds 0 on the other 9 seeds. On seed 23, the upper end is close to 0, at -0.03 points.](../img/irover-penalty.png)
 

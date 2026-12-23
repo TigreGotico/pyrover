@@ -13,17 +13,9 @@ import pytest
 
 import reliability_reference as reference
 from pyrover import (
-    ROVER,
-    AgreementROVER,
-    BayesROVER,
-    ClassAwareROVER,
-    OneCoinROVER,
-    Hypothesis,
-    ReliabilityVoter,
-    edit_counts,
-    describe,
+    ROVER, AgreementROVER, BayesROVER, ClassAwareROVER, OneCoinROVER, Hypothesis, edit_counts, describe,
 )
-from pyrover.reliability import _em, _posterior
+from pyrover.reliability import ReliabilityVoter, _em, _posterior
 from pyrover.sim import Channel, corrupt
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -7,18 +7,11 @@ from pathlib import Path
 import pytest
 
 from helpers import SpanCost, build, hyps, lev
-from pyrover import ROVER, Hypothesis, ProgressiveAligner, Span, SplitMergeROVER, Token
-from pyrover import metrics
+from pyrover import ROVER, Hypothesis, ProgressiveAligner, SplitMergeROVER, Token, metrics
+from pyrover.network import Span
 from pyrover.bootstrap import segment_counts
 from pyrover.metrics import (
-    ClassCounts,
-    EditCounts,
-    OracleResult,
-    alignment,
-    class_counts,
-    edit_counts,
-    oracle_wer,
-    wer,
+    ClassCounts, EditCounts, OracleResult, alignment, class_counts, edit_counts, oracle_wer, wer,
 )
 from pyrover.sim import Channel, simulate
 

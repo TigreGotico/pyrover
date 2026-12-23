@@ -9,7 +9,8 @@ from itertools import combinations
 
 import pytest
 
-from pyrover import ROVER, FrequencyVoter, Hypothesis, MBRAligner, MBRDecoding, MBRSelect, NBestList, NBestROVER, Token
+from pyrover import ROVER, Hypothesis, MBRAligner, MBRDecoding, MBRSelect, NBestList, NBestROVER, Token
+from pyrover.voting import FrequencyVoter
 
 FIG1 = ["a b c", "a d x", "a d y"]  # Fig. 1, p. 4, with the probabilities 0.4, 0.3 and 0.3
 

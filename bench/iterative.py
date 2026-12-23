@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import random
 
-from pyrover import Hypothesis, IterativeAligner, ProgressiveAligner, sum_of_pairs
+from pyrover import Hypothesis, IterativeAligner, ProgressiveAligner
+from pyrover.metrics import sum_of_pairs
 from aligners import SEEDS, CHANNEL, simulate
 from results import load, report, save, table
 

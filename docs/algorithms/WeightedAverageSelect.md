@@ -20,7 +20,7 @@ A source whose key is `None` takes no part, and its score is `None`. When every 
 
 ### Ties
 
-Ties go to the higher weight, then to the first source in the order of the caller, as in every `Select` class. Wang et al. give no tie rule. Preiß (p. 15) takes "the first found maximum" and does not name the order of the search. A search in the order of the caller can give another answer when two answers have the same mean and different weights.
+Ties go to the higher weight, then to the first source in the order of the caller, as in every `pyrover.selection.Select` class. Wang et al. give no tie rule. Preiß (p. 15) takes "the first found maximum" and does not name the order of the search. A search in the order of the caller can give another answer when two answers have the same mean and different weights.
 
 ## Parameters
 

@@ -13,7 +13,7 @@ mean     = sum of weight(W) * e(W) over all sources / sum of all weights
 score(W) = cos(e(W), mean)
 ```
 
-The paper has no weights. The weighted mean is a choice of pyrover. With all weights 1.0 it is the mean of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`Select` class](MBRSelect.md#algorithm).
+The paper has no weights. The weighted mean is a choice of pyrover. With all weights 1.0 it is the mean of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
 
 ## Parameters
 

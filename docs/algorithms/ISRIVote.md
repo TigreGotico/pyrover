@@ -40,7 +40,7 @@ With `reject` set, a source that gives the reject character in a round gives no 
 - The round where the null candidate wins is a null decision. The later rounds of the region are not in the network.
 - `Decision.index` is the index in the new network. The policies work on the new network.
 
-`ISRIVote` sets its own voter (`FrequencyVoter`). It takes no `voter`, and it takes no `gaps`.
+`ISRIVote` sets its own voter (`pyrover.voting.FrequencyVoter`). It takes no `voter`, and it takes no `gaps`.
 
 ## Output that no source has
 

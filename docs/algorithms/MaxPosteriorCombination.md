@@ -16,7 +16,7 @@ Ties go, in order, to the larger summed weight of the sources whose bin holds th
 
 ## Parameters
 
-The parameters are those of [ConfusionNetworkCombination](ConfusionNetworkCombination.md#parameters). The voter is `MaxPosteriorVoter`.
+The parameters are those of [ConfusionNetworkCombination](ConfusionNetworkCombination.md#parameters). The voter is `pyrover.cn.MaxPosteriorVoter`.
 
 ## Example
 

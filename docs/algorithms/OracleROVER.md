@@ -4,7 +4,7 @@
 
 ## What it adds
 
-- `oracle_wer` of [metrics](../metrics.md) returns the error count and the chosen form of each slot.
+- `pyrover.metrics.oracle_wer` of [metrics](../metrics.md) returns the error count and the chosen form of each slot.
 - [OracleSelect](OracleSelect.md) chooses one whole source.
 - `OracleROVER` returns the best path as a `Result`: the text, the decisions, and the times of the chosen words.
 

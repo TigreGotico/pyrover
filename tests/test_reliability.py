@@ -13,21 +13,12 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
 from pyrover import (
-    ROVER,
-    Abstain,
-    BayesROVER,
-    OneCoinROVER,
-    Hypothesis,
-    MemberGaps,
-    PositionalAligner,
-    ReliabilityVoter,
-    Token,
-    WeightedROVER,
-    build_candidates,
+    ROVER, Abstain, BayesROVER, OneCoinROVER, Hypothesis, MemberGaps, PositionalAligner, Token, WeightedROVER,
     describe,
 )
+from pyrover.reliability import ReliabilityVoter
+from pyrover.voting import FrequencyVoter, build_candidates
 from pyrover.gaps import without
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -331,7 +322,7 @@ def test_combine_errors():
         with pytest.raises(TypeError, match="the accuracies are the weights"):
             cls([0.9, 0.8]).combine(["a", "b"], weights=[1, 2])
         with pytest.raises(TypeError, match="sets its own voter"):
-            cls([0.9, 0.8], voter=pyrover.FrequencyVoter())
+            cls([0.9, 0.8], voter=FrequencyVoter())
         with pytest.raises(ValueError, match="labels"):
             cls(labels=1)
         with pytest.raises(ValueError, match="accuracies"):

@@ -7,20 +7,9 @@ from pathlib import Path
 import pytest
 
 from helpers import check_invariant
-from pyrover import (
-    ROVER,
-    CrowdKitROVER,
-    Hypothesis,
-    JoinSplits,
-    MinRiskROVER,
-    ProgressiveAligner,
-    Slot,
-    Span,
-    SplitMergeCost,
-    SplitMergeROVER,
-    Token,
-)
-from pyrover.splitmerge import distance
+from pyrover import ROVER, CrowdKitROVER, Hypothesis, MinRiskROVER, ProgressiveAligner, SplitMergeROVER, Token
+from pyrover.network import Slot, Span
+from pyrover.splitmerge import JoinSplits, SplitMergeCost, distance
 
 GOLDEN = [
     json.loads(line)

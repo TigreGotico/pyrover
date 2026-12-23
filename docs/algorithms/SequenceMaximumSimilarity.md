@@ -12,7 +12,7 @@ In plain text:
 score(W) = sum of weight(W') * cos(e(W), e(W')) over the other sources W' (W' is not W)
 ```
 
-The paper has no weights. The weighted sum is a choice of pyrover. With all weights 1.0 it is the sum of the paper. The own weight of W is not in its score. A zero vector has the cosine 0.0 with every vector. One source alone has the score 0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`Select` class](MBRSelect.md#algorithm).
+The paper has no weights. The weighted sum is a choice of pyrover. With all weights 1.0 it is the sum of the paper. The own weight of W is not in its score. A zero vector has the cosine 0.0 with every vector. One source alone has the score 0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
 
 ## Parameters
 

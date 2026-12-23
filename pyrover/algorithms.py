@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
 from pyrover.cn import ConfusionNetworkCombination, MaxPosteriorCombination
-from pyrover.compat import CrowdKitROVER
+from pyrover.crowdkit import CrowdKitROVER
 from pyrover.dawid_skene import DawidSkeneROVER
 from pyrover.frames import FrameROVER
 from pyrover.intervals import DOVER, DOVERLap, GlobalMappingDOVER, IntervalVote, MultiAnchorDOVER
@@ -51,7 +51,7 @@ from pyrover.selection import (
 from pyrover.splitmerge import SplitMergeROVER
 from pyrover.stacked import MemoryBasedROVER, TagPairROVER, WPDVContextROVER, WPDVROVER, WPDVWordROVER
 
-__all__ = ["FAMILIES", "NEEDS", "Algorithm", "catalogue"]
+__all__ = ["Algorithm", "FAMILIES", "NEEDS", "catalogue"]
 
 FAMILIES = {
     "vote": "Vote on words",

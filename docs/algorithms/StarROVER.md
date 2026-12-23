@@ -40,7 +40,8 @@ Every slot in a gap is null for the centre. So any placement of the run in the g
 Four sources. The distances are 1 between the first source and each other source. The sums are 3, 5, 5 and 5, so the first source is the centre. The fourth source pairs `x` with `b`, because one substitution costs less than a deletion and an insertion.
 
 ```python
-from pyrover import Hypothesis, StarAligner, StarROVER, sum_of_pairs
+from pyrover import Hypothesis, StarAligner, StarROVER
+from pyrover.metrics import sum_of_pairs
 
 sources = ["a b c", "a b c d", "x a b c", "a x c"]
 network = StarAligner().build([Hypothesis.of(s) for s in sources])

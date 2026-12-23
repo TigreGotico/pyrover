@@ -6,19 +6,9 @@ import sys
 
 import pytest
 
-from pyrover import (
-    ROVER,
-    Hypothesis,
-    Token,
-    cut,
-    join_segments,
-    read_crowd,
-    read_ctm,
-    read_rttm,
-    read_segments,
-    read_vosk,
-    read_words,
-    union_segments,
+from pyrover import ROVER, Hypothesis, Token
+from pyrover.io import (
+    cut, join_segments, read_crowd, read_ctm, read_rttm, read_segments, read_vosk, read_words, union_segments,
 )
 
 

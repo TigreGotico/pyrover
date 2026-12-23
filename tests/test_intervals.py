@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
 from helpers import bench, close
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.io import read_rttm, write_rttm
@@ -729,7 +728,7 @@ def test_rttm_reads_speaker_lines_and_skips_the_rest():
         "SPEAKER f1 1 3.000 1.000 <NA> <NA> bob <NA> <NA>",
         "SPEAKER f2 1 0.000 0.100 <NA> <NA> alice 0.9 <NA>",
     ]
-    got = pyrover.read_rttm(lines)
+    got = read_rttm(lines)
     assert list(got) == ["f1", "f2"]
     assert got["f1"] == [Interval(0.5, 2.75, "alice"), Interval(3.0, 4.0, "bob")]
     assert got["f2"] == [Interval(0.0, 0.1, "alice")]
@@ -741,32 +740,32 @@ def test_rttm_round_trip(tmp_path):
         "f2": [Interval(0.0, 0.125, "alice")],
     }
     path = tmp_path / "x.rttm"
-    pyrover.write_rttm(path, items)
+    write_rttm(path, items)
     assert path.read_text().splitlines()[0] == "SPEAKER f1 1 0.500 2.250 <NA> <NA> alice <NA> <NA>"
-    got = pyrover.read_rttm(path)
+    got = read_rttm(path)
     assert got["f1"] == list(items["f1"].intervals)
     assert got["f2"] == [Interval(0.0, 0.125, "alice")]
     again = tmp_path / "y.rttm"
-    pyrover.write_rttm(again, {k: Labelling.of(v) for k, v in got.items()})
+    write_rttm(again, {k: Labelling.of(v) for k, v in got.items()})
     assert again.read_text() == path.read_text()
 
 
 def test_rttm_errors_name_the_line():
     with pytest.raises(ValueError, match="line 1"):
-        pyrover.read_rttm(["SPEAKER f1 1 0.0 0.0 <NA> <NA> a <NA> <NA>"])
+        read_rttm(["SPEAKER f1 1 0.0 0.0 <NA> <NA> a <NA> <NA>"])
     with pytest.raises(ValueError, match="line 2"):
-        pyrover.read_rttm(["SPEAKER f1 1 0.0 1.0 <NA> <NA> a <NA> <NA>", "SPEAKER f1 1 x 1.0 <NA> <NA> a <NA> <NA>"])
+        read_rttm(["SPEAKER f1 1 0.0 1.0 <NA> <NA> a <NA> <NA>", "SPEAKER f1 1 x 1.0 <NA> <NA> a <NA> <NA>"])
     with pytest.raises(ValueError, match="line 1"):
-        pyrover.read_rttm(["SPEAKER f1 1 0.0 1.0"])
+        read_rttm(["SPEAKER f1 1 0.0 1.0"])
     with pytest.raises(ValueError, match="channel"):
-        pyrover.read_rttm(["SPEAKER f1 1 0 1 <NA> <NA> a <NA> <NA>", "SPEAKER f1 2 1 1 <NA> <NA> a <NA> <NA>"])
+        read_rttm(["SPEAKER f1 1 0 1 <NA> <NA> a <NA> <NA>", "SPEAKER f1 2 1 1 <NA> <NA> a <NA> <NA>"])
 
 
 def test_rttm_writer_rejects_names_with_white_space(tmp_path):
     with pytest.raises(ValueError):
-        pyrover.write_rttm(tmp_path / "x", {"f": [Interval(0, 1, "a b")]})
+        write_rttm(tmp_path / "x", {"f": [Interval(0, 1, "a b")]})
     with pytest.raises(ValueError):
-        pyrover.write_rttm(tmp_path / "x", {"f g": [Interval(0, 1, "a")]})
+        write_rttm(tmp_path / "x", {"f g": [Interval(0, 1, "a")]})
 
 
 def test_collar_with_intervals_that_start_or_end_on_a_zone_edge():

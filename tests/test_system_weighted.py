@@ -10,15 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import (
-    ROVER,
-    Hypothesis,
-    MaxConfidenceROVER,
-    SystemWeightedConfidenceROVER,
-    SystemWeightedConfidenceVoter,
-    Token,
-    WeightedROVER,
-)
+from pyrover import ROVER, Hypothesis, MaxConfidenceROVER, SystemWeightedConfidenceROVER, Token, WeightedROVER
+from pyrover.voting import SystemWeightedConfidenceVoter
 
 ROOT = Path(__file__).resolve().parents[1]
 

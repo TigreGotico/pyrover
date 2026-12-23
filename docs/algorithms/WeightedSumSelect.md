@@ -22,7 +22,7 @@ The divisor is a choice of pyrover. It changes no choice. A source whose key is 
 | `key` | `None` | As in [MajoritySelect](MajoritySelect.md#parameters). |
 | `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | With no weights, the choice is that of `MajoritySelect`. |
 
-`sample_weights` gives the weights of the paper from token log probabilities. See the [recipe for language model samples](../domains/llm.md).
+`pyrover.llm.sample_weights` gives the weights of the paper from token log probabilities. See the [recipe for language model samples](../domains/llm.md).
 
 ## Example
 

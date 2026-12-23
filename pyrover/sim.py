@@ -9,6 +9,8 @@ from typing import Any
 
 from pyrover.tokens import _is_number
 
+__all__ = ["Channel", "corrupt", "simulate"]
+
 
 @dataclass(frozen=True, slots=True)
 class Channel:

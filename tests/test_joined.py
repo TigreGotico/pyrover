@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, Blend, Hypothesis, SplitMergeROVER, Span
+from pyrover import ROVER, Blend, Hypothesis, SplitMergeROVER
+from pyrover.network import Span
 from pyrover.voting import MinRiskVoter
 
 DATA = Path(__file__).parent / "data" / "wanted_cases.tsv"

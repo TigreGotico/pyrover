@@ -11,6 +11,8 @@ from pyrover.rover import ROVER, _refuse_voter, _shallow_copy
 from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
+__all__ = ["NaiveBayesROVER", "NaiveBayesVoter"]
+
 ORDERS = ("accuracy", "given")
 
 

@@ -10,7 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import Abstain, Hypothesis, ISRIVote, Network, Protect, ROVER, Span, Step, Token
+from pyrover import Abstain, Hypothesis, ISRIVote, Protect, ROVER, Token
+from pyrover.align import Step
+from pyrover.network import Network, Span
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("fuzz", ROOT / "bench" / "fuzz.py")

@@ -8,25 +8,13 @@ from dataclasses import FrozenInstanceError, dataclass
 import pytest
 
 from pyrover import (
-    ROVER,
-    Abstain,
-    Arbitrate,
-    Blend,
-    ContestedSpan,
-    Hypothesis,
-    MemberGaps,
-    Network,
-    ProgressiveAligner,
-    Protect,
-    Span,
-    SpanForm,
-    SplitMergeROVER,
-    Step,
-    TimeROVER,
-    Token,
-    contested,
-    describe,
+    ROVER, Abstain, Arbitrate, Blend, Hypothesis, MemberGaps, ProgressiveAligner, Protect, SplitMergeROVER,
+    TimeROVER, Token, describe,
 )
+from pyrover.align import Step
+from pyrover.diagnostics import contested
+from pyrover.network import Network, Span
+from pyrover.policies import ContestedSpan, SpanForm
 
 # Slots 1 and 2 are three-way ties. Slot 4 has 2 votes against 1, a margin of 1/3, so it is not contested.
 THREE = ["a b c d e", "a x y d e", "a p q d f"]

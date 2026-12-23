@@ -14,7 +14,7 @@ q_jl  is proportional to  exp( sum_i [ I(z_ij = l) log p_i + I(z_ij != l) log((1
 
 pyrover uses p_ig for the label l, with g the class of l. A candidate of the class g is scored with the accuracies of the sources for g, both for the sources that support it and for the sources that do not. The k - c labels that no source gave have the class `"other"`. The scores are the posterior of the label, so they add up to 1 over the k labels.
 
-`ClassReliabilityVoter(accuracies, classify, labels=10)` computes the score. `accuracies[i]` maps each class to the accuracy of the source at index i. `classify` maps a candidate key to its class. With one accuracy for every class the scores are those of `ReliabilityVoter`, bit for bit. The function that does the sum, `_posterior` in `pyrover/reliability.py`, takes an optional accuracy for each label, and `ReliabilityVoter` does not use it.
+`pyrover.reliability.ClassReliabilityVoter(accuracies, classify, labels=10)` computes the score. `accuracies[i]` maps each class to the accuracy of the source at index i. `classify` maps a candidate key to its class. With one accuracy for every class the scores are those of `pyrover.reliability.ReliabilityVoter`, bit for bit. The function that does the sum, `_posterior` in `pyrover/reliability.py`, takes an optional accuracy for each label, and `ReliabilityVoter` does not use it.
 
 ### The classes
 

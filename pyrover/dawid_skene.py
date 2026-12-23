@@ -11,6 +11,8 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import _is_number
 from pyrover.voting import Candidate, Voter
 
+__all__ = ["DawidSkeneROVER", "DawidSkeneVoter"]
+
 Row = Mapping[Hashable, float]
 Columns = dict[tuple[Hashable, Hashable], dict[Hashable, float]]  # (observer, response) -> true key -> error rate
 

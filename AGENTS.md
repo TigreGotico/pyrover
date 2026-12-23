@@ -6,14 +6,14 @@ pyrover combines several token sequences for the same input into one: it aligns 
 
 | Path | Holds |
 | :--- | :--- |
-| `pyrover/__init__.py` | The public names (`__all__`) |
+| `pyrover/__init__.py` | The top level: the algorithm classes and the types that a caller needs for them. Every other public name is only in its module, in the `__all__` of the module |
 | `pyrover/algorithms.py` | The table of the algorithm classes that `catalogue()` returns: source, family, needs. The command line reads it |
 | `pyrover/tokens.py`, `pyrover/network.py` | `Token`, `Hypothesis`, `Slot`, `Network` |
 | `pyrover/costs.py`, `pyrover/align.py`, `pyrover/poa.py` | Alignment costs, the DP, the aligners, partial order alignment |
 | `pyrover/voting.py` | Voters and the tie chain |
 | `pyrover/result.py`, `pyrover/policies.py`, `pyrover/gaps.py` | `Decision`, `Result`, policies, member gaps |
 | `pyrover/rover.py` | `ROVER` and the network-vote classes |
-| `pyrover/compat.py`, `pyrover/splitmerge.py`, `pyrover/lvrover.py` | `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` |
+| `pyrover/crowdkit.py`, `pyrover/splitmerge.py`, `pyrover/lvrover.py` | `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` |
 | `pyrover/cn.py`, `pyrover/nbest.py`, `pyrover/mbr.py`, `pyrover/lm.py` | Confusion networks, N-best lists, minimum Bayes risk decoding, language models |
 | `pyrover/reliability.py`, `pyrover/dawid_skene.py`, `pyrover/naive_bayes.py`, `pyrover/irover.py` | Classes that learn from many items |
 | `pyrover/labels.py`, `pyrover/stacked.py` | Label sequences |
@@ -46,7 +46,9 @@ CI runs the suite on Python 3.11 to 3.14 (`.github/workflows/build-tests.yml`).
 - The package imports no third-party module (`tests/test_no_third_party_imports.py`). `dependencies = []` stays empty.
 - The result is the same for any `PYTHONHASHSEED`. No result depends on the iteration order of a `set`.
 - The engine never changes a token value. Normalisation is a caller hook.
-- `docs/api.md` has one row for each public name, and `docs/index.md` has one row for each docs page (`tests/test_entry_pages.py`).
+- `pyrover.__all__` holds the classes of `catalogue()` and the types that `tests/test_public_names.py` lists. Each module has a sorted `__all__`, and each docs example imports a name from a place that has it in `__all__`.
+- An `__all__` holds only names that a user needs: to call them, to extend the library (an own voter, cost, select class, aligner or policy), or to read a result. A name that only another module imports is not in it.
+- `docs/api.md` has one row with a link for each public name, and `docs/index.md` has one row for each docs page (`tests/test_entry_pages.py`).
 - Every Python example of the docs runs, unless it is marked `no-run`, and its stated output is the real output (`tests/test_examples.py`).
 - Every algorithm class has a row in `pyrover/algorithms.py`, with needs that a run of the class confirms, a row in the same group of `docs/index.md`, and a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
 

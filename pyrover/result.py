@@ -10,6 +10,8 @@ from pyrover.network import Network
 from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import Candidate, form, total_weight
 
+__all__ = ["Decision", "Result"]
+
 
 def _is_pause(end: float, start: float, min_gap: float) -> bool:
     """`start - end >= min_gap`, with room for float rounding: 0.5 - 0.4 is a pause of 0.1."""

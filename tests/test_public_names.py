@@ -1,0 +1,99 @@
+"""The public names: the top level holds the algorithms and their types, each module states the rest in `__all__`."""
+from __future__ import annotations
+
+import ast
+import importlib
+import pkgutil
+import re
+from pathlib import Path
+
+import pytest
+
+import pyrover
+
+ROOT = Path(__file__).resolve().parents[1]
+# `version.py` is written by the release tool, and `__main__` only runs the command.
+MODULES = sorted(info.name for info in pkgutil.iter_modules(pyrover.__path__) if info.name not in ("__main__", "version"))
+# The names of the top level that are not algorithm classes.
+TYPES = [
+    # data
+    "Hypothesis", "Token", "Result", "Decision", "Selection", "ConfusionNetwork", "NBestList", "Interval", "Labelling",
+    # policies and gaps
+    "Abstain", "Protect", "Blend", "Arbitrate", "MemberGaps", "Calibrate",
+    # costs and aligners
+    "ZeroOne", "CharCost", "DistanceCost", "TimeCost",
+    "ProgressiveAligner", "StarAligner", "IterativeAligner", "POAligner", "PositionalAligner", "MBRAligner",
+    # others
+    "ArpaLM", "wer", "edit_counts", "paired_bootstrap", "catalogue", "describe", "__version__",
+]
+
+
+def module(name):
+    return importlib.import_module(f"pyrover.{name}")
+
+
+def definitions(name):
+    """The names that the module defines itself, not the names that it imports."""
+    names = set()
+    for statement in ast.parse(Path(module(name).__file__).read_text()).body:
+        if isinstance(statement, (ast.ClassDef, ast.FunctionDef)):
+            names.add(statement.name)
+        elif isinstance(statement, ast.Assign):
+            names |= {target.id for target in statement.targets if isinstance(target, ast.Name)}
+    return names
+
+
+def test_the_top_level_is_the_catalogue_and_the_listed_types():
+    assert len(pyrover.catalogue()) == 63
+    assert pyrover.__all__ == sorted([*pyrover.catalogue(), *TYPES])
+    for name in pyrover.__all__:
+        assert hasattr(pyrover, name), name
+
+
+@pytest.mark.parametrize("name", MODULES)
+def test_each_module_states_its_public_names(name):
+    names = module(name).__all__
+    assert names == sorted(set(names))
+    assert [n for n in names if n.startswith("_")] == []
+    assert set(names) <= definitions(name)
+
+
+def test_each_top_level_name_is_public_in_its_module():
+    public = {id(getattr(module(m), n)) for m in MODULES for n in module(m).__all__}
+    assert [n for n in pyrover.__all__ if n != "__version__" and id(getattr(pyrover, n)) not in public] == []
+
+
+def imports_of_the_docs():
+    """(page, module, name) of each `from pyrover... import` in a Python example of the docs, and in the scripts of docs/."""
+    for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.py")]:
+        text = page.read_text()
+        blocks = [text] if page.suffix == ".py" else re.findall(r"^```python[^\n]*\n(.*?)^```", text, re.M | re.S)
+        for block in blocks:
+            for found in re.finditer(r"^[ \t]*from (pyrover[\w.]*) import (\([^)]*\)|[\w ,]+)", block, re.M):
+                for name in found[2].strip("()").split(","):
+                    if name.strip():
+                        yield str(page.relative_to(ROOT)), found[1], name.split()[0]
+
+
+def test_each_docs_example_imports_from_a_public_place():
+    found = list(imports_of_the_docs())
+    assert len(found) > 100
+    wrong = [
+        (page, source, name)
+        for page, source, name in found
+        if name not in importlib.import_module(source).__all__ and not (source == "pyrover" and name in MODULES)
+    ]
+    assert wrong == []
+
+
+def test_no_docs_text_names_an_attribute_that_the_top_level_does_not_have():
+    """`pyrover.<name>` in prose, inline code or an example is a top-level name or a module."""
+    modules = {*MODULES, "version"}
+    wrong = []
+    for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.py")]:
+        # a quote before the name makes it a string value, such as the hash of a `Span`
+        for found in re.finditer(r"""(?<![\w./"'-])pyrover\.([A-Za-z_]\w*)(\(?)""", page.read_text()):
+            name, call = found[1], found[2]
+            if name not in pyrover.__all__ and not (name in modules and not call) and not name.startswith("__"):
+                wrong.append((str(page.relative_to(ROOT)), found[0]))
+    assert wrong == []

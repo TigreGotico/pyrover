@@ -19,26 +19,12 @@ from collections import Counter
 from pathlib import Path
 
 from pyrover import (
-    RASA,
-    ROVER,
-    AgreementROVER,
-    BayesROVER,
-    CharROVER,
-    CrowdKitROVER,
-    OneCoinROVER,
-    HybridSelect,
-    MajoritySelect,
-    MBRSelect,
-    OracleSelect,
-    Select,
-    SequenceMajorityVoting,
-    SequenceMaximumSimilarity,
-    TwoLevelROVER,
-    edit_counts,
+    RASA, ROVER, AgreementROVER, BayesROVER, CharROVER, CrowdKitROVER, OneCoinROVER, HybridSelect, MajoritySelect,
+    MBRSelect, OracleSelect, SequenceMajorityVoting, SequenceMaximumSimilarity, TwoLevelROVER, edit_counts,
     paired_bootstrap,
-    read_crowd,
 )
-from pyrover.selection import _chi2_isf
+from pyrover.io import read_crowd
+from pyrover.selection import Select, _chi2_isf
 
 SPLITS = ("dev-clean", "dev-other", "test-clean", "test-other")
 B, ALPHA, SEED = 2000, 0.025, 0

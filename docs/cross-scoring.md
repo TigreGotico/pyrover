@@ -1,13 +1,14 @@
 # Cross-scoring
 
-Cross-scoring lets several models judge the hypotheses of each other. Each of M models gives a score to each of H hypotheses. A score is a log score: a teacher-forced log-likelihood, or a reverse score such as the negative loss of a model that predicts the input from the hypothesis. A higher score is better. `cross_posteriors` changes this matrix into one posterior for each hypothesis. The posteriors are the `weights=` argument of a `Select` class or of a `ROVER` class.
+Cross-scoring lets several models judge the hypotheses of each other. Each of M models gives a score to each of H hypotheses. A score is a log score: a teacher-forced log-likelihood, or a reverse score such as the negative loss of a model that predicts the input from the hypothesis. A higher score is better. `cross_posteriors` changes this matrix into one posterior for each hypothesis. The posteriors are the `weights=` argument of a `pyrover.selection.Select` class or of a `ROVER` class.
 
 pyrover calls no model. The caller computes the matrix.
 
 ## Example
 
 ```python
-from pyrover import ROVER, MBRSelect, cross_posteriors
+from pyrover import ROVER, MBRSelect
+from pyrover.cross import cross_posteriors
 
 hypotheses = ["the cat sat", "the cat sat down", "a cat sat"]
 scores = [  # one row for each model, one column for each hypothesis

@@ -14,30 +14,12 @@ import pytest
 
 import pyrover
 from pyrover import (
-    ConfidenceSelect,
-    ConfusionNetworkCombination,
-    ConsensusMT,
-    MultiSkeletonMT,
-    Hypothesis,
-    HybridSelect,
-    MajoritySelect,
-    MBRSelect,
-    NBestList,
-    NBestROVER,
-    OracleSelect,
-    ROVER,
-    Select,
-    Selection,
-    WeightedAverageSelect,
-    WeightedSumSelect,
-    SequenceMajorityVoting,
-    SequenceMaximumSimilarity,
-    SplitMergeROVER,
-    Token,
-    WeightedROVER,
-    WPDVWordROVER,
-    describe,
+    ConfidenceSelect, ConfusionNetworkCombination, ConsensusMT, MultiSkeletonMT, Hypothesis, HybridSelect,
+    MajoritySelect, MBRSelect, NBestList, NBestROVER, OracleSelect, ROVER, Selection, WeightedAverageSelect,
+    WeightedSumSelect, SequenceMajorityVoting, SequenceMaximumSimilarity, SplitMergeROVER, Token, WeightedROVER,
+    WPDVWordROVER, describe,
 )
+from pyrover.selection import Select
 
 ROOT = Path(__file__).resolve().parent.parent
 

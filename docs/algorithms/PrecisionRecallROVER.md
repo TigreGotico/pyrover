@@ -8,7 +8,7 @@ S_i(tok) is the tag of source i for the token tok. V(tag, tok) is the vote for a
 
 V(tag, tok) = sum over i of: Prec(T_i, tag) if S_i(tok) = tag, else 1 - Rec(T_i, tag)
 
-The paper says (p. 203): "This information can be used by forcing each tagger to add to the vote for tags suggested by the opposition too, by an amount equal to 1 minus the recall on the opposing tag (Precision-Recall)." The voter is `PrecisionRecallVoter`. The candidate with the highest V wins the slot.
+The paper says (p. 203): "This information can be used by forcing each tagger to add to the vote for tags suggested by the opposition too, by an amount equal to 1 minus the recall on the opposing tag (Precision-Recall)." The voter is `pyrover.labels.PrecisionRecallVoter`. The candidate with the highest V wins the slot.
 
 The class is a subclass of [LabelROVER](LabelROVER.md). That page gives the alignment, [the qualities](LabelROVER.md#the-qualities) and `fit`, [the ties](LabelROVER.md#ties) and [the parameters](LabelROVER.md#parameters). The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
 

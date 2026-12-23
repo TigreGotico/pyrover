@@ -30,6 +30,7 @@ from pyrover import (  # noqa: E402
     ROVER, Abstain, Arbitrate, Blend, Hypothesis, PositionalAligner, ProgressiveAligner, Protect, Token,
 )
 from pyrover.cli import accepted_classes
+from pyrover.align import align  # noqa: E402
 from pyrover.cn import Bin  # noqa: E402
 from pyrover.sim import Channel, corrupt  # noqa: E402
 
@@ -264,7 +265,7 @@ def trained_disagreement(spec, nsrc):
     items, references = train_items(spec, nsrc)
     for item, reference in zip(items, references):
         net = ProgressiveAligner().build(item)
-        steps = pyrover.align(Hypothesis.of(reference).tokens, net.slots, pyrover.ZeroOne(), net)
+        steps = align(Hypothesis.of(reference).tokens, net.slots, pyrover.ZeroOne(), net)
         if any(len(net.slots[step.slots[0]].weights) >= 2 for step in steps if step.slots[1] - step.slots[0] == 1):
             return True
     return False

@@ -2,7 +2,7 @@
 
 An OCR engine turns an image of text into a string. Several engines make different errors on the same line. This page shows how to combine their strings with pyrover. The page has one recipe for each case, and a simulation with invented data.
 
-`read_hocr` and `read_alto` read the files of an engine (see [Reading OCR files](#reading-ocr-files)). The caller can also give each engine output as a string or as a list of tokens.
+`read_hocr` and `pyrover.io.read_alto` read the files of an engine (see [Reading OCR files](#reading-ocr-files)). The caller can also give each engine output as a string or as a list of tokens.
 
 ## Characters as tokens
 
@@ -98,7 +98,8 @@ The default `smoothing=1` is a choice of pyrover, for the reason in the simulati
 `read_hocr` and `read_alto` turn the text of an hOCR or an ALTO file into `Hypothesis` objects, one for each line or for each page. See [Readers and joins](../io.md). Each word keeps its confidence and its box.
 
 ```python no-run: the reader supplies the hOCR text
-from pyrover import CharROVER, read_hocr
+from pyrover import CharROVER
+from pyrover.io import read_hocr
 
 a, b = read_hocr(text_of_engine_a), read_hocr(text_of_engine_b)
 if len(a) == len(b):

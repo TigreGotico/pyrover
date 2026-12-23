@@ -13,6 +13,8 @@ from types import (
 
 from pyrover.version import VERSION_STR
 
+__all__ = ["describe"]
+
 _FUNCTION_TYPES = (
     FunctionType,
     BuiltinFunctionType,

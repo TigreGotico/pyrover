@@ -10,6 +10,16 @@ from typing import Any
 from pyrover.metrics import edit_counts
 from pyrover.tokens import _source_list
 
+__all__ = [
+    "PairedInterval",
+    "WERInterval",
+    "bootstrap_wer",
+    "interval",
+    "mean_and_se",
+    "paired_bootstrap",
+    "segment_counts",
+]
+
 Counts = Sequence[tuple[int, int]]
 
 

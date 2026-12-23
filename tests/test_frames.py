@@ -8,7 +8,10 @@ from fractions import Fraction
 
 import pytest
 
-from pyrover import DOVER, ROVER, DOVERLap, FrameROVER, HybridSelect, Hypothesis, IntervalVote, MajoritySelect, Token, read_ctm
+from pyrover import (
+    DOVER, ROVER, DOVERLap, FrameROVER, HybridSelect, Hypothesis, IntervalVote, MajoritySelect, Token,
+)
+from pyrover.io import read_ctm
 from pyrover.cli import main
 
 

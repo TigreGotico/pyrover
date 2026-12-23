@@ -17,9 +17,12 @@ import pytest
 import pyrover
 from helpers import bench, close
 from pyrover import (
-    ROVER, Abstain, Blend, LabelROVER, MemberGaps, MemoryBasedROVER, PositionalAligner, PrecisionRecallROVER, ProgressiveAligner, Protect,
-    StackedVoter, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, contested, describe, paired_bootstrap,
+    ROVER, Abstain, Blend, LabelROVER, MemberGaps, MemoryBasedROVER, PositionalAligner, PrecisionRecallROVER,
+    ProgressiveAligner, Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
+    paired_bootstrap,
 )
+from pyrover.diagnostics import contested
+from pyrover.stacked import StackedVoter
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -603,9 +606,8 @@ def test_a_vote_does_not_change_the_voter_and_describe_shows_no_cases(cls):
         "class": "pyrover.stacked.StackedVoter", "settings": {"rover": f"pyrover.stacked.{cls.__name__}"}}
 
 
-def test_exports():
+def test_the_classes_are_rovers():
     assert issubclass(TagPairROVER, ROVER) and issubclass(WPDVROVER, ROVER)
-    assert {"TagPairROVER", "WPDVROVER", "StackedROVER", "StackedVoter"} <= set(pyrover.__all__)
 
 
 # ---------------------------------------------------------------- determinism

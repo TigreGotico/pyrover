@@ -1,6 +1,6 @@
 # Diagnostics
 
-Original to pyrover. The functions of `pyrover.diagnostics` tell you why a combination helps or does not help. `agreement` and `error_overlap` look at the sources before the vote. `contested` looks at the results after the vote. They are not algorithms, so they are not in `pyrover.catalogue()`. They are in the top-level `pyrover` namespace.
+Original to pyrover. The functions of `pyrover.diagnostics` tell you why a combination helps or does not help. `agreement` and `error_overlap` look at the sources before the vote. `contested` looks at the results after the vote. They are not algorithms, so they are not in `pyrover.catalogue()`. Import them from `pyrover.diagnostics`.
 
 ## Input
 
@@ -18,7 +18,7 @@ Sources with a high agreement make the same words, so a vote between them adds l
 
 ## error_overlap
 
-`error_overlap(references, items)` aligns each source to the reference with `alignment`. A reference word is wrong when the alignment deletes it or pairs it with another token. The wrong output of a word is that token, or a marker for a deleted word. Two deleted words have the same wrong output. It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only, b_only, same_share, joint_ratio)`.
+`error_overlap(references, items)` aligns each source to the reference with `pyrover.metrics.alignment`. A reference word is wrong when the alignment deletes it or pairs it with another token. The wrong output of a word is that token, or a marker for a deleted word. Two deleted words have the same wrong output. It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only, b_only, same_share, joint_ratio)`.
 
 | Field | Meaning |
 | :--- | :--- |
@@ -48,7 +48,8 @@ A source with many `wins` is the source that the vote follows when the sources d
 ## Example
 
 ```python
-from pyrover import ROVER, agreement, contested, error_overlap
+from pyrover import ROVER
+from pyrover.diagnostics import agreement, contested, error_overlap
 
 refs = ["the cat sat on the mat", "turn the light on"]
 items = [

@@ -7,29 +7,12 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    LVROVER,
-    ROVER,
-    Abstain,
-    Arbitrate,
-    AvgConfidenceROVER,
-    BayesROVER,
-    Blend,
-    CrowdKitROVER,
-    FrequencyVoter,
-    Hypothesis,
-    ISRIVote,
-    MemberGaps,
-    ProgressiveAligner,
-    Protect,
-    Span,
-    SplitMergeROVER,
-    TagPairROVER,
-    Token,
-    WPDVROVER,
+    LVROVER, ROVER, Abstain, Arbitrate, AvgConfidenceROVER, BayesROVER, Blend, CrowdKitROVER, Hypothesis, ISRIVote,
+    MemberGaps, ProgressiveAligner, Protect, SplitMergeROVER, TagPairROVER, Token, WPDVROVER,
 )
-from pyrover.network import default_key
+from pyrover.network import Span, default_key
+from pyrover.voting import FrequencyVoter, form
 from pyrover.policies import _Protected
-from pyrover.voting import form
 
 T = Token
 DATA = Path(__file__).parent / "data" / "wanted_cases.tsv"

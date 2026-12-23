@@ -1,6 +1,6 @@
 # HybridSelect
 
-`HybridSelect` uses the vote of a `ROVER` when the sources agree, and the choice of a `Select` when they do not. A vote can build a string that no source has. When the sources differ much, such a string can be wrong in all slots, and a whole source is safer.
+`HybridSelect` uses the vote of a `ROVER` when the sources agree, and the choice of a `pyrover.selection.Select` when they do not. A vote can build a string that no source has. When the sources differ much, such a string can be wrong in all slots, and a whole source is safer.
 
 ## Algorithm
 

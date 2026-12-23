@@ -48,7 +48,7 @@ After `fit`, these attributes hold the outcome:
 
 `fit` returns the engine. A second `fit` replaces the accuracies. With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item. An empty list raises `ValueError`. A source that has no cell in any slot raises `ValueError`, because its accuracy has no data.
 
-The voter is `ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
+The voter is `pyrover.reliability.ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
 
 ## Parameters
 

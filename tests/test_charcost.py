@@ -5,9 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import (
-    ROVER, CharCost, CrowdKitROVER, Hypothesis, Network, ProgressiveAligner, Slot, SplitMergeROVER, Token, ZeroOne,
-)
+from pyrover import ROVER, CharCost, CrowdKitROVER, Hypothesis, ProgressiveAligner, SplitMergeROVER, Token, ZeroOne
+from pyrover.network import Network, Slot
 from pyrover.costs import _distance
 from test_order import member_order_rows, permutations_of
 

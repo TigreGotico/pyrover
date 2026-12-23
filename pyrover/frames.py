@@ -10,6 +10,8 @@ from pyrover.selection import TIE, Select, Selection
 from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import _add
 
+__all__ = ["FrameROVER"]
+
 
 class _Arc(NamedTuple):
     first: int  # index of the boundary where the arc starts

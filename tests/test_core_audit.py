@@ -8,58 +8,19 @@ from fractions import Fraction
 import pytest
 
 from pyrover import (
-    DOVER,
-    ROVER,
-    AcousticROVER,
-    AvgConfidenceROVER,
-    BayesROVER,
-    BinCost,
-    Calibrate,
-    CharROVER,
-    ISRIVote,
-    ConfidenceSelect,
-    ConfidenceVoter,
-    ConfusionNetwork,
-    CharVote,
-    ConfusionNetworkCombination,
-    ConsensusMT,
-    MultiSkeletonMT,
-    DOVERLap,
-    GlobalMappingDOVER,
-    MultiAnchorDOVER,
-    WPDVWordROVER,
-    FrequencyVoter,
-    HybridSelect,
-    Hypothesis,
-    IntervalVote,
-    IROVER,
-    Labelling,
-    LabelROVER,
-    LVROVER,
-    MajoritySelect,
-    MBRSelect,
-    MemberGaps,
-    MinRiskROVER,
-    MinRiskVoter,
-    NaiveBayesROVER,
-    NBestList,
-    NBestROVER,
-    Network,
-    POAROVER,
-    Protect,
-    SplitMergeCost,
-    SplitMergeROVER,
-    TagPairROVER,
-    TimeCost,
-    Token,
-    TwoLevelROVER,
-    WeightedROVER,
-    WeightedSumSelect,
-    contested,
+    DOVER, ROVER, AcousticROVER, AvgConfidenceROVER, BayesROVER, Calibrate, CharROVER, ISRIVote, ConfidenceSelect,
+    ConfusionNetwork, CharVote, ConfusionNetworkCombination, ConsensusMT, MultiSkeletonMT, DOVERLap,
+    GlobalMappingDOVER, MultiAnchorDOVER, WPDVWordROVER, HybridSelect, Hypothesis, IntervalVote, IROVER, Labelling,
+    LabelROVER, LVROVER, MajoritySelect, MBRSelect, MemberGaps, MinRiskROVER, NaiveBayesROVER, NBestList,
+    NBestROVER, POAROVER, Protect, SplitMergeROVER, TagPairROVER, TimeCost, Token, TwoLevelROVER, WeightedROVER,
+    WeightedSumSelect, costs, tune,
 )
-from pyrover import costs, tune
+from pyrover.cn import BinCost
+from pyrover.diagnostics import contested
+from pyrover.network import Network, Slot, Span
+from pyrover.splitmerge import SplitMergeCost
+from pyrover.voting import ConfidenceVoter, FrequencyVoter, MinRiskVoter
 from pyrover.align import Step, align
-from pyrover.network import Slot, Span
 
 
 def test_a_silent_source_does_not_vote_for_the_null_with_null_first():

@@ -8,8 +8,10 @@ import sys
 from pathlib import Path
 
 import pytest
+from helpers import public_objects
 
 import pyrover
+from pyrover.voting import FrequencyVoter
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,8 +62,8 @@ def test_the_voter_lists_of_the_contract():
     takes = listed("**Classes that take `voter=`.**", ". `CrowdKitROVER` and")
     refuses = listed("**Classes that refuse `voter=`.**", "raise `TypeError(")
     for name in sorted({*pyrover.catalogue(), "StackedROVER"}):
-        cls, args = getattr(pyrover, name), ARGUMENTS.get(name, ())
-        voter = pyrover.FrequencyVoter()
+        cls, args = public_objects()[name], ARGUMENTS.get(name, ())
+        voter = FrequencyVoter()
         if name in takes:
             assert cls(*args, voter=voter).voter is voter, name
             continue

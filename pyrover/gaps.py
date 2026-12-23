@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 from pyrover.network import Network, Slot
 
+__all__ = ["MemberGaps"]
+
 
 @dataclass(frozen=True, slots=True)
 class MemberGaps:

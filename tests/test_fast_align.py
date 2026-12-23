@@ -3,7 +3,10 @@ from __future__ import annotations
 import random
 
 from helpers import hyps
-from pyrover import PREFER, Cost, Hypothesis, Network, ZeroOne, align
+from pyrover import Hypothesis, ZeroOne
+from pyrover.align import PREFER, align
+from pyrover.costs import Cost
+from pyrover.network import Network
 
 
 class DyadicCost(Cost):

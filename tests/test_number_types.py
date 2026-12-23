@@ -14,33 +14,13 @@ from numbers import Integral
 import pytest
 
 from pyrover import (
-    AvgConfidenceROVER,
-    Calibrate,
-    DOVER,
-    ConfidenceSelect,
-    GlobalMappingDOVER,
-    HistogramBinning,
-    Hypothesis,
-    Interval,
-    IntervalVote,
-    IROVER,
-    Labelling,
-    LogisticRegression,
-    MultiAnchorDOVER,
-    PlattScaling,
-    RASA,
-    ROVER,
-    SCTKROVER,
-    SequenceMajorityVoting,
-    SequenceMaximumSimilarity,
-    TimeROVER,
-    Token,
-    WeightedAverageSelect,
-    WeightedSumSelect,
-    ece,
-    interval_error,
-    nce,
+    AvgConfidenceROVER, Calibrate, DOVER, ConfidenceSelect, GlobalMappingDOVER, Hypothesis, Interval, IntervalVote,
+    IROVER, Labelling, MultiAnchorDOVER, RASA, ROVER, SCTKROVER, SequenceMajorityVoting, SequenceMaximumSimilarity,
+    TimeROVER, Token, WeightedAverageSelect, WeightedSumSelect,
 )
+from pyrover.calibrate import HistogramBinning, PlattScaling, ece, nce
+from pyrover.intervals import interval_error
+from pyrover.irover import LogisticRegression
 
 
 def _half(x):

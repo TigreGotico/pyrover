@@ -13,6 +13,8 @@ from pyrover.network import Network, Slot, default_key
 from pyrover.rover import ROVER
 from pyrover.tokens import Hypothesis
 
+__all__ = ["POAROVER", "POAligner"]
+
 _START = -1
 _INSERT = -1
 

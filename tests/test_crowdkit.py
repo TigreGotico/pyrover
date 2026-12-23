@@ -141,7 +141,7 @@ def test_mbr_ties_go_to_the_first_word():
 
 
 def test_text_desc_ranks_later_words_first():
-    from pyrover import Candidate, rank
+    from pyrover.voting import Candidate, rank
 
     net = CrowdKitROVER().align(["a", "b", "c", "d"])
     cands = [Candidate(k, 1.0, (i,)) for i, k in enumerate(["a", "ab", "b", None])]

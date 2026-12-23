@@ -5,7 +5,8 @@ import random
 
 import pytest
 
-from pyrover import ROVER, SCTKROVER, ConfidenceVoter, Hypothesis, Token
+from pyrover import ROVER, SCTKROVER, Hypothesis, Token
+from pyrover.voting import ConfidenceVoter
 
 
 def sources(*rows):

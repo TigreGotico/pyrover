@@ -5,7 +5,9 @@ from dataclasses import dataclass
 import pytest
 
 from helpers import check_invariant, random_cases
-from pyrover import Hypothesis, Network, ProgressiveAligner, Span, Token, ZeroOne, align
+from pyrover import Hypothesis, ProgressiveAligner, Token, ZeroOne
+from pyrover.align import align
+from pyrover.network import Network, Span
 
 
 @dataclass(frozen=True)

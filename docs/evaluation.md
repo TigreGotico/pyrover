@@ -7,7 +7,8 @@ A segment on this page is one unit that the bootstrap draws again, for example o
 ## Example
 
 ```python
-from pyrover import bootstrap_wer, paired_bootstrap, segment_counts
+from pyrover import paired_bootstrap
+from pyrover.bootstrap import bootstrap_wer, segment_counts
 
 refs = ["the cat sat on the mat", "a dog ran", "it is late here", "we eat at noon"]
 hyps_a = ["the cat sat on a mat", "a dog ran", "it is late", "we eat at noon"]

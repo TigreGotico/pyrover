@@ -11,13 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import (
-    bootstrap_wer,
-    interval,
-    mean_and_se,
-    paired_bootstrap,
-    segment_counts,
-)
+from pyrover import paired_bootstrap
+from pyrover.bootstrap import bootstrap_wer, interval, mean_and_se, segment_counts
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -161,7 +156,8 @@ def test_same_seed_same_result_and_other_seed_differs():
 
 
 SCRIPT = """
-from pyrover import bootstrap_wer, paired_bootstrap
+from pyrover import paired_bootstrap
+from pyrover.bootstrap import bootstrap_wer
 a = [(10, 1), (20, 3), (5, 1), (7, 2), (12, 0)]
 b = [(10, 2), (20, 3), (5, 0), (7, 2), (12, 1)]
 print(bootstrap_wer(a, B=300, seed=9))

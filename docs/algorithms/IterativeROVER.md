@@ -45,7 +45,8 @@ The flag `approximate` of the start network stays True. A realignment that goes 
 Three sources. The base aligns `a` of the second source with `b` of the first, and puts `c` of the third source into the slot of `b` and `a`. The cycle moves `b` and `c` into one slot, and the sum of pairs falls from 5 to 4. The vote changes from `b` to `c`.
 
 ```python
-from pyrover import Hypothesis, IterativeAligner, IterativeROVER, ProgressiveAligner, ROVER, sum_of_pairs
+from pyrover import Hypothesis, IterativeAligner, IterativeROVER, ProgressiveAligner, ROVER
+from pyrover.metrics import sum_of_pairs
 
 sources = ["b", "c a", "c"]
 hyps = [Hypothesis.of(s) for s in sources]

@@ -6,25 +6,11 @@ import random
 import pytest
 
 from pyrover import (
-    BayesROVER,
-    ClassAwareROVER,
-    Hypothesis,
-    IROVER,
-    IterativeAligner,
-    NaiveBayesROVER,
-    Network,
-    POAligner,
-    ProgressiveAligner,
-    ROVER,
-    SCTKROVER,
-    Slot,
-    StarAligner,
-    TimeCost,
-    TimeROVER,
-    Token,
-    ZeroOne,
-    align,
+    BayesROVER, ClassAwareROVER, Hypothesis, IROVER, IterativeAligner, NaiveBayesROVER, POAligner,
+    ProgressiveAligner, ROVER, SCTKROVER, StarAligner, TimeCost, TimeROVER, Token, ZeroOne,
 )
+from pyrover.align import align
+from pyrover.network import Network, Slot
 from pyrover.costs import Cost
 
 

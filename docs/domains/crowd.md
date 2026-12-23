@@ -7,7 +7,8 @@ In a crowd task, several workers answer each item. A requester wants one answer 
 `read_crowd` reads a crowd file into `{item: [Hypothesis, ...]}`. The source of each `Hypothesis` is the worker. See [Crowd answers](../io.md#crowd-answers) for the rules.
 
 ```python
-from pyrover import ROVER, read_crowd
+from pyrover import ROVER
+from pyrover.io import read_crowd
 
 text = (
     "INPUT:audio\tOUTPUT:transcription\tASSIGNMENT:worker_id\n"

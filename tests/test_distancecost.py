@@ -10,9 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import (
-    ROVER, CharCost, DistanceCost, Hypothesis, Network, ProgressiveAligner, Slot, Token, ZeroOne,
-)
+from pyrover import ROVER, CharCost, DistanceCost, Hypothesis, ProgressiveAligner, Token, ZeroOne
+from pyrover.network import Network, Slot
 from pyrover.costs import _distance
 
 ROOT = Path(__file__).resolve().parent.parent

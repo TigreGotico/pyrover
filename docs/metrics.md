@@ -1,6 +1,6 @@
 # Metrics
 
-All functions are in `pyrover.metrics` and in the top-level `pyrover` namespace. A text argument is split with `str.split`. A list is used as it is. The `tokenizer` option changes the split. With `lower=True`, each string token is lowercased before the comparison.
+All functions are in `pyrover.metrics`. `wer` and `edit_counts` are also in the top level of `pyrover`. A text argument is split with `str.split`. A list is used as it is. The `tokenizer` option changes the split. With `lower=True`, each string token is lowercased before the comparison.
 
 A `Token` counts by its value, so `result.tokens` and the tokens of a [CTM file](io.md) go in as they are. A `Hypothesis` counts by the values of its tokens. A `Result` raises `TypeError`, because its tokens are not always its words: `CharROVER` votes on characters. Pass `result.text` for the words or `result.tokens` for the tokens.
 
@@ -8,7 +8,7 @@ Every edit costs 1. The lowest cost wins, then the most hits. For an edit rate t
 
 ## edit_counts and wer
 
-`edit_counts(reference, hypothesis)` returns `EditCounts(hits, substitutions, deletions, insertions)`. The properties `errors`, `reference_length` and `wer` follow from them. `wer(references, hypotheses)` adds the counts of all pairs, then divides. `references` and `hypotheses` are lists with one entry for each utterance. A bare string raises `TypeError`, because each character would be one utterance: pass `[text]`. `segment_counts` in [Evaluation](evaluation.md) has the same rule.
+`edit_counts(reference, hypothesis)` returns `EditCounts(hits, substitutions, deletions, insertions)`. The properties `errors`, `reference_length` and `wer` follow from them. `wer(references, hypotheses)` adds the counts of all pairs, then divides. `references` and `hypotheses` are lists with one entry for each utterance. A bare string raises `TypeError`, because each character would be one utterance: pass `[text]`. `pyrover.bootstrap.segment_counts` in [Evaluation](evaluation.md) has the same rule.
 
 ```python
 from pyrover import ROVER, edit_counts, wer
@@ -28,7 +28,7 @@ Tie rule: none is needed. The counts of all best alignments are equal.
 `alignment(reference, hypothesis)` returns an optimal alignment as `(reference index, hypothesis index)` pairs in order. `(i, j)` is a hit or a substitution. `(i, None)` is a deletion. `(None, j)` is an insertion.
 
 ```python
-from pyrover import alignment
+from pyrover.metrics import alignment
 
 print(alignment("a b c", "a x c d"))  # [(0, 0), (1, 1), (2, 2), (None, 3)]
 ```
@@ -42,7 +42,8 @@ Memory: up to 4 million table cells, the function keeps every row and backtraces
 `sum_of_pairs(network)` is the sum-of-pairs score of a network under unit cost. For each pair of sources, it counts the slots where the keys of the two cells differ, and it sums over all pairs. A null cell is a key, so a slot where both sources are null does not count. The keys come from the key function of the network.
 
 ```python
-from pyrover import ROVER, sum_of_pairs
+from pyrover import ROVER
+from pyrover.metrics import sum_of_pairs
 
 network = ROVER().align(["a b c", "a x c", "a b"])
 print(network.pretty())
@@ -73,7 +74,7 @@ The slot with `b`, `x` and `b` has 2 differing pairs. The last slot holds `c`, `
 | `rate` | `errors / ref`, or `None` when `ref` is 0 |
 
 ```python
-from pyrover import class_counts
+from pyrover.metrics import class_counts
 
 got = class_counts("the cat sat", "the hat sat down", {"animals": {"cat", "hat"}, "all": lambda w: True})
 print(got["animals"].substitutions, got["animals"].rate)  # 1 1.0
@@ -89,7 +90,8 @@ Tie rule: the counts come from `alignment`, with the rule of that function.
 `oracle_wer(network, reference)` returns an `OracleResult(errors, ref, path)`. It takes a `Network` or a `Result`. `errors` is the lowest edit count of any path that takes one output form from each slot. The form of a cell is the tuple of its token values. A joined token of `SplitMergeROVER` counts as the words of its source. A token that the `convention` table produced counts as the words of its canonical form, so the bound holds for the output of a table. A null cell gives the empty form. `rate` is `errors / ref`, or `None` when `ref` is 0. `path` holds the chosen form of each slot: the value for a form of one token, a tuple for a form of more tokens, and `None` for the empty form. When a token value is itself a tuple, a path entry of one token and of several tokens can look the same. `OracleROVER` gives the chosen tokens themselves.
 
 ```python
-from pyrover import Hypothesis, ROVER, oracle_wer
+from pyrover import Hypothesis, ROVER
+from pyrover.metrics import oracle_wer
 
 result = ROVER().combine([Hypothesis.of(t) for t in ["red car runs", "red cat runs", "tan car jumps"]])
 got = oracle_wer(result, "red cat jumps")

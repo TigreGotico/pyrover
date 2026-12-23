@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from pyrover import Hypothesis, SplitMergeROVER, Token, oracle_wer
+from pyrover import Hypothesis, SplitMergeROVER, Token
+from pyrover.metrics import oracle_wer
 from pyrover.policies import Abstain, Blend, Protect
 from pyrover.splitmerge import JoinSplits
 

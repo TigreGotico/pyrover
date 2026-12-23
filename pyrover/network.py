@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 
 from pyrover.tokens import Hypothesis, Token, _check_total
 
+__all__ = ["Network", "Slot", "Span", "default_key"]
+
 
 class Span(tuple):
     """Key of a cell with two or more tokens. Never equal to a plain tuple."""

@@ -20,7 +20,7 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 
 ## The voter
 
-`ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` computes the score. `BayesROVER` and `OneCoinROVER` build it, and `ROVER(voter=ReliabilityVoter(...))` can use it.
+`pyrover.reliability.ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` computes the score. `BayesROVER` and `OneCoinROVER` build it, and `ROVER(voter=ReliabilityVoter(...))` can use it.
 
 - The score of a candidate is its q_jl, with `accuracies[i]` for the source at index i of the caller. The index is the position in the list that the caller gives, not the position in the merge order.
 - `accuracies` can be a mapping from a source name to an accuracy instead. The voter then reads the accuracy of a source through `Hypothesis.source`, and gives a name that the mapping lacks the accuracy `default`. With `default=None`, such a name raises `ValueError` that names it. Two sources of one vote with the same name raise `ValueError`. `default` needs a mapping. See [Worker key](#worker-key).

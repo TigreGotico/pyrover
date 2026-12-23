@@ -14,10 +14,10 @@ import pytest
 
 import pyrover
 from helpers import bench, close
-from pyrover import ROVER, ConsensusMT, Hypothesis, MultiSkeletonMT, Token, ter
+from pyrover import ROVER, ConsensusMT, Hypothesis, MultiSkeletonMT, Token
+from pyrover.mt import ter, TER, Shift
 from pyrover.bootstrap import paired_bootstrap, segment_counts
 from pyrover.metrics import edit_counts
-from pyrover.mt import TER, Shift
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -61,7 +61,6 @@ def test_the_result_is_frozen_and_the_score_is_edits_over_words():
     assert isinstance(r, TER) and r.score == 0.0
     with pytest.raises(AttributeError):
         r.edits = 3
-    assert pyrover.ter is ter and pyrover.TER is TER and pyrover.Shift is Shift
 
 
 # ---------- TER: no shift, and the bounds
@@ -358,7 +357,7 @@ def test_the_default_voter_uses_the_source_weights_and_the_voter_argument_works(
     assert ConsensusMT(skeleton="given").combine(["a b", "a c", "a c"], weights=[5.0, 1.0, 1.0]).text == "a b"
     assert ConsensusMT(skeleton="given").combine(["a b", "a c", "a c"]).text == "a c"
     assert ConsensusMT(weights=[5.0, 1.0, 1.0], skeleton="given")(["a b", "a c", "a c"]) == "a b"
-    from pyrover import MinRiskVoter
+    from pyrover.voting import MinRiskVoter
 
     r = ConsensusMT(voter=MinRiskVoter(), skeleton="given").combine(["a b", "a c", "a c"])
     assert r.text == "a c"

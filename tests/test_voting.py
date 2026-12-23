@@ -4,20 +4,12 @@ import random
 
 import pytest
 
-from pyrover import (
-    Candidate,
-    ConfidenceVoter,
-    FrequencyVoter,
-    Hypothesis,
-    MinRiskVoter,
-    ProgressiveAligner,
-    Span,
-    Token,
-    build_candidates,
-    rank,
+from pyrover import Hypothesis, ProgressiveAligner, Token
+from pyrover.network import Span
+from pyrover.voting import (
+    Candidate, ConfidenceVoter, FrequencyVoter, MinRiskVoter, build_candidates, rank, cell_conf, form,
 )
 from pyrover.sim import Channel, simulate
-from pyrover.voting import cell_conf, form
 from helpers import lev
 
 
