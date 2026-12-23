@@ -85,7 +85,7 @@ C wins, and no tagger proposed it. In the second slot the pair (A, Y) occurs twi
 
 ## Simulation
 
-Three taggers over a tagset of 6 tags, A to F. When the true tag is C, tagger 0 says A in 0.55 of the cases and tagger 1 says B in 0.55. Both are right in the other cases. On every other tag, taggers 0 and 1 are right in 0.8. Tagger 2 is right in 0.7 on every tag. A wrong tag is one of the other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_stacked.py`. `WPDVROVER` runs with its default threshold of 5. See [WPDVROVER](WPDVROVER.md).
+Three taggers over a tagset of 6 tags, A to F. When the true tag is C, tagger 0 says A in 0.55 of the cases and tagger 1 says B in 0.55. Both are right in the other cases. On every other tag, taggers 0 and 1 are right in 0.8. Tagger 2 is right in 0.7 on every tag. A wrong tag is one of the other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`. `WPDVROVER` runs with its default threshold of 5. See [WPDVROVER](WPDVROVER.md).
 
 ![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
 

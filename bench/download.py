@@ -1,6 +1,6 @@
 """Downloads of the bench scripts: each file is checked by its size and checksum.
 
-A checksum is "md5:HEX" or "git:HEX", the SHA-1 that git gives the content of a file. A file that is there and right
+A checksum is "md5:HEX", "sha256:HEX" or "git:HEX", the SHA-1 that git gives the content of a file. A file that is there and right
 stays. A server that does not answer is asked again after the waits of WAITS, 25 minutes in total.
 """
 from __future__ import annotations
@@ -25,6 +25,9 @@ def md5(path: Path) -> str:
 def checksum(path: Path, kind: str) -> str:
     if kind == "md5":
         return f"md5:{md5(path)}"
+    if kind == "sha256":
+        with open(path, "rb") as f:
+            return f"sha256:{hashlib.file_digest(f, 'sha256').hexdigest()}"
     content = path.read_bytes()
     return "git:" + hashlib.sha1(b"blob %d\0" % len(content) + content).hexdigest()
 

@@ -85,3 +85,10 @@ def test_a_second_start_computes_only_the_rest(tmp_path):
 def test_the_message_of_a_killed_worker_names_one_job():
     with pytest.raises(SystemExit, match="--jobs 1"):
         list(results.in_order(os._exit, [1, 1], 2))
+
+
+def test_the_checksum_of_sha256(tmp_path):
+    path = tmp_path / "f"
+    path.write_bytes(b"abc")
+    # the digest of "abc" in FIPS 180-2, appendix B.1
+    assert download.checksum(path, "sha256") == "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"

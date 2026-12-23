@@ -30,6 +30,10 @@ from pyrover.intervals import (
 ROOT = Path(__file__).resolve().parent.parent
 
 
+generators = bench("generators")
+simulate_item = generators.simulate_item
+
+
 def L(*rows, **kw):
     return Labelling.of(list(rows), **kw)
 
@@ -599,51 +603,6 @@ def test_renaming_the_labels_of_a_source_keeps_the_output(seed, order):
 
 
 # --- simulation -------------------------------------------------------------------------------------------------
-
-
-def reference_labelling(rng, length=600, labels=4):
-    rows, t, last = [], 0, None
-    while t < length:
-        t += rng.choice([0, 0, 0, 2, 5])
-        d = min(rng.randint(8, 40), length - t)
-        if d < 1:
-            break
-        lab = rng.choice([x for x in range(labels) if x != last])
-        rows.append((t, t + d, lab))
-        t, last = t + d, lab
-    return rows
-
-
-def noisy_source(rng, reference, name, labels=4, jitter=3, confuse=0.12, miss=0.06, alarm=0.25):
-    """Rename the labels at random, jitter every boundary, confuse some stretches, drop some, add some."""
-    names = [f"{name}{k}" for k in range(labels)]
-    rng.shuffle(names)
-    rows, end = [], 0
-    for a, b, lab in reference:
-        a2 = max(end, a + rng.randint(-jitter, jitter))
-        b2 = b + rng.randint(-jitter, jitter)
-        if b2 <= a2 or rng.random() < miss:
-            end = max(end, a2)
-            continue
-        if rng.random() < confuse:
-            lab = rng.choice([x for x in range(labels) if x != lab])
-        rows.append((a2, b2, names[lab]))
-        end = b2
-    out = []
-    for i, (a, b, lab) in enumerate(rows):
-        out.append((a, b, lab))
-        nxt = rows[i + 1][0] if i + 1 < len(rows) else b + 20
-        if nxt - b >= 6 and rng.random() < alarm:
-            s = b + rng.randint(0, nxt - b - 4)
-            out.append((s, s + rng.randint(2, min(8, nxt - s)), names[rng.randrange(labels)]))
-    out.sort()
-    return out
-
-
-def simulate_item(seed, n_sources=5):
-    rng = random.Random(seed)
-    ref = reference_labelling(rng)
-    return L(*ref), [L(*noisy_source(rng, ref, f"s{j}_")) for j in range(n_sources)]
 
 
 def counts(e: IntervalErrors):

@@ -75,7 +75,7 @@ for i in result.intervals:
 
 ## Simulation
 
-`bench/dover.py` writes the numbers to `docs/data/dover.json` and prints the table. The generator is in `tests/test_intervals.py`. It builds a reference of 600 units with 4 labels. Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. For each seed, 20 items. The rate is the summed errors over the summed reference time. The paired bootstrap (B = 1000, alpha = 0.025, so a 95 % interval) compares DOVER with the best source.
+`bench/dover.py` writes the numbers to `docs/data/dover.json` and prints the table. The generator is in `bench/generators.py`. It builds a reference of 600 units with 4 labels. Each of 5 sources renames its labels at random, moves each boundary by up to 3 units, confuses the label of 12% of the intervals, drops 6% of them and adds false stretches. For each seed, 20 items. The rate is the summed errors over the summed reference time. The paired bootstrap (B = 1000, alpha = 0.025, so a 95 % interval) compares DOVER with the best source.
 
 ![The error rate of DOVER is 14.2 to 17.4 points lower than that of the best source. The 95 % interval of the difference is below 0 in every seed.](../img/dover.png)
 

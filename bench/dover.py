@@ -1,10 +1,11 @@
-"""DOVER and DOVERLap on simulated speaker labels. The generators are in tests/test_intervals.py and tests/test_doverlap.py.
+"""DOVER and DOVERLap on simulated speaker labels. The studies are in tests/test_intervals.py and tests/test_doverlap.py.
 
 Run: python bench/dover.py
 The script writes docs/data/dover.json and prints the tables of docs/algorithms/DOVER.md and docs/algorithms/DOVERLap.md.
 """
 from __future__ import annotations
 
+import argparse
 import importlib
 import sys
 from pathlib import Path
@@ -60,5 +61,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("dover", {study: [run(study, seed) for seed in SEEDS] for study in STUDIES})
     report(tables(load("dover")))

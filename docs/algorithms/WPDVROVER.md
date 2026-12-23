@@ -73,7 +73,7 @@ The four subsets of the case, with their counts in the training data:
 
 ## Simulation
 
-The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_stacked.py`.
+The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`.
 
 ![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
 

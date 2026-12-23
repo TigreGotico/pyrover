@@ -65,6 +65,21 @@ print(NBestROVER()([a, b]))  # the y sat
 
 In slot 1, "y" has (0.45 + 0.45) / 2 = 0.45, and "x" and "z" have 0.275 each. The second-ranked "y" of both systems beats the two first-ranked words. `ROVER` of the two first-ranked texts has a tie between "x" and "z".
 
+## Run on N-best lists
+
+`bench/nbest_lists.py` compares `NBestROVER` with the first hypothesis of the list on the WSJ files of [HyPoradise](https://huggingface.co/datasets/PeacefulData/HyPoradise-v0) (Chen et al. 2023, tagged MIT by the publisher). Each item has 5 hypotheses of one recogniser with their scores, so this is a vote inside one list and not a combination of systems. The script gets both files (30 MB) into `DIR`.
+
+```bash
+uv pip install -e .
+python bench/nbest_lists.py --data DIR --work WORK --jobs 2
+```
+
+The factor of the score takes 0, 0.5, 1, 2, 5, 10, 20 and 50 on 2,000 random training lists, and the factor with the fewest word errors of `NBestROVER` is used. [MBRDecoding](MBRDecoding.md) and [MBRSelect](MBRSelect.md) take the same weights. The table also has the hypothesis of each list with the fewest errors, which is a bound and needs the reference. The group of the intervals and of the test is the reference text: the test file has 836 utterances with 775 distinct references, and the repeats of one sentence are not independent. The files name no speaker, so an interval can be too narrow.
+
+The text is scored as published. Of the 14,038 tokens of the first hypotheses of the test file, 89 hold a comma, a point or a dollar sign, and 163 hold one of these or a hyphen. No reference does. In 332 of the 836 lists the five hypotheses are one text, so every system gives the first hypothesis there.
+
+The script writes `docs/data/nbest.json`. `WORK` keeps the partial results, so a second start continues the run. `--dry` runs the script on invented lists.
+
 ## Limits
 
 - No reader for an N-best file format exists. The caller builds each `NBestList`.

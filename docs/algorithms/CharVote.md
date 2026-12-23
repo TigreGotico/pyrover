@@ -77,6 +77,43 @@ On CrowdSpeech, each recording has the answers of seven workers. The numbers are
 
 The class has more errors than `ROVER()` on every set, with every interval above 0: from +1.05 points on Common Voice to +12.48 on VoxPopuli, and +37.64 on crowd transcripts. These comparisons are exploratory. Do not use it for sentences.
 
+## Run on simulated data
+
+`bench/simulations.py` compares six classes on simulated data: `CharVote` and `WeightedCharVote` on the OCR engines of `bench/ocr.py`, [SCTKROVER](SCTKROVER.md), [ConfidenceSelect](ConfidenceSelect.md) and [MaxPosteriorCombination](MaxPosteriorCombination.md) on the sources of `bench/shared.py --system-weights` at correlation 0.2, and [IntervalVote](IntervalVote.md) on the intervals of the tests. No public data was found for these six inputs. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+
+```bash
+uv pip install -e .
+python bench/simulations.py --work WORK --jobs 2
+```
+
+Each table has 20 seeds. A seed is the group of the intervals and of the test. Each test seed has its own development seed, and every choice sees the development seed only: the rank of the sources, the best source, and `alpha` and `null_conf` of the confidence classes. The result file holds the chosen values of each seed and, for each parameter, the number of seeds with a value at an edge of its grid.
+
+The main comparisons are:
+
+| Class | Against | Table |
+| :--- | :--- | :--- |
+| `CharVote` | `CharROVER` | single words, independent errors, character error rate |
+| `WeightedCharVote` | `CharVote` | the same |
+| `IntervalVote` | the best source of the development seed | intervals, interval error |
+| `SCTKROVER(method="avgconf")` | `AvgConfidenceROVER` | sources with equal error rates, word error rate |
+| `ConfidenceSelect` | the best source of the development seed | the same |
+| `MaxPosteriorCombination` | `ConfusionNetworkCombination` | the same sources with posteriors, word error rate |
+
+For the posteriors, each bin has the word of the source with 0.5 + c / 2, where c is its confidence, and one other word with 0.5 - c / 2. The form is a choice of this study. The best word of each bin is the word of the source, and the size of the difference depends on the form. An earlier form was dropped after a trial on other seeds, because in a third of the bins the best word was not the word of the source. In a bin with a wrong word, the other word is the right one in half of the cases, and in separate tables in none or all of them. The right word of a token is the reference word that the minimum-edit alignment gives it. An inserted token has none.
+
+The simulations are not equally fair to each class:
+
+- `CharVote` against `CharROVER` favours `CharROVER`. The engines delete and insert characters, and `CharVote` has no alignment. Single words are the mildest case for `CharVote`, and the thesis of the class uses them.
+- The engines are in the order of their nominal error rates, the best one first. `CharVote` gives a tie to the first source, so it gives ties to the best engine without a development choice.
+- `IntervalVote` against the best source is favoured by construction. The five sources have one quality and independent errors, so the best source is a draw between equals.
+- `ConfidenceSelect` against the best source is favoured by construction. The sources are equal, and the generator draws the confidences from the truth (a right word 0.3 to 1, a wrong word 0 to 0.7), so the class cannot lose on average.
+
+The rows `SCTKROVER meth1` and `AvgConfidenceROVER` are equal by definition, and so are `SCTKROVER maxconf` and `MaxConfidenceROVER`.
+
+The script also adds `MultiAnchorDOVER` and `GlobalMappingDOVER` to the labellings of `bench/generators.py` with other label names, and `MemoryBasedROVER` to its taggers. These rows are exploratory.
+
+The script first checks that the generators give the numbers that `docs/data` holds for them. It writes `docs/data/simulations.json`. `WORK` keeps the result of each seed, so a second start continues the run. `--dry` runs the script with 2 seeds, which no run uses, and few items.
+
 ## Limits
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".

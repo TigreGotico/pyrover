@@ -114,6 +114,19 @@ message = ["ham", "ham", "spam"]
 print(ROVER()(message), OneCoinROVER().fit(items)(message), rover(message))  # ham ham spam
 ```
 
+## Run on crowd labels
+
+`bench/crowd_labels.py` compares `DawidSkeneROVER` with [OneCoinROVER](OneCoinROVER.md), `ROVER`, [AgreementROVER](AgreementROVER.md) and the mean worker on one of the 15 files of [NetEaseCrowd](https://github.com/fuxiAIlab/NetEaseCrowd-Dataset) (CC BY-SA 4.0), with three choices for each task. The script gets the file (20 MB) into `DIR`.
+
+```bash
+uv pip install -e .
+python bench/crowd_labels.py --data DIR --work WORK
+```
+
+Each task is an item, and each worker who answered it is a source with one token. The classes are fitted by worker on the tasks that they vote on, without the true answers. The main comparison has `OneCoinROVER(labels=3)`, the number of choices of a task. The default, `labels=10`, is an exploratory row. The true answers give the score only. The error of the mean worker is the share of wrong answers of each task, averaged over the tasks. The group of the intervals and of the test is the task set. The main comparison is `DawidSkeneROVER` against `OneCoinROVER(labels=3)`.
+
+The script writes `docs/data/crowd-labels.json`. The file names each fit that stops at its limit of rounds, and the script prints it. `WORK` keeps the answers of each class, so a second start continues the run. `--dry` runs the script on invented labels.
+
 ## Limits
 
 - The model assumes "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21). Sources that share their errors break it, and EM can then trust the wrong ones. See [OneCoinROVER](OneCoinROVER.md#limit-sources-that-make-the-same-errors).

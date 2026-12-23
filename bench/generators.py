@@ -1,0 +1,75 @@
+"""The simulated data that the tests and the bench scripts share: speaker labellings and the tags of three taggers."""
+from __future__ import annotations
+
+import random
+
+from pyrover.intervals import Labelling
+
+TAGS = "ABCDEF"
+SEGMENT = 50
+
+
+def reference_labelling(rng, length=600, labels=4):
+    rows, t, last = [], 0, None
+    while t < length:
+        t += rng.choice([0, 0, 0, 2, 5])
+        d = min(rng.randint(8, 40), length - t)
+        if d < 1:
+            break
+        lab = rng.choice([x for x in range(labels) if x != last])
+        rows.append((t, t + d, lab))
+        t, last = t + d, lab
+    return rows
+
+
+def noisy_source(rng, reference, name, labels=4, jitter=3, confuse=0.12, miss=0.06, alarm=0.25):
+    """Rename the labels at random, jitter every boundary, confuse some stretches, drop some, add some."""
+    names = [f"{name}{k}" for k in range(labels)]
+    rng.shuffle(names)
+    rows, end = [], 0
+    for a, b, lab in reference:
+        a2 = max(end, a + rng.randint(-jitter, jitter))
+        b2 = b + rng.randint(-jitter, jitter)
+        if b2 <= a2 or rng.random() < miss:
+            end = max(end, a2)
+            continue
+        if rng.random() < confuse:
+            lab = rng.choice([x for x in range(labels) if x != lab])
+        rows.append((a2, b2, names[lab]))
+        end = b2
+    out = []
+    for i, (a, b, lab) in enumerate(rows):
+        out.append((a, b, lab))
+        nxt = rows[i + 1][0] if i + 1 < len(rows) else b + 20
+        if nxt - b >= 6 and rng.random() < alarm:
+            s = b + rng.randint(0, nxt - b - 4)
+            out.append((s, s + rng.randint(2, min(8, nxt - s)), names[rng.randrange(labels)]))
+    out.sort()
+    return out
+
+
+def simulate_item(seed, n_sources=5):
+    rng = random.Random(seed)
+    ref = reference_labelling(rng)
+    return Labelling.of(ref), [Labelling.of(noisy_source(rng, ref, f"s{j}_")) for j in range(n_sources)]
+
+
+def noisy(rng, t, right):
+    return t if rng.random() < right else rng.choice([x for x in TAGS if x != t])
+
+
+def sample(rng, n):
+    """Three taggers, 6 tags. Tagger 0 and tagger 1 confuse the tag C in a systematic way: on a true C,
+    tagger 0 says A in 0.55 of the cases and tagger 1 says B in 0.55. Elsewhere a tagger is right in 0.8 and
+    draws a wrong tag at random. Tagger 2 is right in 0.7 on every tag."""
+    truth = [rng.choice(TAGS) for _ in range(n)]
+    t0, t1, t2 = [], [], []
+    for t in truth:
+        t0.append(("A" if rng.random() < 0.55 else "C") if t == "C" else noisy(rng, t, 0.8))
+        t1.append(("B" if rng.random() < 0.55 else "C") if t == "C" else noisy(rng, t, 0.8))
+        t2.append(noisy(rng, t, 0.7))
+    return truth, [t0, t1, t2]
+
+
+def counts(truth, pred):
+    return [(SEGMENT, sum(a != b for a, b in zip(truth[k:k + SEGMENT], pred[k:k + SEGMENT]))) for k in range(0, len(truth), SEGMENT)]

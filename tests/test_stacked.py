@@ -27,6 +27,11 @@ from pyrover.stacked import StackedVoter
 ROOT = Path(__file__).resolve().parent.parent
 
 
+generators = bench("generators")
+TAGS, noisy, sample, counts = generators.TAGS, generators.noisy, generators.sample, generators.counts
+SEGMENT = generators.SEGMENT
+
+
 def scores(result, j):
     return {c.key: c.score for c in result.decisions[j].candidates}
 
@@ -660,31 +665,6 @@ def test_the_output_does_not_depend_on_the_order_of_the_items(cls):
 
 # ---------------------------------------------------------------- simulation
 
-TAGS = "ABCDEF"
-
-
-def noisy(rng, t, right):
-    return t if rng.random() < right else rng.choice([x for x in TAGS if x != t])
-
-
-def sample(rng, n):
-    """Three taggers, 6 tags. Tagger 0 and tagger 1 confuse the tag C in a systematic way: on a true C,
-    tagger 0 says A in 0.55 of the cases and tagger 1 says B in 0.55. Elsewhere a tagger is right in 0.8 and
-    draws a wrong tag at random. Tagger 2 is right in 0.7 on every tag."""
-    truth = [rng.choice(TAGS) for _ in range(n)]
-    t0, t1, t2 = [], [], []
-    for t in truth:
-        t0.append(("A" if rng.random() < 0.55 else "C") if t == "C" else noisy(rng, t, 0.8))
-        t1.append(("B" if rng.random() < 0.55 else "C") if t == "C" else noisy(rng, t, 0.8))
-        t2.append(noisy(rng, t, 0.7))
-    return truth, [t0, t1, t2]
-
-
-SEGMENT = 50
-
-
-def counts(truth, pred):
-    return [(SEGMENT, sum(a != b for a, b in zip(truth[k:k + SEGMENT], pred[k:k + SEGMENT]))) for k in range(0, len(truth), SEGMENT)]
 
 
 def rate(c):

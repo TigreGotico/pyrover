@@ -1,4 +1,4 @@
-"""Votes on the tags of three taggers. The generators are in tests/test_label_rover.py and tests/test_stacked.py.
+"""Votes on the tags of three taggers. The studies are in tests/test_label_rover.py and tests/test_stacked.py.
 
 Run: python bench/labels.py
 The script writes docs/data/labels.json and prints the tables of docs/algorithms/LabelROVER.md, TagPairROVER.md and WPDVROVER.md.
