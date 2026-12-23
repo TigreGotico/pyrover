@@ -191,6 +191,35 @@ def crowd_lm():
         f"MBRDecoding has more, at {rows['MBRDecoding'][0]:+.2f} points. The interval of MBRSelect holds 0.")
 
 
+def _paired(study: str, against: str, x: str, names: dict) -> list[dict]:
+    """Two panels: the error rate of each system, and its difference to the comparator."""
+    classes = load(study)["classes"]
+    rate = {label: [classes[n][k] for k in ("error", "low", "high")] for n, label in names.items()}
+    difference = {label: points(classes[n]["against_base"]) for n, label in names.items()}
+    return [panel(x, "intervals", "percent, 95 % interval", {"system": rate}, zero=False),
+            panel(f"Difference to {against}", "intervals", POINTS, {"system": difference})]
+
+
+def label_tags():
+    tags = load("tags")
+    names = {n: n for n in tags["classes"]}
+    panels = _paired("tags", tags["base"], "Tag error rate", names)
+    errors = {n: x["error"] for n, x in tags["classes"].items()}
+    best = errors.pop(tags["single"])
+    return {"columns": 2, "sharey": True, "panels": panels}, (10, 4.6), (
+        f"Tag error rates on UD English-EWT: the label classes have {min(errors.values()):.2f} to {max(errors.values()):.2f} %, "
+        f"and the best tagger has {best:.2f} %. {min(errors, key=errors.get)} has the lowest rate.")
+
+
+def speakers_ami():
+    classes = load("speakers")["classes"]
+    panels = _paired("speakers", "DOVER", "Error rate", {n: n for n in classes})
+    error = {n: x["error"] for n, x in classes.items()}
+    return {"columns": 2, "sharey": True, "panels": panels}, (10, 5), (
+        f"Diarization error rates on AMI: DOVERLap {error['DOVERLap']:.2f} %, the output VB {error['VB']:.2f} %, DOVER {error['DOVER']:.2f} %, "
+        f"MultiAnchorDOVER {error['MultiAnchorDOVER']:.2f} % and GlobalMappingDOVER {error['GlobalMappingDOVER']:.2f} %.")
+
+
 def benchmark_sources():
     sets = load("public")["sets"]
     panels = []
@@ -853,7 +882,7 @@ FIGURES = {f.__name__.replace("_", "-"): f for f in (
     consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked,
     irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
     agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits,
-    system_weights, crowd_lm)}
+    system_weights, crowd_lm, label_tags, speakers_ami)}
 
 
 if __name__ == "__main__":

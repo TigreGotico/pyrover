@@ -106,9 +106,47 @@ The group of the intervals and of the test is the meeting. The main comparisons 
 
 The script stops before it writes numbers if the error of a source differs from the published one by more than 0.01 points. It writes `docs/data/speakers.json`. `WORK` keeps the result of each meeting, so a second start continues the run. `--dry` runs the script on invented data.
 
+### Result
+
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+
+The errors of the three outputs are those of the README of dover-lap: VB 21.50 % (published 21.50 %), SC 23.56 % (published 23.56 %), RPN 25.43 % (published 25.43 %). `DOVERLap` has 19.84 %, and the published value for dover-lap is 19.86 % with the greedy mapping.
+
+The intervals are a paired bootstrap over meetings (B = 10,000, 95 %). The p value of a main comparison is from a two-sided sign-flip test, exact for 16 meetings.
+
+| System | Kind | Error rate, 95 % interval | Difference to `DOVER`, 95 % interval | Difference to VB, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| VB | one source | 21.50 [16.33, 27.00] | -3.059 [-4.760, -1.595] | - |
+| SC | one source | 23.56 [17.79, 29.76] | -1.002 [-2.931, +0.741] | +2.057 [+1.312, +2.948] |
+| RPN | one source | 25.43 [19.94, 31.15] | +0.870 [-1.996, +3.909] | +3.929 [+1.629, +6.532] |
+| VB one label | one source | 25.74 [20.35, 31.01] | +1.182 [+0.846, +1.511] | +4.241 [+2.774, +6.013] |
+| SC one label | one source | 26.40 [20.52, 32.41] | +1.843 [+0.975, +2.939] | +4.902 [+3.363, +6.424] |
+| RPN one label | one source | 28.78 [22.18, 35.49] | +4.222 [+2.358, +6.364] | +7.281 [+4.751, +9.654] |
+| `DOVER` | comparator | 24.56 [19.21, 29.84] | - | +3.059 [+1.595, +4.760] |
+| `MultiAnchorDOVER` | main | 24.62 [19.29, 29.90] | +0.060 [+0.005, +0.127] | +3.119 [+1.621, +4.856] |
+| `GlobalMappingDOVER` | main | 24.56 [19.21, 29.84] | +0.000 [+0.000, +0.000] | +3.059 [+1.595, +4.760] |
+| `DOVERLap` | exploratory | 19.84 [15.03, 25.05] | -4.713 [-6.376, -3.227] | -1.654 [-2.889, -0.568] |
+
+![Diarization error rates on AMI: DOVERLap 19.84 %, the output VB 21.50 %, DOVER 24.56 %, MultiAnchorDOVER 24.62 % and GlobalMappingDOVER 24.56 %.](../img/speakers-ami.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/speakers.json`.
+
+With one label in each overlap, each output has a higher error rate: VB 25.74 % against 21.50 %, SC 26.40 % against 23.56 %, RPN 28.78 % against 25.43 %.
+
+`DOVER` had fewer errors than each of the three reduced outputs. With one label in each overlap, VB had 1.182 points more errors than `DOVER` [+0.846, +1.511], SC had 1.843 points more errors than `DOVER` [+0.975, +2.939] and RPN had 4.222 points more errors than `DOVER` [+2.358, +6.364]. These comparisons are exploratory.
+
+`DOVER` had 3.059 points more errors than VB [+1.595, +4.760]. This comparison is exploratory.
+
+`DOVERLap` had 4.713 points fewer errors than `DOVER` [-6.376, -3.227]. Against VB the difference is -1.654 [-2.889, -0.568]. These comparisons are exploratory.
+
+`MultiAnchorDOVER` had 0.060 points more errors than `DOVER` [+0.005, +0.127]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.109. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+`GlobalMappingDOVER` had the same error as `DOVER`: +0.000 [+0.000, +0.000], p = 1.000. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+
 ## Limits
 
-- The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. Overlapping labels need [DOVERLap](DOVERLap.md).
+- `DOVER` gives one label at most in each region. Where two speakers talk at the same time, it can give only one of them, and the score counts the other as missed time.
+- The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. [DOVERLap](DOVERLap.md) takes such sources and can give several labels in one region. It had the lower error in the [run on AMI](#run-on-ami).
 - The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). [MultiAnchorDOVER](MultiAnchorDOVER.md) uses each source once as the first one, and [GlobalMappingDOVER](GlobalMappingDOVER.md) has a mapping that does not follow the order. The paper says that a "non-greedy, global optimization of the label mapping for all N inputs would be exponential in the number of inputs N" (section 2.4). `GlobalMappingDOVER` looks at all sources at once, but it is greedy, so it is not that optimization.
 - A tie goes to the first source in the order.
 

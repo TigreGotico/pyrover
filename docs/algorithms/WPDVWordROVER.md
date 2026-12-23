@@ -61,12 +61,27 @@ The second token has the tag a and the word v:
 
 W_norm is 5, so P(Q) = (1/2 + 1/3 + 1 + 2) / 5 = 0.767. Without the word, both tokens have the same features, and P wins.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `WPDVWordROVER` | main | 2.71 [2.28, 3.28] | +0.025 [+0.000, +0.057] | -0.451 [-0.751, -0.175] |
+
+`WPDVWordROVER` had 0.025 points more errors than `WPDVROVER` [+0.000, +0.057], p = 0.250. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+On these tags, the run gives no reason to take this class in place of [WPDVROVER](WPDVROVER.md).
+
 ## Limits
 
 - The cost is 2^(m + 1) subsets for each token, for m sources.
 - The command line does not take the class, because its files have no words next to the labels.
 - `HybridSelect(rover=...)` raises `TypeError` for this class, and `ROVER(voter=pyrover.stacked.StackedVoter(...))` raises `ValueError`. Neither has the words.
-- No measurement of this class exists.
 - The limits of [WPDVROVER](WPDVROVER.md#limits) apply.
 
 ## Source

@@ -121,6 +121,43 @@ python bench/tags.py --data DIR --work WORK --jobs 2
 
 The script stops before it writes numbers if the token score or a tag score of a system is not one of the [results of the shared task](https://universaldependencies.org/conll18/results-upos.html). It writes `docs/data/tags.json`. `WORK` keeps each result, so a second start continues the run. `python bench/main_comparisons.py` applies the Holm correction to the main comparisons of all result files. `--dry` runs the script on invented data.
 
+### Result
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+The reference has 2,077 sentences. 147 are left out, 929 are in the first half and 1,001 are in the second half, the test part. The first half has 10,546 tokens. 20 systems of the archive have the tokens of the baseline, with the token score 99.03 of the results page.
+
+The intervals are a paired bootstrap over documents (B = 10,000, 95 %). The p value of a main comparison is from a two-sided sign-flip test with 100,000 random flips.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| `LabelROVER` | exploratory | 2.77 [2.34, 3.33] | +0.084 [+0.000, +0.172] | -0.393 [-0.659, -0.141] |
+| `TotPrecisionROVER` | exploratory | 2.75 [2.33, 3.31] | +0.067 [-0.019, +0.157] | -0.410 [-0.675, -0.157] |
+| `TagPrecisionROVER` | exploratory | 2.80 [2.38, 3.37] | +0.117 [+0.040, +0.203] | -0.359 [-0.627, -0.104] |
+| `PrecisionRecallROVER` | exploratory | 2.69 [2.27, 3.25] | +0.008 [-0.082, +0.097] | -0.468 [-0.752, -0.205] |
+| `TagPairROVER` | exploratory | 2.69 [2.28, 3.24] | +0.008 [-0.081, +0.097] | -0.468 [-0.745, -0.220] |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `MemoryBasedROVER` | main | 2.83 [2.40, 3.40] | +0.150 [+0.021, +0.281] | -0.326 [-0.614, -0.058] |
+| `WPDVWordROVER` | main | 2.71 [2.28, 3.28] | +0.025 [+0.000, +0.057] | -0.451 [-0.751, -0.175] |
+| `WPDVContextROVER` | main | 2.72 [2.28, 3.29] | +0.033 [-0.043, +0.116] | -0.443 [-0.727, -0.176] |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+
+![Tag error rates on UD English-EWT: the label classes have 2.68 to 2.83 %, and the best tagger has 3.16 %. WPDVROVER has the lowest rate.](../img/label-tags.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/tags.json`.
+
+`WPDVROVER` is the comparator of the three main comparisons. `WPDVROVER` had 0.476 points fewer errors than the best tagger [-0.775, -0.197]. This comparison is exploratory.
+
+Each of the 9 label classes had fewer errors than the best tagger, with every 95 % interval below 0. These comparisons are exploratory.
+
+`LabelROVER`, `TotPrecisionROVER`, `PrecisionRecallROVER` and `TagPairROVER` show no difference from `WPDVROVER`. This is not proof of equality. [LabelROVER](LabelROVER.md#which-class-to-choose) says which vote class to take.
+
+`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER` [+0.021, +0.281]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.032. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+`WPDVWordROVER` had 0.025 points more errors than `WPDVROVER` [+0.000, +0.057], p = 0.250. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+`WPDVContextROVER` had 0.033 points more errors than `WPDVROVER` [-0.043, +0.116], p = 0.545. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+
 ## Limits
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.

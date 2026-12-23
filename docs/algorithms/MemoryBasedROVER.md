@@ -63,13 +63,28 @@ The stored cases, with their reference tags:
 - (a, z) is not. The cases (a, x) and (a, y) have one tag in common with it: P has 2 of 5 and Q has 3.
 - (z, x) has one tag in common with (a, x) and (b, x): P has 3 of 4.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `MemoryBasedROVER` | main | 2.83 [2.40, 3.40] | +0.150 [+0.021, +0.281] | -0.326 [-0.614, -0.058] |
+
+`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER` [+0.021, +0.281]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.032. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+On these tags, the run gives no reason to take this class in place of [WPDVROVER](WPDVROVER.md).
+
 ## Limits
 
 - A token whose case was not stored is compared with every stored case. The number of cases grows with the training data, up to the product of the tagset sizes of the sources.
 - One stored token with the same tags wins against many tokens that differ in one tag. The class has no threshold as `WPDVROVER` has.
 - Each tag of a case counts the same. The accuracy of a source is used in the ranking of ties only.
 - The sources must be aligned, and the training data must be like the data to combine. See the limits of [TagPairROVER](TagPairROVER.md#limits).
-- No measurement of this class exists.
 
 ## Source
 

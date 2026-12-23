@@ -68,6 +68,29 @@ print(sorted(result.decisions[2].flags))
 
 In the first slot, two taggers say V and one says N, so V has 2 votes and N has 1. In the second and the third slot, the three taggers say three different tags, so each tag has one vote. The most accurate tagger wins these ties. The first and the second tagger have the same accuracy, so the first one wins.
 
+## Which class to choose
+
+- Start with `LabelROVER`. It needs no qualities and no references. Give the sources best first, because a tie goes to the first source. None of the four classes had fewer errors than `WPDVROVER` on real tags.
+- For sources whose quality differs by tag, use `PrecisionRecallROVER`. In the [simulation](#simulation) of that case, it had fewer errors than `LabelROVER`, with a 95 % interval below 0 in all 5 seeds.
+- The run on real tags has no interval for the differences between the four classes.
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+On real tags, `PrecisionRecallROVER` had the lowest tag error rate of the four, 2.69 %, and `TagPrecisionROVER` the highest, 2.80 %. The best tagger alone had 3.16 %.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `LabelROVER` | exploratory | 2.77 [2.34, 3.33] | +0.084 [+0.000, +0.172] | -0.393 [-0.659, -0.141] |
+| `TotPrecisionROVER` | exploratory | 2.75 [2.33, 3.31] | +0.067 [-0.019, +0.157] | -0.410 [-0.675, -0.157] |
+| `TagPrecisionROVER` | exploratory | 2.80 [2.38, 3.37] | +0.117 [+0.040, +0.203] | -0.359 [-0.627, -0.104] |
+| `PrecisionRecallROVER` | exploratory | 2.69 [2.27, 3.25] | +0.008 [-0.082, +0.097] | -0.468 [-0.752, -0.205] |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+
+`LabelROVER` had 0.084 points more errors than `WPDVROVER` [+0.000, +0.172]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
 ## Simulation
 
 Three taggers over a tagset of 5 tags. Tagger 0 is right on 0.95 of the tokens with the true tag A or B, tagger 1 on C or D, and tagger 2 on E. On every other token a tagger is right in 0.6 of the cases. A wrong tag is one of the 4 other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_label_rover.py`.
@@ -100,7 +123,7 @@ The tagger errors go to the other tags without a bias, so the taggers differ in 
 ## Limits
 
 - The sources must be aligned: one label for each token of each source. The class does not align sequences from different tokenisations.
-- The qualities need references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md), which have one accuracy for each source.
+- `LabelROVER` needs no qualities. The three weighted classes need them, and the qualities come from references. Without references, use `LabelROVER`, or use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md) in place of a weighted class. These two learn one accuracy for each source.
 - A vote that can output a tag that no source proposed is in [TagPairROVER](TagPairROVER.md), [WPDVROVER](WPDVROVER.md), [WPDVWordROVER](WPDVWordROVER.md), [WPDVContextROVER](WPDVContextROVER.md) and [MemoryBasedROVER](MemoryBasedROVER.md).
 - A tag with few tokens in the development set has noisy counts. The fallback to the accuracy covers only a tag with no count.
 - The qualities must come from data like the data to combine. The paper counts them by cross-validation on the training set of the combiner (p. 203).

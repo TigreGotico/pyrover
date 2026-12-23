@@ -58,12 +58,28 @@ for i in result.intervals:
 
 The tuple (B, Q, Z) has the lowest cost: B and Q share 10 of 10 + 14, B and Z 5 of 10 + 5, and Q and Z 5 of 14 + 5. The sum is 1.013. The next tuple with other labels is (A, P, X), with 6/16 + 5/20 + 5/16 = 0.938. The label Y is left, and it gets a group of its own. Between 6 and 10 the three sources have three different labels, and the first source wins the tie.
 
+## Measurement
+
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+
+[Run on AMI](DOVER.md#run-on-ami) gives the method and all rows.
+
+| System | Kind | Error rate, 95 % interval | Difference to `DOVER`, 95 % interval | Difference to VB, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| VB | one source | 21.50 [16.33, 27.00] | -3.059 [-4.760, -1.595] | - |
+| `DOVER` | comparator | 24.56 [19.21, 29.84] | - | +3.059 [+1.595, +4.760] |
+| `GlobalMappingDOVER` | main | 24.56 [19.21, 29.84] | +0.000 [+0.000, +0.000] | +3.059 [+1.595, +4.760] |
+
+`GlobalMappingDOVER` had the same error as `DOVER`: +0.000 [+0.000, +0.000], p = 1.000. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+On these outputs, the run gives no reason to take this class in place of [DOVER](DOVER.md). Other sources can get another mapping.
+
 ## Limits
 
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The cost tensor has one entry for each tuple of labels, one from each source. Its size is the product of the label counts, and `max_tuples` limits it.
 - The matching is greedy. It does not find the best mapping, which is NP-hard for K > 2 (p. 3).
-- No measurement of this class exists. The numbers of Table 1 are for recordings with overlapping speech, and the class refuses sources with overlap, so it cannot repeat them.
+- The numbers of Table 1 are for recordings with overlapping speech, and the class refuses sources with overlap. The [measurement](#measurement) keeps one label in each overlap, so it does not repeat them.
 
 ## Source
 

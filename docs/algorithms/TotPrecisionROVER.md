@@ -37,6 +37,20 @@ print({d.key: round(d.score, 3) for d in result.decisions[0].candidates})
 
 In the first slot, N has the accuracy 0.75 of the first tagger. V has 0.75 + 0.625 = 1.375 from the two others. In the second and the third slot, the first and the second tagger both have 0.75, so the first one wins the tie.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `TotPrecisionROVER` | exploratory | 2.75 [2.33, 3.31] | +0.067 [-0.019, +0.157] | -0.410 [-0.675, -0.157] |
+
+`TotPrecisionROVER` had 0.067 points more errors than `WPDVROVER` [-0.019, +0.157]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
 ## Limits
 
 - The weight of a source is the same for every tag.

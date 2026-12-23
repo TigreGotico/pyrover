@@ -122,6 +122,24 @@ DOVER cannot take overlap. It gets the same 5 sources with the overlap removed: 
 
 DOVERLap has a lower rate than the best source in all seeds. It has a lower rate than DOVER in all seeds, and the interval of seed 3 includes 0. The two rank options differ by at most 0.005 in the rate. For the difference of `rank="paper"` and `rank="centroid"`, the interval includes 0 in all 5 seeds (the closest is seed 1, from -0.0008 to +0.0109). The data do not show that one rank option is better. The sources have independent noise. With sources that share errors, a vote gains less.
 
+## Run on AMI
+
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+
+[DOVER](DOVER.md#run-on-ami) gives the method and all rows.
+
+| System | Kind | Error rate, 95 % interval | Difference to `DOVER`, 95 % interval | Difference to VB, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| VB | one source | 21.50 [16.33, 27.00] | -3.059 [-4.760, -1.595] | - |
+| `DOVER` | comparator | 24.56 [19.21, 29.84] | - | +3.059 [+1.595, +4.760] |
+| `DOVERLap` | exploratory | 19.84 [15.03, 25.05] | -4.713 [-6.376, -3.227] | -1.654 [-2.889, -0.568] |
+
+With one label in each overlap, each output has a higher error rate: VB 25.74 % against 21.50 %, SC 26.40 % against 23.56 %, RPN 28.78 % against 25.43 %.
+
+`DOVERLap` had 4.713 points fewer errors than `DOVER` [-6.376, -3.227]. Against VB the difference is -1.654 [-2.889, -0.568]. These comparisons are exploratory.
+
+`DOVERLap` takes the outputs as they are and can give several labels in one region. The three classes of the DOVER family cannot. The run does not measure how much of the difference comes from this, and how much from the label mapping and the weights.
+
 ## Relation to other programs
 
 - With `overlap="iou"` and `tie="keep"`, the cost tensor, the label mapping and the weights follow the code of the paper (commit 0166e2d, key `doverlap_code`). That code sorts the tensor with the default `np.argsort`, which is not stable. With equal costs in the tensor, it can give another mapping than pyrover. The repository runs no comparison with that code, because it needs numpy and scipy.

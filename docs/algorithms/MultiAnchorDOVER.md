@@ -78,12 +78,29 @@ The three runs give three outputs:
 
 Between 41 and 50, the three sources have three different labels in runs a and b, and the anchor wins the tie. The same occurs in run c between 76 and 84. The last run has two votes against one in both stretches.
 
+## Measurement
+
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+
+[Run on AMI](DOVER.md#run-on-ami) gives the method and all rows.
+
+| System | Kind | Error rate, 95 % interval | Difference to `DOVER`, 95 % interval | Difference to VB, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| VB | one source | 21.50 [16.33, 27.00] | -3.059 [-4.760, -1.595] | - |
+| `DOVER` | comparator | 24.56 [19.21, 29.84] | - | +3.059 [+1.595, +4.760] |
+| `MultiAnchorDOVER` | main | 24.62 [19.29, 29.90] | +0.060 [+0.005, +0.127] | +3.119 [+1.621, +4.856] |
+
+The class gets the outputs with one label in each overlap, and VB is scored as it is.
+
+`MultiAnchorDOVER` had 0.060 points more errors than `DOVER` [+0.005, +0.127]. The interval does not hold 0, but the sign-flip test decides, and its p value is 0.109. No difference is shown. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+On these outputs, the run gives no reason to take this class in place of [DOVER](DOVER.md). It needs N + 1 runs of `DOVER`.
+
 ## Limits
 
 - The intervals of one source must not overlap, as in `DOVER`. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The result has no mapping from the labels of a source to the common labels. A label of a source can have another partner in each run.
 - The time is that of N + 1 runs of `DOVER` with `order="given"`.
-- No measurement of this class exists.
 
 ## Source
 

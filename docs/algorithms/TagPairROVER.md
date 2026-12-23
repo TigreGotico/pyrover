@@ -112,6 +112,20 @@ Paired bootstrap of the difference to `PrecisionRecallROVER` (B = 2000, alpha = 
 
 When a tagger says A and the other says B, the votes of `LabelROVER` and of its subclasses pick one of the two tags. The stacked model learns that this pair of tags most often has the reference C, and outputs C. The simulation is made for this case. It does not test taggers that err without a pattern.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `TagPairROVER` | exploratory | 2.69 [2.28, 3.24] | +0.008 [-0.081, +0.097] | -0.468 [-0.745, -0.220] |
+
+`TagPairROVER` had 0.008 points more errors than `WPDVROVER` [-0.081, +0.097]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
 ## Limits
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.

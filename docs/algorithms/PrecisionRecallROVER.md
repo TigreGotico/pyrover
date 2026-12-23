@@ -41,6 +41,20 @@ The third slot has J from the first tagger, N from the second and X from the thi
 - J: the first tagger never proposed J in `fit`, so Prec(T_1, J) is its accuracy 0.75. The other two add 1 - Rec(T_2, J) = 0 and 1 - Rec(T_3, J) = 0. The sum is 0.75.
 - X: Prec(T_3, X) = 0, plus 0.25 and 0.25. No reference has X, so Rec(T_1, X) and Rec(T_2, X) are the accuracy 0.75. The sum is 0.5.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `PrecisionRecallROVER` | exploratory | 2.69 [2.27, 3.25] | +0.008 [-0.082, +0.097] | -0.468 [-0.752, -0.205] |
+
+`PrecisionRecallROVER` had 0.008 points more errors than `WPDVROVER` [-0.082, +0.097]. No difference is shown. This is not proof of equality. This comparison is exploratory.
+
 ## Limits
 
 - The sum for the example of the paper on p. 203 is misprinted: see [sources](../sources.md).

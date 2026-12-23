@@ -37,6 +37,20 @@ print({d.key: round(d.score, 3) for d in result.decisions[1].candidates})
 
 In the second slot, N has Prec(T_1, N) = 3/4 and J has Prec(T_2, J) = 1. X has Prec(T_3, X) = 0, because the one X of the third tagger is wrong. In the third slot, the first tagger never proposed J in `fit`, so J takes its accuracy 0.75. N has Prec(T_2, N) = 2/3, so J wins.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `TagPrecisionROVER` | exploratory | 2.80 [2.38, 3.37] | +0.117 [+0.040, +0.203] | -0.359 [-0.627, -0.104] |
+
+`TagPrecisionROVER` had 0.117 points more errors than `WPDVROVER` [+0.040, +0.203]. The interval does not hold 0. This comparison is exploratory.
+
 ## Limits
 
 - A tag with few tokens in the development set has a noisy precision.

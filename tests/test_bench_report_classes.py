@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from helpers import bench
@@ -68,3 +69,69 @@ def test_the_planned_comparisons_are_those_of_the_file():
     for name, d in report.crowd_lm()["main_comparisons"].items():
         side = "fewer" if d["delta"] < 0 else "more"
         assert f"{abs(d['delta']):.2f} points {side} errors than `ROVER()`" in page(name)
+
+
+# ---- the label classes (docs/data/tags.json) and the speaker classes (docs/data/speakers.json) ---------------
+
+SECTIONS = {
+    "benchmark": "Tags and speaker labels", "algorithms/WPDVROVER": "Run on real tags",
+    "algorithms/LabelROVER": "Which class to choose", "algorithms/DOVER": "Run on AMI", "algorithms/DOVERLap": "Run on AMI",
+}
+
+
+def measured():
+    return report.measured(report.result("tags"), report.result("speakers"))
+
+
+def section(page):
+    text = (DOCS / f"{page}.md").read_text(encoding="utf-8")
+    return text.split(f"\n## {SECTIONS.get(page, 'Measurement')}\n")[1].split("\n## ")[0]
+
+
+def test_each_measured_page_shows_the_tables_and_sentences_of_the_files():
+    pages = measured()
+    assert len(pages) == 14
+    for page, texts in pages.items():
+        content = section(page)
+        for text in texts:
+            assert text in content, f"{page}: {text}"
+
+
+def test_no_number_of_a_measured_section_is_typed_by_hand():
+    for page, texts in measured().items():
+        rest = re.sub(r"!\[.*", "", section(page))  # tests/test_results.py holds each alt text to the file
+        for text in texts:
+            rest = rest.replace(text, "")
+        assert set(re.findall(r"\d+\.\d{2,}|\d+,\d{3}", rest)) <= {"0.01"}, page  # 0.01: the tolerance of the script
+
+
+def test_a_label_row_and_a_reading_by_hand():
+    row = {"error": 2.8335, "low": 2.3999, "high": 3.4045, "against_base": {"delta": 0.1505, "low": 0.0213, "high": 0.2811}}
+    assert report.error_cell(row) == "2.83 [2.40, 3.40]"
+    assert report.difference_cell(row["against_base"]) == "+0.150 [+0.021, +0.281]"
+    assert report.reading({"delta": 0.0, "low": 0.0, "high": 0.0}) == "No difference is shown. This is not proof of equality."
+    assert report.main_reading("MemoryBasedROVER", row["against_base"] | {"p": 0.0323}) == (
+        ". The interval does not hold 0, but the sign-flip test decides, and its p value is 0.032. No difference is shown.")
+    assert report.main_reading("WPDVWordROVER", {"low": 0.0, "high": 0.057, "p": 0.25}) == (
+        ", p = 0.250. No difference is shown. This is not proof of equality.")
+    assert report.reading(row["against_base"]) == "The interval does not hold 0."
+
+
+def test_the_statements_about_the_label_and_speaker_classes():
+    tags, speakers = report.result("tags"), report.result("speakers")
+    classes = tags["classes"]
+    assert all(classes[n]["against_single"]["high"] < 0 for n in classes if n != tags["single"])
+    for name in ("LabelROVER", "TotPrecisionROVER", "PrecisionRecallROVER", "TagPairROVER"):
+        assert classes[name]["against_base"]["low"] <= 0 <= classes[name]["against_base"]["high"]
+    records = tags["main_comparisons"] | speakers["main_comparisons"]
+    assert all(r["delta"] >= 0 for r in records.values())
+    four = {n: classes[n]["error"] for n in report.FOUR}
+    assert min(four, key=four.get) == "PrecisionRecallROVER" and max(four, key=four.get) == "TagPrecisionROVER"
+    rows = speakers["classes"]
+    for name in ("VB", "SC", "RPN"):
+        assert rows[name + " one label"]["error"] > rows[name]["error"]
+        assert abs(rows[name]["error"] - speakers["published"][name]) <= 0.01
+        assert rows[name + " one label"]["against_base"]["low"] > 0
+    assert rows["DOVER"]["against_single"]["low"] > 0
+    assert rows["DOVERLap"]["against_base"]["high"] < 0 and rows["DOVERLap"]["against_single"]["high"] < 0
+    assert speakers["main_comparisons"]["GlobalMappingDOVER"]["low"] == speakers["main_comparisons"]["GlobalMappingDOVER"]["high"] == 0

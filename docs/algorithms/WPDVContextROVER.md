@@ -44,11 +44,26 @@ P P R
 
 The first token has the features "tag a", "no previous token" and "next tag a". The empty subset gives 1/3 to each tag. The tag a gives 1/2 to P and to Q. Each of the other six subsets occurs in the first token only, so it gives 1 to P: two subsets of one feature, three of two features with the weight 2, and one of three features with the weight 6. W_norm is 1 + 3 + 6 + 6 = 16, and P(P) = (1/3 + 1/2 + 2 + 6 + 6) / 16 = 0.927. Without the context, the first two tokens have the same features.
 
+## Measurement
+
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
+
+| Class | Kind | Tag error rate, 95 % interval | Difference to `WPDVROVER`, 95 % interval | Difference to the best tagger, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Best tagger | one source | 3.16 [2.70, 3.74] | +0.476 [+0.197, +0.775] | - |
+| `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
+| `WPDVContextROVER` | main | 2.72 [2.28, 3.29] | +0.033 [-0.043, +0.116] | -0.443 [-0.727, -0.176] |
+
+`WPDVContextROVER` had 0.033 points more errors than `WPDVROVER` [-0.043, +0.116], p = 0.545. No difference is shown. This is not proof of equality. This is a main comparison of the planned runs. The decision waits for the other runs.
+
+On these tags, the run gives no reason to take this class in place of [WPDVROVER](WPDVROVER.md).
+
 ## Limits
 
 - The cost is 2^(m + 2) subsets for each token, for m sources.
 - An item must be one sequence. Two sentences in one item make neighbours of the last token of one and the first token of the other.
-- No measurement of this class exists.
 - The limits of [WPDVROVER](WPDVROVER.md#limits) apply.
 
 ## Source

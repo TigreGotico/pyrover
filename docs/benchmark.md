@@ -19,7 +19,7 @@ On all six sets, `ROVER()` has a lower word error rate (WER) than the best singl
 
 WER in percent, differences in points, on the test part of each set. "Sources" is the number of systems that vote.
 
-**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. [Planned comparisons](#planned-comparisons) has two more main comparisons, and [Accuracies learned for each source](#accuracies-learned-for-each-source) has one. All other numbers on this page are exploratory.
+**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. [Planned comparisons](#planned-comparisons) has two more main comparisons, [Tags and speaker labels](#tags-and-speaker-labels) has five on other data, and [Accuracies learned for each source](#accuracies-learned-for-each-source) has one. All other numbers on this page are exploratory.
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks. The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
 
@@ -269,6 +269,26 @@ These choices look at the reference, so no real system can make them. They show 
 - The language is Italian and the domain is speech. Another language or another kind of source can behave differently.
 - The references have their own errors and conventions. In mTEDx, some references name the speaker in brackets. Each system gets these errors, so the differences are safer than the absolute numbers.
 - Some systems can have seen parts of these public sets in training. This was not checked.
+
+## Tags and speaker labels
+
+The label classes and the speaker classes have a measurement on public data that is not Italian speech.
+
+**Tags.** The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half. [Run on real tags](algorithms/WPDVROVER.md#run-on-real-tags) has all classes.
+
+**Speakers.** The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set. [Run on AMI](algorithms/DOVER.md#run-on-ami) has all classes.
+
+These five are main comparisons of the planned runs. Those comparisons get one correction together, and the decision waits for the other runs. `bench/main_comparisons.py` applies the correction.
+
+| Class | Against | Difference in points, 95 % interval | p |
+| :--- | ---: | ---: | ---: |
+| `MemoryBasedROVER` | `WPDVROVER()` | +0.150 [+0.021, +0.281] | 0.032 |
+| `WPDVWordROVER` | `WPDVROVER()` | +0.025 [+0.000, +0.057] | 0.250 |
+| `WPDVContextROVER` | `WPDVROVER()` | +0.033 [-0.043, +0.116] | 0.545 |
+| `MultiAnchorDOVER` | `DOVER()` | +0.060 [+0.005, +0.127] | 0.109 |
+| `GlobalMappingDOVER` | `DOVER()` | +0.000 [+0.000, +0.000] | 1.000 |
+
+No class of this table had fewer errors than its comparator. This is not proof of equality. All other rows of the two runs are exploratory.
 
 ## Reproduce
 
