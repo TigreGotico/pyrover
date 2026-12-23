@@ -68,7 +68,7 @@ def _probe(timed: bool) -> tuple[dict[str, str], dict[str, str], dict[str, str]]
             if timed:
                 write_ctm(os.devnull, {("probe", "1"): result.tokens})  # a CTM word has no white space
         except Exception as e:  # the class needs an argument, a fit, confidences or times, or its output does not fit a CTM
-            refused[name] = " ".join(str(e).split())
+            refused[name] = " ".join(str(e).split()).split(".__init__() ")[-1]  # the class can inherit the method
         else:
             accepted[name] = source
             try:

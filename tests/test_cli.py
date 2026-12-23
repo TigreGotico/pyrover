@@ -167,6 +167,12 @@ def test_class_that_needs_a_fit_or_an_argument(abc, capsys, name):
     assert "output does not fit the format" not in err
 
 
+@pytest.mark.parametrize("name", ["SequenceMajorityVoting", "SequenceMaximumSimilarity", "RASA"])
+def test_a_missing_argument_is_named_without_the_class_of_the_constructor(abc, capsys, name):
+    err = error_line(*run(capsys, "combine", abc / "a.txt", "--class", name))
+    assert f"class {name} cannot" in err and "(missing 1 required positional argument: 'embed')" in err
+
+
 def test_missing_file(abc, capsys):
     err = error_line(*run(capsys, "combine", abc / "a.txt", abc / "nothing.txt"))
     assert "nothing.txt" in err
@@ -954,7 +960,7 @@ def test_parameters_print_as_pairs():
 
 FIT_SET = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER",
+    "WPDVROVER", "WeightedWordVote",
 }
 
 
@@ -971,7 +977,7 @@ def probe_fits(name, hyps):
 def test_fit_classes_follow_the_rule(fmt, hyps):
     rule = {name: source for name, source in pyrover.catalogue().items() if not probe_ok(name, hyps) and probe_fits(name, hyps)}
     assert fit_classes(fmt) == rule
-    # by hand: BayesROVER, IROVER, NaiveBayesROVER, TagPairROVER, WPDVROVER and the three weighted label classes build with no argument and take fit(sources, references);
+    # by hand: BayesROVER, IROVER, NaiveBayesROVER, TagPairROVER, WPDVROVER, WeightedWordVote and the three weighted label classes build with no argument and take fit(sources, references);
     # the probe hypotheses have equal token counts, so the two stacked label classes fit and combine.
     # LabelROVER also fits, but combines with no fit, so it is an accepted class. The three weighted label classes need a fit.
     # AgreementROVER and DawidSkeneROVER take no references; ClassAwareROVER needs classes.

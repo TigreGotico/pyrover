@@ -394,7 +394,7 @@ the cot sat
 
 **Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `AcousticROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `NBestROVER`, `BayesROVER`, `AgreementROVER`, `ClassAwareROVER`, `NaiveBayesROVER`, `DawidSkeneROVER`, `IROVER`, `LabelROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `StackedROVER`, `TagPairROVER`, `WPDVROVER`, `LVROVER`, `OracleROVER` and `ISRIVote` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm. `LVROVER` does not call a `Voter`: its vote is the lexicon path vote. `BayesROVER`, `AgreementROVER`, `ClassAwareROVER` and `DawidSkeneROVER` build a voter from their accuracies, and they raise `TypeError` for `weights` too: "the accuracies are the weights". `NaiveBayesROVER` builds a `NaiveBayesVoter` from its counts, and it raises `TypeError` for `weights` and `gaps` too. `OracleROVER` does not vote: it raises `ValueError` for `policies` as well.
 
-**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`.
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Two of them, `RASA` and `WeightedWordVote`, raise `TypeError` for `weights` too: their reliabilities and their points are the weights.
 
 ## 6. Result (`pyrover/result.py`)
 

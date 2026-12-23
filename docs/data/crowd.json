@@ -180,6 +180,53 @@
      "seconds": 5.524502270971425
     }
    },
+   "embedding_classes": {
+    "RASA(by=source)": {
+     "answers_of_the_workers_at_the_floor": 517,
+     "converged": true,
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.6176243520458807,
+      "high": 0.9004895155987434,
+      "low": 0.3223738437585859
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.24263813830373882,
+      "high": 0.5280783101494075,
+      "low": -0.01666358081836697
+     },
+     "iterations": 153,
+     "mean_wer": 7.335737787171973,
+     "pooled_wer": 6.874747251939267,
+     "recordings_with_a_worker_at_the_floor": 504,
+     "seconds": 128.52373175500543,
+     "workers_at_the_floor": 75
+    },
+    "SequenceMajorityVoting": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.37498621374214186,
+      "high": 0.5751984710379301,
+      "low": 0.15899994517243268
+     },
+     "mean_wer": 7.17291499959332,
+     "pooled_wer": 6.632109113635528,
+     "seconds": 28.70168576799915
+    },
+    "SequenceMaximumSimilarity": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.37498621374214186,
+      "high": 0.5751984710379301,
+      "low": 0.15899994517243268
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.0,
+      "high": 0.0,
+      "low": 0.0
+     },
+     "mean_wer": 7.17291499959332,
+     "pooled_wer": 6.632109113635528,
+     "seconds": 42.2890791210084
+    }
+   },
    "empty_answers": 11,
    "empty_references": 0,
    "recordings": 2703,
@@ -311,6 +358,53 @@
      "mean_wer": 14.42713610192776,
      "pooled_wer": 13.386197691764151,
      "seconds": 5.287608863029163
+    }
+   },
+   "embedding_classes": {
+    "RASA(by=source)": {
+     "answers_of_the_workers_at_the_floor": 340,
+     "converged": true,
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.3415246918426631,
+      "high": 0.7393424571338683,
+      "low": -0.04428612688938096
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.09617649367983042,
+      "high": 0.41857448857272,
+      "low": -0.20415775112384918
+     },
+     "iterations": 130,
+     "mean_wer": 13.669534981473316,
+     "pooled_wer": 12.991677789118317,
+     "recordings_with_a_worker_at_the_floor": 333,
+     "seconds": 121.67299822899804,
+     "workers_at_the_floor": 72
+    },
+    "SequenceMajorityVoting": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.24534819816283268,
+      "high": 0.5717630988389112,
+      "low": -0.08040003921953133
+     },
+     "mean_wer": 13.917772008871642,
+     "pooled_wer": 12.895501295438486,
+     "seconds": 33.902812432002975
+    },
+    "SequenceMaximumSimilarity": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.24534819816283268,
+      "high": 0.5717630988389112,
+      "low": -0.08040003921953133
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.0,
+      "high": 0.0,
+      "low": 0.0
+     },
+     "mean_wer": 13.917772008871642,
+     "pooled_wer": 12.895501295438486,
+     "seconds": 40.541498153004795
     }
    },
    "empty_answers": 10,
@@ -463,6 +557,53 @@
      "seconds": 5.330115846998524
     }
    },
+   "embedding_classes": {
+    "RASA(by=source)": {
+     "answers_of_the_workers_at_the_floor": 446,
+     "converged": true,
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.6790170419963482,
+      "high": 0.9586149466467843,
+      "low": 0.3983914710558309
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.2833992696287279,
+      "high": 0.5474768042722401,
+      "low": 0.032159206991789945
+     },
+     "iterations": 108,
+     "mean_wer": 8.17788362225103,
+     "pooled_wer": 7.332242848447961,
+     "recordings_with_a_worker_at_the_floor": 432,
+     "seconds": 89.103859905008,
+     "workers_at_the_floor": 66
+    },
+    "SequenceMajorityVoting": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.39561777236762025,
+      "high": 0.6088222503734235,
+      "low": 0.17022741617734252
+     },
+     "mean_wer": 8.009725270488305,
+     "pooled_wer": 7.048843578819233,
+     "seconds": 30.478127171998494
+    },
+    "SequenceMaximumSimilarity": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.39561777236762025,
+      "high": 0.6088222503734235,
+      "low": 0.17022741617734252
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.0,
+      "high": 0.0,
+      "low": 0.0
+     },
+     "mean_wer": 8.009725270488305,
+     "pooled_wer": 7.048843578819233,
+     "seconds": 35.435561331003555
+    }
+   },
    "empty_answers": 1,
    "empty_references": 0,
    "recordings": 2620,
@@ -611,6 +752,53 @@
      "mean_wer": 14.642280913624393,
      "pooled_wer": 12.905259538047112,
      "seconds": 5.485560545988847
+    }
+   },
+   "embedding_classes": {
+    "RASA(by=source)": {
+     "answers_of_the_workers_at_the_floor": 445,
+     "converged": true,
+     "delta_pooled_vs_ROVER": {
+      "delta": 1.270465964885467,
+      "high": 1.7168036930354995,
+      "low": 0.8527827648114902
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 1.169210782721663,
+      "high": 1.595684908416676,
+      "low": 0.8037725762724808
+     },
+     "iterations": 151,
+     "mean_wer": 15.143574949974905,
+     "pooled_wer": 13.533805857516764,
+     "recordings_with_a_worker_at_the_floor": 431,
+     "seconds": 126.56437365699094,
+     "workers_at_the_floor": 121
+    },
+    "SequenceMajorityVoting": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.10125518216380415,
+      "high": 0.4141101381000323,
+      "low": -0.20231324197427183
+     },
+     "mean_wer": 14.079099430881456,
+     "pooled_wer": 12.364595074795101,
+     "seconds": 26.97561264799151
+    },
+    "SequenceMaximumSimilarity": {
+     "delta_pooled_vs_ROVER": {
+      "delta": 0.10125518216380415,
+      "high": 0.4141101381000323,
+      "low": -0.20231324197427183
+     },
+     "delta_pooled_vs_SequenceMajorityVoting": {
+      "delta": 0.0,
+      "high": 0.0,
+      "low": 0.0
+     },
+     "mean_wer": 14.079099430881456,
+     "pooled_wer": 12.364595074795101,
+     "seconds": 35.03859991300851
     }
    },
    "empty_answers": 4,

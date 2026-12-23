@@ -21,6 +21,14 @@ def vote(engine):
     return [(d.key, d.score) for d in engine.combine(VOTE).decisions]
 
 
+def scores(engine):
+    return engine.combine(VOTE).scores
+
+
+def counts(hypothesis):
+    return [sum(t.value == v for t in hypothesis.tokens) for v in "abcxy"]
+
+
 # class: (constructor arguments, the arguments of a first fit, those of a second fit, what the fitted engine gives)
 FITTED = {
     "Calibrate": ((), (CONFIDENT, [["x"]] * 4), (CONFIDENT, [["y"]] * 4), lambda e: e.apply(CONFIDENT[0])),
@@ -38,6 +46,8 @@ FITTED = {
         name: ((), X_RIGHT, Y_RIGHT, vote)
         for name in ("BayesROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER")
     },
+    "RASA": ((counts,), ([[["x"], ["y"], ["y"]]] * 6,), ([[["x"], ["x"], ["y"]]] * 6,), scores),
+    "WeightedWordVote": ((), X_RIGHT, Y_RIGHT, scores),
     "IROVER": ((), X_RIGHT, Y_RIGHT, lambda e: e.combine(VOTE).text),
 }
 
@@ -84,10 +94,6 @@ def longest(candidates, slot, net):
     return [float(len(str(c.key))) for c in candidates]
 
 
-def counts(hypothesis):
-    return [sum(t.value == v for t in hypothesis.tokens) for v in "abc"]
-
-
 class Bigrams:
     order, bos, eos = 2, "<s>", "</s>"
 
@@ -99,7 +105,8 @@ ARGUMENTS = {
     "WeightedROVER": ([1, 2, 1.5],),
     "AcousticROVER": (longest,),
     "LMROVER": (Bigrams(),),
-    "EmbeddingSelect": (counts,),
+    "SequenceMajorityVoting": (counts,),
+    "SequenceMaximumSimilarity": (counts,),
 }
 
 

@@ -169,8 +169,8 @@ class ClassReliabilityVoter(Voter):
             candidates[i].score = q[number]
 
 
-class _Fitted:
-    """The counting of a fit class: the items and the slots of the sources aligned with a reference."""
+class _Items:
+    """The items of a fit class, and the key of each source of an item."""
 
     by = "index"
 
@@ -194,6 +194,10 @@ class _Fitted:
         names = [h.source if isinstance(h, Hypothesis) else "" for h in hyps]
         _distinct(names, f"item {item}")
         return names
+
+
+class _Fitted(_Items):
+    """The counting of a fit class: the slots of the sources aligned with a reference."""
 
     def _scored(self, references, items):
         """For each slot of each item, aligned with its reference: the key of the reference, and for each source

@@ -9,7 +9,9 @@ The design is in docs/domains/crowd.md.
 from __future__ import annotations
 
 import argparse
+import functools
 import json
+import math
 import re
 import statistics
 import time
@@ -17,6 +19,7 @@ from collections import Counter
 from pathlib import Path
 
 from pyrover import (
+    RASA,
     ROVER,
     AgreementROVER,
     BayesROVER,
@@ -27,11 +30,15 @@ from pyrover import (
     MajoritySelect,
     MBRSelect,
     OracleSelect,
+    Select,
+    SequenceMajorityVoting,
+    SequenceMaximumSimilarity,
     TwoLevelROVER,
     edit_counts,
     paired_bootstrap,
     read_crowd,
 )
+from pyrover.selection import _chi2_isf
 
 SPLITS = ("dev-clean", "dev-other", "test-clean", "test-other")
 B, ALPHA, SEED = 2000, 0.025, 0
@@ -49,6 +56,8 @@ CLASSES = {
     "TwoLevelROVER": lambda: TwoLevelROVER(),
 }
 WORKER_CLASSES = ("DawidSkeneROVER(by=source)", "AgreementROVER(by=source)", "BayesROVER(by=source)")
+EMBEDDING_CLASSES = ("SequenceMajorityVoting", "SequenceMaximumSimilarity", "RASA(by=source)")
+ALPHABET = {c: i for i, c in enumerate(" 'abcdefghijklmnopqrstuvwxyz")}  # any other character is one more symbol
 PRIOR, PRIORS = 10, (0, 1, 3, 10, 30, 100)  # the prior of the page; the sweep on dev-clean
 PUBLISHED = {  # Table 4 of the paper, WER in percent
     "dev-clean": {"Oracle": 3.81, "Random": 17.39, "ROVER": 6.76, "RASA": 7.50, "HRRASA": 7.45},
@@ -97,12 +106,27 @@ def score(counts: list[tuple[int, int]]) -> tuple[float, float]:
     return 100 * sum(per) / len(per), 100 * sum(e for _, e in counts) / sum(n for n, _ in counts)
 
 
+@functools.lru_cache(maxsize=None)
+def bigrams(text: str) -> tuple[float, ...]:
+    """The counts of the pairs of neighbouring characters, with a space at each end, scaled to length 1."""
+    size = len(ALPHABET) + 1
+    codes = [ALPHABET.get(c, size - 1) for c in f" {text} "]
+    counts = Counter(a * size + b for a, b in zip(codes, codes[1:]))
+    length = math.hypot(*counts.values())
+    return tuple(counts[i] / length for i in range(size * size))
+
+
+def embed(h) -> tuple[float, ...]:
+    """The embedding of the page: a choice of pyrover that needs no model, not the encoder of a paper."""
+    return bigrams(" ".join(t.value for t in h.tokens))
+
+
 def run_class(make, crowd, truth) -> tuple[list[tuple[int, int]], float]:
     start = time.perf_counter()
     system = make()
     counts = []
     for name, hyps in crowd.items():
-        if isinstance(system, (MBRSelect, MajoritySelect, HybridSelect)):
+        if isinstance(system, Select):
             out = [t.value for t in system.combine(hyps).hypothesis.tokens]
         else:
             out = system(hyps).split()
@@ -161,6 +185,38 @@ def worker_report(data: Path, splits: list[str]) -> dict:
             report["classes"][WORKER_CLASSES[2]]["fit_seconds"] = bayes_fit_seconds
         out[split] = report
     return out
+
+
+def embedding_report(data: Path, split: str) -> dict:
+    """The classes that choose an answer by its embedding. `RASA` is fitted on the crowd answers of the split."""
+    crowd, truth = read_split(data, split)
+    rasa = RASA(embed, by="source")
+    systems = {
+        EMBEDDING_CLASSES[0]: lambda: SequenceMajorityVoting(embed),
+        EMBEDDING_CLASSES[1]: lambda: SequenceMaximumSimilarity(embed),
+        EMBEDDING_CLASSES[2]: lambda: rasa.fit(list(crowd.values())),
+    }
+    results = {name: run_class(make, crowd, truth) for name, make in systems.items()}
+    bigrams.cache_clear()
+    baselines = {"ROVER": run_class(CLASSES["ROVER"], crowd, truth)[0], EMBEDDING_CLASSES[0]: results[EMBEDDING_CLASSES[0]][0]}
+    report = {}
+    for name, (counts, seconds) in results.items():
+        cell = dict(zip(("mean_wer", "pooled_wer"), score(counts)), seconds=seconds)
+        for base, base_counts in baselines.items():
+            if name != base:
+                p = paired_bootstrap(counts, base_counts, B=B, alpha=ALPHA, seed=SEED)
+                cell[f"delta_pooled_vs_{base}"] = {"delta": 100 * p.delta, "low": 100 * p.low, "high": 100 * p.high}
+        report[name] = cell
+    answers = Counter(h.source for hyps in crowd.values() for h in hyps)
+    at_floor = {w for w, r in rasa.reliabilities.items() if _chi2_isf(rasa.alpha / 2, answers[w]) / r < 1.001 * rasa.floor}
+    report[EMBEDDING_CLASSES[2]] |= {
+        "iterations": rasa.iterations,
+        "converged": rasa.converged,
+        "workers_at_the_floor": len(at_floor),
+        "answers_of_the_workers_at_the_floor": sum(answers[w] for w in at_floor),
+        "recordings_with_a_worker_at_the_floor": sum(any(h.source in at_floor for h in hyps) for hyps in crowd.values()),
+    }
+    return report
 
 
 def prior_sweep(data: Path) -> dict:
@@ -230,14 +286,15 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--skip-workers", action="store_true", help="skip the worker-keyed classes and the prior sweep")
     ap.add_argument("--workers-only", action="store_true", help="add the worker-keyed results to the splits of the file --out")
+    ap.add_argument("--embeddings-only", action="store_true", help="add the results of the embedding classes to the splits of the file --out")
     args = ap.parse_args()
-    if args.workers_only:
+    if args.workers_only or args.embeddings_only:
         result = json.loads(args.out.read_text())
         splits = [s for s in args.splits.split(",") if s in result["splits"]]
     else:
         result = {"design": {"B": B, "alpha": ALPHA, "metric": "mean per-recording WER in percent"}, "splits": {}}
         splits = args.splits.split(",")
-    for split in [] if args.workers_only else splits:
+    for split in [] if args.workers_only or args.embeddings_only else splits:
         r = split_report(args.data, split, args.classes.split(","))
         result["splits"][split] = r
         print(f"{split}: {r['recordings']} recordings, {r['answers']} answers, {r['empty_references']} empty references")
@@ -246,7 +303,15 @@ def main() -> None:
             d = c.get("delta_pooled_vs_ROVER")
             diff = f"  delta {d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]" if d else ""
             print(f"  {name:16s} mean {c['mean_wer']:.2f} pooled {c['pooled_wer']:.2f} {c['seconds']:.1f}s{diff}")
-    if not args.skip_workers:
+    if not args.workers_only:
+        for split in splits:
+            result["splits"][split]["embedding_classes"] = report = embedding_report(args.data, split)
+            print(f"{split} embedding classes:")
+            for name, c in report.items():
+                d = c["delta_pooled_vs_ROVER"]
+                print(f"  {name:28s} mean {c['mean_wer']:.2f} pooled {c['pooled_wer']:.2f} {c['seconds']:.1f}s  delta {d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]")
+            print(f"  RASA: { {k: v for k, v in report[EMBEDDING_CLASSES[2]].items() if 'delta' not in k} }")
+    if not args.skip_workers and not args.embeddings_only:
         for split, report in worker_report(args.data, splits).items():
             result["splits"][split]["worker_classes"] = report["classes"]
             result["splits"][split]["workers"] = report["workers"]

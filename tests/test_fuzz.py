@@ -65,11 +65,11 @@ PLAIN = {
 }
 FITTED = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER",
+    "WPDVROVER", "WeightedWordVote",
 }
 NOT_FUZZED = {
-    "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "EmbeddingSelect", "IntervalVote",
-    "LMROVER", "NBestROVER", "OracleROVER", "OracleSelect", "WeightedROVER",
+    "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "IntervalVote",
+    "LMROVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity", "WeightedROVER",
 }
 
 
@@ -199,7 +199,7 @@ def test_fit_classes_run_and_reach_unproposed_winners():
         except ValueError:
             continue
         ran.add(engine[1])
-        if any("unproposed" in d.flags for d in result.decisions):
+        if engine[1] != "WeightedWordVote" and any("unproposed" in d.flags for d in result.decisions):  # it returns a Selection
             unproposed.add(engine[1])
     assert ran == set(fuzz.FIT_CLASSES)
     assert {"TagPairROVER", "WPDVROVER"} <= unproposed

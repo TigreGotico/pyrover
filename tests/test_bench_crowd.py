@@ -107,7 +107,7 @@ def test_every_cell_of_every_page_table_is_the_stored_value():
 
 
 def worker_tables():
-    return page_tables()[4:]
+    return page_tables()[4:9]
 
 
 def test_the_tables_of_the_worker_keyed_classes_are_the_stored_values():
@@ -141,6 +141,40 @@ def test_the_tables_of_the_worker_keyed_classes_are_the_stored_values():
     assert stats["Answers per worker, median [Q1, Q3]"] == [f"{a['median']:g} [{a['q1']:g}, {a['q3']:g}]" for a in apw]
     share = [splits[n]["workers"].get("share_of_answers_by_workers_of_dev_clean") for n in names]
     assert stats["Share of answers by workers of dev-clean, in percent"] == ["-" if x is None else f"{100 * x:.1f}" for x in share]
+
+
+def test_the_tables_of_the_embedding_classes_are_the_stored_values():
+    splits = json.loads((ROOT / "docs" / "data" / "crowd.json").read_text())["splits"]
+    tables = page_tables()[9:]
+    assert [t[0] for t in tables] == [["Embedding class", *crowd.SPLITS]] * 3 + [["RASA", *crowd.SPLITS]]
+    stored = [splits[n]["embedding_classes"] for n in crowd.SPLITS]
+    results, vs_rover, vs_mean = (t[1] for t in tables[:3])
+    assert len(results) == 3 + 1 and len(vs_rover) == 3 and len(vs_mean) == 2
+    assert results["RASA (published)"] == [f"{crowd.PUBLISHED[n]['RASA']:.2f}" for n in crowd.SPLITS]
+    for name in crowd.EMBEDDING_CLASSES:
+        label = name.replace("=source", '="source"')
+        assert results[label] == [f"{c[name]['mean_wer']:.2f}" for c in stored]
+        for rows, base in ((vs_rover, "ROVER"), (vs_mean, "SequenceMajorityVoting")):
+            if name != base:
+                deltas = [c[name][f"delta_pooled_vs_{base}"] for c in stored]
+                assert rows[label] == [f"{d['delta']:+.2f} [{d['low']:+.2f}, {d['high']:+.2f}]" for d in deltas]
+    rasa = [c["RASA(by=source)"] for c in stored]
+    facts = tables[3][1]
+    assert facts["Rounds"] == [str(c["iterations"]) for c in rasa] and all(c["converged"] for c in rasa)
+    assert facts["Workers at the floor"] == [str(c["workers_at_the_floor"]) for c in rasa]
+    assert facts["Their answers"] == [str(c["answers_of_the_workers_at_the_floor"]) for c in rasa]
+    assert facts["Recordings with one of them"] == [str(c["recordings_with_a_worker_at_the_floor"]) for c in rasa]
+
+
+def test_the_embedding_is_the_unit_vector_of_the_bigram_counts():
+    # " aab ": the pairs " a", "aa", "ab" and "b "; " 1é ": " ?", "??" and "? ", with ? the symbol of other characters
+    a, b, other, size = 2, 3, 28, 29
+    vector = crowd.embed(Hypothesis.of("aab"))
+    assert len(vector) == size * size
+    assert {i: x for i, x in enumerate(vector) if x} == {a: 0.5, a * size + a: 0.5, a * size + b: 0.5, b * size: 0.5}
+    vector = crowd.embed(Hypothesis.of("1é"))
+    assert {i for i, x in enumerate(vector) if x} == {other, other * size + other, other * size}
+    assert crowd.embed(Hypothesis.of([]))[0] == 1.0  # two spaces
 
 
 def test_worker_statistics_by_hand():

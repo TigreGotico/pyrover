@@ -89,7 +89,10 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`MajoritySelect`](algorithms/MajoritySelect.md) | The answer with the most summed weight |
 | [`MBRSelect`](algorithms/MBRSelect.md) | The source with the lowest expected distance to all sources |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | The source with the highest mean confidence times weight |
-| [`EmbeddingSelect`](algorithms/EmbeddingSelect.md) | The most typical source in an embedding space of the caller |
+| [`WeightedWordVote`](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources |
+| [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The source closest to the mean embedding of all sources |
+| [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources |
+| [`RASA`](algorithms/RASA.md) | The source closest to the mean embedding, weighted by a reliability of each source learned without references |
 | [`HybridSelect`](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else the choice of a `Select` |
 | [`Select`](algorithms/HybridSelect.md) | The base class. A subclass implements `scores` |
 | [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source |

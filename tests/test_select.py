@@ -17,7 +17,6 @@ from pyrover import (
     ConfidenceSelect,
     ConfusionNetworkCombination,
     ConsensusMT,
-    EmbeddingSelect,
     Hypothesis,
     HybridSelect,
     MajoritySelect,
@@ -28,6 +27,8 @@ from pyrover import (
     ROVER,
     Select,
     Selection,
+    SequenceMajorityVoting,
+    SequenceMaximumSimilarity,
     SplitMergeROVER,
     Token,
     WeightedROVER,
@@ -179,7 +180,7 @@ def test_majority_all_none_raises():
         MajoritySelect(key=lambda h: None).combine(["a", "b"])
 
 
-# --- EmbeddingSelect, li2019 sections 3.1 and 3.2 ---
+# --- SequenceMajorityVoting and SequenceMaximumSimilarity, li2019 sections 3.1 and 3.2 ---
 
 VEC = {"a": (1.0, 0.0), "b": (0.0, 1.0), "c": (2.0, 1.0), "d": (-1.0, 1.0)}
 
@@ -197,17 +198,31 @@ def test_embedding_mean_and_sum_choose_different_answers():
     #   b: 0 + 1/sqrt5 + 1/sqrt2 = 0.4472 + 0.7071 = 1.1543;
     #   c: 0.8944 + 0.4472 + (-2+1)/(sqrt5*sqrt2) = 1.3416 - 0.3162 = 1.0254;
     #   d: -0.7071 + 0.7071 - 0.3162 = -0.3162 -> b.
-    mean = EmbeddingSelect(embed).combine(["a", "b", "c", "d"])
-    total = EmbeddingSelect(embed, method="sum").combine(["a", "b", "c", "d"])
+    mean = SequenceMajorityVoting(embed).combine(["a", "b", "c", "d"])
+    total = SequenceMaximumSimilarity(embed).combine(["a", "b", "c", "d"])
     assert mean.scores == pytest.approx((0.5547, 0.8321, 0.8682, 0.1961), abs=1e-4)
     assert total.scores == pytest.approx((0.1873, 1.1543, 1.0254, -0.3162), abs=1e-4)
     assert (mean.text, total.text) == ("c", "b")
 
 
+def test_with_vectors_of_length_1_the_two_embedding_classes_choose_the_same_source():
+    # v . (u1 + ... + un) / (n |mean|) is the cosine to the mean, and v . (u1 + ... + un) - 1 is the sum over the others
+    rng = random.Random(4)
+    for _ in range(300):
+        n = rng.randint(2, 6)
+        vectors = [[rng.gauss(0, 1) for _ in range(4)] for _ in range(n)]
+        vectors = [[x / math.hypot(*v) for x in v] for v in vectors]
+        mean, total = (cls(lambda h: vectors[h.tokens[0].value]).combine([[i] for i in range(n)])
+                       for cls in (SequenceMajorityVoting, SequenceMaximumSimilarity))
+        length = math.hypot(*(sum(column) for column in zip(*vectors)))
+        assert mean.index == total.index
+        assert mean.scores == pytest.approx([(s + 1) / length for s in total.scores])
+
+
 def test_embedding_mean_is_weighted_by_the_source_weights():
     # Weights 1, 1, 1, 20: mean = (1 + 0 + 2 - 20, 0 + 1 + 1 + 20)/23 = (-17, 22)/23, |(-17, 22)| = sqrt(773).
     # cos(b, mean) = 22/sqrt(773) = 0.7913 (b is the choice with weights 1); cos(d, mean) = 39/(sqrt2*sqrt(773)) = 0.9918.
-    sel = EmbeddingSelect(embed).combine(["a", "b", "c", "d"], weights=[1, 1, 1, 20])
+    sel = SequenceMajorityVoting(embed).combine(["a", "b", "c", "d"], weights=[1, 1, 1, 20])
     assert sel.text == "d"
     assert sel.scores[1] == pytest.approx(22 / math.sqrt(773), abs=1e-12)
     assert sel.scores[3] == pytest.approx(39 / math.sqrt(1546), abs=1e-12)
@@ -218,33 +233,32 @@ def test_embedding_sum_is_weighted_by_the_other_source():
     # a: 1*0 + 4*cos(a,c) = 4*0.70711 = 2.8284; b: 2.8284; c: 1*0.70711 + 1*0.70711 = 1.4142 -> a (first of the tie).
     # Then weights 1, 2, 4: b gets 4*0.70711 = 2.8284 and a gets 2.8284, but c: 0.70711 + 2*0.70711 = 2.1213.
     vec = {"a": (1, 0), "b": (0, 1), "c": (1, 1)}
-    sel = EmbeddingSelect(lambda h: vec[h.tokens[0].value], method="sum").combine(["a", "b", "c"], weights=[1, 1, 4])
+    sel = SequenceMaximumSimilarity(lambda h: vec[h.tokens[0].value]).combine(["a", "b", "c"], weights=[1, 1, 4])
     assert sel.scores == pytest.approx((4 / math.sqrt(2), 4 / math.sqrt(2), 2 / math.sqrt(2)), abs=1e-12)
     assert sel.text == "a"
-    sel = EmbeddingSelect(lambda h: vec[h.tokens[0].value], method="sum").combine(["a", "b", "c"], weights=[1, 2, 4])
+    sel = SequenceMaximumSimilarity(lambda h: vec[h.tokens[0].value]).combine(["a", "b", "c"], weights=[1, 2, 4])
     assert sel.scores == pytest.approx((4 / math.sqrt(2), 4 / math.sqrt(2), 3 / math.sqrt(2)), abs=1e-12)
 
 
 def test_embedding_a_zero_vector_has_similarity_zero_with_everything():
     vec = {"z": (0.0, 0.0), "a": (1.0, 0.0), "b": (1.0, 0.0)}
-    sel = EmbeddingSelect(lambda h: vec[h.tokens[0].value], method="sum").combine(["z", "a", "b"])
+    sel = SequenceMaximumSimilarity(lambda h: vec[h.tokens[0].value]).combine(["z", "a", "b"])
     # z: 0 + 0; a: 0 (with z) + 1 (with b); b: 1.
     assert sel.scores == (0.0, 1.0, 1.0)
-    sel = EmbeddingSelect(lambda h: vec[h.tokens[0].value]).combine(["z", "z"])
+    sel = SequenceMajorityVoting(lambda h: vec[h.tokens[0].value]).combine(["z", "z"])
     assert sel.scores == (0.0, 0.0)  # the mean is a zero vector too
 
 
 def test_embedding_unequal_lengths_and_bad_values_raise():
-    with pytest.raises(ValueError):
-        EmbeddingSelect(lambda h: (1.0,) if h.tokens[0].value == "a" else (1.0, 0.0)).combine(["a", "b"])
-    with pytest.raises(ValueError):
-        EmbeddingSelect(lambda h: (math.nan, 1.0)).combine(["a", "b"])
-    with pytest.raises(ValueError):
-        EmbeddingSelect(embed, method="max")
+    for cls in (SequenceMajorityVoting, SequenceMaximumSimilarity):
+        with pytest.raises(ValueError, match="embedding of source 1 has 2 values, source 0 has 1"):
+            cls(lambda h: (1.0,) if h.tokens[0].value == "a" else (1.0, 0.0)).combine(["a", "b"])
+        with pytest.raises(ValueError, match="embedding of source 0 has a value that is not a finite number"):
+            cls(lambda h: (math.nan, 1.0)).combine(["a", "b"])
 
 
 def test_embedding_one_source_sum_score_is_zero():
-    assert EmbeddingSelect(embed, method="sum").combine(["a"]).scores == (0.0,)
+    assert SequenceMaximumSimilarity(embed).combine(["a"]).scores == (0.0,)
 
 
 # --- ConfidenceSelect ---
@@ -371,8 +385,8 @@ ALL = [
     lambda: MBRSelect(),
     lambda: ConfidenceSelect(default_conf=0.5),
     lambda: MajoritySelect(),
-    lambda: EmbeddingSelect(lambda h: (float(len(h.tokens)), 1.0)),
-    lambda: EmbeddingSelect(lambda h: (float(len(h.tokens)), 1.0), method="sum"),
+    lambda: SequenceMajorityVoting(lambda h: (float(len(h.tokens)), 1.0)),
+    lambda: SequenceMaximumSimilarity(lambda h: (float(len(h.tokens)), 1.0)),
     lambda: HybridSelect(),
 ]
 
@@ -487,8 +501,8 @@ def test_the_chosen_text_is_the_same_for_every_order_of_four_sources():
     makers = [
         lambda: MBRSelect(),
         lambda: ConfidenceSelect(),
-        lambda: EmbeddingSelect(lambda h: (float(len(h.tokens)), 1.0)),
-        lambda: EmbeddingSelect(lambda h: (float(len(h.tokens)), 1.0), method="sum"),
+        lambda: SequenceMajorityVoting(lambda h: (float(len(h.tokens)), 1.0)),
+        lambda: SequenceMaximumSimilarity(lambda h: (float(len(h.tokens)), 1.0)),
         lambda: OracleSelect(),
     ]
     for make in makers:
@@ -504,16 +518,16 @@ def test_the_chosen_text_is_the_same_for_every_order_of_four_sources():
 
 SCRIPT = """
 import random
-from pyrover import (ConfidenceSelect, EmbeddingSelect, HybridSelect, MajoritySelect, MBRSelect,
-                     OracleSelect, Hypothesis, Token)
+from pyrover import (ConfidenceSelect, HybridSelect, MajoritySelect, MBRSelect, OracleSelect, SequenceMajorityVoting,
+                     SequenceMaximumSimilarity, Hypothesis, Token)
 rng = random.Random(5)
 for _ in range(60):
     n = rng.randint(1, 5)
     hyps = [Hypothesis.of([Token(rng.choice("abcd"), conf=rng.random()) for _ in range(rng.randint(0, 6))],
                           weight=rng.choice([1, 2, 0.5])) for _ in range(n)]
     for sel in (MBRSelect(), ConfidenceSelect(), MajoritySelect(), HybridSelect(),
-                EmbeddingSelect(lambda h: (len(h.tokens) + 1.0, sum(t.conf for t in h.tokens))),
-                EmbeddingSelect(lambda h: (len(h.tokens) + 1.0, sum(t.conf for t in h.tokens)), method="sum")):
+                SequenceMajorityVoting(lambda h: (len(h.tokens) + 1.0, sum(t.conf for t in h.tokens))),
+                SequenceMaximumSimilarity(lambda h: (len(h.tokens) + 1.0, sum(t.conf for t in h.tokens)))):
         out = sel.combine(hyps)
         print(out.index, out.score, out.scores, out.text)
     out = OracleSelect().combine(hyps, "a b c")
@@ -558,11 +572,11 @@ def test_a_score_that_is_not_finite_is_refused(bad):
 
 def test_huge_and_tiny_vectors_keep_their_cosine():
     vectors = {"a": [1e200, 1e200], "b": [1e200, 1e200], "c": [-1e-200, 0.0]}
-    for method in ("mean", "sum"):
-        scores = EmbeddingSelect(lambda h: vectors[h.tokens[0].value], method=method).combine(["a", "b"]).scores
+    for cls in (SequenceMajorityVoting, SequenceMaximumSimilarity):
+        scores = cls(lambda h: vectors[h.tokens[0].value]).combine(["a", "b"]).scores
         assert scores == pytest.approx((1.0, 1.0))
     # cos(a, c) = -1 / sqrt(2)
-    scores = EmbeddingSelect(lambda h: vectors[h.tokens[0].value], method="sum").combine(["a", "c"]).scores
+    scores = SequenceMaximumSimilarity(lambda h: vectors[h.tokens[0].value]).combine(["a", "c"]).scores
     assert scores == pytest.approx((-(0.5**0.5), -(0.5**0.5)))
 
 

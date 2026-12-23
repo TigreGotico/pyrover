@@ -73,3 +73,17 @@ def test_dev_other_has_its_own_reference(data):
 def test_the_oracle_is_the_best_answer_and_not_the_worst(data):
     r = crowd.split_report(data, "dev-clean", ["ROVER"])
     assert r["Oracle"]["pooled_wer"] == 0.0 and r["Oracle"]["mean_wer"] < r["classes"]["ROVER"]["mean_wer"]
+
+
+def test_the_embedding_classes_by_hand(data):
+    r = crowd.embedding_report(data, "dev-clean")
+    assert list(r) == list(crowd.EMBEDDING_CLASSES)
+    # r1: "the red cap" shares 10 of 12 pairs with "the red cup" and 10 with "the bed cap", which share 8, so it is the
+    # centre (1 error). r2: "go home now" shares the pairs of "go home" and most of "so home now", so it is the centre (0).
+    for name in crowd.EMBEDDING_CLASSES[:2]:
+        assert r[name]["mean_wer"] == pytest.approx(100 / 6)
+        assert r[name]["delta_pooled_vs_ROVER"]["delta"] == 0.0
+    # w2 gives the centre of both recordings, so RASA collapses onto w2
+    rasa = r["RASA(by=source)"]
+    assert rasa["mean_wer"] == pytest.approx(100 / 6) and rasa["converged"]
+    assert (rasa["workers_at_the_floor"], rasa["answers_of_the_workers_at_the_floor"], rasa["recordings_with_a_worker_at_the_floor"]) == (1, 2, 2)

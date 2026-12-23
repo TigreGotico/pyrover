@@ -35,7 +35,7 @@ from pyrover.sim import Channel, corrupt  # noqa: E402
 
 CASE_SECONDS = 20
 # The ceiling for the share of refused cases of one class is our own choice, not a rule of the contract:
-# the largest measured share is 0.40 (WPDVROVER), and the margin is 0.10.
+# the largest measured share is 0.39 (WPDVROVER), and the margin is 0.11.
 REFUSED_CEILING = 0.5
 MIN_CASES = 200  # a class with fewer cases is too small for a share
 FIRST = 300  # the result file names the refused cases among the first ones, and tests/test_fuzz.py runs these cases again

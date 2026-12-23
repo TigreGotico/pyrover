@@ -29,13 +29,11 @@
   225,
   230,
   232,
-  238,
   244,
   267,
   272,
   277,
   280,
-  281,
   298
  ],
  "engines": {
@@ -44,7 +42,7 @@
    158
   ],
   "BayesROVER(fit)": [
-   560,
+   497,
    0
   ],
   "CharROVER": [
@@ -72,8 +70,8 @@
    127
   ],
   "IROVER(fit)": [
-   556,
-   190
+   497,
+   173
   ],
   "ISRIVote": [
    1630,
@@ -448,7 +446,7 @@
    33
   ],
   "NaiveBayesROVER(fit)": [
-   561,
+   495,
    0
   ],
   "POAROVER": [
@@ -468,8 +466,8 @@
    0
   ],
   "PrecisionRecallROVER(fit)": [
-   573,
-   218
+   512,
+   197
   ],
   "ROVER": [
    1629,
@@ -904,20 +902,20 @@
    0
   ],
   "TagPairROVER(fit)": [
-   548,
-   200
+   489,
+   180
   ],
   "TagPrecisionROVER(fit)": [
-   568,
-   190
+   504,
+   171
   ],
   "TimeROVER": [
    1583,
    178
   ],
   "TotPrecisionROVER(fit)": [
-   598,
-   217
+   518,
+   186
   ],
   "TwoLevelROVER": [
    1544,
@@ -948,13 +946,17 @@
    0
   ],
   "WPDVROVER(fit)": [
-   583,
-   235
+   518,
+   204
+  ],
+  "WeightedWordVote(fit)": [
+   517,
+   0
   ]
  },
  "status": {
-  "ok": 90237,
-  "refused": 9763
+  "ok": 90376,
+  "refused": 9624
  },
  "permutation_failures": 0,
  "hash_cases": 1000,

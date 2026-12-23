@@ -139,7 +139,10 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [MajoritySelect](algorithms/MajoritySelect.md) | The answer with the most summed weight |
 | [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources |
 | [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight |
-| [EmbeddingSelect](algorithms/EmbeddingSelect.md) | The source that is closest to the mean or to the other sources in an embedding space |
+| [WeightedWordVote](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources |
+| [SequenceMajorityVoting](algorithms/SequenceMajorityVoting.md) | The source that is closest to the mean of all sources in an embedding space |
+| [SequenceMaximumSimilarity](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources |
+| [RASA](algorithms/RASA.md) | The mean embedding weighted by the reliability of each source, learned from many items with no references |
 | [HybridSelect](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else a choice |
 
 ### Recipes for one kind of token

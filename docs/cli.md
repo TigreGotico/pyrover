@@ -277,7 +277,7 @@ Groups:
 
 A run with fewer than 2 groups is an error.
 
-Classes: the class is tuned when it is in the accepted list of `pyrover classes`, or when it builds with no argument, takes `fit(sources, references)`, and then combines two short hypotheses. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER` and `WPDVROVER`. The last five need label files in which each item has the same number of labels in every system. Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+Classes: the class is tuned when it is in the accepted list of `pyrover classes`, or when it builds with no argument, takes `fit(sources, references)`, and then combines two short hypotheses. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER` and `WeightedWordVote`. `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` needs at least four systems, for example `--ks 4,5`: with three, its output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -427,10 +427,11 @@ HybridSelect                 original
 | `WeightedROVER` | argument: `weights` |
 | `LMROVER` | argument: `lm` |
 | `ClassAwareROVER` | argument: `classes` |
-| `EmbeddingSelect` | argument: `embed` |
+| `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `RASA` | argument: `embed` |
 | `AcousticROVER` | argument: `scorer` |
 | `BayesROVER`, `AgreementROVER`, `DawidSkeneROVER` | fit or accuracies: call `fit` first, or give accuracies |
 | `IROVER`, `NaiveBayesROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER` | fit: call `fit` first |
+| `WeightedWordVote` | fit or ranking: call `fit` first, or give a `ranking` |
 | `OracleROVER`, `OracleSelect` | reference: `combine` needs the reference |
 | `NBestROVER` | input shape: the sources are N-best lists |
 | `IntervalVote`, `DOVER`, `DOVERLap` | input shape: the sources are labellings of intervals |

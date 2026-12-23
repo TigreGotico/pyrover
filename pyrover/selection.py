@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Hashable, Sequence
+import operator
+from collections import Counter, defaultdict
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.metrics import edit_counts
 from pyrover.mt import ConsensusMT
+from pyrover.reliability import _distinct, _Items
 from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.splitmerge import _unjoin
@@ -164,17 +167,65 @@ class MajoritySelect(Select):
         return [None if k is None else share[k] for k in keys]
 
 
-class EmbeddingSelect(Select):
-    """Sequence Majority Voting (`method="mean"`) or Sequence Maximum Similarity (`"sum"`) of li2019."""
+class WeightedWordVote(_Items, Select):
+    """The prediction with the most points (preiss2022, section 4.3.3): the best of k sources gives k points, the last gives 1.
 
-    def __init__(self, embed: Callable[[Hypothesis], Sequence[float]], method: str = "mean", **kwargs):
-        if method not in ("mean", "sum"):
-            raise ValueError(f"method must be 'mean' or 'sum', got {method!r}")
+    `ranking` holds the indexes of the sources of the caller, the best source first. `fit` makes it from references."""
+
+    def __init__(self, ranking: Sequence[int] | None = None, **kwargs):
+        if "weights" in kwargs:
+            raise TypeError(NO_RANK_WEIGHTS)
         super().__init__(**kwargs)
-        self.embed = embed
-        self.method = method
+        if ranking is not None:
+            ranking = tuple(ranking)
+            if not ranking or sorted(ranking) != list(range(len(ranking))):
+                raise ValueError(f"ranking must hold each index from 0 to k - 1 once, got {ranking!r}")
+        self.ranking = ranking
+
+    def fit(self, hyps_list, references) -> WeightedWordVote:
+        """Rank the sources by the number of items where the prediction equals the reference; the first source wins a tie."""
+        items = self._items(hyps_list)
+        references = list(references)
+        if len(references) != len(items):
+            raise ValueError(f"{len(references)} references for {len(items)} items")
+        hits = [0] * len(items[0])
+        for hyps, reference in zip(items, references):
+            wanted, *predictions = [_token_values(h) for h in self._sources([reference, *hyps], None)]
+            for i, prediction in enumerate(predictions):
+                hits[i] += prediction == wanted
+        self.ranking = tuple(sorted(range(len(hits)), key=lambda i: -hits[i]))
+        return self
+
+    def _prepare(self, hyps, weights):
+        """The points become the weights of the sources, so a tie goes to the source with the best rank."""
+        if weights is not None:
+            raise TypeError(NO_RANK_WEIGHTS)
+        if self.ranking is None:
+            raise ValueError("call fit() first or give a ranking")
+        hyps = _source_list(hyps)
+        if len(hyps) != len(self.ranking):
+            raise ValueError(f"a ranking of {len(self.ranking)} sources for {len(hyps)} sources")
+        points = [len(hyps) - self.ranking.index(i) for i in range(len(hyps))]
+        return super()._prepare(hyps, points)
 
     def scores(self, sources):
+        points = Counter()
+        for h in sources:
+            points[_token_values(h)] += h.weight
+        return [points[_token_values(h)] for h in sources]
+
+
+NO_RANK_WEIGHTS = "WeightedWordVote takes no weights: the points of the ranking are the weights"
+
+
+class _EmbeddingChoice(Select):
+    """A choice on the embedding of each source. `embed` maps a source to a vector."""
+
+    def __init__(self, embed: Callable[[Hypothesis], Sequence[float]], **kwargs):
+        super().__init__(**kwargs)
+        self.embed = embed
+
+    def _vectors(self, sources) -> list[list[float]]:
         vectors = [list(self.embed(h)) for h in sources]
         dim = len(vectors[0])
         for i, v in enumerate(vectors):
@@ -182,16 +233,173 @@ class EmbeddingSelect(Select):
                 raise ValueError(f"embedding of source {i} has {len(v)} values, source 0 has {dim}")
             if not all(_is_number(x) for x in v):
                 raise ValueError(f"embedding of source {i} has a value that is not a finite number")
-        vectors = [[_plain(x) for x in v] for v in vectors]
+        return [[_plain(x) for x in v] for v in vectors]
+
+
+class SequenceMajorityVoting(_EmbeddingChoice):
+    """The source with the highest cosine similarity to the mean embedding (li2019, section 3.1)."""
+
+    def scores(self, sources):
+        vectors = self._vectors(sources)
         weights = [h.weight for h in sources]
-        if self.method == "mean":
-            total = _add(weights)
-            mean = [_add(w * v[d] for w, v in zip(weights, vectors)) / total for d in range(dim)]
-            return [_cosine(v, mean) for v in vectors]
+        total = _add(weights)
+        mean = [_add(w * x for w, x in zip(weights, column)) / total for column in zip(*vectors)]
+        return [_cosine(v, mean) for v in vectors]
+
+
+class SequenceMaximumSimilarity(_EmbeddingChoice):
+    """The source with the largest sum of cosine similarities to the other sources (li2019, section 3.2)."""
+
+    def scores(self, sources):
+        vectors = self._vectors(sources)
+        weights = [h.weight for h in sources]
         return [
             _add(w * _cosine(v, u) for j, (w, u) in enumerate(zip(weights, vectors)) if j != i)
             for i, v in enumerate(vectors)
         ]
+
+
+class RASA(_Items, _EmbeddingChoice):
+    """Reliability Aware Sequence Aggregation (li2019, section 3.3): the source with the highest cosine similarity to
+    the mean embedding weighted by the reliability of each source. `fit` learns the reliabilities without references.
+
+    `reliabilities[i]` belongs to the source at index i of the caller. With `by="source"`, `reliabilities` is a dict from
+    `Hypothesis.source` to a reliability, and `default` is the reliability of a name that it lacks."""
+
+    def __init__(
+        self,
+        embed: Callable[[Hypothesis], Sequence[float]],
+        reliabilities: Sequence[float] | Mapping[str, float] | None = None,
+        *,
+        by: str = "index",
+        default: float | None = None,
+        alpha: float = 0.05,
+        max_iter: int = 1000,
+        tol: float = 1e-7,
+        floor: float = 1e-5,
+        **kwargs,
+    ):
+        if "weights" in kwargs:
+            raise TypeError(NO_WEIGHTS)
+        if by not in ("index", "source"):
+            raise ValueError(f"by must be 'index' or 'source', got {by!r}")
+        if by == "index" and (default is not None or isinstance(reliabilities, Mapping)):
+            raise TypeError("default and a mapping of reliabilities need by='source'")
+        if by == "source" and reliabilities is not None and not isinstance(reliabilities, Mapping):
+            raise TypeError("by='source' needs reliabilities that are a mapping from a source name to a reliability")
+        if reliabilities is not None:
+            reliabilities = dict(reliabilities) if by == "source" else tuple(reliabilities)
+        given = [] if reliabilities is None else list(reliabilities.values() if by == "source" else reliabilities)
+        for r in given + ([] if default is None else [default]):
+            if not _is_number(r) or r <= 0:
+                raise ValueError(f"a reliability must be a finite number greater than 0, got {r!r}")
+        if not _is_number(alpha) or not 0 < alpha < 1:
+            raise ValueError(f"alpha must be a number with 0 < alpha < 1, got {alpha!r}")
+        if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
+            raise ValueError(f"max_iter must be an integer of at least 1, got {max_iter!r}")
+        if not _is_number(tol) or tol < 0:
+            raise ValueError(f"tol must be a finite number of at least 0, got {tol!r}")
+        if not _is_number(floor) or floor <= 0:
+            raise ValueError(f"floor must be a finite number greater than 0, got {floor!r}")
+        super().__init__(embed, **kwargs)
+        self.reliabilities = reliabilities
+        self.by = by
+        self.default = default
+        self.alpha = alpha
+        self.max_iter = max_iter
+        self.tol = tol
+        self.floor = floor
+        self.iterations: int | None = None
+        self.converged: bool | None = None
+
+    def _prepare(self, hyps, weights):
+        if weights is not None:
+            raise TypeError(NO_WEIGHTS)
+        return super()._prepare(hyps, None)
+
+    def scores(self, sources):
+        reliabilities = self._reliabilities(sources)
+        vectors = self._vectors(sources)
+        estimate = _weighted_mean(vectors, reliabilities)
+        return [_cosine(v, estimate) for v in vectors]
+
+    def _reliabilities(self, sources) -> list[float]:
+        if self.reliabilities is None:
+            raise ValueError("call fit() first or give reliabilities")
+        if self.by == "index":
+            if len(sources) != len(self.reliabilities):
+                raise ValueError(f"{len(self.reliabilities)} reliabilities for {len(sources)} sources")
+            return list(self.reliabilities)
+        names = [h.source for h in sources]
+        _distinct(names, "the choice")
+        for name in names:
+            if name not in self.reliabilities and self.default is None:
+                raise ValueError(f"no reliability for the source {name!r}")
+        return [self.reliabilities.get(name, self.default) for name in names]
+
+    def fit(self, hyps_list) -> RASA:
+        """Set the reliabilities from the answers of many items, without references.
+
+        With `by="source"`, items may have different numbers of sources, and `default` becomes the reliability of one
+        source that gave all the answers."""
+        items = []
+        for j, hyps in enumerate(self._items(hyps_list)):
+            sources = self._sources(hyps, None)
+            vectors = self._vectors(sources)
+            # A coordinate that is 0 in every vector of the item changes nothing. Count vectors have many.
+            used = [column for column in zip(*vectors) if any(column)]
+            items.append((self._workers(sources, j), list(zip(*used)) or vectors))
+        counts = Counter(w for workers, _ in items for w in workers)
+        quantiles = {n: _chi2_isf(self.alpha / 2, n) for n in {*counts.values()}}
+        estimates = [_weighted_mean(vectors, [1.0] * len(vectors)) for _, vectors in items]
+        for iteration in range(1, self.max_iter + 1):
+            squares = defaultdict(list)
+            for (workers, vectors), estimate in zip(items, estimates):
+                for w, v in zip(workers, vectors):
+                    squares[w].append(math.dist(v, estimate) ** 2)
+            beta = {w: quantiles[n] / max(math.fsum(squares[w]), self.floor) for w, n in counts.items()}
+            previous = estimates
+            estimates = [_weighted_mean(vectors, [beta[w] for w in workers]) for workers, vectors in items]
+            change = math.fsum(math.dist(a, b) ** 2 for a, b in zip(estimates, previous))
+            if change <= self.tol:
+                break
+        self.iterations, self.converged = iteration, change <= self.tol
+        if self.by == "index":
+            self.reliabilities = tuple(beta[i] for i in range(len(beta)))
+        else:
+            self.reliabilities = {name: beta[name] for name in sorted(beta)}
+            distance = math.fsum(d for ds in squares.values() for d in ds)
+            self.default = _chi2_isf(self.alpha / 2, counts.total()) / max(distance, self.floor)
+        return self
+
+
+NO_WEIGHTS = "RASA takes no weights: the reliabilities are the weights"
+
+
+def _weighted_mean(vectors: list[list[float]], weights: list[float]) -> list[float]:
+    total = math.fsum(weights)
+    return [math.fsum(map(operator.mul, weights, column)) / total for column in zip(*vectors)]
+
+
+def _chi2_isf(q: float, n: int) -> float:
+    """The x with P(X > x) = q, for a chi-square variable X with n degrees of freedom.
+
+    For an integer n, P(X > 2h) is a finite sum of h^s e^-h / Gamma(s + 1) over s = n/2 - 1, n/2 - 2, ... down to 0 or 1/2,
+    plus erfc(sqrt(h)) when n is odd. The bisection stops at neighbouring floats."""
+
+    def tail(h: float) -> float:
+        terms = (math.exp(s * math.log(h) - h - math.lgamma(s + 1)) for s in (n / 2 - j for j in range(1, n // 2 + 1)))
+        return math.fsum(terms) + (math.erfc(math.sqrt(h)) if n % 2 else 0.0)
+
+    low, high = 0.0, float(n)
+    while tail(high) > q:
+        low, high = high, 2 * high
+    while low < (middle := (low + high) / 2) < high:
+        if tail(middle) > q:
+            low = middle
+        else:
+            high = middle
+    return 2 * high
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

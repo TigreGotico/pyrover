@@ -18,7 +18,6 @@ from pyrover import (
     Calibrate,
     DOVER,
     ConfidenceSelect,
-    EmbeddingSelect,
     HistogramBinning,
     Hypothesis,
     Interval,
@@ -27,8 +26,11 @@ from pyrover import (
     Labelling,
     LogisticRegression,
     PlattScaling,
+    RASA,
     ROVER,
     SCTKROVER,
+    SequenceMajorityVoting,
+    SequenceMaximumSimilarity,
     TimeROVER,
     Token,
     ece,
@@ -183,19 +185,31 @@ def test_narrow_default_and_null_confidences(make):
     assert narrow.to_dict() == wide.to_dict()
 
 
-@pytest.mark.parametrize("method", ["mean", "sum"])
-def test_embeddings_are_not_added_in_their_narrow_type(method):
-    rows = [(200, 1), (190, 40), (1, 200)]
-    results = [
-        EmbeddingSelect(lambda h: [number(x) for x in rows[int(h.tokens[0].value)]], method).combine("0 1 2".split(), [400, 1, 1])
-        for number in (float, _half, Byte)
-    ]
+ROWS = [(200, 1), (190, 40), (1, 200)]
+
+
+def _embeds():
+    return [lambda h, number=number: [number(x) for x in ROWS[int(h.tokens[0].value)]] for number in (float, _half, Byte)]
+
+
+@pytest.mark.parametrize("choose", [
+    lambda embed: SequenceMajorityVoting(embed, weights=[400, 1, 1]),
+    lambda embed: SequenceMaximumSimilarity(embed, weights=[400, 1, 1]),
+    lambda embed: RASA(embed, [400, 1, 1]),
+], ids=["SequenceMajorityVoting", "SequenceMaximumSimilarity", "RASA"])
+def test_embeddings_are_not_added_in_their_narrow_type(choose):
+    results = [choose(embed).combine("0 1 2".split()) for embed in _embeds()]
     assert results[0].scores == results[1].scores == results[2].scores
-    if method == "mean":
+    if not isinstance(choose(None), SequenceMaximumSimilarity):
         # the mean is (400 (200, 1) + (190, 40) + (1, 200)) / 402
         x, y = (400 * 200 + 190 + 1) / 402, (400 + 40 + 200) / 402
-        expected = [(a * x + b * y) / math.hypot(a, b) / math.hypot(x, y) for a, b in rows]
+        expected = [(a * x + b * y) / math.hypot(a, b) / math.hypot(x, y) for a, b in ROWS]
         assert results[1].index == 0 and results[1].scores == pytest.approx(expected)
+
+
+def test_a_fit_of_rasa_does_not_add_embeddings_in_their_narrow_type():
+    floats, halves, bytes_ = (RASA(embed).fit([["0", "1", "2"], ["1", "1", "0"]]) for embed in _embeds())
+    assert (halves.reliabilities, halves.iterations) == (bytes_.reliabilities, bytes_.iterations) == (floats.reliabilities, floats.iterations)
 
 
 CONFIDENCES = [0.9] * 305

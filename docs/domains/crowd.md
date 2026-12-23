@@ -30,7 +30,9 @@ The seven workers of one recording are not the seven workers of the next recordi
 | Yes | `MBRSelect`, `MajoritySelect`, `HybridSelect` | The choice uses the answers of one item only. |
 | Yes, as a bound | `OracleSelect` | It needs the reference. |
 | Yes, with `by="source"` | `BayesROVER`, `DawidSkeneROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
-| No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER` | They keep one accuracy or weight for each source index of the caller. |
+| Yes, with an embedding function | `SequenceMajorityVoting`, `SequenceMaximumSimilarity` | The choice uses the answers of one item only. |
+| Yes, with an embedding function and `by="source"` | `RASA` | It keeps one reliability for each worker name. |
+| No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER`, `WeightedWordVote` | They keep one accuracy, weight or rank for each source index of the caller. |
 
 By default, `accuracies[i]` of `BayesROVER`, `DawidSkeneROVER` and `AgreementROVER` belongs to the source at index i of the caller. Index i is a position in the list, and in CrowdSpeech position i is a different worker on each item. With `by="source"`, the key of a source is `Hypothesis.source`, which `read_crowd` sets to the worker. The accuracy of a worker is counted over all items of that worker, and the items may have different numbers of workers. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. A worker name is therefore the key of the models, and the index is the case where the observers are fixed systems.
 
@@ -76,7 +78,7 @@ Word error rate in percent, mean over recordings. All numbers are in `docs/data/
 | RASA (published) | 7.50 | 14.21 | 8.60 | 15.67 |
 | HRRASA (published) | 7.45 | 14.20 | 8.59 | 15.66 |
 
-RASA and HRRASA are published methods that choose one worker answer for each item. RASA (reliability-aware sequence aggregation) embeds each answer and estimates one reliability for each worker. It takes the answer closest to the weighted mean embedding. HRRASA also uses a local reliability, from the distance of an answer to the other answers of the item (Pavlichenko et al. 2021, section 6.1).
+RASA and HRRASA are published methods that choose one worker answer for each item. RASA (reliability-aware sequence aggregation) embeds each answer and estimates one reliability for each worker. It takes the answer closest to the weighted mean embedding. pyrover has the class [RASA](../algorithms/RASA.md). HRRASA also uses a local reliability, from the distance of an answer to the other answers of the item (Pavlichenko et al. 2021, section 6.1).
 
 Published numbers: Table 4 of Pavlichenko et al. 2021, page 9. Each split has the recordings and answers of Table 2: 2703 and 18921 (dev-clean), 2864 and 20048 (dev-other), 2620 and 18340 (test-clean), 2939 and 20573 (test-other). No reference is empty after normalisation.
 
@@ -198,6 +200,55 @@ Reading of the tables:
 - The prior changes the mean by at most 0.08 point over k from 0 to 100 for `DawidSkeneROVER` and `AgreementROVER`. A large k gives all workers nearly the same accuracy, which is a plain vote, so the word error rate rises with k. The cross-fitted `BayesROVER` has its lowest value at k = 1 and its highest at k = 100.
 - Time of the fit and the vote on one split: `DawidSkeneROVER` 12 to 14 seconds, `AgreementROVER` 65 to 118 seconds. The vote of `BayesROVER` takes 6 seconds, and its fit on dev-clean takes 5 seconds.
 
+## Embedding classes
+
+Three classes choose one answer by its embedding: [SequenceMajorityVoting](../algorithms/SequenceMajorityVoting.md), [SequenceMaximumSimilarity](../algorithms/SequenceMaximumSimilarity.md) and [RASA](../algorithms/RASA.md). `RASA` runs with `by="source"` and its default settings. It fits on the answers of the split that it votes on, with no reference.
+
+The embedding of this run is the count of the pairs of neighbouring characters in an answer, scaled to the length 1. It has 29 symbols: the 26 letters, the space, the apostrophe and one symbol for every other character. It needs no model. The published RASA row uses the RoBERTa encoder (Pavlichenko et al. 2021, p. 8), so the two RASA rows differ in the embedding and do not compare the implementations. The embedding is a choice of pyrover, made before the run. No other embedding was tried.
+
+Word error rate in percent, mean over recordings:
+
+| Embedding class | dev-clean | dev-other | test-clean | test-other |
+| :--- | ---: | ---: | ---: | ---: |
+| `SequenceMajorityVoting` | 7.17 | 13.92 | 8.01 | 14.08 |
+| `SequenceMaximumSimilarity` | 7.17 | 13.92 | 8.01 | 14.08 |
+| `RASA(by="source")` | 7.34 | 13.67 | 8.18 | 15.14 |
+| RASA (published) | 7.50 | 14.21 | 8.60 | 15.67 |
+
+Difference of the pooled word error rate to `ROVER()`, in points, with the 95 % paired bootstrap interval over recordings (B = 2000, seed 0). A negative value means fewer errors than `ROVER()`.
+
+| Embedding class | dev-clean | dev-other | test-clean | test-other |
+| :--- | ---: | ---: | ---: | ---: |
+| `SequenceMajorityVoting` | +0.37 [+0.16, +0.58] | +0.25 [-0.08, +0.57] | +0.40 [+0.17, +0.61] | +0.10 [-0.20, +0.41] |
+| `SequenceMaximumSimilarity` | +0.37 [+0.16, +0.58] | +0.25 [-0.08, +0.57] | +0.40 [+0.17, +0.61] | +0.10 [-0.20, +0.41] |
+| `RASA(by="source")` | +0.62 [+0.32, +0.90] | +0.34 [-0.04, +0.74] | +0.68 [+0.40, +0.96] | +1.27 [+0.85, +1.72] |
+
+The same difference to `SequenceMajorityVoting`, which is `RASA` with equal reliabilities:
+
+| Embedding class | dev-clean | dev-other | test-clean | test-other |
+| :--- | ---: | ---: | ---: | ---: |
+| `SequenceMaximumSimilarity` | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] | +0.00 [+0.00, +0.00] |
+| `RASA(by="source")` | +0.24 [-0.02, +0.53] | +0.10 [-0.20, +0.42] | +0.28 [+0.03, +0.55] | +1.17 [+0.80, +1.60] |
+
+The iteration of `RASA` [collapses](../algorithms/RASA.md#the-iteration-collapses) onto single workers. The table counts the workers whose summed squared distance is at the floor of 1e-5:
+
+| RASA | dev-clean | dev-other | test-clean | test-other |
+| :--- | ---: | ---: | ---: | ---: |
+| Rounds | 153 | 130 | 108 | 151 |
+| Workers at the floor | 75 | 72 | 66 | 121 |
+| Their answers | 517 | 340 | 446 | 445 |
+| Recordings with one of them | 504 | 333 | 432 | 431 |
+
+Reading of the tables:
+
+- Pooled word error rate: every embedding class is above `ROVER()` on all four splits. The interval of `RASA` is above 0 on dev-clean, test-clean and test-other, and it holds 0 on dev-other. The intervals of the two other classes are above 0 on dev-clean and test-clean, and hold 0 on dev-other and test-other.
+- Mean over recordings: every embedding class is above `ROVER()` on all four splits, with one exception. On dev-other, `RASA` has 13.67 and `ROVER()` has 13.69. No interval of the mean is computed.
+- The learned reliabilities do not lower the pooled rate with this embedding. Against `SequenceMajorityVoting`, the pooled rate of `RASA` is higher on all four splits. The interval is above 0 on test-clean and test-other, and it holds 0 on dev-clean and dev-other. The mean of `RASA` is higher on dev-clean, test-clean and test-other, and lower on dev-other (13.67 against 13.92).
+- `SequenceMajorityVoting` and `SequenceMaximumSimilarity` choose the same answers, because all vectors have the length 1. See [the reason](../algorithms/SequenceMaximumSimilarity.md#example).
+- The mean of `RASA` is below that of the published row on all four splits. The encoder is another one, so this says nothing about the method.
+- The workers at the floor gave 3.7 to 6.9 answers each on average. They decide 12 to 19 percent of the recordings.
+- `RASA` takes 89 to 129 seconds for the embedding, the fit and the choice on one split. The two other classes take 27 to 42 seconds. The machine was under load.
+
 ## Reproduce
 
 Use the Zenodo files. The Hugging Face copy of the set reads the dev-clean file for dev-other. Download the eight files of the Zenodo record 5574585 (`crowdspeech-<split>-crowd.tsv` and `crowdspeech-<split>-gt.txt` for the four splits) into one folder, then run:
@@ -206,7 +257,7 @@ Use the Zenodo files. The Hugging Face copy of the set reads the dev-clean file 
 python bench/crowd.py --data DIR
 ```
 
-The command prints the counts of recordings and answers, then the table, and writes `docs/data/crowd.json`. Use `--splits dev-clean` to run one split and `--classes ROVER,MBRSelect` to run some classes. `CharROVER` takes about one minute for each split. The worker-keyed classes and the prior sweep follow; `--skip-workers` leaves them out, and `--workers-only` adds them to the splits of an existing `--out` file.
+The command prints the counts of recordings and answers, then the table, and writes `docs/data/crowd.json`. Use `--splits dev-clean` to run one split and `--classes ROVER,MBRSelect` to run some classes. `CharROVER` takes about one minute for each split. The embedding classes, the worker-keyed classes and the prior sweep follow; `--skip-workers` leaves out the last two. `--embeddings-only` and `--workers-only` add one part to the splits of an existing `--out` file.
 
 The bootstrap seed is 0. After normalisation, 11 answers in dev-clean, 10 in dev-other, 1 in test-clean and 4 in test-other are empty. They enter the vote as empty hypotheses.
 

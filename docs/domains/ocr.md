@@ -45,22 +45,29 @@ print(TwoLevelROVER()(["the 1ong road", "the long r0ad", "the long road"]))   # 
 
 ## Rank weights
 
-Preiss (2022) ranks the engines on a validation set. In the word vote called WeightedWordVote, "the predictions of the best performing base learner are then weighted with k points, those of the second best performing base learner with k-1 and so on until the prediction of the worst base learner is weighted with only 1" (section 4.3.3, printed pp. 15 and 16). The weights of all equal predictions add up, and the highest sum wins.
+Preiß (2022) ranks the engines on a validation set. The best of k engines gives k points, the second k - 1 and the last 1 (section 4.3.3, printed pp. 15 and 16). The thesis has two votes with these points.
 
-In pyrover, the same rule is `weights`. Rank the engines on the validation lines, put them in that order, and give the weights k, k - 1, ..., 1:
+**Whole predictions.** `WeightedWordVote` adds the points of all equal predictions, and the prediction with the most points wins. The output is always the text of one engine. Use it for short texts, such as one word or one number. See [WeightedWordVote](../algorithms/WeightedWordVote.md).
+
+```python
+from pyrover import WeightedWordVote
+
+engines = ["x", "y", "x", "y", "y"]                  # engine 0 is the best on the validation lines
+print(WeightedWordVote([0, 1, 2, 3, 4])(engines))    # x
+```
+
+**Characters.** For WeightedCharVote, the thesis brings all predictions to the same length "with the appending of blanks. Then, for each position of the character level, the weighted voting just described takes place" (printed p. 16). pyrover does not have this vote. A `ROVER` on characters with the same points as `weights` is close to it, with one difference: the engine aligns the strings, so one missing character does not move all the later ones to another position.
 
 ```python
 from pyrover import ROVER
 
-engines = ["x", "y", "x", "y", "y"]       # engine 0 is the best on the validation lines
-k = len(engines)
-plain = ROVER(tokenizer=list, detokenizer="".join)
+lines = ["the 1ong road", "th long road", "the long r0ad", "the long road"]  # the best engine first
+k = len(lines)
 ranked = ROVER(tokenizer=list, detokenizer="".join, weights=[k - i for i in range(k)])
-print(plain(engines))    # y
-print(ranked(engines))   # x
+print(ranked(lines))   # the long road
 ```
 
-The weights of x are 5 + 3 = 8, and those of y are 4 + 2 + 1 = 7. The thesis applies the rule to the whole prediction and, as WeightedCharVote, to each character after the predictions are padded with spaces to the same length. In pyrover the engine aligns the strings, so no padding is needed. The simulation below does not measure this recipe.
+The simulation below measures neither of the two.
 
 ## NaiveBayesROVER
 
@@ -232,4 +239,4 @@ Per seed:
 
 ## Sources
 
-Key `boschetti2009`: Boschetti et al. (2009), the naive Bayes vote. Key `preiss2022`: Preiss (2022), the rank weights. Key `wemhoener2013`, `rice1996`, `isri_vote` and `correia2022`: the character vote, the region vote and the two-level vote, in [CharROVER](../algorithms/CharROVER.md), [ISRIVote](../algorithms/ISRIVote.md) and [TwoLevelROVER](../algorithms/TwoLevelROVER.md). See [sources](../sources.md).
+Key `boschetti2009`: Boschetti et al. (2009), the naive Bayes vote. Key `preiss2022`: Preiß (2022), the rank weights. Key `wemhoener2013`, `rice1996`, `isri_vote` and `correia2022`: the character vote, the region vote and the two-level vote, in [CharROVER](../algorithms/CharROVER.md), [ISRIVote](../algorithms/ISRIVote.md) and [TwoLevelROVER](../algorithms/TwoLevelROVER.md). See [sources](../sources.md).

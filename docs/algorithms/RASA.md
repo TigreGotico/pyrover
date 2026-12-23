@@ -1,0 +1,156 @@
+# RASA
+
+`RASA` (Reliability Aware Sequence Aggregation) returns the source whose embedding is closest to a weighted mean embedding. The weight of a source is its reliability. The class learns the reliabilities from many items, without references. The caller gives the embedding function. The class builds no network and changes no word.
+
+## Algorithm
+
+Li and Fukumoto (2019), section 3.3, p. 26: "Both SMV and SMS do not consider the worker reliability." The steps are: encode the answers, estimate "the embeddings of the true answers considering worker reliability", and for each question extract "a worker answer which is most similar with the embeddings of the estimated true answer" (pp. 26 and 27). SMV is [SequenceMajorityVoting](SequenceMajorityVoting.md) and SMS is [SequenceMaximumSimilarity](SequenceMaximumSimilarity.md).
+
+P. 27: "We define the worker reliability as β. The method iteratively estimates β_k and ê_i until convergence". The equations, read from the page image:
+
+```
+beta_k  = chi2_(alpha/2, |V_k|) / sum over the questions i of worker k of ( e(a_i^k) - e_hat_i )^2
+e_hat_i = sum_k beta_k * e(a_i^k) / sum_k beta_k
+```
+
+a_i^k is the answer of worker k to question i, e is the encoder, and |V_k| is the number of answers of worker k. The square is the squared Euclidean distance of two vectors. P. 27: "the significance level α is set as 0.05 empirically. We initialize ê_i by using the SMV approach."
+
+## Steps in pyrover
+
+`fit(hyps_list)` takes one list of sources for each item. It needs no references.
+
+1. `embed` maps each source of each item to a vector. The tokenizer and the normalizer run first.
+2. The first estimate of each item is the mean of its vectors.
+3. The reliability of each source is the equation of beta. The sum of the squared distances is at least `floor`.
+4. The estimate of each item is the mean of its vectors, weighted by the reliabilities.
+5. Steps 3 and 4 repeat. They stop when the squared change of the estimates, summed over all items, is at most `tol`, or after `max_iter` rounds. This is the stop rule of the code of the authors.
+
+`combine` computes the weighted mean of one item with the learned reliabilities, and the score of a source is the cosine between its vector and that mean. For an item of the fit, this is the last estimate. The sums use `math.fsum`, so the order of the items and of the sources does not change the reliabilities.
+
+After `fit`, `reliabilities` holds the values, `iterations` is the number of rounds, and `converged` is `True` when the loop stopped because of `tol`. `fit` returns the object, and a second `fit` replaces the values.
+
+- An item with one answer counts in |V_k| and adds the distance 0. The paper has no rule for it.
+- A zero vector has the cosine 0.0 with every vector.
+- Ties go to the source with the higher `Hypothesis.weight`, then to the first source in the order of the caller. The `weight` has no other effect.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
+| `reliabilities` | `None` | One number greater than 0 for each source. With `by="source"`, a mapping from a source name to a number. With `None`, call `fit` before `combine`. |
+| `by` | `"index"` | `"index"`: the key of a source is its index in the list of the caller, and every item has the same number of sources. `"source"`: the key is `Hypothesis.source`. |
+| `default` | `None` | With `by="source"`, the reliability of a name that `reliabilities` lacks. `fit` sets it. With `None`, such a name raises `ValueError`. |
+| `alpha` | 0.05 | The significance level of the quantile, between 0 and 1. |
+| `max_iter` | 1000 | The largest number of rounds. An integer of at least 1. |
+| `tol` | 1e-7 | The summed squared change that stops the loop. A finite number of at least 0. |
+| `floor` | 1e-5 | The smallest sum of squared distances of a source. A number greater than 0. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+The class takes no `weights`: "the reliabilities are the weights". The paper estimates one reliability for each worker, so crowd answers need `by="source"`. With `by="source"`, items may have different numbers of sources, and two sources of one item with the same name raise `ValueError`.
+
+The paper has no rule for a worker that the fit did not see. `default` is a choice of pyrover: the equation of beta for one source that gave all the answers of the fit. It has the same role as the pooled accuracy of [BayesROVER](BayesROVER.md#worker-key).
+
+`tol` and `floor` are squared distances, so their effect depends on the scale of the embedding. The defaults fit vectors with a length of about 1.
+
+## Example
+
+Worker w3 is careless. The last item has two answers, and the one of w3 comes first.
+
+```python
+from pyrover import RASA, Hypothesis, SequenceMajorityVoting
+
+def item(*pairs):
+    return [Hypothesis.of(text, source=worker) for worker, text in (p.split(":") for p in pairs)]
+
+def letters(hypothesis):
+    text = " ".join(t.value for t in hypothesis.tokens)
+    return [text.count(c) for c in " abcdefghijklmnopqrstuvwxyz"]
+
+items = [
+    item("w1:the red cup", "w2:the red cup", "w3:a bad cap"),
+    item("w1:go to the shop", "w3:goat a chop", "w4:go to the shops"),
+    item("w2:rain all day", "w3:ran old bay", "w4:rain all day"),
+    item("w3:he said dawn", "w1:we sat down"),
+]
+rasa = RASA(letters, by="source").fit(items)
+print(rasa(items[3]))                              # we sat down
+print(SequenceMajorityVoting(letters)(items[3]))   # he said dawn
+```
+
+With two answers, neither one has a majority, and the cosine to the plain mean is higher for the longer vector. The reliabilities come from all four items.
+
+## The iteration collapses
+
+An estimate moves toward the source with the highest reliability. The distance of that source then gets smaller, so its reliability gets larger, and the estimate moves again. Without a floor, the distance goes to 0 and the reliability has no bound. The paper does not mention this. The code of the authors has no floor either: its limits are the stop rule and 1,000 rounds. It has a rule for one case only: when the signed sum of all the differences of a worker is 0, the reliability of the worker is 1. A worker whose answers equal the estimates is such a case. So is a worker whose differences cancel, at any distance. pyrover does not have this rule. It uses the floor of Crowd-Kit, 1e-5, on the sum of the squares. A worker with the distance 0 then has the reliability quantile / `floor`, which is about 5e5 for one answer.
+
+Question 1 has the answers (1, 0) of w1, (0.8, 0.6) of w2 and (0, 1) of w3. Question 2 has (0, 1) of w1 and (0.6, 0.8) of w2.
+
+```python
+from pyrover import RASA, Hypothesis
+
+vectors = {"a": (1, 0), "b": (0.8, 0.6), "c": (0, 1), "d": (0.6, 0.8)}
+answers = [{"w1": "a", "w2": "b", "w3": "c"}, {"w1": "c", "w2": "d"}]
+items = [[Hypothesis.of(text, source=worker) for worker, text in answer.items()] for answer in answers]
+for max_iter in (1, 2, 3, 1000):
+    rasa = RASA(lambda h: vectors[h.tokens[0].value], by="source", max_iter=max_iter).fit(items)
+    print(rasa.iterations, rasa.converged, [round(r, 2) for r in rasa.reliabilities.values()])
+# 1 False [13.55, 51.08, 8.7]
+# 2 False [12.21, 295.52, 6.56]
+# 3 False [9.77, 7905.35, 6.3]
+# 5 True [9.22, 737775.89, 6.28]
+```
+
+By hand for round 1: the means are (0.6, 0.5333) and (0.3, 0.9). The summed squared distances are 0.5444 for w1, 0.1444 for w2 and 0.5778 for w3. The quantile is 7.3778 for the two answers of w1 and w2, and 5.0239 for the one answer of w3. The last value of w2 is 7.3778 / 1e-5. At that point w2 decides alone each item that it answered.
+
+A small `max_iter` stops the loop before the collapse. That is another method than the "until convergence" of the paper.
+
+## The tail of the quantile
+
+The paper writes chi2_(alpha/2, |V_k|) and does not say which tail it means. pyrover uses the value of the code of the authors, `chi2.isf(q=0.025, df=nw)`: the number that a chi-square variable exceeds with the probability alpha/2. This is the large quantile.
+
+The paper adapts CATD (Li et al. 2014), and CATD uses the small quantile. Its Eq. 7 (p. 430) has the same form, and Table 5 (p. 429) gives the upper bound 3.9498 for 2 claims with the variance 0.1. That is 2 * 0.1 / 0.0506, and 0.0506 is the 0.025 quantile. CATD does this to lower the weight of a source with few claims: such a source "may have a real variance that is much bigger than the sample variance, and therefore, should not be assigned a high weight" (p. 430).
+
+The large quantile does the opposite. The table has the quantile for one answer, which is the reliability at a mean squared distance of 1:
+
+| Answers n | Large quantile / n (pyrover, code of the authors) | Small quantile / n (CATD) |
+| ---: | ---: | ---: |
+| 1 | 5.02 | 0.00098 |
+| 2 | 3.69 | 0.025 |
+| 10 | 2.05 | 0.32 |
+| 100 | 1.30 | 0.74 |
+
+At the same mean distance, a worker with one answer has 3.9 times the reliability of a worker with 100 answers. With the small quantile it has 0.0013 times. When all sources answer the same number of items, the two quantiles give the same choices, except for the effect of `floor`.
+
+In this example, x and y agree on item 1, and n gave only one answer. x and y disagree on three other items.
+
+```python
+from pyrover import RASA, Hypothesis, SequenceMajorityVoting
+
+vectors = {"yes": (1, 0), "no": (0, 1), "left": (2, 0), "right": (0, 2)}
+embed = lambda h: vectors[h.tokens[0].value]
+answers = [{"x": "yes", "y": "yes", "n": "no"}] + [{"x": "left", "y": "right"}] * 3
+items = [[Hypothesis.of(text, source=worker) for worker, text in answer.items()] for answer in answers]
+rasa = RASA(embed, by="source", max_iter=1).fit(items)
+print({w: round(r, 2) for w, r in rasa.reliabilities.items()})   # {'n': 5.65, 'x': 1.79, 'y': 1.79}
+print(rasa(items[0]), SequenceMajorityVoting(embed)(items[0]))   # no yes
+```
+
+One round is enough for n to win against two workers that agree. With the small quantile, the reliabilities of the same round are 0.0011 for n and 0.078 for x and y, and the output is "yes".
+
+## Results
+
+On the four splits of CrowdSpeech, with counts of character pairs as the embedding and `by="source"`, the pooled word error rate of the class is higher than that of `ROVER()` on all four splits, by +0.34 to +1.27 points. The 95 % interval is above 0 on dev-clean, test-clean and test-other, and holds 0 on dev-other. The mean over recordings gives the same order on three splits. On dev-other the mean of the class is lower: 13.67 against 13.69 for `ROVER()` and 13.92 for `SequenceMajorityVoting`. No interval of the mean is computed. Against [SequenceMajorityVoting](SequenceMajorityVoting.md), which is the same choice with equal reliabilities, the pooled rate is higher on all four splits. The interval is above 0 on test-clean and test-other, and holds 0 on dev-clean and dev-other. A neural encoder is not measured. The tables are in [Embedding classes](../domains/crowd.md#embedding-classes).
+
+## Limits
+
+- The estimate starts from the plain mean, so a group of weak sources that agree can get high reliabilities. The paper says it (p. 27): "RASA thus may strengthen the answer by a low-quality worker."
+- In an item with one collapsed source, the output is the answer of that source. Read `reliabilities`: a value near quantile / `floor` is a collapsed source.
+- `fit` drops a coordinate only when it is 0 in every vector of the item. The time grows with the coordinates that are left and with the number of rounds, so a dense encoder is slow. The fits of CrowdSpeech need [108 to 153 rounds](../domains/crowd.md#embedding-classes).
+- A worker with few answers collapses with little evidence, because few distances have to get small.
+- The quality of the choice depends on the embedding function. The class has none, and `combine` calls it again for the items of the fit.
+- HRRASA adds a local reliability to RASA. pyrover does not have it: no open copy of its paper was found.
+
+## Source
+
+Key `li2019`: Li and Fukumoto 2019, section 3.3, pp. 26 and 27, and the code of the authors for the quantile and the stop rule. Key `li2014`: Li et al. 2014, Eq. 5 and Table 5 (p. 429) and Eq. 7 (p. 430). Key `crowdkit_rasa`: Crowd-Kit, for the floor. pyrover copies no code from either program. See [sources](../sources.md).

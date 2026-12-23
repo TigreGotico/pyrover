@@ -42,7 +42,9 @@ ARGUMENTS = {
     "WeightedROVER": ([1, 1],),
     "AcousticROVER": (lambda candidate: {},),
     "LMROVER": (pyrover.ArpaLM({("a",): -1.0}, {}, 1),),
-    "EmbeddingSelect": (lambda text: [1.0],),
+    "SequenceMajorityVoting": (lambda text: [1.0],),
+    "SequenceMaximumSimilarity": (lambda text: [1.0],),
+    "RASA": (lambda text: [1.0],),
 }
 
 

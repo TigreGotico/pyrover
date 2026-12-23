@@ -102,14 +102,17 @@ from pyrover.rover import (
     WeightedROVER,
 )
 from pyrover.selection import (
+    RASA,
     ConfidenceSelect,
-    EmbeddingSelect,
     HybridSelect,
     MajoritySelect,
     MBRSelect,
     OracleSelect,
     Select,
     Selection,
+    SequenceMajorityVoting,
+    SequenceMaximumSimilarity,
+    WeightedWordVote,
 )
 from pyrover.settings import describe
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
@@ -167,7 +170,10 @@ def catalogue() -> dict[str, str]:
         "MBRSelect": "xu2011",
         "ConfidenceSelect": "original",
         "MajoritySelect": "wang2022",
-        "EmbeddingSelect": "li2019",
+        "WeightedWordVote": "preiss2022",
+        "SequenceMajorityVoting": "li2019",
+        "SequenceMaximumSimilarity": "li2019",
+        "RASA": "li2019",
         "OracleSelect": "original",
         "HybridSelect": "original",
         "IntervalVote": "original",
@@ -231,7 +237,10 @@ __all__ = [
     "AvgConfidenceROVER",
     "Candidate",
     "ConfidenceSelect",
-    "EmbeddingSelect",
+    "WeightedWordVote",
+    "SequenceMajorityVoting",
+    "SequenceMaximumSimilarity",
+    "RASA",
     "HybridSelect",
     "MajoritySelect",
     "MBRSelect",
