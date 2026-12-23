@@ -5,6 +5,7 @@ The script writes docs/data/iterative.json and prints the table of docs/algorith
 """
 from __future__ import annotations
 
+import argparse
 import random
 
 from pyrover import Hypothesis, IterativeAligner, ProgressiveAligner
@@ -49,5 +50,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("iterative", {kind: dict(zip(SETTINGS, zip(*map(changes, items)))) for kind, items in cases().items()})
     report(tables(load("iterative")))

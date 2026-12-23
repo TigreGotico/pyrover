@@ -74,7 +74,7 @@ The first source has the accuracy 0.929 on digits and 0.554 on other words, the 
 
 ## Simulation
 
-Two kinds of word, digits and letters, one word for each slot. Three sources: A is right on 0.95 of the digits and 0.55 of the letters, B on 0.55 and 0.95, C on 0.75 and 0.75. Each seed has 100 development items for `fit` and 100 test items of 20 words. WER in percent, pooled over 5 seeds (10 000 test words), with 95 % intervals of the paired bootstrap (2000 samples). The classes: `digit` (the value is made of digits). `bench/class_aware.py` writes the numbers to `docs/data/class-aware.json` and prints the table. The generator is in `tests/helpers.py`, and it draws each word from 100 numbers or 100 letter words.
+Two kinds of word, digits and letters, one word for each slot. Three sources: A is right on 0.95 of the digits and 0.55 of the letters, B on 0.55 and 0.95, C on 0.75 and 0.75. Each seed has 100 development items for `fit` and 100 test items of 20 words. WER in percent, pooled over 5 seeds (10 000 test words), with 95 % intervals of the paired bootstrap (2000 samples). The classes: `digit` (the value is made of digits). `bench/class_aware.py` writes the numbers to `docs/data/class-aware.json` and prints the table. The generator is in `bench/generators.py`, and it draws each word from 100 numbers or 100 letter words.
 
 ![ClassAwareROVER has a WER of 3.15 %, against 7.89 % for ROVER and 9.73 % for BayesROVER. The 95 % intervals do not overlap.](../img/class-aware.png)
 

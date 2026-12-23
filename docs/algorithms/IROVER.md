@@ -142,7 +142,7 @@ The item "f f f" has no disagreement, so it does not train. The other 8 items ea
 
 ## Simulation
 
-`bench/irover.py` writes the numbers to `docs/data/irover.json` and prints the tables. The generator is in `tests/test_irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples and alpha 0.025, so they are 95 % intervals.
+`bench/irover.py` writes the numbers to `docs/data/irover.json` and prints the tables. The generator is in `bench/irover.py`. The sources are made with `pyrover.sim`: 40 words, items of 15 words, 5 sources. The classifier trains on 200 items and the test uses 200 other items (3000 words). Each row of a table has fixed seeds. The intervals come from `paired_bootstrap` with 1000 samples and alpha 0.025, so they are 95 % intervals.
 
 **Informative confidence.** Sources with the substitution rates 0.12, 0.15, 0.18, 0.20 and 0.25. The confidence is `"informative"`.
 

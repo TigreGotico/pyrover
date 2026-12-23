@@ -7,6 +7,7 @@ Run: python bench/report_classes.py            prints each table and its page
 """
 from __future__ import annotations
 
+import argparse
 import json
 
 from main_comparisons import collect
@@ -570,6 +571,7 @@ def planned() -> dict[tuple[str, str], list[str]]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     pages = tables(load(), crowd_lm())
     for page, texts in [*pages.items(), *measured(result("tags"), result("speakers")).items()]:
         print(f"## {page}\n\n" + "\n\n".join(texts) + "\n")

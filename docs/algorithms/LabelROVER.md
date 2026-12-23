@@ -93,7 +93,7 @@ On real tags, `PrecisionRecallROVER` had the lowest tag error rate of the four, 
 
 ## Simulation
 
-Three taggers over a tagset of 5 tags. Tagger 0 is right on 0.95 of the tokens with the true tag A or B, tagger 1 on C or D, and tagger 2 on E. On every other token a tagger is right in 0.6 of the cases. A wrong tag is one of the 4 other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_label_rover.py`.
+Three taggers over a tagset of 5 tags. Tagger 0 is right on 0.95 of the tokens with the true tag A or B, tagger 1 on C or D, and tagger 2 on E. On every other token a tagger is right in 0.6 of the cases. A wrong tag is one of the 4 other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/labels.py`.
 
 ![PrecisionRecallROVER has the lowest mean error rate, 9.90 % against 12.82 % for LabelROVER, and its 95 % interval is below 0 in every seed. The interval of TagPrecisionROVER is above 0 in one seed.](../img/label-rover.png)
 

@@ -4,6 +4,7 @@ Run: python bench/report_public.py            prints the tables
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -99,5 +100,6 @@ def split_merge_table(sets: dict) -> str:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     for title, text in (tables(load()) | {"split and merge": split_merge_table(load())}).items():
         print(f"## {title}\n\n{text}\n")

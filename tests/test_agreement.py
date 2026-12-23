@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import itertools
 import os
 import random
@@ -12,11 +11,14 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, AgreementROVER, OneCoinROVER, Hypothesis, Protect, edit_counts
+from pyrover import AgreementROVER, Hypothesis, Protect
 from pyrover.reliability import ReliabilityVoter
 from pyrover.bootstrap import paired_bootstrap
 
-from helpers import bench, close, make_items
+from helpers import bench, close
+
+_generators = bench("generators")
+make_items = _generators.make_items
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -130,7 +132,8 @@ def test_the_accuracies_follow_the_sources_in_any_order():
         assert permuted.accuracies == tuple(base.accuracies[i] for i in order)
 
 
-ACCURACIES = (0.95, 0.85, 0.7, 0.7, 0.6)
+_agreement = bench("agreement")
+ACCURACIES, pooled = _agreement.ACCURACIES, _agreement.pooled
 
 
 def test_the_order_of_the_accuracies_is_recovered_without_references():
@@ -142,25 +145,6 @@ def test_the_order_of_the_accuracies_is_recovered_without_references():
     assert recovered == 20
     page = (ROOT / "docs" / "algorithms" / "AgreementROVER.md").read_text(encoding="utf-8")
     assert f"the accuracies come out in the right order in {recovered} of 20 seeds" in page
-
-
-@functools.lru_cache(maxsize=None)
-def pooled(correlation, seeds=range(5)):
-    """Dev part fits, test part scores; one (words, errors) pair per test item, pooled over the seeds."""
-    counts = {"ROVER": [], "AgreementROVER": [], "OneCoinROVER": []}
-    fitted = []
-    for seed in seeds:
-        data = make_items(ACCURACIES, seed, items=200, correlation=correlation)
-        dev, test = data[:100], data[100:]
-        engines = {
-            "ROVER": ROVER(),
-            "AgreementROVER": AgreementROVER().fit([s for _, s in dev]),
-            "OneCoinROVER": OneCoinROVER().fit([s for _, s in dev]),
-        }
-        fitted.append(engines["AgreementROVER"].accuracies)
-        for name, engine in engines.items():
-            counts[name] += [(len(ref), edit_counts(ref, engine.combine(s).text.split()).errors) for ref, s in test]
-    return counts, fitted
 
 
 def difference(counts, name, base):
@@ -192,8 +176,8 @@ def test_the_simulation_gives_the_result_file():
 
 SCRIPT = f"""
 import sys
-sys.path.insert(0, {str(ROOT / 'tests')!r})
-from helpers import make_items
+sys.path.insert(0, {str(ROOT / 'bench')!r})
+from generators import make_items
 from pyrover import AgreementROVER
 data = make_items({ACCURACIES!r}, 3, items=20)
 rover = AgreementROVER().fit([s for _, s in data])

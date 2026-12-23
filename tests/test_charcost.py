@@ -12,7 +12,7 @@ from test_order import member_order_rows, permutations_of
 
 GOLDEN = [
     json.loads(line)
-    for line in (Path(__file__).parent / "data" / "golden_weighted_crowdkit.jsonl").read_text().splitlines()
+    for line in (Path(__file__).parent.parent / "bench" / "golden_weighted_crowdkit.jsonl").read_text().splitlines()
 ]
 
 

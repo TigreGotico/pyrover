@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import itertools
 import os
 import random
@@ -750,21 +749,8 @@ def test_output_is_identical_for_two_hash_seeds():
 # --- simulation -------------------------------------------------------------------------------------------------
 
 
-def reference_with_overlap(rng, length=600, labels=4, interject=0.75):
-    """Turns of one speaker at a time, and inside some turns a short stretch of another speaker."""
-    rows, t, last = [], 0, None
-    while t < length:
-        t += rng.choice([0, 0, 0, 2, 5])
-        d = min(rng.randint(8, 40), length - t)
-        if d < 1:
-            break
-        lab = rng.choice([x for x in range(labels) if x != last])
-        rows.append((t, t + d, lab, "turn"))
-        if d >= 12 and rng.random() < interject:
-            start = t + rng.randint(2, d // 2)
-            rows.append((start, min(start + rng.randint(3, 8), t + d - 1), rng.choice([x for x in range(labels) if x != lab]), "talk"))
-        t, last = t + d, lab
-    return rows
+_generators = bench("generators")
+overlap_item = _generators.overlap_item
 
 
 def overlap_share(rows):
@@ -777,75 +763,12 @@ def overlap_share(rows):
     return both / speech
 
 
-def union_rows(rows):
-    """Merge the overlapping or touching stretches of each label."""
-    by = {}
-    for a, b, lab in rows:
-        by.setdefault(lab, []).append([a, b])
-    out = []
-    for lab, items in by.items():
-        items.sort()
-        merged = [items[0]]
-        for a, b in items[1:]:
-            if a <= merged[-1][1]:
-                merged[-1][1] = max(merged[-1][1], b)
-            else:
-                merged.append([a, b])
-        out += [(a, b, lab) for a, b in merged]
-    return sorted(out)
-
-
-def noisy_overlap_source(rng, reference, name, keep_overlap, labels=4, jitter=3, confuse=0.12, miss=0.06, alarm=0.25):
-    names = [f"{name}{k}" for k in range(labels)]
-    rng.shuffle(names)
-    rows = []
-    for a, b, lab, kind in reference:
-        if kind == "talk" and (keep_overlap == 0 or rng.random() > keep_overlap):
-            continue
-        a2, b2 = a + rng.randint(-jitter, jitter), b + rng.randint(-jitter, jitter)
-        if b2 <= a2 or rng.random() < miss:
-            continue
-        if rng.random() < confuse:
-            lab = rng.choice([x for x in range(labels) if x != lab])
-        rows.append((a2, b2, names[lab]))
-        if rng.random() < alarm:
-            s = rng.randint(0, 560)
-            rows.append((s, s + rng.randint(2, 8), names[rng.randrange(labels)]))
-    return union_rows([(max(a, 0), b, lab) for a, b, lab in rows])
-
-
-# sources 0 to 2 keep about 60 % of the overlapping stretches, sources 3 and 4 never have overlap
-KEEP = [0.6, 0.6, 0.6, 0, 0]
-
-
-def overlap_item(seed):
-    rng = random.Random(seed)
-    ref = reference_with_overlap(rng)
-    reference = L(*[(a, b, lab) for a, b, lab, _ in ref])
-    return ref, reference, [L(*noisy_overlap_source(rng, ref, f"s{j}_", KEEP[j])) for j in range(5)]
-
-
-def counts(e):
-    """Integer counts for the bootstrap, in units of 0.01 (the split of a region can give fractions of a unit)."""
-    return (round(100 * e.reference_time), round(100 * (e.missed + e.false_alarm + e.confusion)))
+_dover = bench("dover")
+study = _dover.study_doverlap
 
 
 SEEDS = range(5)
 ITEMS = 20
-
-
-@functools.lru_cache(maxsize=None)
-def study(seed):
-    """Per item: the counts of each source, of DOVER on the sources without overlap, and of DOVER-Lap with both ranks."""
-    rows = []
-    for item in range(ITEMS):
-        _, reference, sources = overlap_item(seed * 1000 + item)
-        dover = DOVER().combine([drop_overlap(s) for s in sources])
-        paper = DOVERLap().combine(sources)
-        centroid = DOVERLap(rank="centroid").combine(sources)
-        score = lambda out: counts(interval_error(reference, Labelling.of(out.intervals, overlap=True)))
-        rows.append(([counts(interval_error(reference, s)) for s in sources], score(dover), score(paper), score(centroid)))
-    return rows
 
 
 def rate(rows):

@@ -26,7 +26,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/metrics.py`, `pyrover/bootstrap.py`, `pyrover/diagnostics.py` | Edit counts and WER, intervals, source agreement |
 | `pyrover/io.py`, `pyrover/cli.py`, `pyrover/settings.py` | Readers and writers, the `pyrover` command, `describe` |
 | `pyrover/sim.py` | Synthetic sources for tests and measurements |
-| `bench/`, `docs/data/`, `docs/img/plot_results.py` | Measurement scripts, their result files, and the figures made from them. `tests/test_results.py` compares the docs with the files |
+| `bench/`, `docs/data/`, `docs/img/plot_results.py` | Measurement scripts, their result files, and the figures made from them. `tests/test_results.py` compares the docs with the files. Simulated data that several files use is in `bench/generators.py`. The tests import from `bench/`, and no file in `bench/` imports from `tests/` |
 | `docs/index.md` | All docs pages in reading order |
 | `docs/design.md` | The short list of promises to a user |
 | `docs/contract.md` | The architecture contract. Read it before you change any module |

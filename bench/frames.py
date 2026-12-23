@@ -7,6 +7,7 @@ come from the evaluation draw.
 """
 from __future__ import annotations
 
+import argparse
 import math
 import random
 
@@ -143,6 +144,7 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("frames", {draw: cells(draw) for draw in ("development", "evaluation")})
     data = load("frames")
     print("frame with the lowest mean WER on the development draw:", best_frame(data["development"]))

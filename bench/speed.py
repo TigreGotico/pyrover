@@ -1,6 +1,7 @@
 """Speed and memory of the alignment and the edit counts. Run: python bench/speed.py"""
 from __future__ import annotations
 
+import argparse
 import random
 import time
 import tracemalloc
@@ -84,6 +85,7 @@ def mb(peak):
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     print(f"ROVER, 5 sources of 30 tokens: {combines_per_second():.0f} combines per second")
     seconds, peak = measure(align_two_2000)
     print(f"align, 2 sources of 2,000 tokens, ZeroOne: {seconds:.2f} s, peak {mb(peak)}")

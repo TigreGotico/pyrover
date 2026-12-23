@@ -8,6 +8,7 @@ confusion l -> 1 on the same characters, from one random number for each charact
 Every rate below is a choice of this script. No OCR data is read."""
 from __future__ import annotations
 
+import argparse
 import random
 import re
 import sys
@@ -143,5 +144,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("ocr", {setting: [run(seed, setting) for seed in SEEDS] for setting in SETTINGS})
     report(tables(load("ocr")))

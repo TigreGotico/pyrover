@@ -5,6 +5,7 @@ The script writes docs/data/aligners.json and prints the tables of docs/aligners
 """
 from __future__ import annotations
 
+import argparse
 import random
 
 from pyrover import ROVER, IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, edit_counts
@@ -116,5 +117,6 @@ def tables(results: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("aligners", {setting: run(channel, names) for setting, (channel, names) in SETTINGS.items()})
     report(tables(load("aligners")))

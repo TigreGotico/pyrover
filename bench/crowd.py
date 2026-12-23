@@ -26,6 +26,8 @@ from pyrover import (
 from pyrover.io import read_crowd
 from pyrover.selection import Select, _chi2_isf
 
+from results import mean
+
 SPLITS = ("dev-clean", "dev-other", "test-clean", "test-other")
 B, ALPHA, SEED = 2000, 0.025, 0
 EXCLUDE = re.compile(r"(\s{2,})|([^\w' ]|^\s+|\s+$)")
@@ -89,7 +91,7 @@ def score(counts: list[tuple[int, int]]) -> tuple[float, float]:
     """The mean per-recording WER, and the pooled WER, both in percent. A recording with no reference word
     counts 0 when the output is empty and 1 for each output word otherwise."""
     per = [e / n if n else float(e > 0) for n, e in counts]
-    return 100 * sum(per) / len(per), 100 * sum(e for _, e in counts) / sum(n for n, _ in counts)
+    return 100 * mean(per), 100 * sum(e for _, e in counts) / sum(n for n, _ in counts)
 
 
 @functools.lru_cache(maxsize=None)
@@ -161,8 +163,8 @@ def worker_report(data: Path, splits: list[str]) -> dict:
             systems[WORKER_CLASSES[2]] = lambda: bayes
         for name, make in systems.items():
             counts, seconds = run_class(make, crowd, truth)
-            mean, pooled = score(counts)
-            cell = {"mean_wer": mean, "pooled_wer": pooled, "seconds": seconds}
+            mean_wer, pooled = score(counts)
+            cell = {"mean_wer": mean_wer, "pooled_wer": pooled, "seconds": seconds}
             for base, base_counts in baselines.items():
                 p = paired_bootstrap(counts, base_counts, B=B, alpha=ALPHA, seed=SEED)
                 cell[f"delta_pooled_vs_{base}"] = {"delta": 100 * p.delta, "low": 100 * p.low, "high": 100 * p.high}
@@ -236,8 +238,8 @@ def split_report(data: Path, split: str, names: list[str]) -> dict:
     empty_gt = sum(1 for v in truth.values() if not v)
     oracle = [(len(truth[n]), min(errors(truth[n], [t.value for t in h.tokens]) for h in hyps)) for n, hyps in crowd.items()]
     random_per = [
-        sum(e / len(truth[n]) if truth[n] else float(e > 0)
-            for e in (errors(truth[n], [t.value for t in h.tokens]) for h in hyps)) / len(hyps)
+        mean(e / len(truth[n]) if truth[n] else float(e > 0)
+             for e in (errors(truth[n], [t.value for t in h.tokens]) for h in hyps))
         for n, hyps in crowd.items()
     ]
     report = {
@@ -249,14 +251,14 @@ def split_report(data: Path, split: str, names: list[str]) -> dict:
         "alpha": ALPHA,
         "seed": SEED,
         "Oracle": dict(zip(("mean_wer", "pooled_wer"), score(oracle))),
-        "Random": {"mean_wer": 100 * sum(random_per) / len(random_per)},
+        "Random": {"mean_wer": 100 * mean(random_per)},
         "classes": {},
     }
     baseline, _ = run_class(CLASSES["ROVER"], crowd, truth)
     for name in names:
         counts, seconds = run_class(CLASSES[name], crowd, truth)
-        mean, pooled = score(counts)
-        cell = {"mean_wer": mean, "pooled_wer": pooled, "seconds": seconds}
+        mean_wer, pooled = score(counts)
+        cell = {"mean_wer": mean_wer, "pooled_wer": pooled, "seconds": seconds}
         if name != "ROVER":
             p = paired_bootstrap(counts, baseline, B=B, alpha=ALPHA, seed=SEED)
             cell["delta_pooled_vs_ROVER"] = {"delta": 100 * p.delta, "low": 100 * p.low, "high": 100 * p.high}

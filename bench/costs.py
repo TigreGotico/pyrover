@@ -1,6 +1,7 @@
 """Effect of CharCost and TimeCost against ZeroOne. Run: python bench/costs.py"""
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import string
@@ -12,7 +13,7 @@ from speed import sources
 from pyrover import CharCost, CrowdKitROVER, Hypothesis, TimeCost, Token, ZeroOne, edit_counts, paired_bootstrap
 from pyrover.sim import Channel, simulate
 
-GOLDEN = Path(__file__).parent.parent / "tests" / "data" / "golden_weighted_crowdkit.jsonl"
+GOLDEN = Path(__file__).parent / "golden_weighted_crowdkit.jsonl"
 OUT = Path(__file__).parent.parent / "docs" / "data" / "costs.json"
 CASES, SOURCES, LENGTH, VOCABULARY = 300, 5, 30, 500
 
@@ -153,6 +154,7 @@ def timed_seconds_long(cost):
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     total, changed = golden_changes()
     print(f"golden rows that change with CharCost: {len(changed)} of {total}: {changed}")
     print("variant, error rate, mean WER ZeroOne, mean WER CharCost, CharCost better, ZeroOne better")

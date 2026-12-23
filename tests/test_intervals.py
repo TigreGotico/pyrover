@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import itertools
 import os
 import random
@@ -605,23 +604,11 @@ def test_renaming_the_labels_of_a_source_keeps_the_output(seed, order):
 # --- simulation -------------------------------------------------------------------------------------------------
 
 
-def counts(e: IntervalErrors):
-    return (e.reference_time, e.missed + e.false_alarm + e.confusion)
+_dover = bench("dover")
+study = _dover.study_dover
 
 
 SEEDS = range(5)
-ITEMS = 20
-
-
-@functools.lru_cache(maxsize=None)
-def study(seed):
-    """Per item: the (reference time, errors) of each source and of DOVER."""
-    rows = []
-    for item in range(ITEMS):
-        ref, sources = simulate_item(seed * 1000 + item)
-        out = DOVER().combine(sources)
-        rows.append(([counts(interval_error(ref, s)) for s in sources], counts(interval_error(ref, Labelling.of(out.intervals)))))
-    return rows
 
 
 def rate(rows):

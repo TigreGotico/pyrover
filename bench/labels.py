@@ -1,23 +1,73 @@
-"""Votes on the tags of three taggers. The studies are in tests/test_label_rover.py and tests/test_stacked.py.
+"""Votes on the tags of three taggers.
 
 Run: python bench/labels.py
 The script writes docs/data/labels.json and prints the tables of docs/algorithms/LabelROVER.md, TagPairROVER.md and WPDVROVER.md.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import argparse
+import functools
+import random
 
+from pyrover import LabelROVER, PrecisionRecallROVER, TagPairROVER, TagPrecisionROVER, TotPrecisionROVER, WPDVROVER
+
+import generators
+from generators import counts
 from results import against, difference, load, mean, report, save, table
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
-import test_label_rover  # noqa: E402
-import test_stacked  # noqa: E402
-
 SEEDS = range(5)
+CLASSES = (LabelROVER, TotPrecisionROVER, TagPrecisionROVER, PrecisionRecallROVER)
+TAGS = "ABCDE"
+STRONG = ({"A", "B"}, {"C", "D"}, {"E"})  # tags where tagger i is right in 0.95; elsewhere 0.6
+
+
+def tag_sequence(rng, n):
+    return [rng.choice(TAGS) for _ in range(n)]
+
+
+def tagger(rng, truth, strong, good=0.95, bad=0.6):
+    out = []
+    for t in truth:
+        if rng.random() < (good if t in strong else bad):
+            out.append(t)
+        else:
+            out.append(rng.choice([x for x in TAGS if x != t]))
+    return out
+
+
+def sample(rng, n, strong=STRONG, good=0.95, bad=0.6):
+    truth = tag_sequence(rng, n)
+    return truth, [tagger(rng, truth, s, good, bad) for s in strong]
+
+
+@functools.lru_cache(maxsize=None)
+def simulate_weights(seed, strong=STRONG, good=0.95, bad=0.6, fit_size=2000, test_size=5000):
+    rng = random.Random(seed)
+    fit_truth, fit_hyps = sample(rng, fit_size, strong, good, bad)
+    test_truth, test_hyps = sample(rng, test_size, strong, good, bad)
+    out = {f"tagger {i}": counts(test_truth, h) for i, h in enumerate(test_hyps)}
+    for cls in CLASSES:
+        rover = cls().fit([fit_hyps], [fit_truth])
+        out[cls.__name__] = counts(test_truth, rover.combine(test_hyps).values)
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def simulate_stacked(seed, fit_size=2000, test_size=5000):
+    rng = random.Random(seed)
+    fit_truth, fit_hyps = generators.sample(rng, fit_size)
+    test_truth, test_hyps = generators.sample(rng, test_size)
+    out = {f"tagger {i}": counts(test_truth, h) for i, h in enumerate(test_hyps)}
+    out["LabelROVER"] = counts(test_truth, LabelROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
+    out["PrecisionRecallROVER"] = counts(test_truth, PrecisionRecallROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
+    out["TagPairROVER"] = counts(test_truth, TagPairROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
+    out["WPDVROVER"] = counts(test_truth, WPDVROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
+    return out
+
+
 STUDIES = {  # generator, base of the differences, classes with a difference
-    "weights": (test_label_rover.simulate, "LabelROVER", ("TagPrecisionROVER", "PrecisionRecallROVER")),
-    "stacked": (test_stacked.simulate, "PrecisionRecallROVER", ("TagPairROVER", "WPDVROVER")),
+    "weights": (simulate_weights, "LabelROVER", ("TagPrecisionROVER", "PrecisionRecallROVER")),
+    "stacked": (simulate_stacked, "PrecisionRecallROVER", ("TagPairROVER", "WPDVROVER")),
 }
 
 
@@ -47,5 +97,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("labels", {study: [run(study, seed) for seed in SEEDS] for study in STUDIES})
     report(tables(load("labels")))

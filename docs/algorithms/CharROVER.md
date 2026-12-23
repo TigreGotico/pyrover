@@ -63,7 +63,7 @@ It helps when the sources make independent character errors, and the errors of t
 
 It can hurt when sources share an error. The character vote then keeps the shared character, and the null candidate removes characters that the word vote would keep. `TwoLevelROVER` limits the character vote to the slots that the word vote leaves open.
 
-`bench/chars.py` runs a simulation and writes `docs/data/chars.json`. The generator is in `tests/test_chars.py`. Five sources write 150 lines of 5 words from a list of 36 words. "The best source" is the source with the lowest mean over the seeds. The mean word error and character error (in percent) over 5 seeds:
+`bench/chars.py` runs a simulation and writes `docs/data/chars.json`. The generator is in `bench/chars.py`. Five sources write 150 lines of 5 words from a list of 36 words. "The best source" is the source with the lowest mean over the seeds. The mean word error and character error (in percent) over 5 seeds:
 
 ![With independent errors, every character vote has a word error rate of at most 1.73 %, against 10.21 % for ROVER. With shared errors, only TwoLevelROVER with contested="tie" has a lower word error rate than ROVER, 22.00 % against 23.36 %, and its 95 % interval is below 0 in 5 of 5 seeds.](../img/chars.png)
 

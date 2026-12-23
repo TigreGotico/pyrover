@@ -1,25 +1,25 @@
 """Anchored alignment against the exact DP: the anchor tables of docs/performance.md and docs/costs.md.
 
-Run: python bench/anchor_tables.py. Writes docs/data/anchors.json. Needs the test extra (`hard_case`).
+Run: python bench/anchor_tables.py. Writes docs/data/anchors.json.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import string
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tests"))
+from generators import hard_case
 
-from test_anchors import hard_case  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
+
 
 from pyrover import CharCost, Hypothesis, ZeroOne
 from pyrover.align import align
-from pyrover.network import Network  # noqa: E402
-from pyrover.align import _auto_size  # noqa: E402
-from pyrover.sim import Channel, simulate  # noqa: E402
+from pyrover.network import Network
+from pyrover.align import _auto_size
+from pyrover.sim import Channel, simulate
 
 LETTERS = list(string.ascii_lowercase)
 
@@ -136,4 +136,5 @@ def main():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     main()

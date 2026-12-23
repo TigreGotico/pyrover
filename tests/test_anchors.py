@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import check_invariant, hyps, lev
+from helpers import bench, check_invariant, hyps, lev
 from pyrover import ROVER, Hypothesis, ProgressiveAligner, Token, ZeroOne
 from pyrover.align import align, _anchors, _auto_size, _drop_detours, _longest_chain
 from pyrover.network import Network, Span
@@ -18,48 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 align_module = sys.modules["pyrover.align"]
 
 
-def myers(a, b):
-    """Levenshtein distance by the bit-parallel algorithm of Myers (1999), as in Hyyro (2003)."""
-    m = len(a)
-    if not m or not b:
-        return max(m, len(b))
-    peq = {}
-    for i, x in enumerate(a):
-        peq[x] = peq.get(x, 0) | (1 << i)
-    full, top = (1 << m) - 1, 1 << (m - 1)
-    pv, mv, score = full, 0, m
-    for c in b:
-        eq = peq.get(c, 0)
-        xv = eq | mv
-        xh = (((eq & pv) + pv) ^ pv) | eq
-        ph = (mv | ~(xh | pv)) & full
-        mh = pv & xh
-        if ph & top:
-            score += 1
-        elif mh & top:
-            score -= 1
-        ph = ((ph << 1) | 1) & full
-        mh = (mh << 1) & full
-        pv = (mh | ~(xv | ph)) & full
-        mv = ph & xv
-    return score
-
-
-def step_cost(steps, tokens, slots):
-    """Total ZeroOne cost of a step list, and a check that it tiles tokens and slots in order."""
-    i = j = 0
-    total = 0.0
-    for s in steps:
-        assert (s.items[0], s.slots[0]) == (i, j)
-        n, k = s.items[1] - s.items[0], s.slots[1] - s.slots[0]
-        assert (n, k) in {(1, 1), (1, 0), (0, 1)}
-        if n and k:
-            total += 0.0 if tokens[i].value in slots[j].weights else 1.0
-        else:
-            total += 1.0
-        i, j = s.items[1], s.slots[1]
-    assert (i, j) == (len(tokens), len(slots))
-    return total
+_script = bench("anchors")
+myers, step_cost, optimal_rate = _script.myers, _script.step_cost, _script.optimal_rate
 
 
 def seeded(first, second):
@@ -111,29 +71,6 @@ def test_repeated_word_is_never_an_anchor():
 def zipf_words(rng, vocab, count, exponent=1.1):
     weights = [1 / r**exponent for r in range(1, len(vocab) + 1)]
     return rng.choices(vocab, weights, k=count)
-
-
-def optimal_rate(vocab, draw, pairs=1000, anchor=3, seen=None):
-    rng = random.Random(11)
-    optimal, worst = 0, []
-    for case in range(pairs):
-        reference = draw(rng)
-        rate = rng.uniform(0.05, 0.30)
-        channel = Channel(rate / 3, rate / 3, rate / 3, "none")
-        (first, _), (second, _) = simulate(reference, [Channel(0.0, 0.0, 0.0, "none"), channel], vocab, seed=case)
-        net = Network((Hypothesis.of(first), Hypothesis.of(second)))
-        net.seed(0)
-        tokens = net.sources[1].tokens
-        steps = align(tokens, net.slots, ZeroOne(), net, anchor=anchor, exact_cells=1)
-        if seen:
-            seen(len(tokens))
-        want = myers(first, second)
-        got = step_cost(steps, tokens, net.slots)
-        if got == want:
-            optimal += 1
-        else:
-            worst.append((case, got, want))
-    return optimal, worst
 
 
 def test_anchored_cost_is_optimal_on_most_random_pairs():
@@ -277,24 +214,8 @@ def test_banded_span_cost_gives_a_valid_network():
     assert len(net.slots) == 600
 
 
-def hard_case(seed, alphabet="abcdefghijklmnopqrstuvwxyz"):
-    """400 tokens over 26 letters with a repeated 6-token phrase, 20 % substitutions, 10 % deletions
-    and 10 % insertions."""
-    rng = random.Random(seed)
-    letters = alphabet[:10]
-    phrase = [rng.choice(letters) for _ in range(6)]
-    ref = []
-    while len(ref) < 400:
-        ref += phrase if rng.random() < 0.3 else [rng.choice(alphabet) for _ in range(4)]
-    hyp = []
-    for w in ref:
-        x = rng.random()
-        if x < 0.1:
-            continue
-        hyp.append(w if x > 0.3 else rng.choice(alphabet))
-        if rng.random() < 0.1:
-            hyp.append(rng.choice(letters))
-    return ref, hyp
+_generators = bench("generators")
+hard_case = _generators.hard_case
 
 
 @pytest.mark.parametrize("size", [3, 4, 5, 6])

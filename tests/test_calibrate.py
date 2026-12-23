@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import math
 import os
 import random
@@ -11,11 +10,10 @@ from pathlib import Path
 import pytest
 
 from helpers import bench, close
-from pyrover import AvgConfidenceROVER, Calibrate, Hypothesis, Token, catalogue
+from pyrover import Calibrate, Hypothesis, Token, catalogue
 from pyrover.calibrate import HistogramBinning, PlattScaling, ece, nce, word_labels
-from pyrover.bootstrap import paired_bootstrap, segment_counts
+from pyrover.bootstrap import paired_bootstrap
 from pyrover.metrics import edit_counts
-from pyrover.sim import Channel, simulate
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -550,54 +548,8 @@ def test_calibrate_report_none_without_confidences():
 
 # --- simulation --------------------------------------------------------------------------------
 
-VOCAB = [f"w{i}" for i in range(30)]
-CHANNELS = [
-    Channel(substitution=0.15, deletion=0.03, insertion=0.03, confidence="informative"),
-    Channel(substitution=0.2, deletion=0.03, insertion=0.03, confidence="informative"),
-    Channel(substitution=0.25, deletion=0.03, insertion=0.03, confidence="overlap"),
-]
-
-
-def make_items(seed, count=150, length=20):
-    """Items of three sources. Source 0 has its confidence cubed, so it is too low."""
-    rng = random.Random(f"ref:{seed}")
-    items, refs = [], []
-    for j in range(count):
-        ref = [rng.choice(VOCAB) for _ in range(length)]
-        sims = simulate(ref, CHANNELS, VOCAB, seed=seed * 100000 + j)
-        hyps = []
-        for k, (words, confs) in enumerate(sims):
-            if k == 0:
-                confs = [c**3 for c in confs]
-            hyps.append(Hypothesis(tuple(Token(w, conf=c) for w, c in zip(words, confs)), source=f"s{k}"))
-        items.append(hyps)
-        refs.append(" ".join(ref))
-    return items, refs
-
-
-def source_scores(items, refs, k):
-    conf, label = [], []
-    for hyps, ref in zip(items, refs):
-        conf += [t.conf for t in hyps[k].tokens]
-        label += word_labels(ref, hyps[k])
-    return conf, label
-
-
-CALIBRATORS = {"histogram": HistogramBinning, "platt": PlattScaling}
-
-
-@functools.lru_cache(maxsize=None)
-def held_out(method):
-    """For each source: the raw and the calibrated ECE and NCE on 150 items that the fit did not see."""
-    train, train_refs = make_items(1)
-    test, test_refs = make_items(2)
-    cal = Calibrate(CALIBRATORS[method]()).fit(train, train_refs)
-    after = [cal.apply(h) for h in test]
-    out = []
-    for k in range(3):
-        (raw, label), (calibrated, _) = source_scores(test, test_refs, k), source_scores(after, test_refs, k)
-        out.append({"ece": [ece(raw, label), ece(calibrated, label)], "nce": [nce(raw, label), nce(calibrated, label)]})
-    return out
+_calibration = bench("calibration")
+CALIBRATORS, held_out, vote = _calibration.CALIBRATORS, _calibration.held_out, _calibration.vote
 
 
 @pytest.mark.parametrize("method", CALIBRATORS)
@@ -608,16 +560,6 @@ def test_calibrate_on_held_out_simulation_lowers_ece_and_raises_nce(method):
     # the other sources are not worse in ECE by much (they are already near calibrated)
     assert all(x["ece"][1] < x["ece"][0] + 0.02 for x in others)
     assert close([first, *others], bench("results").load("calibration")["scores"][method])
-
-
-@functools.lru_cache(maxsize=None)
-def vote(seed):
-    """The (words, errors) of each of 100 held-out items, with the raw and with the calibrated confidences."""
-    train, train_refs = make_items(10 + seed)
-    test, test_refs = make_items(20 + seed, count=100)
-    cal = Calibrate().fit(train, train_refs)
-    rover = AvgConfidenceROVER(alpha=0.2, null_conf=0.8)
-    return [segment_counts(test_refs, [rover(h) for h in hyps]) for hyps in (test, [cal.apply(h) for h in test])]
 
 
 @pytest.mark.parametrize("seed", range(1, 6))

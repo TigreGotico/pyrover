@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import copy
-import functools
 import json
 import os
 import pickle
@@ -78,7 +77,8 @@ EXPECTED = LabelQualities(
 )
 
 
-CLASSES = (LabelROVER, TotPrecisionROVER, TagPrecisionROVER, PrecisionRecallROVER)
+_labels = bench("labels")
+CLASSES, TAGS, sample, simulate = _labels.CLASSES, _labels.TAGS, _labels.sample, _labels.simulate_weights
 
 
 def fitted(cls):
@@ -403,47 +403,6 @@ def test_output_is_identical_for_two_hash_seeds():
 
 
 # ---------------------------------------------------------------- simulation
-
-TAGS = "ABCDE"
-STRONG = ({"A", "B"}, {"C", "D"}, {"E"})  # tags where tagger i is right in 0.95; elsewhere 0.6
-
-
-def tag_sequence(rng, n):
-    return [rng.choice(TAGS) for _ in range(n)]
-
-
-def tagger(rng, truth, strong, good=0.95, bad=0.6):
-    out = []
-    for t in truth:
-        if rng.random() < (good if t in strong else bad):
-            out.append(t)
-        else:
-            out.append(rng.choice([x for x in TAGS if x != t]))
-    return out
-
-
-def sample(rng, n, strong=STRONG, good=0.95, bad=0.6):
-    truth = tag_sequence(rng, n)
-    return truth, [tagger(rng, truth, s, good, bad) for s in strong]
-
-
-SEGMENT = 50
-
-
-def counts(truth, pred):
-    return [(SEGMENT, sum(a != b for a, b in zip(truth[k:k + SEGMENT], pred[k:k + SEGMENT]))) for k in range(0, len(truth), SEGMENT)]
-
-
-@functools.lru_cache(maxsize=None)
-def simulate(seed, strong=STRONG, good=0.95, bad=0.6, fit_size=2000, test_size=5000):
-    rng = random.Random(seed)
-    fit_truth, fit_hyps = sample(rng, fit_size, strong, good, bad)
-    test_truth, test_hyps = sample(rng, test_size, strong, good, bad)
-    out = {f"tagger {i}": counts(test_truth, h) for i, h in enumerate(test_hyps)}
-    for cls in CLASSES:
-        rover = cls().fit([fit_hyps], [fit_truth])
-        out[cls.__name__] = counts(test_truth, rover.combine(test_hyps).values)
-    return out
 
 
 def rate(c):

@@ -1,18 +1,18 @@
-"""AgreementROVER on independent and on shared errors. The generator is in tests/test_agreement.py.
+"""AgreementROVER on independent and on shared errors.
 
 Run: python bench/agreement.py
 The script writes docs/data/agreement.json and prints the tables of docs/algorithms/AgreementROVER.md.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import argparse
+import functools
 
+from pyrover import ROVER, AgreementROVER, OneCoinROVER, edit_counts
+
+from generators import make_items
 from report_public import NAMES, delta, load as load_public
 from results import against, difference, load, report, save, table
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
-from test_agreement import pooled  # noqa: E402
 
 WORDS = 20  # in each reference
 CASES = {  # the correlation of the five sources
@@ -20,6 +20,26 @@ CASES = {  # the correlation of the five sources
     "the four weak sources share errors, correlation 0.3": (0.0, 0.3, 0.3, 0.3, 0.3),
     "the same, correlation 0.5": (0.0, 0.5, 0.5, 0.5, 0.5),
 }
+ACCURACIES = (0.95, 0.85, 0.7, 0.7, 0.6)
+
+
+@functools.lru_cache(maxsize=None)
+def pooled(correlation, seeds=range(5)):
+    """Dev part fits, test part scores; one (words, errors) pair per test item, pooled over the seeds."""
+    counts = {"ROVER": [], "AgreementROVER": [], "OneCoinROVER": []}
+    fitted = []
+    for seed in seeds:
+        data = make_items(ACCURACIES, seed, items=200, correlation=correlation)
+        dev, test = data[:100], data[100:]
+        engines = {
+            "ROVER": ROVER(),
+            "AgreementROVER": AgreementROVER().fit([s for _, s in dev]),
+            "OneCoinROVER": OneCoinROVER().fit([s for _, s in dev]),
+        }
+        fitted.append(engines["AgreementROVER"].accuracies)
+        for name, engine in engines.items():
+            counts[name] += [(len(ref), edit_counts(ref, engine.combine(s).text.split()).errors) for ref, s in test]
+    return counts, fitted
 
 
 def intervals(errors: dict[str, list[int]]) -> dict[str, dict]:
@@ -54,5 +74,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("agreement", {case: study(correlation) for case, correlation in CASES.items()})
     report(tables(load("agreement")))

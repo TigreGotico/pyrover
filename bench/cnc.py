@@ -5,6 +5,7 @@ The script writes docs/data/cnc.json and prints the tables of docs/algorithms/Co
 """
 from __future__ import annotations
 
+import argparse
 import random
 
 from pyrover import ROVER, ConfusionNetworkCombination, WeightedROVER, edit_counts
@@ -61,6 +62,7 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     columns = [list(zip(*simulated(rate))) for rate in RATES]
     errors = {name: [c[i] for c in columns] for i, name in enumerate(("ROVER", "ConfusionNetworkCombination"))}
     save("cnc", {

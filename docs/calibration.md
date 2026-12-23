@@ -114,7 +114,7 @@ print([t.conf for t in calibrate.apply(hyps[1])[0].tokens])  # [0.75, 0.75, 0.75
 
 ## Simulation
 
-The numbers come from `pyrover.sim`: 30 words in the vocabulary, references of 20 words, three sources. The second and third source have the `informative` and `overlap` confidence of `Channel`. The first source has the `informative` confidence cubed, so it is too low. The calibrators are fitted on 150 items and applied to 150 other items (about 3000 words for each source). `bench/calibration.py` writes the numbers to `docs/data/calibration.json` and prints the tables. The generator is in `tests/test_calibrate.py`.
+The numbers come from `pyrover.sim`: 30 words in the vocabulary, references of 20 words, three sources. The second and third source have the `informative` and `overlap` confidence of `Channel`. The first source has the `informative` confidence cubed, so it is too low. The calibrators are fitted on 150 items and applied to 150 other items (about 3000 words for each source). `bench/calibration.py` writes the numbers to `docs/data/calibration.json` and prints the tables. The generator is in `bench/calibration.py`.
 
 ![Both methods give each source a lower ECE and a higher NCE on held-out items. The ECE of the cubed source goes from 0.379 to 0.007 with the histogram. The values have no intervals.](img/calibration-scores.png)
 

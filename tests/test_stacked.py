@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import copy
-import functools
 import itertools
 import math
 import os
@@ -17,8 +16,7 @@ import pytest
 import pyrover
 from helpers import bench, close
 from pyrover import (
-    ROVER, Abstain, Blend, LabelROVER, MemberGaps, MemoryBasedROVER, PositionalAligner, PrecisionRecallROVER,
-    ProgressiveAligner, Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
+    ROVER, Abstain, Blend, MemberGaps, MemoryBasedROVER, PositionalAligner, ProgressiveAligner, Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
     paired_bootstrap,
 )
 from pyrover.diagnostics import contested
@@ -715,22 +713,12 @@ def test_the_output_does_not_depend_on_the_order_of_the_items(cls):
 # ---------------------------------------------------------------- simulation
 
 
-
 def rate(c):
     return sum(e for _, e in c) / sum(n for n, _ in c)
 
 
-@functools.lru_cache(maxsize=None)
-def simulate(seed, fit_size=2000, test_size=5000):
-    rng = random.Random(seed)
-    fit_truth, fit_hyps = sample(rng, fit_size)
-    test_truth, test_hyps = sample(rng, test_size)
-    out = {f"tagger {i}": counts(test_truth, h) for i, h in enumerate(test_hyps)}
-    out["LabelROVER"] = counts(test_truth, LabelROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
-    out["PrecisionRecallROVER"] = counts(test_truth, PrecisionRecallROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
-    out["TagPairROVER"] = counts(test_truth, TagPairROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
-    out["WPDVROVER"] = counts(test_truth, WPDVROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
-    return out
+_labels = bench("labels")
+simulate = _labels.simulate_stacked
 
 
 def test_simulation_stacked_voting_beats_precision_recall_on_every_seed():

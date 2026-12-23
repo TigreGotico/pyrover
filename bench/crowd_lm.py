@@ -16,6 +16,7 @@ import functools
 import gzip
 import hashlib
 import json
+import math
 import random
 import re
 import tempfile
@@ -203,7 +204,7 @@ def one_coin(data: Path, items) -> dict:
 
 
 def rate(counts) -> float:
-    return 100 * sum(e for _, e in counts) / sum(n for n, _ in counts)
+    return 100 * math.fsum(e for _, e in counts) / sum(n for n, _ in counts)
 
 
 def execute(data: Path, lm_path: Path, work: Path, out: Path, jobs: int) -> dict:

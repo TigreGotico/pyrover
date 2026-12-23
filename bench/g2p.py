@@ -5,6 +5,7 @@ The script writes docs/data/g2p.json and prints the table of docs/domains/g2p.md
 """
 from __future__ import annotations
 
+import argparse
 import random
 import sys
 from pathlib import Path
@@ -87,5 +88,6 @@ def tables(data: list[dict]) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("g2p", [rows(seed) for seed in SEEDS])
     report(tables(load("g2p")))

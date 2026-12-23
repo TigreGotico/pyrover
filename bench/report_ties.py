@@ -4,6 +4,7 @@ Run: python bench/report_ties.py            prints the tables
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -55,5 +56,6 @@ def tables(sets: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     for title, text in tables(load()).items():
         print(f"## {title}\n\n{text}\n")

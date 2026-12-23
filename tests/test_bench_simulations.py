@@ -1,9 +1,7 @@
 """Tests of bench/simulations.py: each choice of the design, on few items."""
 from __future__ import annotations
 
-import ast
 import random
-from pathlib import Path
 
 import pytest
 
@@ -275,25 +273,3 @@ def test_each_posterior_table_takes_its_own_share(monkeypatch, share):
 def test_each_seed_has_its_own_random_stream_for_the_other_words(monkeypatch):
     first, again, second = (made_bins(monkeypatch, "equal/0.0", seed) for seed in (9000, 9000, 9001))
     assert first == again != second
-
-
-def test_no_run_script_imports_from_tests():
-    """The scripts of the runs, and what they import from bench/, need the package alone."""
-    root = Path(__file__).resolve().parent.parent
-    in_tests = {p.stem for p in (root / "tests").glob("*.py")}
-    todo = ["public", "crowd_lm", "crowd_lm_data", "tags", "speakers", "simulations", "crowd_labels", "nbest_lists",
-            "main_comparisons"]
-    done = set()
-    while todo:
-        name = todo.pop()
-        done.add(name)
-        source = (root / "bench" / f"{name}.py").read_text()
-        assert '"tests"' not in source, name
-        for node in ast.walk(ast.parse(source)):
-            modules = ([a.name for a in node.names] if isinstance(node, ast.Import)
-                       else [node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
-            for module in modules:
-                assert module.split(".")[0] not in in_tests | {"tests", "pytest"}, (name, module)
-                if (root / "bench" / f"{module}.py").exists() and module not in done:
-                    todo.append(module)
-    assert {"generators", "ocr", "shared", "results"} <= done

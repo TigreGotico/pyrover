@@ -5,6 +5,7 @@ The script writes docs/data/llm.json and prints the table of docs/domains/llm.md
 """
 from __future__ import annotations
 
+import argparse
 import random
 import sys
 from pathlib import Path
@@ -110,5 +111,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("llm", {setting: {m: [rows(seed, m, setting) for seed in SEEDS] for m in SAMPLES} for setting in SETTINGS})
     report(tables(load("llm")))

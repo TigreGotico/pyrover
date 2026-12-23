@@ -97,7 +97,7 @@ The largest excess over the exact cost is 5.0 for `ZeroOne` and 8.0 for `CharCos
 
 ### Golden rows
 
-`tests/data/golden_weighted_crowdkit.jsonl` has 52 rows. With `cost=CharCost()` and the parameters of each row, 3 rows change their output: `order-sensitive-two-words`, `long-400` and `date-forms`. With the default cost, no row changes.
+`bench/golden_weighted_crowdkit.jsonl` has 52 rows. With `cost=CharCost()` and the parameters of each row, 3 rows change their output: `order-sensitive-two-words`, `long-400` and `date-forms`. With the default cost, no row changes.
 
 - `order-sensitive-two-words` gives "strada destra" instead of "strada bella destra".
 - `date-forms` gives "festa trentuno" and "duemilatrentuno" with two empty slots between them, where the default has "aprile". "aprile" and "quattro" are unlike words. With `CharCost` each has its own slot with one vote against two null votes, so both lose.

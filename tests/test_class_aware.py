@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import functools
 import os
 import subprocess
 import sys
@@ -9,14 +8,18 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, class_items, close, make_items
-from pyrover import ROVER, BayesROVER, ClassAwareROVER, edit_counts
+from helpers import bench, close
+from pyrover import ROVER, BayesROVER, ClassAwareROVER
 from pyrover.network import Span
 from pyrover.reliability import ClassReliabilityVoter, ReliabilityVoter, CLIP
 from pyrover.bootstrap import paired_bootstrap
 
+_generators = bench("generators")
+class_items, make_items = _generators.class_items, _generators.make_items
+
 ROOT = Path(__file__).resolve().parent.parent
-DIGIT = {"digit": lambda v: str(v).isdigit()}
+_class_aware = bench("class_aware")
+DIGIT, SPECIALISTS, FLAT, pooled = _class_aware.DIGIT, _class_aware.SPECIALISTS, _class_aware.FLAT, _class_aware.pooled
 
 
 # --- the class of a slot --------------------------------------------------------------------------
@@ -214,27 +217,6 @@ def test_the_voter_checks_its_input():
 
 # --- simulations -----------------------------------------------------------------------------------
 
-SPECIALISTS = ((0.95, 0.55), (0.55, 0.95), (0.75, 0.75))  # source on digits, on letters
-FLAT = ((0.9, 0.9), (0.8, 0.8), (0.7, 0.7))
-
-
-@functools.lru_cache(maxsize=None)
-def pooled(accuracies, k=10.0, seeds=range(5)):
-    counts = {"ROVER": [], "BayesROVER": [], "ClassAwareROVER": []}
-    for seed in seeds:
-        data = class_items(accuracies, seed, items=200)
-        dev, test = data[:100], data[100:]
-        hyps = [t for _, t in dev]
-        refs = [" ".join(r) for r, _ in dev]
-        engines = {
-            "ROVER": ROVER(),
-            "BayesROVER": BayesROVER().fit(hyps, refs),
-            "ClassAwareROVER": ClassAwareROVER(DIGIT, k=k).fit(hyps, refs),
-        }
-        for name, engine in engines.items():
-            counts[name] += [(len(r), edit_counts(r, engine.combine(t).text.split()).errors) for r, t in test]
-    return counts
-
 
 def difference(counts, name, base):
     return paired_bootstrap(counts[name], counts[base], B=2000, alpha=0.025, seed=0)
@@ -286,8 +268,8 @@ def test_with_no_word_in_a_class_the_scores_are_those_of_BayesROVER():
 
 SCRIPT = f"""
 import sys
-sys.path.insert(0, {str(ROOT / 'tests')!r})
-from helpers import class_items
+sys.path.insert(0, {str(ROOT / 'bench')!r})
+from generators import class_items
 from pyrover import ClassAwareROVER
 data = class_items([(0.95, 0.55), (0.55, 0.95), (0.75, 0.75)], 3, items=30)
 rover = ClassAwareROVER({{"digit": lambda v: v.isdigit(), "set": {{"w1", "w2"}}}}).fit(

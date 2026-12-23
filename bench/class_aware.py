@@ -1,19 +1,42 @@
-"""ClassAwareROVER on sources whose accuracy depends on the class of the word. The generator is in tests/test_class_aware.py.
+"""ClassAwareROVER on sources whose accuracy depends on the class of the word.
 
 Run: python bench/class_aware.py
 The script writes docs/data/class-aware.json and prints the tables of docs/algorithms/ClassAwareROVER.md.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import argparse
+import functools
 
+from pyrover import ROVER, BayesROVER, ClassAwareROVER, edit_counts
 from pyrover.bootstrap import bootstrap_wer
+
+from generators import class_items
 from report_public import NAMES, delta, load as load_public
 from results import ALPHA, B, against, difference, load, report, save, table
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))
-from test_class_aware import FLAT, SPECIALISTS, pooled  # noqa: E402
+DIGIT = {"digit": lambda v: str(v).isdigit()}
+SPECIALISTS = ((0.95, 0.55), (0.55, 0.95), (0.75, 0.75))  # source on digits, on letters
+FLAT = ((0.9, 0.9), (0.8, 0.8), (0.7, 0.7))
+
+
+@functools.lru_cache(maxsize=None)
+def pooled(accuracies, k=10.0, seeds=range(5)):
+    counts = {"ROVER": [], "BayesROVER": [], "ClassAwareROVER": []}
+    for seed in seeds:
+        data = class_items(accuracies, seed, items=200)
+        dev, test = data[:100], data[100:]
+        hyps = [t for _, t in dev]
+        refs = [" ".join(r) for r, _ in dev]
+        engines = {
+            "ROVER": ROVER(),
+            "BayesROVER": BayesROVER().fit(hyps, refs),
+            "ClassAwareROVER": ClassAwareROVER(DIGIT, k=k).fit(hyps, refs),
+        }
+        for name, engine in engines.items():
+            counts[name] += [(len(r), edit_counts(r, engine.combine(t).text.split()).errors) for r, t in test]
+    return counts
+
 
 SETTINGS = {"specialists": SPECIALISTS, "flat": FLAT}
 
@@ -45,5 +68,6 @@ def tables(data: dict) -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     save("class-aware", {name: study(accuracies) for name, accuracies in SETTINGS.items()})
     report(tables(load("class-aware")))

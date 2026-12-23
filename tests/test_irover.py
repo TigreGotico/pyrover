@@ -1,11 +1,8 @@
 from __future__ import annotations
 
-import collections
-import functools
 import json
 import math
 import os
-import random
 import subprocess
 import sys
 from dataclasses import replace
@@ -13,13 +10,11 @@ from pathlib import Path
 
 import pytest
 
-import pyrover
 from helpers import bench, close
 from pyrover import IROVER, ROVER, BayesROVER, Hypothesis, ProgressiveAligner, Token, describe, tune
-from pyrover.bootstrap import segment_counts
 from pyrover.irover import LogisticRegression
 from pyrover.splitmerge import SplitMergeCost
-from pyrover.sim import Channel, simulate
+from pyrover.sim import Channel
 from pyrover.tune import Item
 from pyrover.voting import FrequencyVoter
 
@@ -573,100 +568,8 @@ def test_the_example_of_the_docs_runs_as_written():
 
 # --- 5. simulation ------------------------------------------------------------------------------
 
-VOCAB = [f"w{i}" for i in range(40)]
-
-
-def make_items(seed, count, channels, length=15, correlation=0.0):
-    rng = random.Random(f"items:{seed}")
-    items = []
-    for k in range(count):
-        reference = [rng.choice(VOCAB) for _ in range(length)]
-        outs = simulate(reference, channels, VOCAB, seed=seed * 10000 + k, correlation=correlation)
-        sources = [[Token(v, conf=c) for v, c in zip(values, confs)] for values, confs in outs]
-        items.append((sources, reference))
-    return items
-
-
-def run(engine, items):
-    return [engine.combine(sources).values for sources, _ in items]
-
-
-def counts(engine, items):
-    return segment_counts([r for _, r in items], run(engine, items))
-
-
-def wer(c):
-    return sum(e for _, e in c) / sum(n for n, _ in c)
-
-
-def split_run(seed, channels, **kwargs):
-    train = make_items(seed, 200, channels, **kwargs)
-    test = make_items(seed + 1000, 200, channels, **kwargs)
-    return train, test
-
-
-def fit_irover(train, **kwargs):
-    return IROVER(**kwargs).fit([s for s, _ in train], [r for _, r in train])
-
-
-def strip_confidence(items):
-    return [([[Token(t.value) for t in source] for source in sources], reference) for sources, reference in items]
-
-
-CHANNELS = {
-    "informative": [
-        Channel(substitution=s, deletion=d, insertion=i, confidence="informative")
-        for s, d, i in [(0.12, 0.04, 0.03), (0.15, 0.05, 0.04), (0.18, 0.05, 0.05), (0.2, 0.06, 0.05), (0.25, 0.06, 0.06)]
-    ],
-    "equal noise": [Channel(substitution=0.2, deletion=0.05, insertion=0.05, confidence="noise")] * 5,
-    "unequal noise": [Channel(substitution=s, deletion=0.04, insertion=0.04, confidence="noise") for s in (0.05, 0.15, 0.3, 0.4, 0.5)],
-    "unequal": [Channel(substitution=s, deletion=0.04, insertion=0.04, confidence="none") for s in (0.05, 0.12, 0.2, 0.3, 0.4)],
-}
-SEEDS = {"informative": (1,), "equal noise": range(21, 27), "unequal noise": (3,), "unequal": range(11, 16)}
-PENALTIES = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-
-
-def penalised(p):
-    return ROVER(voter=FrequencyVoter(null_penalty=p))
-
-
-@functools.lru_cache(maxsize=None)
-def study(name, seed):
-    """The errors of each system on the 200 test items, and the settings that the training part chooses."""
-    train, test = split_run(seed, CHANNELS[name])
-    counted, chosen = {"ROVER": counts(ROVER(), test), "IROVER": counts(fit_irover(train), test)}, {}
-    if name == "informative":
-        rule = pyrover.MaxConfidenceROVER
-        _, alpha, null_conf = min(
-            (wer(counts(rule(alpha=a, null_conf=n), train)), a, n)
-            for a in (0.1, 0.3, 0.5, 0.7, 0.9) for n in (0.2, 0.4, 0.6, 0.8)
-        )
-        chosen = {"alpha": alpha, "null_conf": null_conf}
-        counted["MaxConfidenceROVER"] = counts(rule(), test)
-        counted["MaxConfidenceROVER, chosen"] = counts(rule(**chosen), test)
-    if name == "equal noise":
-        counted["IROVER, no confidence"] = counts(fit_irover(strip_confidence(train)), strip_confidence(test))
-    if name == "unequal":
-        counted["BayesROVER"] = counts(BayesROVER().fit([s for s, _ in train], [r for _, r in train]), test)
-    if name in ("equal noise", "unequal"):
-        penalty = min(PENALTIES, key=lambda p: (wer(counts(penalised(p), train)), abs(p - 1)))
-        chosen = {"null_penalty": penalty}
-        counted["ROVER, null penalty"] = counts(penalised(penalty), test)
-    return {system: [e for _, e in c] for system, c in counted.items()}, chosen
-
-
-@functools.lru_cache(maxsize=None)
-def changed_slots():
-    """Seed 21, equal sources, no confidence: (a tie, `ROVER` gives null, the two vote counts, decisions) that `IROVER` changes."""
-    train, test = split_run(21, CHANNELS["equal noise"])
-    engine = fit_irover(strip_confidence(train))
-    kinds = collections.Counter()
-    for sources, _ in strip_confidence(test):
-        for a, b in zip(ROVER().combine(sources).decisions, engine.combine(sources).decisions):
-            if a.key != b.key:
-                assert b.key is not None
-                kinds["tie" in a.flags, a.key is None, *(round(c.weight) for c in a.candidates[:2])] += 1
-    return [[*kind, n] for kind, n in kinds.most_common()]
+_irover = bench("irover")
+make_items, SEEDS, study, changed_slots = _irover.make_items, _irover.SEEDS, _irover.study, _irover.changed_slots
 
 
 def rates(name, seed):
