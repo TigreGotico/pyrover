@@ -51,6 +51,7 @@ class Selection:
     in_sample_wer: float
     best_single_held_out_wer: float
     final: Final
+    best_single: int  # the source with the fewest errors over all items
 
 
 def _ratio(errors: int, words: int) -> float:
@@ -207,4 +208,5 @@ def select(
         _ratio(sum(f.train_errors for f in fold_results), train_words),
         _ratio(single, held_words),
         Final(order, run.params[p], errors, run.words_of(everything)),
+        min(range(n), key=lambda i: (sum(run.single[j][i] for j in everything), i)),
     )

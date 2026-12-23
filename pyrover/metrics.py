@@ -171,7 +171,9 @@ def wer(references: Sequence, hypotheses: Sequence, **kwargs: Any) -> float:
     """Corpus WER: summed counts over all pairs, then errors / reference length."""
     references, hypotheses = _source_list(references, "references"), _source_list(hypotheses, "hypotheses")
     if len(references) != len(hypotheses):
-        raise ValueError("references and hypotheses differ in length")
+        raise ValueError(
+            f"references and hypotheses differ in length: references: {len(references)}, hypotheses: {len(hypotheses)}"
+        )
     total = EditCounts(0, 0, 0, 0)
     for ref, hyp in zip(references, hypotheses):
         total = total + edit_counts(ref, hyp, **kwargs)

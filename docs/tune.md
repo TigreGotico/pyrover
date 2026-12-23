@@ -11,7 +11,7 @@ see: measure.md
 
 The groups are split into parts, the folds. Each fold in turn is held out: its items do not take part in the choice, and they score it. An in-sample score uses the same items for the choice and for the score.
 
-With files, `pyrover tune --ref ref.txt a.txt b.txt c.txt` does the same and prints the `pyrover combine` command of the choice. See [command line](cli.md#tune). `pyrover tune` has no `--param`: [from files](#from-files) shows how to fix a parameter.
+With files, `pyrover tune --ref ref.txt a.txt b.txt c.txt` does the same and prints the `pyrover combine` command of the choice. See [command line](cli.md#tune). [From files](#from-files) shows how to fix a parameter.
 
 ## Example
 
@@ -51,32 +51,33 @@ On the [command line](cli.md#tune), `pyrover tune` prints the `pyrover combine` 
 
 ## From files
 
-`pyrover tune` has no `--param`. To fix a parameter of a class, give a `--grid` with one value. Here three systems heard three recordings, in [CTM files](quickstart.md#files-with-times-and-confidences). The third system gives no confidence, so `MaxConfidenceROVER` needs `default_conf`:
+To fix a parameter of a class, give it with `--param`. Here three systems heard three recordings, in [CTM files](quickstart.md#files-with-times-and-confidences). The third system gives no confidence, so `MaxConfidenceROVER` needs `default_conf`:
 
 ```bash
 printf 'r1 1 0.00 0.40 light 0.30\nr2 1 0.00 0.40 door 0.90\nr3 1 0.00 0.40 cold 0.80\n' > a.ctm
 printf 'r1 1 0.00 0.40 night 0.95\nr2 1 0.00 0.40 floor 0.40\nr3 1 0.00 0.40 cold 0.70\n' > b.ctm
 printf 'r1 1 0.00 0.40 night\nr2 1 0.00 0.40 door\nr3 1 0.00 0.40 gold\n' > c.ctm
 printf 'r1 1 0.00 0.40 night\nr2 1 0.00 0.40 door\nr3 1 0.00 0.40 cold\n' > ref.ctm
-pyrover tune --format ctm --ref ref.ctm a.ctm b.ctm c.ctm --class MaxConfidenceROVER --grid default_conf=0.8
+pyrover tune --format ctm --ref ref.ctm a.ctm b.ctm c.ctm --class MaxConfidenceROVER --param default_conf=0.8
 ```
 
 ```text
-held-out groups  sources        parameters  train WER (%)  held-out WER (%)
-r3                 c,a,b  default_conf=0.8           0.00              0.00
-r1                 a,b,c  default_conf=0.8           0.00              0.00
-r2                 b,a,c  default_conf=0.8           0.00              0.00
+held-out groups  sources  parameters  train WER (%)  held-out WER (%)
+r3                 c,a,b           -           0.00              0.00
+r1                 a,b,c           -           0.00              0.00
+r2                 b,a,c           -           0.00              0.00
 
 held-out WER (%)                           0.00
 in-sample WER (%)                          0.00
 best single, held-out WER (%)            100.00
+best single system                            a
 final sources                             a,b,c
 final parameters               default_conf=0.8
 
 pyrover combine --class MaxConfidenceROVER --param default_conf=0.8 --format ctm -- a.ctm b.ctm c.ctm
 ```
 
-The last line is the `pyrover combine` command of the choice. It keeps `default_conf=0.8`.
+The column `parameters` has the parameters of `--grid` only, so it is `-` here. The last line is the `pyrover combine` command of the choice. It keeps `default_conf=0.8`.
 
 ## Procedure
 
@@ -119,6 +120,7 @@ The fold of a group comes from `repr(group)`. Use groups whose `repr` is the sam
 | `held_out_wer` | Pooled held-out errors divided by pooled held-out words. |
 | `in_sample_wer` | The chosen configuration of each fold on its own training part, pooled. |
 | `best_single_held_out_wer` | The best source of each training part, scored on the held-out part, pooled. |
+| `best_single` | The index of the source with the fewest errors over all items. The first of equal sources. |
 | `final` | `tune.Final(sources, params, errors, words)`, chosen on all items. |
 
 The difference between `in_sample_wer` and `held_out_wer` is the optimism of the choice. `best_single_held_out_wer` is the baseline that the vote must beat.

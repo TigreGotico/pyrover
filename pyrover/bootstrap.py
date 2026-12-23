@@ -56,7 +56,9 @@ def segment_counts(
     """(n_i, e_i) for each pair: reference length and edit distance."""
     references, hypotheses = _source_list(references, "references"), _source_list(hypotheses, "hypotheses")
     if len(references) != len(hypotheses):
-        raise ValueError("references and hypotheses differ in length")
+        raise ValueError(
+            f"references and hypotheses differ in length: references: {len(references)}, hypotheses: {len(hypotheses)}"
+        )
     out = []
     for ref, hyp in zip(references, hypotheses):
         c = edit_counts(ref, hyp, **kwargs)

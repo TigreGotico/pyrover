@@ -139,7 +139,19 @@ print(result.text)  # we can go
 print(result.lost_words)  # ((2, 'not'),)
 ```
 
-The check counts words and does not compare positions. When the output holds the word in one place, a source that wrote it in another place gets no pair. A policy that runs after `Protect` can change the output, and `Protect` does not see that change. A chunk of `Result.chunks` starts with no lost words, because a pair belongs to the whole result. `Protect` on a chunk compares only the words in the slots of the chunk, so it does not see dropped sources.
+A number indexes `network.sources` followed by `dropped`, and not the list of the caller. Here the caller gave the lost source first. `(*result.network.sources, *result.dropped)[i]` gives the source of index `i`:
+
+```python
+from pyrover import LVROVER, Protect
+
+rover = LVROVER(policies=[Protect({"negation": {"not"}})])
+result = rover.combine(["we can not go", "we can go", "we can go"])
+source, word = result.lost_words[0]
+hyp = (*result.network.sources, *result.dropped)[source]
+print(source, word, [t.value for t in hyp.tokens])  # 2 not ['we', 'can', 'not', 'go']
+```
+
+The check counts words and does not compare positions. When the output holds the word in one place, a source that wrote it in another place gets no pair. A flagged decision hides such a word too. `LVROVER` on `we not go`, `we do go` and `we go not now` drops the third source and gives no pair, because slot 1 has the flag, although that source wrote `not` at another place. A policy that runs after `Protect` can change the output, and `Protect` does not see that change. A chunk of `Result.chunks` starts with no lost words, because a pair belongs to the whole result. `Protect` on a chunk compares only the words in the slots of the chunk, so it does not see dropped sources.
 
 ### Output times after a switch
 

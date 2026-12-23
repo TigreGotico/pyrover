@@ -4,7 +4,7 @@ import dataclasses
 from collections.abc import Callable, Sequence
 
 from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner
-from pyrover.costs import Cost, TimeCost
+from pyrover.costs import Cost, TimeCost, UntimedSource
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result
@@ -345,6 +345,14 @@ class TimeROVER(ROVER):
 
     def __init__(self, mismatch: float = 0.001, untimed: float | None = None, **kwargs):
         super().__init__(cost=TimeCost(mismatch, untimed), **kwargs)
+
+    def align(self, hyps, weights: Sequence[float] | None = None) -> Network:
+        try:
+            return super().align(hyps, weights)
+        except UntimedSource as e:
+            if e.detail.endswith("has no times"):  # a character with the times of its word needs another choice
+                e.args = (f"{e}: give each token as Token(word, start, end), or use TimeROVER(untimed=COST)",)
+            raise
 
 
 class WeightedROVER(ROVER):

@@ -38,7 +38,11 @@ def _source_list(hyps, what: str = "sources") -> list:
     """A list of sources as a `list`. A `str` is refused: it would be one source per character."""
     if isinstance(hyps, str):
         raise TypeError(f"expected a list of {what}, got the str {hyps!r}: pass a list, for example [text]")
-    return list(hyps)
+    hyps = list(hyps)
+    for i, h in enumerate(hyps):
+        if h is None or isinstance(h, (int, float)):
+            raise TypeError(f'{what}[{i}] is {h!r}: give a text, a list of tokens or a Hypothesis, and "" for no words')
+    return hyps
 
 
 def _timed(tokens) -> bool:

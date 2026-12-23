@@ -7,7 +7,7 @@ pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,.
 pyrover score REF HYP [--format F] [--lower] [--per-item] [--interval] [--groups FILE]
 pyrover inspect FILE... --item KEY [--class CLASS] [--param NAME=VALUE]... [--names N,N,... | --name NAME...] [--format F]
 pyrover diagnose FILE FILE... [--ref REF] [--names N,N,... | --name NAME...] [--format F]
-pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,... | --name NAME...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--grid NAME=V,V,...]...
+pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,... | --name NAME...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--param NAME=VALUE]... [--grid NAME=V,V,...]...
 pyrover classes [--format F]
 pyrover --version
 ```
@@ -26,13 +26,19 @@ Ctrl-C prints the line `pyrover: interrupted` and ends the command by the signal
 
 | Format | One file holds | Items | Missing item |
 | :--- | :--- | :--- | :--- |
-| `text` | one item on each line | the line number, from 1 | Every file needs the same number of lines. A different number is an error that names the files and their counts. When the lines look like CTM records, the error also names `--format ctm`. |
+| `text` | one item on each line | the line number, from 1 | Every file needs the same number of lines. A different number is an error that names the files and their counts. When the lines look like CTM records, the error also names `--format ctm`. A blank line is an item with no words. When the counts differ by one and the longer files end with a blank line, the error says so. |
 | `segments` | the tab form of `read_segments` | the keys `(name, start)` of all files, sorted | The system has an empty output for that key. |
 | `ctm` | the CTM form of `read_ctm` | the pairs (waveform, channel) of all files, sorted | The system has an empty output for that item. |
 
 The name of a system is the stem of its file. When two files have the same stem, the name of each of them is its path as you gave it. The names always differ: a path that you give again gets `#2`, then `#3`. `--names a,b,c` sets the names and splits its value at each comma. `--name` gives one name, which can hold a comma: repeat it once for each file, in the order of the files, for example `--name 'Smith, J.' --name b --name c`. Write `--name=-x` for a name that starts with a dash. Use one of the two options, not both. Either option needs one name for each file. The names must differ, and none is empty.
 
-Text files in which every line looks like a CTM record give a warning that names `--format ctm`. Such a line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. An empty line or a comment does not look like a record. A text such as `meeting at 10 30 tomorrow` does. If the files are text, ignore the warning.
+`combine`, `inspect` and `tune` give a warning when one file is there twice, because that system then votes twice. To give a system more weight, use `combine --weights`. `inspect` and `tune` have no such option.
+
+Every file of one command has the one format of `--format`, the reference of `score`, `diagnose` and `tune` too. No option reads a text reference for CTM outputs: give a CTM reference, or call `pyrover.wer` in Python with one text for each item.
+
+Text files in which every line that has words looks like a segment record also give a warning, which names `--format segments`, also for one such file when another file has no such line. Such a line has 4 tab-separated fields or more, and the second and the third are numbers.
+
+Text files in which every line looks like a CTM record give a warning that names `--format ctm`. One such file also gives it, when another file has no such line: for example a CTM output that `score` reads against a text reference. The warning then names the file. Such a line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. An empty line or a comment does not look like a record. A text such as `meeting at 10 30 tomorrow` does. The warning says what to do if the file is CTM. If the files are text, ignore it.
 
 ### Items that do not match
 
@@ -65,7 +71,8 @@ A key to name one item, for `inspect`, is the line number for `text`, `name@star
 One file is enough. The output then has the words of that file. `ROVER` breaks ties by the order of the files, so give the best system first.
 
 - `--class` is the name of the class. The default is `ROVER`. `pyrover classes --format F` lists the accepted names. A class is accepted when the files meet all its needs: no needs for `text` and `segments`, and only confidences or times for `ctm`, where the output must also be writable as a CTM. Any other class, such as `IROVER`, is an error that names what the class needs. See [classes](#classes) for the lists.
-- `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that the class does not take is an error. [tune](#tune) prints the parameters that it chose in this form.
+- A class that reads confidences stops at a word without one. The message names the file and the system. Give such words a confidence with `--param default_conf=VALUE`.
+- `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that the class does not take is an error. It names the parameters that the class has, and a close one if there is one. [tune](#tune) prints the parameters that it chose in this form.
 - With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file.
 - `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error. `--weights` together with `--param weights=...` is an error.
 - `text`: one output line for each item, in order. A word is a part of the line between white space, a no-break space included.
@@ -263,6 +270,7 @@ A dash stands for a ratio that has no value.
 - `--folds N` makes N folds of groups. The default is one fold for each group (leave one group out). `N` is 2 or more.
 - `--ks K,K,...` gives the numbers of systems to try. The default is every number from 3 up to the number of files, so a run with 2 files needs `--ks 2`. A number is from 2 to the number of files.
 - `--subsets prefix|all` tries the best systems of each size (`prefix`, the default), or every subset of each size (`all`, at most 12 systems).
+- `--param NAME=VALUE` gives one parameter of the class for every run, as for `combine`. A name can be in `--param` or in `--grid`, not in both. The final parameters and the printed `combine` command have it. `tune` orders the systems by their error rate, and that order can change between the folds. A parameter that counts the systems by position is thus an error: `weights`, a list of `accuracies`, `ranking` or `system_weights`, and a number for `skeleton`. `--grid skeleton=0` counts in the order of `tune`.
 - `--grid NAME=V1,V2,...` gives the values of one parameter of the class. Repeat it for more parameters: every combination is tried. A value is read as JSON, so `0.5`, `3`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that is repeated, a name with no values and a name that the class does not take are errors. A value that makes the class fail, for example `gaps=x`, is an error that names the `--grid` values.
 - `--class` is the class to tune. The default is `ROVER`.
 - The errors are counted in the words of the files. The words of an output are the parts of its text between spaces, also for `CharROVER`, `ISRIVote`, `CharVote` and `WeightedCharVote`, which vote on characters.
@@ -289,7 +297,7 @@ Output: a table with one row for each fold, then a table with the summary.
 | train WER (%) | the WER of the choice on the training part |
 | held-out WER (%) | the WER of the choice on the held-out groups |
 
-The summary has the held-out WER, the in-sample WER, the held-out WER of the best single system, the final systems and the final parameters. The table separates the names of the systems with commas, and puts a name that holds a comma in quotes. All WER values are percentages with 2 decimals. A WER of `inf` prints as `inf`.
+The summary has the held-out WER, the in-sample WER, the held-out WER of the best single system, the name of the system with the fewest errors over all items, the final systems and the final parameters. The table separates the names of the systems with commas, and puts a name that holds a comma in quotes. All WER values are percentages with 2 decimals. A WER of `inf` prints as `inf`.
 
 The last line is the `combine` command of the choice: the class, the parameters, and the files in the order of `final sources`. The order matters, because it decides ties. The command has `--names` when `combine` would give the chosen files other names than `tune`. A name can order two systems with the same words, and so choose the times. When a name holds a comma, the command has one `--name` for each file instead. The command names the files of the `tune` run. To combine other files, for example a test set, replace each file with the file of the same system, and keep the order. A class that is fitted, for example `BayesROVER`, has no such command, because `combine` runs no fit. The last line says so.
 
@@ -346,6 +354,7 @@ g2               hyp2,hyp3,hyp1     order=given          33.33            100.00
 held-out WER (%)                        75.00
 in-sample WER (%)                       25.00
 best single, held-out WER (%)          100.00
+best single system                       hyp2
 final sources                  hyp2,hyp1,hyp3
 final parameters               order=centroid
 

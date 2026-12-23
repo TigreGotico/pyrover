@@ -743,6 +743,7 @@ def test_tune_text_with_groups_and_a_grid(tri, capsys):
         "held-out WER (%) 75.00",
         "in-sample WER (%) 25.00",
         "best single, held-out WER (%) 100.00",
+        "best single system b",
         "final sources b,a,c",
         "final parameters order=centroid",
     ]
@@ -763,7 +764,7 @@ def test_tune_names_the_sources_in_the_rows(tri, capsys):
     rows, summary = table_rows(out)
     # the rows of the case above, with a, b, c named p, q, r
     assert [r[1] for r in rows] == ["q,p,r", "p,q,r", "p,q,r", "q,r,p"]
-    assert summary[3].split() == ["final", "sources", "q,p,r"]
+    assert summary[4].split() == ["final", "sources", "q,p,r"]
 
 
 def test_tune_each_text_line_is_a_group_without_groups(tri, capsys):
@@ -781,7 +782,7 @@ def test_tune_default_without_grid_has_no_parameters(tri, capsys):
     # Train errors of given there: g3 1 of 3, g4 2 of 3, g1 2 of 3, g2 1 of 3; the held-out words are all wrong.
     assert [r[1:] for r in rows] == [["b,a,c", "-", "33.33", "100.00"], ["a,b,c", "-", "66.67", "100.00"],
                                      ["a,b,c", "-", "66.67", "100.00"], ["b,c,a", "-", "33.33", "100.00"]]
-    assert summary[4].split() == ["final", "parameters", "-"]
+    assert summary[5].split() == ["final", "parameters", "-"]
 
 
 def test_tune_segments_group_is_the_recording(tmp_path, capsys):
@@ -800,7 +801,7 @@ def test_tune_segments_group_is_the_recording(tmp_path, capsys):
     rows, summary = table_rows(out)
     assert rows == [["g", "s1,s2", "-", "25.00", "0.00"], ["k", "s1,s2", "-", "0.00", "25.00"]]
     # held-out 1 of 6 = 16.67; in-sample 1 of 6 = 16.67; best single s1 in both folds: 0 + 1 = 1 of 6 = 16.67
-    assert [l.split()[-1] for l in summary] == ["16.67", "16.67", "16.67", "s1,s2", "-"]
+    assert [l.split()[-1] for l in summary] == ["16.67", "16.67", "16.67", "s1", "s1,s2", "-"]
 
 
 def test_tune_ctm_group_is_the_waveform(tmp_path, capsys):
@@ -818,7 +819,7 @@ def test_tune_ctm_group_is_the_waveform(tmp_path, capsys):
     rows, summary = table_rows(out)
     assert rows == [["m1", "s1,s2", "-", "50.00", "0.00"], ["m2", "s1,s2", "-", "0.00", "50.00"]]
     # held-out 1 of 3 = 33.33; in-sample 1 of 3 = 33.33; best single s1: 0 + 1 = 1 of 3 = 33.33
-    assert [l.split()[-1] for l in summary] == ["33.33", "33.33", "33.33", "s1,s2", "-"]
+    assert [l.split()[-1] for l in summary] == ["33.33", "33.33", "33.33", "s1", "s1,s2", "-"]
 
 
 def test_tune_fitted_class_runs_on_every_fold(tmp_path, capsys):
@@ -835,7 +836,7 @@ def test_tune_fitted_class_runs_on_every_fold(tmp_path, capsys):
     assert len(rows) == 4
     assert sorted(r[0] for r in rows) == ["u", "v", "w", "x"]
     assert all(r[1:] == ["a,b,c", "-", "0.00", "0.00"] for r in rows)
-    assert [l.split()[-1] for l in summary] == ["0.00", "0.00", "0.00", "a,b,c", "-"]
+    assert [l.split()[-1] for l in summary] == ["0.00", "0.00", "0.00", "a", "a,b,c", "-"]
 
 
 def test_tune_empty_reference_error_rate_prints_inf(tmp_path, capsys):
@@ -913,7 +914,7 @@ def test_tune_bad_grid(tri, capsys, grid, message):
 
 def test_tune_unknown_parameter_is_the_error_of_the_class(tri, capsys):
     err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "nosuch=1,2")
-    assert "class ROVER does not take the parameters nosuch" in err
+    assert "class ROVER has no parameter nosuch" in err
 
 
 def test_tune_a_bad_value_of_a_parameter_is_one_line(tri, capsys):
@@ -1067,7 +1068,7 @@ def test_tune_type_error_in_init_of_a_known_name_says_refused(tri, capsys):
 
 def test_tune_unknown_name_says_does_not_take(tri, capsys):
     err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "nosuch=1")
-    assert "does not take the parameters nosuch" in err and "refused" not in err
+    assert "has no parameter nosuch" in err and "refused" not in err
 
 
 def test_tune_groups_file_with_more_lines_than_the_reference(tri, capsys):
@@ -1132,10 +1133,11 @@ def test_tune_with_a_vote_on_characters_counts_its_errors_in_words(tmp_path, cap
     {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"},
 ], ids=["cp1252", "ascii", "c-locale"])
 def test_standard_output_is_utf8(tmp_path, env):
-    (tmp_path / "u.txt").write_text("é ő b\n", encoding="utf-8")
+    for name in ("u.txt", "v.txt"):
+        (tmp_path / name).write_text("é ő b\n", encoding="utf-8")
     base = {k: v for k, v in os.environ.items() if k not in ("PYTHONIOENCODING", "PYTHONUTF8", "LANG", "LC_ALL", "LC_CTYPE")}
     r = subprocess.run(
-        [sys.executable, "-m", "pyrover", "combine", str(tmp_path / "u.txt"), str(tmp_path / "u.txt")],
+        [sys.executable, "-m", "pyrover", "combine", str(tmp_path / "u.txt"), str(tmp_path / "v.txt")],
         capture_output=True, env={**base, **env},
     )
     assert (r.returncode, r.stdout, r.stderr) == (0, "é ő b\n".encode("utf-8"), b"")
@@ -1345,7 +1347,7 @@ def test_a_parameter_changes_the_vote(abc, capsys):
     (["=1"], "--param must be NAME=VALUE, got '=1'"),
     (["order="], "--param must be NAME=VALUE, got 'order='"),
     (["order=given", "order=centroid"], "--param order is given twice"),
-    (["nosuch=1"], "class ROVER does not take the parameters nosuch"),
+    (["nosuch=1"], "class ROVER has no parameter nosuch"),
     (["order=best"], "unknown order 'best'"),
     (["gaps=x"], "class ROVER failed with the --param values gaps=x"),
 ])

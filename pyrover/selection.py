@@ -19,7 +19,7 @@ from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.stacked import WPDVWordROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
-from pyrover.voting import _add
+from pyrover.voting import _MissingConfidence, _add
 
 __all__ = [
     "CharVote",
@@ -155,7 +155,7 @@ class ConfidenceSelect(Select):
             confs = []
             for t in h.tokens:
                 if t.conf is None and self.default_conf is None:
-                    raise ValueError(f"source {i} ({h.source!r}) has a token without conf and default_conf is None")
+                    raise _MissingConfidence(i, h.source)
                 confs.append(self.default_conf if t.conf is None else t.conf)
             out.append(_add(confs) / len(confs) * h.weight if confs else 0.0)
         return out

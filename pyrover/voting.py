@@ -123,6 +123,15 @@ class FrequencyVoter(Voter):
             c.score = c.vote_weight / total
 
 
+class _MissingConfidence(ValueError):
+    """A token has no confidence and there is no default. `source` counts from 0; `name` is its `Hypothesis.source`."""
+
+    def __init__(self, source: int, name: str):
+        who = f"source {source} ({name!r})" if name else f"source {source}"
+        super().__init__(f"{who} has a token without confidence and default_conf is None: give default_conf=VALUE")
+        self.name = name
+
+
 def cell_conf(
     net: Network, slot: Slot, source: int, null_conf: float, default_conf: float | None
 ) -> float:
@@ -135,9 +144,7 @@ def cell_conf(
         t = net.sources[source].tokens[i]
         if t.conf is None:
             if default_conf is None:
-                raise ValueError(
-                    f"source {source} has a token without confidence and default_conf is None"
-                )
+                raise _MissingConfidence(source, net.sources[source].source)
             confs.append(default_conf)
         else:
             confs.append(t.conf)

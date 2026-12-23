@@ -74,7 +74,8 @@ def read_segments(path, *, sep: str = "\t", spread_times: bool = False) -> dict[
                 continue
             fields = line.split(sep, n_split)
             if len(fields) != n_split + 1:
-                raise ValueError(f"{path}, line {number}: expected {n_split + 1} fields, got {len(fields)}")
+                kind = "tab" if sep == "\t" else "space"
+                raise ValueError(f"{path}, line {number}: expected {n_split + 1} {kind}-separated fields, got {len(fields)}")
             name = fields[0] if sep == "\t" else stem
             try:
                 start, end = float(fields[-3]), float(fields[-2])
