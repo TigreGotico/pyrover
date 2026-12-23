@@ -251,6 +251,28 @@ These choices look at the reference, so no real system can make them. They show 
 
 `bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
 
+Install pyrover and the version of `text2spoken` that the record names:
+
+```bash
+uv pip install -e . text2spoken==0.0.2a268
+```
+
+The run needs two folders. All files are tab-separated text.
+
+| File | Columns |
+| :--- | :--- |
+| `--refs`, `<set>.tsv` | 5 columns: the id first, the reference text fifth |
+| `--refs`, `commonvoice-client-ids.tsv` | A header line, then the client id and the file name `<id>.mp3` |
+| `--outputs`, `<set>/<system>.hyp` | 4 columns: the id first, the output text fourth |
+
+ `--work` keeps each result, so a second start continues the run. A change of the code of pyrover needs an empty work folder.
+
+```bash
+python bench/public.py --refs REFS --outputs OUTPUTS --work WORK --jobs 2
+```
+
+`--add` computes only `MBRDecoding`, `CharVote`, `WeightedWordVote` and `WeightedCharVote`, and it keeps every stored number. It stops if the installed `text2spoken` has another version than the record, or if the data does not give the stored split, ranking, WER of each system on both parts, or test WER of `ROVER` and `MajoritySelect`. It also writes the two main comparisons on Common Voice: `MBRDecoding` against `ROVER()`, and `WeightedWordVote` against `MajoritySelect`. `python bench/main_comparisons.py` applies the Holm correction to the main comparisons of all result files. `--dry` runs a script on invented data.
+
 ## Sources
 
 | Set | Key |

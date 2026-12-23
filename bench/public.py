@@ -1,8 +1,11 @@
 """Public benchmark: pyrover classes on stored outputs of recognisers, six Italian sets.
 
-Run: python bench/public.py --refs P --outputs R --work DIR --sets fleurs [--jobs 1]
+Run: python bench/public.py --refs P --outputs R --work DIR [--sets fleurs] [--jobs 2] [--add]
 Writes docs/data/public.json (numbers only). Every per-utterance result is cached in DIR, so a second run
-repeats no alignment.
+repeats no alignment. With --add the run computes the classes of ADDED only and keeps every other number of the
+file. It stops when the data does not give the stored split, ranking, WER of each system on both parts, or test WER
+of the two comparators.
+--dry does the same on invented data, in a temporary folder, and needs no text2spoken.
 """
 from __future__ import annotations
 
@@ -10,23 +13,30 @@ import argparse
 import functools
 import hashlib
 import json
+import math
 import random
 import re
 import statistics
+import sys
+import tempfile
 import time
 from collections import Counter
 from importlib.metadata import version
-from multiprocessing import Pool
 from pathlib import Path
 
 from pyrover import (
-    ROVER, AgreementROVER, BayesROVER, ClassAwareROVER, ConfusionNetworkCombination, CrowdKitROVER, OneCoinROVER,
-    HybridSelect, LVROVER, MajoritySelect, MBRSelect, MinRiskROVER, OracleSelect, SplitMergeROVER, WeightedROVER,
-    edit_counts, paired_bootstrap,
+    ROVER, AgreementROVER, BayesROVER, CharVote, ClassAwareROVER, ConfusionNetworkCombination, CrowdKitROVER,
+    OneCoinROVER, HybridSelect, LVROVER, MajoritySelect, MBRDecoding, MBRSelect, MinRiskROVER, OracleSelect,
+    SplitMergeROVER, WeightedCharVote, WeightedROVER, WeightedWordVote, edit_counts, paired_bootstrap,
 )
 from pyrover.bootstrap import bootstrap_wer
 from pyrover.diagnostics import error_overlap
 from pyrover.metrics import oracle_wer
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # the tests load this file by its path
+import main_comparisons  # noqa: E402
+from results import in_order, read_jsonl, write_whole  # noqa: E402
+from significance import comparison  # noqa: E402
 
 SETS = ("commonvoice", "fleurs", "minds14", "mls", "mtedx", "voxpopuli")
 SYSTEMS = (
@@ -65,7 +75,16 @@ CLASSES = {
     "MBRSelect": _plain(lambda w: MBRSelect()),
     "MajoritySelect": _plain(lambda w: MajoritySelect()),
     "HybridSelect": _plain(lambda w: HybridSelect()),
+    "MBRDecoding": _plain(lambda w: MBRDecoding()),
+    "CharVote": _plain(lambda w: CharVote()),
 }
+# name -> (class that ranks the sources on the development part, the smallest number of sources of its grid)
+# `WeightedWordVote` with 3 sources always gives the text of the best one
+RANKED = {"WeightedWordVote": (WeightedWordVote, 5), "WeightedCharVote": (WeightedCharVote, 3)}
+ADDED = ("MBRDecoding", "CharVote", *RANKED)
+# the main comparisons of the plan, both on the test part of MAIN_SET: class -> (comparator, its name in the record)
+MAIN = {"MBRDecoding": ("ROVER", "ROVER()"), "WeightedWordVote": ("MajoritySelect", "MajoritySelect")}
+MAIN_SET = "commonvoice"
 
 
 def _class_aware(w):
@@ -90,8 +109,10 @@ EXTRA = {
     "ClassAwareROVER": _plain(_class_aware),
     "BayesROVER": _plain(lambda w: BayesROVER(**w)),
     "OneCoinROVER": _plain(lambda w: OneCoinROVER(**w)),
+    "WeightedWordVote": _plain(lambda w: WeightedWordVote(**w)),
+    "WeightedCharVote": _plain(lambda w: WeightedCharVote(**w)),
     "ROVER-centroid": _plain(lambda w: ROVER(order="centroid")),
-    "ROVER-oracle": lambda w: lambda srcs, ref: (None, oracle_wer(ROVER().combine(srcs).network, ref).errors),
+    "OracleROVER": lambda w: lambda srcs, ref: (None, oracle_wer(ROVER().combine(srcs).network, ref).errors),
     "OracleSelect": lambda w: lambda srcs, ref: (None, edit_counts(ref, _ORACLE(srcs, ref)).errors),
 }
 _ORACLE = OracleSelect()
@@ -172,18 +193,13 @@ def clean_texts(texts, cache_file: Path, jobs: int, normalizer=_text2spoken) -> 
     cache = json.loads(cache_file.read_text()) if cache_file.exists() else {}
     distinct = sorted(set(texts))
     todo = [t for t in distinct if t not in cache]
-    chunks = [todo[i : i + 200] for i in range(0, len(todo), 200)]
-    if jobs > 1:
-        with Pool(jobs) as pool:
-            done = pool.map(_clean_chunk, [(c, normalizer) for c in chunks])
-    else:
-        done = [_clean_chunk((c, normalizer)) for c in chunks]
-    for chunk, res in zip(chunks, done):
-        for t, (c, failed) in zip(chunk, res):
-            cache[t] = [c, failed]
-    if todo:
-        cache_file.parent.mkdir(parents=True, exist_ok=True)
-        cache_file.write_text(json.dumps(cache))
+    chunks = [(todo[i : i + 200], normalizer) for i in range(0, len(todo), 200)]
+
+    for n, ((chunk, _), res) in enumerate(zip(chunks, in_order(_clean_chunk, chunks, jobs)), 1):
+        cache.update(zip(chunk, map(list, res)))
+        if n % 20 == 0 or n == len(chunks):
+            write_whole(cache_file, json.dumps(cache))
+            print(f"  cleaning: {n}/{len(chunks)} chunks", flush=True)
     failures = sum(cache[t][1] for t in distinct)
     stats = {"texts_in": len(texts), "texts_distinct": len(distinct), "texts_out": len(distinct), "failures": failures}
     print(f"  cleaning: {stats['texts_in']} texts in, {stats['texts_distinct']} distinct, "
@@ -293,47 +309,41 @@ def run(path: Path, name: str, weights, items, jobs: int) -> dict[str, list]:
     another rank gives another file. A change of the code of pyrover does not: use an empty DIR after one."""
     digest = hashlib.sha256(json.dumps([name, weights, items]).encode()).hexdigest()[:12]
     path = path.with_name(f"{path.stem}.{digest}.jsonl")
-    done = {}
-    if path.exists():
-        for line in path.read_text().splitlines():
-            r = json.loads(line)
-            done[r[0]] = r[1:]
+    done = {r[0]: r[1:] for r in read_jsonl(path)}
     todo = [it for it in items if it[0] not in done]
     if todo:
         t0 = time.perf_counter()
         chunks = [(name, weights, todo[i : i + 20]) for i in range(0, len(todo), 20)]
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a") as f:
-            if jobs > 1:
-                with Pool(jobs) as pool:
-                    results = pool.imap(_run_chunk, chunks)
-                    for res in results:
-                        for r in res:
-                            f.write(json.dumps(r) + "\n")
-                            done[r[0]] = r[1:]
-            else:
-                for c in chunks:
-                    for r in _run_chunk(c):
-                        f.write(json.dumps(r) + "\n")
-                        done[r[0]] = r[1:]
+            for n, res in enumerate(in_order(_run_chunk, chunks, jobs), 1):
+                for r in res:
+                    f.write(json.dumps(r) + "\n")
+                    done[r[0]] = r[1:]
+                f.flush()
+                if n % 100 == 0:
+                    print(f"    {path.name}: {n}/{len(chunks)} chunks, {time.perf_counter() - t0:.0f} s", flush=True)
         dt = time.perf_counter() - t0
-        print(f"    {path.name}: {len(todo)} utterances in {dt:.1f} s")
+        print(f"    {path.name}: {len(todo)} utterances in {dt:.1f} s", flush=True)
     return {it[0]: done[it[0]] for it in items}
 
 
 def fit(path: Path, name: str, value, items) -> dict:
     """The accuracies that a learned class finds on the items, with `value` for its setting (`labels`, or the
-    one that GRID names). Cached like `run`."""
+    one that GRID names), or the ranking of a class of RANKED, which has no setting. Cached like `run`."""
     digest = hashlib.sha256(json.dumps([name, value, items]).encode()).hexdigest()[:12]
     path = path.with_name(f"{path.stem}.{digest}.json")
     if not path.exists():
-        make, learn = LEARNED[name]
-        engine = learn(make(**{GRID.get(name, ("labels",))[0]: value}), items)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        found = {"accuracies": engine.accuracies}
-        if name in ("OneCoinROVER", "AgreementROVER"):
-            found["converged"] = engine.converged
-        path.write_text(json.dumps(found))
+        if name in RANKED:
+            engine = RANKED[name][0]().fit([it[1] for it in items], [it[2] for it in items])
+            found = {"ranking": list(engine.ranking)}
+        else:
+            make, learn = LEARNED[name]
+            engine = learn(make(**{GRID.get(name, ("labels",))[0]: value}), items)
+            found = {"accuracies": engine.accuracies}
+            if name in ("OneCoinROVER", "AgreementROVER"):
+                found["converged"] = engine.converged
+        write_whole(path, json.dumps(found))
     return json.loads(path.read_text())
 
 
@@ -377,8 +387,11 @@ def _spread(xs: list[float]) -> dict:
 
 
 def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
-            systems=SYSTEMS, normalizer=_text2spoken) -> dict:
-    print(f"== {name}")
+            systems=SYSTEMS, normalizer=_text2spoken, only=None, recorded=None) -> dict:
+    """The record of one set. `only` names the classes to compute, None for all. With `recorded`, the stored
+    record of the set, the classes of ADDED are computed and added to it."""
+    wanted = ADDED if recorded else only
+    print(f"== {name}", flush=True)
     t_set = time.perf_counter()
     raw_refs = read_refs(refs_dir, name)
     raw_hyps = {s: read_hyp(outputs_dir, name, s) for s in systems}
@@ -415,6 +428,12 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
     test_words = split["test"]["words"]
     order = rank_systems(dev_err)
     test_single = {s: sum(single[s][u][1] for u in test) for s in systems}
+    if recorded:
+        now = {"split": split, "rank": order, "dev_wer": {s: 100 * (dev_err[s] / dev_words) for s in order},
+               "test_wer_single": {s: 100 * test_single[s] / test_words for s in order}}
+        for key, value in now.items():
+            if recorded[key] != value:
+                raise SystemExit(f"{name}: {key} is not the stored one: other data or another cleaning")
     best = order[0]
     oracle_single = min(systems, key=lambda s: (test_single[s], s))
     print("  rank by dev WER: " + ", ".join(f"{s} {100 * dev_err[s] / dev_words:.2f}" for s in order))
@@ -430,19 +449,25 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
     best_sums = group_sums({u: single[best][u] for u in test}, group, test_groups)
     best_wer = bootstrap_wer(best_sums, B=B, alpha=ALPHA, seed=SEED)
 
-    classes, rover_sums = {}, None
+    classes, rover_sums, class_sums = {}, None, {}
+
+    def test_run(cname, k, w):
+        """(reference words, errors) of each test group, None when an utterance raised, and the errors."""
+        entries = run(work / "runs" / name / f"{cname}.k{k}.test.jsonl", cname, w, items(test, k), jobs)
+        _, e, errs = summarise(entries)
+        sums = None if e is None else group_sums({u: (r[1], r[2]) for u, r in entries.items()}, group, test_groups)
+        return sums, errs
 
     def score_on_test(cname, rec, k, w, dev_errors):
         """Add the test results of one class at the setting that the development part chose."""
         nonlocal rover_sums
-        entries = run(work / "runs" / name / f"{cname}.k{k}.test.jsonl", cname, w, items(test, k), jobs)
-        _, e, errs = summarise(entries)
+        sums, errs = test_run(cname, k, w)
         rec.update(k=k, dev_wer=100 * dev_errors / dev_words, errors_on_test=errs)
         classes[cname] = rec
-        if e is None:
+        if sums is None:
             print(f"  {cname}: k={k} raised: {errs}")
             return
-        sums = group_sums({u: (r[1], r[2]) for u, r in entries.items()}, group, test_groups)
+        class_sums[cname] = sums
         if cname == "ROVER":
             rover_sums = sums
         wi = bootstrap_wer(sums, B=B, alpha=ALPHA, seed=SEED)
@@ -453,7 +478,19 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
               f"[{rec['test_low']:.2f}, {rec['test_high']:.2f}] delta {rec['delta']:+.2f} "
               f"[{rec['delta_low']:+.2f}, {rec['delta_high']:+.2f}] poi {rec['poi']:.4f}")
 
+    if recorded:
+        for cname in ("ROVER", "MajoritySelect"):
+            rec = recorded["classes"][cname]
+            class_sums[cname], errs = test_run(cname, rec["k"], [devw[s] for s in order[: rec["k"]]])
+            wer = None if class_sums[cname] is None else 100 * bootstrap_wer(class_sums[cname], B=2).wer
+            if wer is None or not math.isclose(wer, rec["test_wer"], rel_tol=1e-12):
+                raise SystemExit(f"{name}: {cname} gives a test WER of {wer}, the stored one is {rec['test_wer']}")
+            print(f"  {cname}: k={rec['k']} test {wer:.2f}, the stored number")
+        rover_sums = class_sums["ROVER"]
+
     for cname in CLASSES:
+        if wanted is not None and cname not in wanted:
+            continue
         dev_table, errors = {}, {}
         for k in ks:
             w = [devw[s] for s in order[:k]]
@@ -472,6 +509,8 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
         score_on_test(cname, rec, k, [devw[s] for s in order[:k]], dev_table[k])
 
     for cname in LEARNED:
+        if wanted is not None and cname not in wanted:
+            continue
         axis, values = GRID.get(cname, ("labels", LABELS))
         dev_table, fits, errors = {}, {}, {}
         for k in ks:
@@ -503,6 +542,39 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
         w = {"accuracies": rec["accuracies"], axis: value}
         score_on_test(cname, rec, k, w, dev_table[k, value])
 
+    for cname, (_, least) in RANKED.items():
+        if wanted is not None and cname not in wanted:
+            continue
+        dev_table, fits = {}, {}
+        for k in (k for k in ks if k >= least):
+            fits[k] = fit(work / "runs" / name / f"{cname}.k{k}.fit.json", cname, None, items(dev, k))
+            entries = run(work / "runs" / name / f"{cname}.k{k}.dev.jsonl", cname, fits[k], items(dev, k), jobs)
+            dev_table[k] = summarise(entries)[1]
+        rec = {"dev_wer_by_k": {str(kk): None if e is None else 100 * e / dev_words for kk, e in dev_table.items()}}
+        k = choose_k(dev_table)
+        if k is None:
+            print(f"  {cname}: no number of sources gives a score")
+            classes[cname] = rec
+            continue
+        rec.update(fits[k])
+        score_on_test(cname, rec, k, fits[k], dev_table[k])
+
+    main_records = {
+        cname: comparison(label, class_sums[cname], class_sums[base])
+        for cname, (base, label) in MAIN.items()
+        if name == MAIN_SET and cname in class_sums and base in class_sums
+    }
+    for cname, r in main_records.items():
+        print(f"  main comparison {cname} against {r['against']}: {r['delta']:+.3f} "
+              f"[{r['low']:+.3f}, {r['high']:+.3f}], p {r['p']:.6f}")
+
+    if recorded:
+        result = recorded | {"classes": recorded["classes"] | classes}
+        if "bounds" in result:
+            result["bounds"] = result["bounds"] | {"rover_oracle_class": "OracleROVER"}
+        print(f"  {time.perf_counter() - t_set:.0f} s")
+        return result | {"main_comparisons": main_records}
+
     result = {
         "split": split, "left_out_empty_reference": left_out, "cleaning": clean_stats,
         "rank": order, "dev_wer": {s: 100 * devw[s] for s in order},
@@ -516,8 +588,8 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
 
     k = classes["ROVER"].get("k")
     if k is not None:
-        result["bounds"] = bounds = {"k": k}
-        for label, cname in (("rover_oracle_wer", "ROVER-oracle"), ("oracle_select_wer", "OracleSelect")):
+        result["bounds"] = bounds = {"k": k, "rover_oracle_class": "OracleROVER"}
+        for label, cname in (("rover_oracle_wer", "OracleROVER"), ("oracle_select_wer", "OracleSelect")):
             entries = run(work / "runs" / name / f"{cname}.k{k}.test.jsonl", cname, None, items(test, k), jobs)
             bounds[label] = 100 * summarise(entries)[1] / test_words
         print(f"  bounds at k={k}: ROVER oracle {bounds['rover_oracle_wer']:.2f}, OracleSelect {bounds['oracle_select_wer']:.2f}")
@@ -525,7 +597,7 @@ def run_set(refs_dir: Path, outputs_dir: Path, work: Path, name: str, jobs: int,
     result["shared_errors"] = shared_errors(refs, hyps, test, list(systems))
     print(f"  shared errors: {result['shared_errors']}")
     print(f"  {time.perf_counter() - t_set:.0f} s")
-    return result
+    return result | ({"main_comparisons": main_records} if main_records else {})
 
 
 def order_diagnostic(work, name, k, test, items, jobs, test_words):
@@ -555,23 +627,87 @@ def order_diagnostic(work, name, k, test, items, jobs, test_words):
     return out
 
 
-def main() -> None:
+def execute(refs: Path, outputs: Path, work: Path, sets, jobs: int, out: Path, add: bool,
+            normalizer=_text2spoken, normalizer_version: str | None = None) -> None:
+    """Run the sets and write the file after each one. With `add`, every stored number stays."""
+    results = {"text2spoken": normalizer_version, "B": B, "alpha": ALPHA, "seed": SEED, "sets": {}}
+    if add:
+        results = json.loads(out.read_text())
+        if results["text2spoken"] != normalizer_version:
+            raise SystemExit(f"--add needs text2spoken {results['text2spoken']}, installed: {normalizer_version}")
+        missing = [name for name in sets if name not in results["sets"]]
+        if missing:
+            raise SystemExit(f"--add: {out} has no record of {', '.join(missing)}")
+    elif out.exists():
+        results |= {k: v for k, v in json.loads(out.read_text()).items() if k in ("sets", "main_comparisons")}
+    for name in sets:
+        record = run_set(refs, outputs, work, name, jobs, normalizer=normalizer,
+                         recorded=results["sets"][name] if add else None)
+        if main_records := record.pop("main_comparisons", None):
+            results["main_comparisons"] = main_records
+        results["sets"][name] = record
+        # --add keeps the order of the stored keys, so the file changes only where it gets new entries
+        write_whole(out, json.dumps(results, indent=1, sort_keys=not add))
+
+
+def _identity(text: str) -> str:
+    return text
+
+
+def invent(root: Path, name: str, utterances: int = 48, speakers: int = 24) -> None:
+    """Reference and system files of one set with invented words: each system gets some words wrong."""
+    rng = random.Random(f"{SEED}{name}")
+    words = "casa cane gatto mare sole luna pane vino rosso verde alto basso".split()
+    refs = {f"{u % speakers}_{u}_0": [rng.choice(words) for _ in range(6)] for u in range(utterances)}
+    (root / "refs").mkdir(exist_ok=True)
+    (root / "refs" / f"{name}.tsv").write_text("".join(f"{u}\tpath\t-1\t-1\t{' '.join(r)}\n" for u, r in refs.items()))
+    if name == "commonvoice":
+        (root / "refs" / "commonvoice-client-ids.tsv").write_text(
+            "client_id\tpath\n" + "".join(f"c{u.split('_')[0]}\t{u}.mp3\n" for u in refs))
+    (root / "out" / name).mkdir(parents=True, exist_ok=True)
+    for i, system in enumerate(SYSTEMS):
+        lines = []
+        for u, ref in refs.items():
+            hyp = [rng.choice(words) if rng.random() < 0.05 + 0.02 * i else w for w in ref]
+            lines.append(f"{u}\t-1.0\t-1.0\t{' '.join(hyp)}\n")
+        (root / "out" / name / f"{system}.hyp").write_text("".join(lines))
+
+
+def dry(jobs: int) -> None:
+    """The path of --add on invented data: a base record of the two comparators, then the added classes."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        sets = (MAIN_SET, "fleurs")
+        base = {"text2spoken": "none", "sets": {}}
+        for name in sets:
+            invent(root, name)
+            base["sets"][name] = run_set(root / "refs", root / "out", root / "work", name, jobs,
+                                         normalizer=_identity, only=("ROVER", "MajoritySelect"))
+            base["sets"][name].pop("main_comparisons", None)
+        out = root / "data" / "public.json"
+        write_whole(out, json.dumps(base, indent=1, sort_keys=True))
+        execute(root / "refs", root / "out", root / "work", sets, jobs, out, True, _identity, "none")
+        print(main_comparisons.report(main_comparisons.collect(out.parent)))
+
+
+def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--refs", type=Path, required=True)
-    ap.add_argument("--outputs", type=Path, required=True)
-    ap.add_argument("--work", type=Path, required=True)
+    ap.add_argument("--refs", type=Path)
+    ap.add_argument("--outputs", type=Path)
+    ap.add_argument("--work", type=Path)
     ap.add_argument("--sets", nargs="+", default=list(SETS))
-    ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--out", type=Path, default=OUT)
-    a = ap.parse_args()
+    ap.add_argument("--add", action="store_true", help="compute the classes of ADDED and keep the stored numbers")
+    ap.add_argument("--dry", action="store_true", help="invented data in a temporary folder")
+    a = ap.parse_args(argv)
+    if a.dry:
+        dry(a.jobs)
+        return
+    if not (a.refs and a.outputs and a.work):
+        ap.error("--refs, --outputs and --work are needed")
     print(f"text2spoken {version('text2spoken')}")
-    results = {"text2spoken": version("text2spoken"), "B": B, "alpha": ALPHA, "seed": SEED, "sets": {}}
-    if a.out.exists():
-        results["sets"] = json.loads(a.out.read_text()).get("sets", {})
-    for name in a.sets:
-        results["sets"][name] = run_set(a.refs, a.outputs, a.work, name, a.jobs)
-        a.out.parent.mkdir(parents=True, exist_ok=True)
-        a.out.write_text(json.dumps(results, indent=1, sort_keys=True))
+    execute(a.refs, a.outputs, a.work, a.sets, a.jobs, a.out, a.add, _text2spoken, version("text2spoken"))
 
 
 if __name__ == "__main__":

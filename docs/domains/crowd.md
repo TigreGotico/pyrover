@@ -264,6 +264,20 @@ The command prints the counts of recordings and answers, then the table, and wri
 
 The bootstrap seed is 0. After normalisation, 11 answers in dev-clean, 10 in dev-other, 1 in test-clean and 4 in test-other are empty. They enter the vote as empty hypotheses.
 
+`bench/crowd_lm.py` compares `LMROVER`, `LMNetworkROVER` and `LMSearchROVER` with `ROVER()`. It uses the model `3-gram.pruned.3e-7.arpa.gz` of OpenSLR 11. `bench/crowd_lm_data.py` gets the model and the eight CrowdSpeech files (29 MB) and checks their MD5 sums. dev-clean and dev-other choose the settings, and test-clean and test-other give the numbers. `--dry` runs both scripts on invented data.
+
+```bash
+uv pip install -e .
+python bench/crowd_lm_data.py DIR
+python bench/crowd_lm.py --data DIR --lm DIR/3-gram.pruned.3e-7.arpa.gz --work WORK --jobs 2
+```
+
+The files name no speaker. A group of the interval and of the test is a block of 100 consecutive recording numbers in one test set. Blocks hold most of the dependence between neighbours. A speaker at a block border is in two groups.
+
+The result file has the WER of the mean answer in place of a best single source. Each recording has 7 answers, and no worker answers all recordings. Of the 1,945 test workers, 967 are also development workers.
+
+A second start reuses the results in the work folder. A change of the code of pyrover, of the script or of a setting does not reuse them.
+
 ## Data licence and attribution
 
 The data is CC BY 4.0 (Zenodo record 5574585). The recordings and transcriptions come from LibriSpeech, also CC BY 4.0. The repository holds no copy of the data.

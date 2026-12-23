@@ -502,3 +502,154 @@ def test_agreement_is_fitted_without_references_and_reports_convergence(tmp_path
     items = [(f"u{i}", rows, "x", None) for i, rows in enumerate(([["a", "a", "a"]] * 1 + [["b", "b", "c"], ["d", "e", "d"], ["f", "f", "g"]]))]
     got = public.fit(tmp_path / "a.json", "AgreementROVER", 10, items)
     assert got["accuracies"] == pytest.approx([5 / 6, 4 / 6, 3 / 6]) and got["converged"] is True
+
+
+# ---------------------------------------------------------------- --add: the classes of the plan
+
+FIVE = ["s1", "s2", "s3", "s4", "s5"]
+
+
+def common_voice(root, test_outputs=None):
+    """24 speakers with one utterance "a b c d e" each. s1 is right, s2 and s3 have each an error of their own, and
+    s4 and s5 share one. `test_outputs` replaces the outputs of the test speakers."""
+    ref = "a b c d e"
+    outputs = {"s1": ref, "s2": "y b c d e", "s3": "a y c d e", "s4": "a b c d x", "s5": "a b c d x"}
+    dev, test = halves([f"c{i}" for i in range(24)])
+    texts = {g: (ref, outputs) for g in dev} | {g: (ref, test_outputs or outputs) for g in test}
+    make_set(root, "commonvoice", texts, FIVE)
+    (root / "refs" / "commonvoice-client-ids.tsv").write_text("client_id\tpath\n" + "".join(f"{g}\t{g}.mp3\n" for g in texts))
+
+
+def add_to_base(root, monkeypatch, out_name="public.json", change=None, version="v1", ks=(3, 5)):
+    """A base record with the two comparators, then --add. Returns the file."""
+    monkeypatch.setattr(public, "KS", ks)
+    monkeypatch.setattr(public, "B", 50)
+    monkeypatch.setattr(public, "SYSTEMS", FIVE)
+    run_set = public.run_set
+    monkeypatch.setattr(public, "run_set", lambda *a, **kw: run_set(*a, systems=FIVE, **kw))
+    base = {"text2spoken": "v1", "sets": {"commonvoice": run_set(
+        root / "refs", root / "out", root / "base-work", "commonvoice", 1, FIVE, identity,
+        only=("ROVER", "MajoritySelect"))}}
+    base["sets"]["commonvoice"].pop("main_comparisons", None)
+    if change:
+        change(base["sets"]["commonvoice"])
+    out = root / out_name
+    out.write_text(json.dumps(base, indent=1))
+    public.execute(root / "refs", root / "out", root / "work", ["commonvoice"], 1, out, True, identity, version)
+    return json.loads(out.read_text())
+
+
+def holds(new, old):
+    """Every value of `old` is in `new`, at the same place."""
+    if isinstance(old, dict):
+        return all(k in new and holds(new[k], v) for k, v in old.items())
+    return new == old
+
+
+def test_add_computes_the_new_classes_and_keeps_every_stored_number(tmp_path, monkeypatch):
+    common_voice(tmp_path)
+    stored = {}
+    # 5 sources only: with 3 the three texts differ and MajoritySelect takes the first, so it has no error
+    result = add_to_base(tmp_path, monkeypatch, change=lambda r: stored.update(json.loads(json.dumps(r))), ks=(5,))
+    new = result["sets"]["commonvoice"]
+    assert set(stored["classes"]) == {"ROVER", "MajoritySelect"}
+    assert holds(new, stored)
+    assert set(new["classes"]) - set(stored["classes"]) == set(public.ADDED)
+    assert new["bounds"]["rover_oracle_class"] == "OracleROVER"
+    # the grid of WeightedWordVote starts at 5 sources
+    assert list(new["classes"]["WeightedWordVote"]["dev_wer_by_k"]) == ["5"]
+    assert list(new["classes"]["WeightedCharVote"]["dev_wer_by_k"]) == ["5"]
+    # s1 is the only source with every reference right; the others tie and keep their rank order
+    assert new["classes"]["WeightedWordVote"]["ranking"] == [0, 1, 2, 3, 4]
+    main = result["main_comparisons"]
+    assert set(main) == {"MBRDecoding", "WeightedWordVote"}
+    # MajoritySelect takes the text of s4 and s5, 1 error in 5 words. s1 has 5 points and they have 3, so
+    # WeightedWordVote takes s1. 12 test speakers.
+    assert main["WeightedWordVote"] == {"against": "MajoritySelect", "groups": 12, "delta": pytest.approx(-20),
+                                        "low": pytest.approx(-20), "high": pytest.approx(-20), "p": 2 / 2**12}
+    # every slot has 3 right sources or more, so both votes are right
+    assert main["MBRDecoding"]["delta"] == 0 and main["MBRDecoding"]["p"] == 1
+
+
+def test_the_test_part_cannot_change_what_the_added_classes_choose(tmp_path, monkeypatch):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    common_voice(tmp_path / "a")
+    ref = "a b c d e"
+    common_voice(tmp_path / "b", {"s1": "x x x x x", "s2": "x x x x x", "s3": "x x x x x", "s4": ref, "s5": ref})
+    got = []
+    for folder in ("a", "b"):
+        with monkeypatch.context() as m:
+            got.append(add_to_base(tmp_path / folder, m)["sets"]["commonvoice"])
+    first, second = got
+    assert first["classes"]["ROVER"]["test_wer"] != second["classes"]["ROVER"]["test_wer"]
+    for name in public.ADDED:
+        a, b = first["classes"][name], second["classes"][name]
+        assert (a["k"], a["dev_wer_by_k"], a.get("ranking")) == (b["k"], b["dev_wer_by_k"], b.get("ranking"))
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda r: r["classes"]["ROVER"].update(test_wer=1.0), "ROVER gives a test WER"),
+        (lambda r: r["classes"]["MajoritySelect"].update(test_wer=1.0), "MajoritySelect gives a test WER"),
+        (lambda r: r["dev_wer"].update(s2=1.0), "dev_wer is not the stored one"),
+        (lambda r: r["rank"].reverse(), "rank is not the stored one"),
+    ],
+)
+def test_add_stops_when_the_data_does_not_give_the_stored_numbers(tmp_path, monkeypatch, change, message):
+    common_voice(tmp_path)
+    with pytest.raises(SystemExit, match=message):
+        add_to_base(tmp_path, monkeypatch, change=change)
+
+
+def test_add_needs_the_text2spoken_version_of_the_record(tmp_path, monkeypatch):
+    common_voice(tmp_path)
+    with pytest.raises(SystemExit, match="--add needs text2spoken v1"):
+        add_to_base(tmp_path, monkeypatch, version="v2")
+
+
+def test_the_ranked_fit_counts_the_exact_predictions(tmp_path):
+    # exact hits of the three sources: 0, 2 and 1
+    items = [("u1", ["a x", "a b", "a b"], "a b", None), ("u2", ["c", "c d", "d c"], "c d", None)]
+    assert public.fit(tmp_path / "r.json", "WeightedWordVote", None, items) == {"ranking": [1, 2, 0]}
+
+
+def test_the_run_goes_on_after_a_stop_in_a_line(tmp_path):
+    items = [(f"u{i}", ["a b", "a b"], "a b", None) for i in range(3)]
+    first = public.run(tmp_path / "x.jsonl", "ROVER", None, items, 1)
+    (cache,) = tmp_path.glob("x.*.jsonl")
+    whole = cache.read_text()
+    cache.write_text(whole[:-5])
+    assert public.run(tmp_path / "x.jsonl", "ROVER", None, items, 1) == first
+    assert cache.read_text() == whole
+
+
+def test_the_dry_run(capsys):
+    public.main(["--dry", "--jobs", "1"])
+    out = capsys.readouterr().out
+    assert "main comparison MBRDecoding against ROVER()" in out
+    assert "main comparison WeightedWordVote against MajoritySelect" in out
+    assert "NOT FINAL" in out
+
+
+def test_the_grid_of_the_ranked_word_vote_starts_at_5_sources(tmp_path, monkeypatch):
+    common_voice(tmp_path)
+    classes = add_to_base(tmp_path, monkeypatch)["sets"]["commonvoice"]["classes"]
+    assert list(classes["WeightedWordVote"]["dev_wer_by_k"]) == ["5"]
+    assert list(classes["WeightedCharVote"]["dev_wer_by_k"]) == ["3", "5"]
+
+
+@pytest.mark.parametrize("system", ["s4", "s5"])
+def test_add_stops_when_the_test_outputs_of_any_system_change(tmp_path, monkeypatch, system):
+    # the two comparators vote with s1, s2 and s3 only, so only the stored test WER of the system can show it
+    common_voice(tmp_path)
+    _, test = halves([f"c{i}" for i in range(24)])
+
+    def change_outputs(record):
+        path = tmp_path / "out" / "commonvoice" / f"{system}.hyp"
+        rows = [line.split("\t") for line in path.read_text().splitlines()]
+        path.write_text("".join("\t".join([*r[:3], "a a" if r[0] in test else r[3]]) + "\n" for r in rows))
+
+    with pytest.raises(SystemExit, match="test_wer_single is not the stored one"):
+        add_to_base(tmp_path, monkeypatch, change=change_outputs, ks=(3,))
