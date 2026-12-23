@@ -6,7 +6,7 @@ On five simulated sources, `ROVER` is better than the best single source when th
 
 ![In the scenario one good/weak, the WER of ROVER is below the 7.48 % of the best single source up to a correlation of 0.3, and above it at 0.5, with 8.82 %. MaxConfidenceROVER is below ROVER in every cell. No 95 % interval of these differences holds 0.](img/shared-errors.png)
 
-WER in percent on the test part, pooled over 5 seeds. The learned classes (`WeightedROVER`, `BayesROVER`, `DawidSkeneROVER`) lie on the line of `ROVER`. The largest difference between one of them and `ROVER` is 0.064 points of WER, over all 15 cells.
+WER in percent on the test part, pooled over 5 seeds. The learned classes (`WeightedROVER`, `BayesROVER`, `OneCoinROVER`) lie on the line of `ROVER`. The largest difference between one of them and `ROVER` is 0.064 points of WER, over all 15 cells.
 
 ## Result
 
@@ -33,7 +33,7 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 3. Two source sets. "equal": substitution 0.08 for all five. "one good": substitution 0.04 for the first source and 0.14 for the other four.
 4. Two sharing models. "all": the correlation c is the same for all five sources. "weak": the first source has correlation 0 and the other four have c. At a position, one number u is drawn. Source k takes the shared stream of the position when u is less than its correlation. Sources that take the shared stream make the same draws.
 5. Three scenarios: "equal / all", "one good / all" and "one good / weak". The correlations are 0, 0.1, 0.2, 0.3 and 0.5. Each cell has 5 seeds. The WER pools the seeds: the sum of the errors over the sum of the reference words.
-6. The classes are `ROVER`, `WeightedROVER` (weights 1 minus the development WER), `AvgConfidenceROVER` and `MaxConfidenceROVER`, `BayesROVER` and `DawidSkeneROVER`. For the confidence classes, alpha is one of 0.2, 0.5, 0.8 and null_conf is one of 0.0, 0.3, 0.5. For the last two classes, the number of labels is one of 3, 10, 100, 500. The development part chooses the setting for each seed. A tie goes to the first value of each list. `BayesROVER` is fitted on the development part with its reference. `DawidSkeneROVER` is fitted on the development part without a reference.
+6. The classes are `ROVER`, `WeightedROVER` (weights 1 minus the development WER), `AvgConfidenceROVER` and `MaxConfidenceROVER`, `BayesROVER` and `OneCoinROVER`. For the confidence classes, alpha is one of 0.2, 0.5, 0.8 and null_conf is one of 0.0, 0.3, 0.5. For the last two classes, the number of labels is one of 3, 10, 100, 500. The development part chooses the setting for each seed. A tie goes to the first value of each list. `BayesROVER` is fitted on the development part with its reference. `OneCoinROVER` is fitted on the development part without a reference.
 7. The best single source is the source with the fewest errors on the development part, for each seed.
 8. The intervals come from the paired bootstrap of `pyrover.paired_bootstrap`, with 2000 samples, alpha 0.025 and seed 0. One group is one reference. See [confidence intervals](evaluation.md).
 
@@ -43,7 +43,7 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 
 `docs/img/plot_results.py` makes this figure from `docs/data/shared.json`.
 
-| Scenario | Correlation | Best single source | `ROVER` | `BayesROVER` | `DawidSkeneROVER` | Joint errors against chance | Same wrong output, % |
+| Scenario | Correlation | Best single source | `ROVER` | `BayesROVER` | `OneCoinROVER` | Joint errors against chance | Same wrong output, % |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | equal/all | 0.0 | 11.30 | 0.33 | 0.28 | 0.26 | 1.0 | 4 |
 | equal/all | 0.1 | 11.20 | 1.38 | 1.35 | 1.35 | 1.9 | 51 |
@@ -75,7 +75,7 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 
 Difference to the best single source, in points. Below 0 is better. A star marks an interval that excludes 0.
 
-| Scenario | Correlation | `ROVER` | `WeightedROVER` | `AvgConfidenceROVER` | `MaxConfidenceROVER` | `BayesROVER` | `DawidSkeneROVER` |
+| Scenario | Correlation | `ROVER` | `WeightedROVER` | `AvgConfidenceROVER` | `MaxConfidenceROVER` | `BayesROVER` | `OneCoinROVER` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | equal/all | 0.0 | -10.98* | -11.03* | -11.14* | -11.13* | -11.03* | -11.04* |
 | equal/all | 0.1 | -9.82* | -9.85* | -9.96* | -9.96* | -9.85* | -9.85* |
@@ -95,7 +95,7 @@ Difference to the best single source, in points. Below 0 is better. A star marks
 
 Difference to `ROVER`, in points. A star marks an interval that excludes 0.
 
-| Scenario | Correlation | `WeightedROVER` | `AvgConfidenceROVER` | `MaxConfidenceROVER` | `BayesROVER` | `DawidSkeneROVER` |
+| Scenario | Correlation | `WeightedROVER` | `AvgConfidenceROVER` | `MaxConfidenceROVER` | `BayesROVER` | `OneCoinROVER` |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | equal/all | 0.0 | -0.06* | -0.16* | -0.16* | -0.05* | -0.06* |
 | equal/all | 0.1 | -0.04 | -0.15* | -0.15* | -0.03 | -0.04 |
@@ -115,9 +115,9 @@ Difference to `ROVER`, in points. A star marks an interval that excludes 0.
 
 ### Weights that are learned
 
-`WeightedROVER`, `BayesROVER` and `DawidSkeneROVER` differ from `ROVER` by at most 0.064 points of WER, in each of the 15 cells. The largest difference is in "equal / all" at a correlation of 0.
+`WeightedROVER`, `BayesROVER` and `OneCoinROVER` differ from `ROVER` by at most 0.064 points of WER, in each of the 15 cells. The largest difference is in "equal / all" at a correlation of 0.
 
-The development part chose 3 labels in all 75 seeds of `BayesROVER`, and in 73 of 75 seeds of `DawidSkeneROVER`. The other two seeds chose 100 and 500. The number of labels hardly changes the vote, so the first value of the list wins the ties.
+The development part chose 3 labels in all 75 seeds of `BayesROVER`, and in 73 of 75 seeds of `OneCoinROVER`. The other two seeds chose 100 and 500. The number of labels hardly changes the vote, so the first value of the list wins the ties.
 
 A good source cannot outvote several sources that agree. `BayesROVER` scores a word with Eq. 14 of Zhang et al. (2016). See [BayesROVER](algorithms/BayesROVER.md). Each source that gave the word adds the factor p, and each source that gave another word adds the factor (1 - p) / (k - 1). Take one slot in "one good / weak" at a correlation of 0.5, with the accuracies that `fit` found on the development part of seed 0:
 

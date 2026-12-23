@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import AvgConfidenceROVER, BayesROVER, DawidSkeneROVER, MaxConfidenceROVER, ROVER, WeightedROVER
+from pyrover import AvgConfidenceROVER, BayesROVER, OneCoinROVER, MaxConfidenceROVER, ROVER, WeightedROVER
 from pyrover.tokens import Hypothesis, Token
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +38,7 @@ def test_the_design_constants():
     assert (shared.ALPHAS, shared.NULL_CONFS, shared.LABELS) == ((0.2, 0.5, 0.8), (0.0, 0.3, 0.5), (3, 10, 100, 500))
     assert (shared.B, shared.ALPHA, shared.SEED, shared.ORDERS) == (2000, 0.025, 0, 10)
     assert shared.CLASSES == ("ROVER", "WeightedROVER", "AvgConfidenceROVER", "MaxConfidenceROVER",
-                              "BayesROVER", "DawidSkeneROVER")
+                              "BayesROVER", "OneCoinROVER")
 
 
 def test_references_are_drawn_from_the_seed():
@@ -106,7 +106,7 @@ def test_a_vote_on_a_shared_network_is_the_vote_of_combine(small):
     base = ROVER()
     rovers = [
         ROVER(), AvgConfidenceROVER(0.5, 0.3), MaxConfidenceROVER(0.2, 0.5),
-        BayesROVER(labels=100).fit(hyps, [" ".join(r) for r in refs]), DawidSkeneROVER(labels=3).fit(hyps),
+        BayesROVER(labels=100).fit(hyps, [" ".join(r) for r in refs]), OneCoinROVER(labels=3).fit(hyps),
     ]
     nets = [base.align(h) for h in hyps]
     for rover in rovers:
@@ -161,7 +161,7 @@ def test_the_best_source_and_the_settings_come_from_the_development_part(monkeyp
     # every setting has 0 errors on the development part: the first value of each list is chosen
     assert run["chosen"]["AvgConfidenceROVER"] == (0.2, 0.0)
     assert run["chosen"]["MaxConfidenceROVER"] == (0.2, 0.0)
-    assert run["chosen"]["BayesROVER"] == 3 and run["chosen"]["DawidSkeneROVER"] == 3
+    assert run["chosen"]["BayesROVER"] == 3 and run["chosen"]["OneCoinROVER"] == 3
     assert run["refs"] == [" ".join(f"w{i}" for i in range(25))] * 4
     assert run["texts"][1][0] == run["refs"][0]
     assert run["order_errors"] == [0, 0]
@@ -231,7 +231,7 @@ def stored():
 def test_the_numbers_in_the_text_of_the_page_come_from_the_stored_numbers():
     cells = [cell for scenario in stored().values() for cell in scenario.values()]
     assert len(cells) == 15
-    learned = ("WeightedROVER", "BayesROVER", "DawidSkeneROVER")
+    learned = ("WeightedROVER", "BayesROVER", "OneCoinROVER")
     biggest = max(abs(cell["classes"][n]["wer"] - cell["classes"]["ROVER"]["wer"]) for cell in cells for n in learned)
     assert f"{biggest:.3f}" == "0.064"
     spread = max(cell["order"]["highest"] - cell["order"]["lowest"] for cell in cells)
@@ -283,7 +283,7 @@ def spies(monkeypatch):
         return Spy
 
     monkeypatch.setattr(shared, "BayesROVER", spy(BayesROVER, "bayes"))
-    monkeypatch.setattr(shared, "DawidSkeneROVER", spy(DawidSkeneROVER, "ds"))
+    monkeypatch.setattr(shared, "OneCoinROVER", spy(OneCoinROVER, "ds"))
     monkeypatch.setattr(shared, "AvgConfidenceROVER", spy(AvgConfidenceROVER, "avg"))
     monkeypatch.setattr(shared, "MaxConfidenceROVER", spy(MaxConfidenceROVER, "max"))
     return made
@@ -305,7 +305,7 @@ def test_every_choice_is_scored_on_the_development_part_and_the_choice_is_used(s
     assert bayes.fits == [(hyps[:20], [" ".join(r) for r in refs[:20]])]
     assert len(made["ds"]) == 4
     used = [r for r in made["ds"] if len(r.nets) == 40]
-    assert len(used) == 1 and used[0].labels == run["chosen"]["DawidSkeneROVER"]
+    assert len(used) == 1 and used[0].labels == run["chosen"]["OneCoinROVER"]
     assert all(r.fits == [(hyps[:20],)] for r in made["ds"])
 
 
@@ -360,18 +360,18 @@ def test_the_fit_of_the_chosen_number_of_labels_is_the_one_that_votes(monkeypatc
         def vote(self, network):
             return ROVER().vote(network) if self.labels == 100 else type("R", (), {"text": ""})()
 
-    monkeypatch.setattr(shared, "DawidSkeneROVER", Fake)
+    monkeypatch.setattr(shared, "OneCoinROVER", Fake)
     run = shared.run_cell("equal", "all", 0.0, 0)
-    assert run["chosen"]["DawidSkeneROVER"] == 100
-    assert run["test_errors"]["DawidSkeneROVER"] == [0] * 4
+    assert run["chosen"]["OneCoinROVER"] == 100
+    assert run["test_errors"]["OneCoinROVER"] == [0] * 4
 
 
 def test_the_label_counts_on_the_page_come_from_the_stored_numbers():
     chosen = {n: [x for s in stored().values() for c in s.values() for x in c["classes"][n]["chosen"]]
-              for n in ("BayesROVER", "DawidSkeneROVER")}
+              for n in ("BayesROVER", "OneCoinROVER")}
     assert (len(chosen["BayesROVER"]), chosen["BayesROVER"].count(3)) == (75, 75)
-    assert (len(chosen["DawidSkeneROVER"]), chosen["DawidSkeneROVER"].count(3)) == (75, 73)
-    assert sorted(set(chosen["DawidSkeneROVER"])) == [3, 100, 500]
+    assert (len(chosen["OneCoinROVER"]), chosen["OneCoinROVER"].count(3)) == (75, 73)
+    assert sorted(set(chosen["OneCoinROVER"])) == [3, 100, 500]
 
 
 def test_the_weight_search_makes_a_second_pass():

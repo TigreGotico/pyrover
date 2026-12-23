@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-CLASSES = ("ROVER", "WeightedROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "BayesROVER", "DawidSkeneROVER")
+CLASSES = ("ROVER", "WeightedROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "BayesROVER", "OneCoinROVER")
 MAIN = "one good/weak"
 
 
@@ -41,7 +41,7 @@ def tables(data: dict) -> dict[str, str]:
                 main.append([c, f"{cell['best_single']['wer']:.2f}", f"{classes['ROVER']['wer']:.2f}",
                              interval_text(classes["ROVER"]["vs_best"]), *measured])
             wer.append([*row, f"{cell['best_single']['wer']:.2f}",
-                        *(f"{classes[n]['wer']:.2f}" for n in ("ROVER", "BayesROVER", "DawidSkeneROVER")), *measured])
+                        *(f"{classes[n]['wer']:.2f}" for n in ("ROVER", "BayesROVER", "OneCoinROVER")), *measured])
             best.append([*row, *(starred(classes[n]["vs_best"]) for n in CLASSES)])
             rover.append([*row, *(starred(classes[n]["vs_rover"]) for n in CLASSES[1:])])
             order.append([*row, f"{classes['ROVER']['wer']:.2f}", f"{cell['order']['lowest']:.2f} to {cell['order']['highest']:.2f}"])
@@ -49,7 +49,7 @@ def tables(data: dict) -> dict[str, str]:
     return {
         "main": table(["Correlation", "Best single source", "`ROVER`", "Difference, 95 % interval",
                        "Joint errors against chance", "Same wrong output, %"], main),
-        "wer": table([*lead, "Best single source", "`ROVER`", "`BayesROVER`", "`DawidSkeneROVER`",
+        "wer": table([*lead, "Best single source", "`ROVER`", "`BayesROVER`", "`OneCoinROVER`",
                       "Joint errors against chance", "Same wrong output, %"], wer),
         "best": table([*lead, *(f"`{n}`" for n in CLASSES)], best),
         "rover": table([*lead, *(f"`{n}`" for n in CLASSES[1:])], rover),

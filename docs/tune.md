@@ -29,7 +29,7 @@ tune.select(make, items, *, ks=None, grid=None, subsets="prefix", folds=None, fi
 | `grid` | `{name: [values]}`. Every combination is tried, in the order of `itertools.product`. `None`: no parameters. |
 | `subsets` | `"prefix"` or `"all"`. |
 | `folds` | `None`: leave one group out. An integer of 2 or more: that number of folds. |
-| `fit` | `True`: call `obj.fit(train_sources, train_references)` on the training part before scoring. `train_sources[j]` holds the chosen sources of training item `j`, in vote order. A class whose `fit` takes no references, such as `DawidSkeneROVER`, needs a wrapper (see below). |
+| `fit` | `True`: call `obj.fit(train_sources, train_references)` on the training part before scoring. `train_sources[j]` holds the chosen sources of training item `j`, in vote order. A class whose `fit` takes no references, such as `OneCoinROVER`, needs a wrapper (see below). |
 
 `ValueError` is raised for no items, items with different numbers of sources, fewer than 2 groups, fewer groups than folds, a size below 2 or above the number of sources, `ks=None` with fewer than 3 sources, a grid parameter with no values, an unknown `subsets`, and `subsets="all"` with more than 12 sources.
 
@@ -85,18 +85,18 @@ On the [command line](cli.md#tune), `pyrover tune` prints the `pyrover combine` 
 
 ## A fit without references
 
-`DawidSkeneROVER.fit` takes only the sources. Give `select` a subclass that drops the references:
+`OneCoinROVER.fit` takes only the sources. Give `select` a subclass that drops the references:
 
 ```python
-from pyrover import DawidSkeneROVER
+from pyrover import OneCoinROVER
 
 
-class DawidSkeneTune(DawidSkeneROVER):
+class OneCoinTune(OneCoinROVER):
     def fit(self, sources, references):
         return super().fit(sources)
 
 
-tune.select(DawidSkeneTune, items, fit=True)
+tune.select(OneCoinTune, items, fit=True)
 ```
 
 ## Prefix or all

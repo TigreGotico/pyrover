@@ -101,7 +101,7 @@ For the slot b, b, a, both candidates have a zero factor, so all scores are `-in
 
 ## Limits
 
-- The sources must err independently of each other given the true key. This is the conditional independence of Eq. 4. Sources that share a model, a training set or a decoder make the same errors, and the product counts their agreement twice. See [DawidSkeneROVER](DawidSkeneROVER.md) for the quote of Ghahramani and Kim (2003): several poor classifiers with highly correlated mistakes bias the result toward majority voting. The product treats the errors of two sources as independent events, so two sources that always err together count as two pieces of evidence.
+- The sources must err independently of each other given the true key. This is the conditional independence of Eq. 4. Sources that share a model, a training set or a decoder make the same errors, and the product counts their agreement twice. See [OneCoinROVER](OneCoinROVER.md) for the quote of Ghahramani and Kim (2003): several poor classifiers with highly correlated mistakes bias the result toward majority voting. The product treats the errors of two sources as independent events, so two sources that always err together count as two pieces of evidence.
 - The paper counts n-grams of 2 to 4 characters in its error file, in addition to single characters. This class counts single tokens only.
 - A slot that the network cuts differently from the reference counts as it is. An alignment error counts as an error of the source.
 - With `smoothing=0`, a pair that the training never held makes the product 0. The vote then follows the best source.

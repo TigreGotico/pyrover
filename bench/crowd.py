@@ -25,7 +25,7 @@ from pyrover import (
     BayesROVER,
     CharROVER,
     CrowdKitROVER,
-    DawidSkeneROVER,
+    OneCoinROVER,
     HybridSelect,
     MajoritySelect,
     MBRSelect,
@@ -55,7 +55,7 @@ CLASSES = {
     "CharROVER": lambda: CharROVER(),
     "TwoLevelROVER": lambda: TwoLevelROVER(),
 }
-WORKER_CLASSES = ("DawidSkeneROVER(by=source)", "AgreementROVER(by=source)", "BayesROVER(by=source)")
+WORKER_CLASSES = ("OneCoinROVER(by=source)", "AgreementROVER(by=source)", "BayesROVER(by=source)")
 EMBEDDING_CLASSES = ("SequenceMajorityVoting", "SequenceMaximumSimilarity", "RASA(by=source)")
 ALPHABET = {c: i for i, c in enumerate(" 'abcdefghijklmnopqrstuvwxyz")}  # any other character is one more symbol
 PRIOR, PRIORS = 10, (0, 1, 3, 10, 30, 100)  # the prior of the page; the sweep on dev-clean
@@ -154,7 +154,7 @@ def worker_statistics(crowd, seen=None) -> dict:
 
 
 def worker_report(data: Path, splits: list[str]) -> dict:
-    """The worker-keyed classes. `DawidSkeneROVER` and `AgreementROVER` are fitted on the crowd answers of the
+    """The worker-keyed classes. `OneCoinROVER` and `AgreementROVER` are fitted on the crowd answers of the
     split they vote on. `BayesROVER` is fitted with the references of dev-clean and votes on the other splits;
     a worker that dev-clean does not have gets the pooled accuracy."""
     clean, clean_truth = read_split(data, "dev-clean")
@@ -168,7 +168,7 @@ def worker_report(data: Path, splits: list[str]) -> dict:
         baselines = {n: run_class(CLASSES[n], crowd, truth)[0] for n in ("ROVER", "CrowdKitROVER")}
         report = {"workers": worker_statistics(crowd, None if split == "dev-clean" else seen), "classes": {}}
         systems = {
-            WORKER_CLASSES[0]: lambda: fit_unsupervised(DawidSkeneROVER, crowd, PRIOR),
+            WORKER_CLASSES[0]: lambda: fit_unsupervised(OneCoinROVER, crowd, PRIOR),
             WORKER_CLASSES[1]: lambda: fit_unsupervised(AgreementROVER, crowd, PRIOR),
         }
         if split != "dev-clean":
@@ -229,7 +229,7 @@ def prior_sweep(data: Path) -> dict:
     sweep = {}
     for k in PRIORS:
         row = {}
-        for name, cls in zip(WORKER_CLASSES[:2], (DawidSkeneROVER, AgreementROVER)):
+        for name, cls in zip(WORKER_CLASSES[:2], (OneCoinROVER, AgreementROVER)):
             row[name] = dict(zip(("mean_wer", "pooled_wer"), score(run_class(lambda: fit_unsupervised(cls, crowd, k), crowd, truth)[0])))
         counts = []
         for fit_names, vote_names in (folds, folds[::-1]):

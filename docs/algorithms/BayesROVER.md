@@ -20,7 +20,7 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 
 ## The voter
 
-`ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` computes the score. `BayesROVER` and `DawidSkeneROVER` build it, and `ROVER(voter=ReliabilityVoter(...))` can use it.
+`ReliabilityVoter(accuracies, labels=10, tie_break=None, *, default=None)` computes the score. `BayesROVER` and `OneCoinROVER` build it, and `ROVER(voter=ReliabilityVoter(...))` can use it.
 
 - The score of a candidate is its q_jl, with `accuracies[i]` for the source at index i of the caller. The index is the position in the list that the caller gives, not the position in the merge order.
 - `accuracies` can be a mapping from a source name to an accuracy instead. The voter then reads the accuracy of a source through `Hypothesis.source`, and gives a name that the mapping lacks the accuracy `default`. With `default=None`, such a name raises `ValueError` that names it. Two sources of one vote with the same name raise `ValueError`. `default` needs a mapping. See [Worker key](#worker-key).
@@ -122,12 +122,12 @@ With `by="source"`:
 
 - On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. The accuracies of the sources that vote differ by less than 0.06 on each set.
 - The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence.
-- The sources must err independently of each other given the true label. See [DawidSkeneROVER](DawidSkeneROVER.md) for the effect of shared errors.
+- The sources must err independently of each other given the true label. See [OneCoinROVER](OneCoinROVER.md) for the effect of shared errors.
 - The development set must look like the data. The accuracies are counts on that set.
 - A source that deletes words gets a miss for each deleted word, because the null is a label.
 - An alignment error counts as an error of the sources.
 - The policies `Abstain`, `Protect` and `Blend` and the agreement of `HybridSelect` count the sources. They do not read the posterior. With the accuracies 0.99 and 0.6 and two different words, `Abstain()` masks the slot although the posterior is 0.98 against 0.01.
-- The accuracy needs one reference for each item. Without references, use [DawidSkeneROVER](DawidSkeneROVER.md).
+- The accuracy needs one reference for each item. Without references, use [OneCoinROVER](OneCoinROVER.md).
 
 ## Source
 

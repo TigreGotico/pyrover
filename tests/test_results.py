@@ -221,19 +221,19 @@ def test_the_numbers_in_the_text_about_irover():
     assert f"The interval holds 0 on the other {len(holds)} seeds." in text
 
 
-def test_the_text_about_agreement_and_dawid_skene():
-    pairs = [x["against"]["AgreementROVER minus DawidSkeneROVER"] for x in results.load("agreement").values()]
+def test_the_text_about_agreement_and_one_coin():
+    pairs = [x["against"]["AgreementROVER minus OneCoinROVER"] for x in results.load("agreement").values()]
     assert max(abs(x["delta"]) for x in pairs) < 0.0011 and all(x["low"] <= 0 <= x["high"] for x in pairs)
     assert "differ by less than 0.11 points in each row, and the interval of their difference contains 0" in page(ALGORITHMS + "AgreementROVER")
 
 
-def test_the_text_about_agreement_and_dawid_skene_on_the_public_sets():
+def test_the_text_about_agreement_and_one_coin_on_the_public_sets():
     text, sets = page(ALGORITHMS + "AgreementROVER"), results.load("public")["sets"]
-    ours, other = ({s: x["classes"][name]["against_rover"] for s, x in sets.items()} for name in ("AgreementROVER", "DawidSkeneROVER"))
+    ours, other = ({s: x["classes"][name]["against_rover"] for s, x in sets.items()} for name in ("AgreementROVER", "OneCoinROVER"))
     assert [s for s in sets if ours[s] != other[s]] == ["voxpopuli"]
     x = other["voxpopuli"]
     assert set(ours["voxpopuli"].values()) == {0}
-    assert f"its WER is {x['delta']:.2f} points lower than that of `DawidSkeneROVER`" in text
+    assert f"its WER is {x['delta']:.2f} points lower than that of `OneCoinROVER`" in text
     assert f"against `ROVER()`, {x['delta']:+.2f} [{x['delta_low']:+.2f}, {x['delta_high']:+.2f}], is thus" in text
 
 

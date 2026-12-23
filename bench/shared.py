@@ -21,7 +21,7 @@ from pyrover import (
     ROVER,
     AvgConfidenceROVER,
     BayesROVER,
-    DawidSkeneROVER,
+    OneCoinROVER,
     MaxConfidenceROVER,
     SystemWeightedConfidenceROVER,
     WeightedROVER,
@@ -48,7 +48,7 @@ NULL_CONFS = (0.0, 0.3, 0.5)
 LABELS = (3, 10, 100, 500)
 ORDERS = 10
 B, ALPHA, SEED = 2000, 0.025, 0
-CLASSES = ("ROVER", "WeightedROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "BayesROVER", "DawidSkeneROVER")
+CLASSES = ("ROVER", "WeightedROVER", "AvgConfidenceROVER", "MaxConfidenceROVER", "BayesROVER", "OneCoinROVER")
 OUT = Path(__file__).resolve().parent.parent / "docs" / "data" / "shared.json"
 # scenario -> (substitution of each source, confidence of each source), for the system weights
 WEIGHT_SCENARIOS = {
@@ -128,9 +128,9 @@ def run_cell(source_set: str, sharing: str, c: float, seed: int) -> dict:
     chosen["BayesROVER"] = first_lowest(list(LABELS), scores)
     bayes.labels = chosen["BayesROVER"]
     rovers["BayesROVER"] = bayes
-    fits = [DawidSkeneROVER(labels=labels).fit(dev_hyps) for labels in LABELS]
-    chosen["DawidSkeneROVER"] = first_lowest(list(LABELS), [total(f, dev_nets, dev_refs) for f in fits])
-    rovers["DawidSkeneROVER"] = fits[LABELS.index(chosen["DawidSkeneROVER"])]
+    fits = [OneCoinROVER(labels=labels).fit(dev_hyps) for labels in LABELS]
+    chosen["OneCoinROVER"] = first_lowest(list(LABELS), [total(f, dev_nets, dev_refs) for f in fits])
+    rovers["OneCoinROVER"] = fits[LABELS.index(chosen["OneCoinROVER"])]
 
     test_errors = {name: [errors(r, rovers[name].vote(n).text) for r, n in zip(test_refs, test_nets)] for name in CLASSES}
     # the weights of a source are set at alignment, so WeightedROVER aligns again

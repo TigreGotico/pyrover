@@ -49,7 +49,7 @@ def rank(candidates: list[Candidate], tie_break: tuple[str, ...], net: Network) 
         "score": lambda c: -c.score,
         "weight": lambda c: -c.weight,
         "vote_weight": lambda c: -c.vote_weight,
-        "order": lambda c: position[c.sources[0]],
+        "order": lambda c: position[c.sources[0]] if c.sources else len(position),
         "length": lambda c: -len(form(c.key)),
         "text": lambda c: form(c.key),
         "text_desc": lambda c: [-ord(ch) for ch in form(c.key)] + [1],

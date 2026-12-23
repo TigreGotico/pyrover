@@ -6,18 +6,20 @@ from dataclasses import dataclass
 from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
 from pyrover.cn import ConfusionNetworkCombination, MaxPosteriorCombination
 from pyrover.compat import CrowdKitROVER
+from pyrover.dawid_skene import DawidSkeneROVER
 from pyrover.frames import FrameROVER
 from pyrover.intervals import DOVER, DOVERLap, GlobalMappingDOVER, IntervalVote, MultiAnchorDOVER
 from pyrover.irover import IROVER
 from pyrover.labels import LabelROVER, PrecisionRecallROVER, TagPrecisionROVER, TotPrecisionROVER
 from pyrover.lm import LMNetworkROVER, LMROVER, LMSearchROVER
 from pyrover.lvrover import LVROVER
+from pyrover.mbr import MBRDecoding
 from pyrover.mt import ConsensusMT, MultiSkeletonMT
 from pyrover.naive_bayes import NaiveBayesROVER
 from pyrover.nbest import NBestROVER
 from pyrover.oracle import OracleROVER
 from pyrover.poa import POAROVER
-from pyrover.reliability import AgreementROVER, BayesROVER, ClassAwareROVER, DawidSkeneROVER
+from pyrover.reliability import AgreementROVER, BayesROVER, ClassAwareROVER, OneCoinROVER
 from pyrover.rover import (
     ROVER,
     AcousticROVER,
@@ -136,6 +138,10 @@ _TABLE = (
         MaxPosteriorCombination, "original", "network", "Alignment of confusion networks. The word with the largest single posterior wins",
     ),
     Algorithm(NBestROVER, "stolcke2000", "network", "All hypotheses of N-best lists vote, with posterior weights", frozenset({"nbest"})),
+    Algorithm(
+        MBRDecoding, "xu2011", "network",
+        "A loop of alignment and vote that lowers the expected edit distance to the sources. The output can be in no source",
+    ),
     Algorithm(LMROVER, "schwenk2000", "network", "An n-gram model chooses among the tied words, and the ARPA format", frozenset({"lm"})),
     Algorithm(
         LMNetworkROVER, "schwenk2000", "network",
@@ -168,8 +174,13 @@ _TABLE = (
         frozenset({"fit-unlabelled"}), takes_weights=False,
     ),
     Algorithm(
-        DawidSkeneROVER, "zhang2016", "learned",
-        "Accuracies that EM learns with no references, and its limit with sources that share errors",
+        OneCoinROVER, "zhang2016", "learned",
+        "One accuracy for each source, learned by EM with no references, and its limit with sources that share errors",
+        frozenset({"fit-unlabelled"}), takes_weights=False,
+    ),
+    Algorithm(
+        DawidSkeneROVER, "dawid1979", "learned",
+        "One full table of error rates for each source, learned by EM with no references, for a small set of labels",
         frozenset({"fit-unlabelled"}), takes_weights=False,
     ),
 

@@ -7,7 +7,7 @@
    "kind": "intervals",
    "x": "WER difference in points, 95 % interval",
    "series": {
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "dev-clean": [
       -0.571670159185324,
       -0.6902233614060784,
@@ -75,7 +75,7 @@
    "kind": "intervals",
    "x": "WER difference in points, 95 % interval",
    "series": {
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "dev-clean": [
       -0.29226866659314,
       -0.3944993393996911,

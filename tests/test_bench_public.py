@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import DawidSkeneROVER
+from pyrover import OneCoinROVER
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -218,9 +218,9 @@ def test_every_choice_uses_the_development_part(tmp_path, monkeypatch):
     # the accuracies count the development part: 9, 8 and 6 hits in 10 slots, add-one smoothing
     bayes = res["classes"]["BayesROVER"]
     assert bayes["accuracies"] == pytest.approx([10 / 12, 9 / 12, 7 / 12])
-    em = res["classes"]["DawidSkeneROVER"]
+    em = res["classes"]["OneCoinROVER"]
     sources = [[texts[f"{g}_0_00"][1][s] for s in ("s1", "s2", "s3")] for g in sorted(dev)]
-    assert em["accuracies"] == pytest.approx(DawidSkeneROVER(labels=em["labels"]).fit(sources).accuracies)
+    assert em["accuracies"] == pytest.approx(OneCoinROVER(labels=em["labels"]).fit(sources).accuracies)
     assert bayes["labels"] == 3  # every value gives the same text, so the smallest one wins
     for c in (bayes, em):
         assert (c["k"], c["dev_wer"], c["test_wer"]) == (3, 0.0, 0.0)
@@ -375,13 +375,13 @@ def em_by_hand(items, labels):
     return p
 
 
-def test_the_fit_of_dawid_skene_uses_the_labels_of_the_search(tmp_path):
+def test_the_fit_of_one_coin_uses_the_labels_of_the_search(tmp_path):
     rows = [("x", "x", "x")] * 8 + [("x", "x", "y")] * 3 + [("x", "y", "x")] * 2 + [("y", "x", "x")] * 2 + [("x", "y", "z")] * 3
     items = [(f"u{i}", list(row), "x", None) for i, row in enumerate(rows)]
     by_labels = {n: em_by_hand(rows, n) for n in (3, 10)}
     assert max(abs(a - b) for a, b in zip(*by_labels.values())) > 1e-3  # the two values of labels give other accuracies
     for n, want in by_labels.items():
-        got = public.fit(tmp_path / f"d{n}.json", "DawidSkeneROVER", n, items)
+        got = public.fit(tmp_path / f"d{n}.json", "OneCoinROVER", n, items)
         assert got["accuracies"] == pytest.approx(want, abs=1e-9)
         assert got["converged"] is True
 

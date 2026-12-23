@@ -17,7 +17,7 @@ from pyrover import (
     AgreementROVER,
     BayesROVER,
     ClassAwareROVER,
-    DawidSkeneROVER,
+    OneCoinROVER,
     Hypothesis,
     ReliabilityVoter,
     edit_counts,
@@ -27,7 +27,7 @@ from pyrover.reliability import _em, _posterior
 from pyrover.sim import Channel, corrupt
 
 ROOT = Path(__file__).resolve().parent.parent
-CLASSES = (BayesROVER, AgreementROVER, DawidSkeneROVER)
+CLASSES = (BayesROVER, AgreementROVER, OneCoinROVER)
 
 
 def item(*pairs):
@@ -87,16 +87,16 @@ def test_the_voter_with_a_sequence_is_not_changed():
     assert {c.key: c.score for c in result.decisions[0].candidates} == pytest.approx({"x": 9 / 14, "y": 9 / 28}, abs=1e-12)
 
 
-def test_dawid_skene_by_source_one_round_by_hand():
+def test_one_coin_by_source_one_round_by_hand():
     items = [item("a:x", "b:x", "c:y"), item("c:x", "b:y", "a:y")]
     # the vote shares: item 0 x 2/3, y 1/3; item 1 (c x, b y, a y) x 1/3, y 2/3
     # a: 2/3 + 2/3 = 4/3 of 2 slots; b: 2/3 + 2/3 = 4/3 of 2; c: 1/3 + 1/3 = 2/3 of 2. H = 10/3, N = 6, pooled 13/24
-    zero = DawidSkeneROVER(by="source", prior=0, max_iter=1).fit(items)
+    zero = OneCoinROVER(by="source", prior=0, max_iter=1).fit(items)
     assert zero.accuracies == pytest.approx({"a": 2 / 3, "b": 2 / 3, "c": 1 / 3}, abs=1e-15)
     assert zero.default == pytest.approx(13 / 24, abs=1e-15)
     assert (zero.iterations, zero.converged) == (1, False)
     # (4/3 + 6 * 13/24) / 8 = 55/96 and (2/3 + 13/4) / 8 = 47/96
-    six = DawidSkeneROVER(by="source", prior=6, max_iter=1).fit(items)
+    six = OneCoinROVER(by="source", prior=6, max_iter=1).fit(items)
     assert six.accuracies == pytest.approx({"a": 55 / 96, "b": 55 / 96, "c": 47 / 96}, abs=1e-15)
     assert six.default == pytest.approx(13 / 24, abs=1e-15)
 
@@ -118,9 +118,9 @@ def test_the_fitted_accuracy_keys_follow_the_sorted_source_names(cls):
     assert list(fit.accuracies) == ["a", "b", "c"]
 
 
-def test_dawid_skene_keys_are_sorted_with_an_unsorted_first_pattern():
+def test_one_coin_keys_are_sorted_with_an_unsorted_first_pattern():
     items = [item("b:x", "c:x"), item("a:x", "b:x", "c:y")]
-    fit = DawidSkeneROVER(by="source", max_iter=1).fit(items)
+    fit = OneCoinROVER(by="source", max_iter=1).fit(items)
     assert list(fit.accuracies) == ["a", "b", "c"]
 
 
@@ -167,14 +167,14 @@ def test_a_duplicate_name_is_refused_in_the_fit_and_names_the_item():
     with pytest.raises(ValueError, match="item 1 has 2 sources with the name 'b'"):
         BayesROVER(by="source").fit(items, ["x", "x"])
     with pytest.raises(ValueError, match="item 1 has 2 sources with the name 'b'"):
-        DawidSkeneROVER(by="source").fit(items)
+        OneCoinROVER(by="source").fit(items)
     with pytest.raises(ValueError, match="item 1 has 2 sources with the name 'b'"):
         AgreementROVER(by="source").fit(items)
 
 
 def test_sources_without_a_name_share_one_name_and_are_refused():
     with pytest.raises(ValueError, match="2 sources with the name ''"):
-        DawidSkeneROVER(by="source").fit([["x y", "x z"]])
+        OneCoinROVER(by="source").fit([["x y", "x z"]])
 
 
 @pytest.mark.parametrize("cls", CLASSES)
@@ -257,11 +257,11 @@ def test_labels_keep_the_table_and_the_default():
 def test_a_perfect_worker_is_kept_inside_the_clip_in_every_class():
     items = [item("a:x", "b:x", "c:x")] * 3
     clipped = {"a": 1 - 1e-6, "b": 1 - 1e-6, "c": 1 - 1e-6}
-    assert DawidSkeneROVER(by="source", prior=0).fit(items).accuracies == clipped
+    assert OneCoinROVER(by="source", prior=0).fit(items).accuracies == clipped
     assert AgreementROVER(by="source", prior=0).fit(items).accuracies == clipped
     assert BayesROVER(by="source", prior=0).fit(items, ["x"] * 3).accuracies == clipped
     # every worker has 3 hits in 3 slots: H = N = 9, and the pooled accuracy is 10/11; q is 1 up to the clip, 1e-6
-    assert DawidSkeneROVER(by="source", prior=2).fit(items).default == pytest.approx(10 / 11, abs=1e-5)
+    assert OneCoinROVER(by="source", prior=2).fit(items).default == pytest.approx(10 / 11, abs=1e-5)
 
 
 def test_setting_default_changes_the_vote_for_an_unseen_name():
@@ -292,13 +292,13 @@ def fixed_items(seed, n=40, workers=4, labels=5):
     return out, refs
 
 
-def test_dawid_skene_by_source_with_fixed_names_and_prior_0_is_by_index_to_the_last_bit():
+def test_one_coin_by_source_with_fixed_names_and_prior_0_is_by_index_to_the_last_bit():
     # The M step of the index path is h / n. With k = 0 the formula is (h + 0 * p) / (n + 0), the same floats.
     # The sums are `math.fsum`, so the order of the terms is not a cause of a difference.
     for seed in range(5):
         items, _ = fixed_items(seed)
-        by_index = DawidSkeneROVER().fit(items)
-        by_source = DawidSkeneROVER(by="source", prior=0).fit(items)
+        by_index = OneCoinROVER().fit(items)
+        by_source = OneCoinROVER(by="source", prior=0).fit(items)
         assert list(by_source.accuracies.values()) == list(by_index.accuracies)
         assert list(by_source.accuracies) == ["w0", "w1", "w2", "w3"]
         assert (by_source.iterations, by_source.converged, by_source.log_likelihood) == (
@@ -432,10 +432,10 @@ def wer(system, data, refs):
     return errors / sum(len(r) for r in refs)
 
 
-def test_dawid_skene_by_source_recovers_the_rank_of_the_workers_and_beats_rover_in_5_seeds():
+def test_one_coin_by_source_recovers_the_rank_of_the_workers_and_beats_rover_in_5_seeds():
     for seed in range(5):
         accuracy, data, refs = crowd(seed)
-        fit = DawidSkeneROVER(by="source", labels=10).fit(data)
+        fit = OneCoinROVER(by="source", labels=10).fit(data)
         answers = Counter(h.source for hyps in data for h in hyps)
         seen = sorted(n for n in accuracy if answers[n] >= 30)
         rho = spearman([accuracy[n] for n in seen], [fit.accuracies[n] for n in seen])
@@ -449,7 +449,7 @@ def test_dawid_skene_by_source_recovers_the_rank_of_the_workers_and_beats_rover_
 
 SCRIPT = """
 import random
-from pyrover import AgreementROVER, BayesROVER, DawidSkeneROVER, Hypothesis
+from pyrover import AgreementROVER, BayesROVER, OneCoinROVER, Hypothesis
 rng = random.Random(5)
 data, refs = [], []
 for _ in range(120):
@@ -457,7 +457,7 @@ for _ in range(120):
     refs.append(" ".join(ref))
     data.append([Hypothesis.of(" ".join(w if rng.random() < 0.5 + 0.1 * (i % 5) else rng.choice("abcdef") for w in ref),
                                source=f"w{i}") for i in rng.sample(range(30), rng.randint(2, 6))])
-ds = DawidSkeneROVER(by="source").fit(data)
+ds = OneCoinROVER(by="source").fit(data)
 print(ds.accuracies, ds.default, ds.iterations, ds.converged, ds.log_likelihood)
 bayes = BayesROVER(by="source").fit(data, refs)
 print(bayes.accuracies, bayes.default)

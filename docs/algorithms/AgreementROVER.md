@@ -2,7 +2,7 @@
 
 `AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies until the consensus stops changing.
 
-Original to pyrover. The class is a hard-consensus analogue of [DawidSkeneROVER](DawidSkeneROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by at most `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
+Original to pyrover. The class is a hard-consensus analogue of [OneCoinROVER](OneCoinROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by at most `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
 
 ## Algorithm
 
@@ -74,11 +74,11 @@ With `by="index"` the class is the class of the sections above, bit for bit.
 
 Five sources with the accuracies 0.95, 0.85, 0.7, 0.7 and 0.6. Each deletes and inserts a word with 0.02. A reference has 20 words from a vocabulary of 500. Each seed has 100 development items for `fit` and 100 test items. WER in percent, pooled over 5 seeds (10 000 test words). The difference is the WER of the class minus the WER of `ROVER()`, in points, with the 95 % interval of the paired bootstrap (2000 samples). `bench/agreement.py` writes the numbers to `docs/data/agreement.json` and prints the tables of this page. The generator is in `tests/test_agreement.py`.
 
-![With shared errors at a correlation of 0.5, AgreementROVER is +0.23 and DawidSkeneROVER +0.25 points from ROVER, and both 95 % intervals are above 0. With independent errors and at a correlation of 0.3, the intervals hold 0.](../img/agreement.png)
+![With shared errors at a correlation of 0.5, AgreementROVER is +0.23 and OneCoinROVER +0.25 points from ROVER, and both 95 % intervals are above 0. With independent errors and at a correlation of 0.3, the intervals hold 0.](../img/agreement.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/agreement.json`.
 
-| Errors | `ROVER()` | `AgreementROVER` | Difference | `DawidSkeneROVER` | Difference |
+| Errors | `ROVER()` | `AgreementROVER` | Difference | `OneCoinROVER` | Difference |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | independent | 1.27 | 1.27 | +0.00 [+0.00, +0.00] | 1.27 | +0.00 [+0.00, +0.00] |
 | the four weak sources share errors, correlation 0.3 | 11.25 | 11.29 | +0.04 [-0.06, +0.14] | 11.39 | +0.14 [-0.01, +0.29] |
@@ -86,7 +86,7 @@ Five sources with the accuracies 0.95, 0.85, 0.7, 0.7 and 0.6. Each deletes and 
 
 - With independent errors, the accuracies come out in the right order in 20 of 20 seeds. The vote does not change, because a majority of five sources is right in nearly every slot.
 - With shared errors, the weights move toward the majority. The source with 0.95 gets less weight than a weak source in each of the 5 seeds at a correlation of 0.5. See [shared errors](../shared-errors.md).
-- `AgreementROVER` and `DawidSkeneROVER` differ by less than 0.11 points in each row, and the interval of their difference contains 0.
+- `AgreementROVER` and `OneCoinROVER` differ by less than 0.11 points in each row, and the interval of their difference contains 0.
 
 ## Benchmark
 
@@ -105,11 +105,11 @@ The protocol is in the [benchmark](../benchmark.md): the development part fits t
 | mTEDx | 3 | 3 | +0.00 [+0.00, +0.00] |
 | VoxPopuli | 3 | 3 | +0.00 [+0.00, +0.00] |
 
-No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes. The class has the same difference to `ROVER()` as `DawidSkeneROVER` on five sets. On VoxPopuli, its WER is 0.28 points lower than that of `DawidSkeneROVER`. On VoxPopuli, the difference of `AgreementROVER` to `ROVER()` is 0 with the interval [+0.00, +0.00], so it has the errors of `ROVER()` in these groups. The interval of `DawidSkeneROVER` against `ROVER()`, +0.28 [+0.11, +0.48], is thus also its interval against `AgreementROVER`.
+No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes. The class has the same difference to `ROVER()` as `OneCoinROVER` on five sets. On VoxPopuli, its WER is 0.28 points lower than that of `OneCoinROVER`. On VoxPopuli, the difference of `AgreementROVER` to `ROVER()` is 0 with the interval [+0.00, +0.00], so it has the errors of `ROVER()` in these groups. The interval of `OneCoinROVER` against `ROVER()`, +0.28 [+0.11, +0.48], is thus also its interval against `AgreementROVER`.
 
 ## Limits
 
-- The consensus is the vote of the sources, so a source that agrees with the majority gets a high accuracy, whether the majority is right or not. Shared errors pull the weights toward the majority, as they do for [DawidSkeneROVER](DawidSkeneROVER.md). Use the class only with sources that err on their own.
+- The consensus is the vote of the sources, so a source that agrees with the majority gets a high accuracy, whether the majority is right or not. Shared errors pull the weights toward the majority, as they do for [OneCoinROVER](OneCoinROVER.md). Use the class only with sources that err on their own.
 - With two sources, the consensus is one of the two, and the accuracies carry no information. Use at least three sources.
 - The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence. See [ClassAwareROVER](ClassAwareROVER.md).
 - The start is the equal-weight vote, so the result is fixed for the same data. Another start can give another result.

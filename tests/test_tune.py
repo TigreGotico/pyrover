@@ -105,13 +105,13 @@ def test_default_ks_try_every_size_from_3():
 
 
 def test_a_fit_without_references_works_through_the_documented_wrapper():
-    from pyrover import DawidSkeneROVER
+    from pyrover import OneCoinROVER
 
-    class DawidSkeneTune(DawidSkeneROVER):
+    class OneCoinTune(OneCoinROVER):
         def fit(self, sources, references):
             return super().fit(sources)
 
-    sel = tune.select(DawidSkeneTune, planted_items(), ks=(5,), fit=True)
+    sel = tune.select(OneCoinTune, planted_items(), ks=(5,), fit=True)
     assert len(sel.folds) == 3 and sel.final.sources == (0, 2, 3, 1, 4)
 
 

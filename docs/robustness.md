@@ -53,7 +53,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,426 cases ran and passed. 9,574 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 3,622, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 6,417, `CharROVER` in 1,205, `ISRIVote` in 1,209 and `IterativeROVER` in 1,301.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,518 cases ran and passed. 9,482 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 3,654, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 6,237, `CharROVER` in 1,164, `ISRIVote` in 1,166 and `IterativeROVER` in 1,251.
 
 The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.40 (`WPDVContextROVER`), and the margin is 0.10. A class that refuses more than the ceiling no longer tests its output.
 
@@ -69,16 +69,15 @@ The run prints the refused share of each class. The command fails when a class w
 | `PrecisionRecallROVER` | 0.36 |
 | `TagPrecisionROVER`, `WPDVROVER`, `IROVER`, `LabelROVER` | 0.35 |
 | `TagPairROVER` | 0.34 |
-| `FrameROVER` | 0.22 |
+| `FrameROVER` | 0.23 |
 | `MinRiskROVER` (with the policies) | 0.20 |
 | `ConfidenceSelect` | 0.19 |
-| `TimeROVER` | 0.11 |
-| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `CharVote`, `ROVER` (with the aligners and policies) | 0.10 |
-| `WeightedSumSelect`, `WeightedAverageSelect` | 0.09 |
-| `MajoritySelect`, `MBRSelect`, `HybridSelect` | 0.08 |
+| `TimeROVER`, `CharVote`, `ROVER` (with the aligners and policies) | 0.10 |
+| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `HybridSelect`, `WeightedSumSelect`, `WeightedAverageSelect` | 0.09 |
+| `MajoritySelect`, `MBRSelect` | 0.08 |
 | every other class | 0 |
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen. The fuzz runs the classes whose needs in `catalogue()` are only confidences, times or a fit with references. Each class that it does not run has another need, such as a language model, intervals, weights as an argument or a fit without references.
 
 A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 

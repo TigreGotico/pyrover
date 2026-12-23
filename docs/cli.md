@@ -277,7 +277,7 @@ Groups:
 
 A run with fewer than 2 groups is an error.
 
-Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`) and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`) and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `OneCoinROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -394,6 +394,7 @@ Networks, N-best lists and language models
   ConfusionNetworkCombination    hoffmeister2006
   MaxPosteriorCombination        original
   NBestROVER                     stolcke2000         nbest
+  MBRDecoding                    xu2011
   LMROVER                        schwenk2000         lm
   LMNetworkROVER                 schwenk2000         lm
   LMSearchROVER                  original            lm
@@ -405,7 +406,8 @@ Learn how good each source is
   NaiveBayesROVER                boschetti2009       fit
   IROVER                         hillard2007         fit
   AgreementROVER                 original            fit-unlabelled
-  DawidSkeneROVER                zhang2016           fit-unlabelled
+  OneCoinROVER                   zhang2016           fit-unlabelled
+  DawidSkeneROVER                dawid1979           fit-unlabelled
 
 Label sequences
   LabelROVER                     vanhalteren2001
@@ -493,6 +495,7 @@ IterativeROVER               barton1987
 POAROVER                     lee2002
 ConfusionNetworkCombination  hoffmeister2006
 MaxPosteriorCombination      original
+MBRDecoding                  xu2011
 LabelROVER                   vanhalteren2001
 CharROVER                    wemhoener2013
 ISRIVote                     rice1996
@@ -524,6 +527,7 @@ MaxConfidenceROVER           fiscus1997
 FrameROVER                   hoffmeister2006
 ConfusionNetworkCombination  hoffmeister2006
 MaxPosteriorCombination      original
+MBRDecoding                  xu2011
 LabelROVER                   vanhalteren2001
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007

@@ -21,6 +21,13 @@ def _check_labels(labels) -> None:
         raise ValueError(f"labels must be an integer of at least 2, got {labels!r}")
 
 
+def _check_rounds(max_iter, tol) -> None:
+    if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
+        raise ValueError(f"max_iter must be an integer of at least 1, got {max_iter!r}")
+    if not _is_number(tol) or tol < 0:
+        raise ValueError(f"tol must be a finite number of at least 0, got {tol!r}")
+
+
 def _posterior(
     given: Sequence[tuple[int, int]], p: Sequence[float], labels: int, label_p: Sequence[Sequence[float]] | None = None
 ) -> tuple[list[float], float]:
@@ -438,7 +445,7 @@ class ClassAwareROVER(_ReliabilityROVER):
 class AgreementROVER(_WorkerKeyed):
     """ROVER whose vote is Eq. 14 of Zhang et al. 2016, with accuracies counted against the consensus of the sources.
 
-    A hard-consensus analogue of `DawidSkeneROVER`: each slot has one consensus label, not a posterior.
+    A hard-consensus analogue of `OneCoinROVER`: each slot has one consensus label, not a posterior.
     The fit counts against the vote before the policies, so the policies change only the output."""
 
     def __init__(
@@ -493,8 +500,8 @@ class AgreementROVER(_WorkerKeyed):
             consensus = voted
 
 
-class DawidSkeneROVER(_WorkerKeyed):
-    """ROVER whose vote is Eq. 14 of Zhang et al. 2016, with the accuracies learned without references by EM."""
+class OneCoinROVER(_WorkerKeyed):
+    """ROVER with the one-coin model of Zhang et al. 2016: the vote is Eq. 14, and EM learns the accuracies without references."""
 
     def __init__(
         self,
@@ -508,10 +515,7 @@ class DawidSkeneROVER(_WorkerKeyed):
         prior: float = PRIOR,
         **rover_kwargs,
     ):
-        if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
-            raise ValueError(f"max_iter must be an integer of at least 1, got {max_iter!r}")
-        if not _is_number(tol) or tol < 0:
-            raise ValueError(f"tol must be a finite number of at least 0, got {tol!r}")
+        _check_rounds(max_iter, tol)
         super().__init__(accuracies, labels, rover_kwargs, by, default, prior)
         self.max_iter = max_iter
         self.tol = tol
@@ -519,7 +523,7 @@ class DawidSkeneROVER(_WorkerKeyed):
         self.converged: bool | None = None
         self.log_likelihood: float | None = None
 
-    def fit(self, hyps_list) -> DawidSkeneROVER:
+    def fit(self, hyps_list) -> OneCoinROVER:
         """Set the accuracies by EM (Zhang et al. 2016, Eq. 14 and 15) over the slots of all items.
 
         With `by="source"`, items may have different numbers of sources, and each M step shrinks the accuracy of a

@@ -14,8 +14,8 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/result.py`, `pyrover/policies.py`, `pyrover/gaps.py` | `Decision`, `Result`, policies, member gaps |
 | `pyrover/rover.py` | `ROVER` and the network-vote classes |
 | `pyrover/compat.py`, `pyrover/splitmerge.py`, `pyrover/lvrover.py` | `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` |
-| `pyrover/cn.py`, `pyrover/nbest.py`, `pyrover/lm.py` | Confusion networks, N-best lists, language models |
-| `pyrover/reliability.py`, `pyrover/naive_bayes.py`, `pyrover/irover.py` | Classes that learn from many items |
+| `pyrover/cn.py`, `pyrover/nbest.py`, `pyrover/mbr.py`, `pyrover/lm.py` | Confusion networks, N-best lists, minimum Bayes risk decoding, language models |
+| `pyrover/reliability.py`, `pyrover/dawid_skene.py`, `pyrover/naive_bayes.py`, `pyrover/irover.py` | Classes that learn from many items |
 | `pyrover/labels.py`, `pyrover/stacked.py` | Label sequences |
 | `pyrover/frames.py` | `FrameROVER`: the vote on time frames, with no alignment |
 | `pyrover/chars.py`, `pyrover/mt.py` | Characters; translations and `ter` |

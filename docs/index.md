@@ -135,6 +135,7 @@ The rows are in reading order.
 | [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors | — |
 | [MaxPosteriorCombination](algorithms/MaxPosteriorCombination.md) | Alignment of confusion networks. The word with the largest single posterior wins | — |
 | [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights | `nbest` |
+| [MBRDecoding](algorithms/MBRDecoding.md) | A loop of alignment and vote that lowers the expected edit distance to the sources. The output can be in no source | — |
 | [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format | `lm` |
 | [LMNetworkROVER](algorithms/LMNetworkROVER.md) | An n-gram model chooses on the whole network. The vote counts only break its ties | `lm` |
 | [LMSearchROVER](algorithms/LMSearchROVER.md) | The votes and an n-gram model score each path together | `lm` |
@@ -149,7 +150,8 @@ The rows are in reading order.
 | [NaiveBayesROVER](algorithms/NaiveBayesROVER.md) | The vote of Boschetti et al. for OCR: P(key of each source given the true key), counted on items with a reference | `fit` |
 | [IROVER](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate of each slot | `fit` |
 | [AgreementROVER](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources, with no references | `fit-unlabelled` |
-| [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | Accuracies that EM learns with no references, and its limit with sources that share errors | `fit-unlabelled` |
+| [OneCoinROVER](algorithms/OneCoinROVER.md) | One accuracy for each source, learned by EM with no references, and its limit with sources that share errors | `fit-unlabelled` |
+| [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | One full table of error rates for each source, learned by EM with no references, for a small set of labels | `fit-unlabelled` |
 
 #### Label sequences
 

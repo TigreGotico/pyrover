@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-LEARNED = ("AgreementROVER", "BayesROVER", "ClassAwareROVER", "DawidSkeneROVER")
+LEARNED = ("AgreementROVER", "BayesROVER", "ClassAwareROVER", "OneCoinROVER")
 
 NAMES = {
     "commonvoice": "Common Voice 17",

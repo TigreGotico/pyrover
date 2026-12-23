@@ -104,7 +104,7 @@ In every seed, `WPDVROVER` is at most 0.64 points below `TagPairROVER`, and it i
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
 - The sources must be aligned: one label for each token of each source.
-- The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [DawidSkeneROVER](DawidSkeneROVER.md).
+- The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md).
 - The cost is 2^m subsets for each token, for m sources.
 - A subset with few training tokens has noisy probabilities. The threshold removes a subset with fewer tokens than `threshold`, and a subset with exactly `threshold` tokens is still noisy.
 - The training data must be like the data to combine.

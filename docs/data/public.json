@@ -334,7 +334,7 @@
      "test_low": 3.111128830768413,
      "test_wer": 3.293417188526679
     },
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "accuracies": [
       0.9771444304960443,
       0.9757858861500726,
@@ -971,7 +971,7 @@
      "test_low": 1.1932707355242567,
      "test_wer": 1.4815522844580387
     },
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "accuracies": [
       0.9860799412675123,
       0.9856115467993385,
@@ -1596,7 +1596,7 @@
      "test_low": 8.878648233486944,
      "test_wer": 10.075757575757576
     },
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "accuracies": [
       0.9761439109088927,
       0.96707754300663,
@@ -2271,7 +2271,7 @@
      "test_low": 5.024122442189319,
      "test_wer": 8.906466461098448
     },
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "accuracies": [
       0.9596818643580465,
       0.9496769148104663,
@@ -2904,7 +2904,7 @@
      "test_low": 4.379441414642208,
      "test_wer": 8.895807850550428
     },
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "accuracies": [
       0.9877717855520911,
       0.9682740462376913,
@@ -3527,7 +3527,7 @@
      "test_low": 12.534572408452263,
      "test_wer": 15.796802762769454
     },
-    "DawidSkeneROVER": {
+    "OneCoinROVER": {
      "accuracies": [
       0.9533868751082728,
       0.9644379700521807,

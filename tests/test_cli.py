@@ -376,7 +376,7 @@ def test_diagnose_source_item_not_in_reference(tmp_path, capsys):
 
 TEXT_SET = {
     "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "POAROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
-    "ConfusionNetworkCombination", "MaxPosteriorCombination", "LabelROVER", "CharROVER", "ISRIVote", "CharVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRSelect", "MajoritySelect",
+    "ConfusionNetworkCombination", "MaxPosteriorCombination", "LabelROVER", "CharROVER", "ISRIVote", "CharVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRDecoding", "MBRSelect", "MajoritySelect",
     "WeightedSumSelect", "WeightedAverageSelect", "HybridSelect",
 }
 NO_NETWORK = {
@@ -922,7 +922,7 @@ def test_tune_a_bad_value_of_a_parameter_is_one_line(tri, capsys):
 
 
 @pytest.mark.parametrize("name, reason", [
-    ("DawidSkeneROVER", "class DawidSkeneROVER needs a fit on items without references: use it from Python"),
+    ("OneCoinROVER", "class OneCoinROVER needs a fit on items without references: use it from Python"),
     ("WeightedROVER", "class WeightedROVER needs one weight for each source: use it from Python"),
     ("AvgConfidenceROVER", "class AvgConfidenceROVER needs a confidence on each token: use --format ctm"),
     ("OracleROVER", "class OracleROVER needs the reference of each item: use it from Python"),
@@ -1005,7 +1005,7 @@ FIT_SET = {
 def test_fit_classes(fmt):
     # by hand: they build with no argument and take fit(sources, references).
     # LabelROVER also fits, but combines with no fit, so it is an accepted class.
-    # AgreementROVER and DawidSkeneROVER take no references; ClassAwareROVER needs classes.
+    # AgreementROVER and OneCoinROVER take no references; ClassAwareROVER needs classes.
     assert set(fit_classes(fmt)) == FIT_SET - ({"WeightedCharVote"} if fmt == "ctm" else set())  # its output holds spaces
     assert not FIT_SET & set(accepted_classes(fmt))
 

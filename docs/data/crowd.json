@@ -15,7 +15,7 @@
     "mean_wer": 6.290384313405729,
     "pooled_wer": 5.599058858130216
    },
-   "DawidSkeneROVER(by=source)": {
+   "OneCoinROVER(by=source)": {
     "mean_wer": 6.343559861954327,
     "pooled_wer": 5.672585566707107
    }
@@ -29,7 +29,7 @@
     "mean_wer": 6.2628788034310094,
     "pooled_wer": 5.578839013271571
    },
-   "DawidSkeneROVER(by=source)": {
+   "OneCoinROVER(by=source)": {
     "mean_wer": 6.340476867750358,
     "pooled_wer": 5.672585566707107
    }
@@ -43,7 +43,7 @@
     "mean_wer": 6.273478192937605,
     "pooled_wer": 5.6045733612734825
    },
-   "DawidSkeneROVER(by=source)": {
+   "OneCoinROVER(by=source)": {
     "mean_wer": 6.349940284474044,
     "pooled_wer": 5.685452740708063
    }
@@ -57,7 +57,7 @@
     "mean_wer": 6.3739833968145625,
     "pooled_wer": 5.698319914709018
    },
-   "DawidSkeneROVER(by=source)": {
+   "OneCoinROVER(by=source)": {
     "mean_wer": 6.409663848589148,
     "pooled_wer": 5.74059777214073
    }
@@ -71,7 +71,7 @@
     "mean_wer": 6.27501036337981,
     "pooled_wer": 5.588029851843682
    },
-   "DawidSkeneROVER(by=source)": {
+   "OneCoinROVER(by=source)": {
     "mean_wer": 6.344331632718252,
     "pooled_wer": 5.678100069850373
    }
@@ -85,7 +85,7 @@
     "mean_wer": 6.311390711849012,
     "pooled_wer": 5.64317488327635
    },
-   "DawidSkeneROVER(by=source)": {
+   "OneCoinROVER(by=source)": {
     "mean_wer": 6.383656856243891,
     "pooled_wer": 5.716701591853241
    }
@@ -247,7 +247,7 @@
      "pooled_wer": 5.698319914709018,
      "seconds": 65.37796613696264
     },
-    "DawidSkeneROVER(by=source)": {
+    "OneCoinROVER(by=source)": {
      "delta_pooled_vs_CrowdKitROVER": {
       "delta": -0.29226866659314,
       "high": -0.20041567695961998,
@@ -443,7 +443,7 @@
      "pooled_wer": 12.18301012797362,
      "seconds": 6.038934706011787
     },
-    "DawidSkeneROVER(by=source)": {
+    "OneCoinROVER(by=source)": {
      "delta_pooled_vs_CrowdKitROVER": {
       "delta": -0.5750961764936798,
       "high": -0.44658949813754156,
@@ -640,7 +640,7 @@
      "pooled_wer": 6.272824102251978,
      "seconds": 6.07191271497868
     },
-    "DawidSkeneROVER(by=source)": {
+    "OneCoinROVER(by=source)": {
      "delta_pooled_vs_CrowdKitROVER": {
       "delta": -0.2929093122337188,
       "high": -0.201436661472388,
@@ -837,7 +837,7 @@
      "pooled_wer": 11.753243031541944,
      "seconds": 6.060520919971168
     },
-    "DawidSkeneROVER(by=source)": {
+    "OneCoinROVER(by=source)": {
      "delta_pooled_vs_CrowdKitROVER": {
       "delta": -0.45660355730470165,
       "high": -0.3327851407565057,

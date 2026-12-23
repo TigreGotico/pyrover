@@ -27,14 +27,16 @@ The seven workers of one recording are not the seven workers of the next recordi
 | Applies | Class | Reason |
 | :--- | :--- | :--- |
 | Yes | `ROVER`, `CrowdKitROVER`, `CharROVER`, `CharVote`, `TwoLevelROVER` | The vote uses no source identity. |
+| Yes | `MBRDecoding` | The loop uses the answers of one item only. |
 | Yes | `MBRSelect`, `MajoritySelect`, `HybridSelect` | The choice uses the answers of one item only. |
 | Yes, as a bound | `OracleSelect` | It needs the reference. |
-| Yes, with `by="source"` | `BayesROVER`, `DawidSkeneROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
+| Yes, with `by="source"` | `BayesROVER`, `OneCoinROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
 | Yes, with an embedding function | `SequenceMajorityVoting`, `SequenceMaximumSimilarity` | The choice uses the answers of one item only. |
 | Yes, with an embedding function and `by="source"` | `RASA` | It keeps one reliability for each worker name. |
+| No, for transcripts | `DawidSkeneROVER` | It is for a small set of labels, with `by="source"` for crowd workers. See [when to use it](../algorithms/DawidSkeneROVER.md#when-to-use-it). |
 | No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER`, `WeightedWordVote`, `WeightedCharVote` | They keep one accuracy, weight or rank for each source index of the caller. |
 
-By default, `accuracies[i]` of `BayesROVER`, `DawidSkeneROVER` and `AgreementROVER` belongs to the source at index i of the caller. Index i is a position in the list, and in CrowdSpeech position i is a different worker on each item. With `by="source"`, the key of a source is `Hypothesis.source`, which `read_crowd` sets to the worker. The accuracy of a worker is counted over all items of that worker, and the items may have different numbers of workers. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. A worker name is therefore the key of the models, and the index is the case where the observers are fixed systems.
+By default, `accuracies[i]` of `BayesROVER`, `OneCoinROVER` and `AgreementROVER` belongs to the source at index i of the caller. Index i is a position in the list, and in CrowdSpeech position i is a different worker on each item. With `by="source"`, the key of a source is `Hypothesis.source`, which `read_crowd` sets to the worker. The accuracy of a worker is counted over all items of that worker, and the items may have different numbers of workers. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. A worker name is therefore the key of the models, and the index is the case where the observers are fixed systems.
 
 Many workers answer few items. A worker with `n` answers moves toward the pooled accuracy with the weight `prior` (k): the accuracy of a worker is (hits + k p) / (n + k), with p the pooled accuracy. The prior is a choice of pyrover. See [BayesROVER](../algorithms/BayesROVER.md#worker-key).
 
@@ -139,10 +141,10 @@ Reading of the table:
 
 The three classes run with `by="source"` and `prior=10`. They differ in what they fit on:
 
-- `DawidSkeneROVER` and `AgreementROVER` fit on the crowd answers of the split that they vote on. They use no reference, as crowd-kit does for its own aggregators. The fit and the vote use the same answers.
+- `OneCoinROVER` and `AgreementROVER` fit on the crowd answers of the split that they vote on. They use no reference, as crowd-kit does for its own aggregators. The fit and the vote use the same answers.
 - `BayesROVER` fits with the references of dev-clean and votes on the other three splits, so its dev-clean cell is empty. A worker that dev-clean does not have gets the pooled accuracy of dev-clean as `default`.
 
-![DawidSkeneROVER and AgreementROVER have fewer errors than ROVER and CrowdKitROVER on all four splits, with every 95 % interval below 0. DawidSkeneROVER is at -0.57 to -1.19 points from ROVER.](../img/crowd-workers.png)
+![OneCoinROVER and AgreementROVER have fewer errors than ROVER and CrowdKitROVER on all four splits, with every 95 % interval below 0. OneCoinROVER is at -0.57 to -1.19 points from ROVER.](../img/crowd-workers.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/crowd.json`.
 
@@ -150,7 +152,7 @@ Word error rate in percent, mean over recordings:
 
 | Worker-keyed class | dev-clean | dev-other | test-clean | test-other |
 | :--- | ---: | ---: | ---: | ---: |
-| `DawidSkeneROVER(by="source")` | 6.35 | 12.67 | 6.92 | 12.91 |
+| `OneCoinROVER(by="source")` | 6.35 | 12.67 | 6.92 | 12.91 |
 | `AgreementROVER(by="source")` | 6.36 | 12.69 | 6.93 | 12.93 |
 | `BayesROVER(by="source")` | - | 13.25 | 7.15 | 13.49 |
 
@@ -158,7 +160,7 @@ Difference of the pooled word error rate to `ROVER()`, in points, with the 95 % 
 
 | Worker-keyed class | dev-clean | dev-other | test-clean | test-other |
 | :--- | ---: | ---: | ---: | ---: |
-| `DawidSkeneROVER(by="source")` | -0.57 [-0.69, -0.46] | -1.19 [-1.36, -1.02] | -0.65 [-0.76, -0.55] | -1.12 [-1.29, -0.95] |
+| `OneCoinROVER(by="source")` | -0.57 [-0.69, -0.46] | -1.19 [-1.36, -1.02] | -0.65 [-0.76, -0.55] | -1.12 [-1.29, -0.95] |
 | `AgreementROVER(by="source")` | -0.56 [-0.67, -0.45] | -1.13 [-1.30, -0.98] | -0.64 [-0.75, -0.54] | -1.07 [-1.24, -0.91] |
 | `BayesROVER(by="source")` | - | -0.47 [-0.58, -0.36] | -0.38 [-0.47, -0.30] | -0.51 [-0.63, -0.39] |
 
@@ -166,7 +168,7 @@ The same difference to `CrowdKitROVER`:
 
 | Worker-keyed class | dev-clean | dev-other | test-clean | test-other |
 | :--- | ---: | ---: | ---: | ---: |
-| `DawidSkeneROVER(by="source")` | -0.29 [-0.39, -0.20] | -0.58 [-0.71, -0.45] | -0.29 [-0.39, -0.20] | -0.46 [-0.57, -0.33] |
+| `OneCoinROVER(by="source")` | -0.29 [-0.39, -0.20] | -0.58 [-0.71, -0.45] | -0.29 [-0.39, -0.20] | -0.46 [-0.57, -0.33] |
 | `AgreementROVER(by="source")` | -0.28 [-0.37, -0.19] | -0.52 [-0.65, -0.40] | -0.28 [-0.37, -0.19] | -0.41 [-0.52, -0.29] |
 | `BayesROVER(by="source")` | - | +0.14 [+0.03, +0.26] | -0.02 [-0.10, +0.06] | +0.15 [+0.04, +0.26] |
 
@@ -178,13 +180,13 @@ Workers in each split. Dev-clean has no share, because it is the fit set of `Bay
 | Answers per worker, median [Q1, Q3] | 13 [6, 28] | 7 [6, 15] | 13 [7, 29] | 7 [6, 15] |
 | Share of answers by workers of dev-clean, in percent | - | 27.9 | 49.4 | 39.2 |
 
-The sweep of the prior k on dev-clean, mean word error rate in percent. `DawidSkeneROVER` and `AgreementROVER` fit on the split. `BayesROVER` has a reference, so it is fitted on the even recordings and votes on the odd ones, then the other way round (the recordings sorted by name). The sweep does not choose the prior: the other tables use k = 10, the default.
+The sweep of the prior k on dev-clean, mean word error rate in percent. `OneCoinROVER` and `AgreementROVER` fit on the split. `BayesROVER` has a reference, so it is fitted on the even recordings and votes on the odd ones, then the other way round (the recordings sorted by name). The sweep does not choose the prior: the other tables use k = 10, the default.
 
 ![The prior k from 0 to 100 changes the mean WER of a class by at most 0.11 points. Each class has its highest value at k = 100. The values have no intervals.](../img/crowd-prior.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/crowd.json`.
 
-| Prior k | `DawidSkeneROVER(by="source")` | `AgreementROVER(by="source")` | `BayesROVER(by="source")` |
+| Prior k | `OneCoinROVER(by="source")` | `AgreementROVER(by="source")` | `BayesROVER(by="source")` |
 | :--- | ---: | ---: | ---: |
 | 0 | 6.34 | 6.34 | 6.29 |
 | 1 | 6.34 | 6.34 | 6.26 |
@@ -195,10 +197,10 @@ The sweep of the prior k on dev-clean, mean word error rate in percent. `DawidSk
 
 Reading of the tables:
 
-- `DawidSkeneROVER` and `AgreementROVER` beat `ROVER()` and `CrowdKitROVER` on all four splits: no interval holds 0. Their means are below the published means of ROVER, RASA and HRRASA on all four splits, with no paired interval. They differ from each other by at most 0.03 point of the mean.
+- `OneCoinROVER` and `AgreementROVER` beat `ROVER()` and `CrowdKitROVER` on all four splits: no interval holds 0. Their means are below the published means of ROVER, RASA and HRRASA on all four splits, with no paired interval. They differ from each other by at most 0.03 point of the mean.
 - `BayesROVER` beats `ROVER()` on the three splits. Against `CrowdKitROVER` it is higher on dev-other and test-other, and its interval holds 0 on test-clean. The workers of dev-clean give 28 to 49 percent of the answers of the other splits, and the other answers get the pooled accuracy.
-- The prior changes the mean by at most 0.08 point over k from 0 to 100 for `DawidSkeneROVER` and `AgreementROVER`. A large k gives all workers nearly the same accuracy, which is a plain vote, so the word error rate rises with k. The cross-fitted `BayesROVER` has its lowest value at k = 1 and its highest at k = 100.
-- Time of the fit and the vote on one split: `DawidSkeneROVER` 12 to 14 seconds, `AgreementROVER` 65 to 118 seconds. The vote of `BayesROVER` takes 6 seconds, and its fit on dev-clean takes 5 seconds.
+- The prior changes the mean by at most 0.08 point over k from 0 to 100 for `OneCoinROVER` and `AgreementROVER`. A large k gives all workers nearly the same accuracy, which is a plain vote, so the word error rate rises with k. The cross-fitted `BayesROVER` has its lowest value at k = 1 and its highest at k = 100.
+- Time of the fit and the vote on one split: `OneCoinROVER` 12 to 14 seconds, `AgreementROVER` 65 to 118 seconds. The vote of `BayesROVER` takes 6 seconds, and its fit on dev-clean takes 5 seconds.
 
 ## Embedding classes
 

@@ -87,8 +87,10 @@ def test_consensus_mt_equals_the_build_with_the_plain_search(monkeypatch):
         assert got.to_dict() == want.to_dict()
 
 
-def test_the_fuzz_case_that_took_31_seconds_gives_the_same_text_in_a_few():
-    _, hyps, _ = fuzz.generate(random.Random(FUZZ_SEED))  # the class that the seed draws depends on the class list
+def test_the_fuzz_case_that_took_31_seconds_gives_the_same_text_in_a_few(monkeypatch):
+    # the seed gives other sources for some lengths of the class list, so the list has a fixed length here
+    monkeypatch.setattr(fuzz, "CLASSES", ["ConsensusMT"] * 28)
+    _, hyps, _ = fuzz.generate(random.Random(FUZZ_SEED))
     start = time.process_time()  # CPU time leaves out the wait for a core
     result = ConsensusMT().combine(hyps)
     seconds = time.process_time() - start

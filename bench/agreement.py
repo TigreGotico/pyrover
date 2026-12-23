@@ -24,7 +24,7 @@ CASES = {  # the correlation of the five sources
 
 def intervals(errors: dict[str, list[int]]) -> dict[str, dict]:
     counts = {name: [(WORDS, e) for e in row] for name, row in errors.items()}
-    pairs = (("AgreementROVER", "ROVER"), ("DawidSkeneROVER", "ROVER"), ("AgreementROVER", "DawidSkeneROVER"))
+    pairs = (("AgreementROVER", "ROVER"), ("OneCoinROVER", "ROVER"), ("AgreementROVER", "OneCoinROVER"))
     return {f"{a} minus {b}": against(counts[a], counts[b], seed=0) for a, b in pairs}
 
 
@@ -43,7 +43,7 @@ def tables(data: dict) -> dict[str, str]:
     for key, name in NAMES.items():
         x = load_public()[key]["classes"]["AgreementROVER"]
         benchmark.append([name, x["k"], x["labels"], delta(x["against_rover"])])
-    learned = ("AgreementROVER", "DawidSkeneROVER")
+    learned = ("AgreementROVER", "OneCoinROVER")
     return {
         "simulation": table(["Errors", "`ROVER()`", *(c for name in learned for c in (f"`{name}`", "Difference"))], "lrrrrr", [
             [case, rate(x["errors"]["ROVER"]),

@@ -1,0 +1,112 @@
+# OneCoinROVER
+
+`OneCoinROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs EM on the one-coin model of Zhang et al. (2016) over the slots of many items: each source has one accuracy, for all keys. [DawidSkeneROVER](DawidSkeneROVER.md) has a full table of error rates for each source, for a small set of labels.
+
+## Limit: sources that make the same errors
+
+The model assumes that the sources err independently given the true label. Dawid and Skene state it as an assumption: "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21).
+
+When this is false, EM can rate the weak sources above the good one. Ghahramani and Kim (2003), section 3, p. 5: "Consider several poor classifiers that make highly correlated mistakes and one good classifier. Assuming independence results in performance biased toward majority voting".
+
+Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth. It gives the good source the accuracy 0.56 and each copy the accuracy 0.999999. The test suite asserts this result. `BayesROVER` counts the accuracies against references, so it gives the good source 0.90 and the copies 0.62 on the same data.
+
+Use `OneCoinROVER` only with sources that err on their own. Sources that share a model, a training set or a decoder do not.
+
+## Algorithm
+
+The model is the one-coin model (Zhang et al. 2016, Eq. 12, p. 13). Each source has one accuracy p_i, as in section 6 of Zhang et al. The model of Dawid and Skene has a full table of error rates for each observer: see [DawidSkeneROVER](DawidSkeneROVER.md).
+
+- E step (Zhang et al., Eq. 14, p. 14): q_jl is proportional to exp( sum_i [ I(z_ij = l) log p_i + I(z_ij != l) log((1 - p_i) / (k - 1)) ] ), and the sum over the k labels is 1.
+- M step (Eq. 15, p. 14): p_i = (1/n) sum_j sum_l q_jl I(z_ij = l).
+
+Dawid and Skene start with the vote shares, "Eq. 3.1" on p. 24, then run the M step first and the E step second, until the result converges (pp. 23 and 24). pyrover follows that order. Zhang et al. start with a method of moments (their Eq. 13). pyrover does not implement it.
+
+Dawid and Skene say: "The EM algorithm is only guaranteed to converge to a local maximum" (p. 24). The start from the vote shares is a fixed start, so the result is the same for the same data. Another start can give another result.
+
+## Steps in pyrover
+
+A slot of the network is an item. A label is the key of a candidate, and the null candidate is a label. `labels` sets k.
+
+1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
+2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs. The numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. With `by="source"`, the pair holds the worker name. A `MemberGaps` rule makes a source silent.
+3. EM needs only how often each pattern occurs. The engine counts the patterns, so the cost of one round does not grow with the number of slots.
+4. The start value of q is the vote share in each pattern. A label that no source gave starts at 0.
+5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6]. The clip is a choice of pyrover. A source that is silent in some slots is divided by the number of slots where it has a cell.
+6. The loop stops when the largest change of an accuracy between two rounds is at most `tol`, or after `max_iter` rounds. The first round has no earlier round, so the loop stops after round 2 at the earliest.
+7. The sums over the patterns use `math.fsum`.
+
+A slot has k = max(`labels`, c) labels, with c the number of different labels that the sources gave in it. The k - c labels that nobody gave count in the normalisation of Eq. 14.
+
+After `fit`, these attributes hold the outcome:
+
+| Attribute | Meaning |
+| :--- | :--- |
+| `accuracies` | The tuple of the accuracies, in the order of the sources. |
+| `iterations` | The number of rounds that ran. |
+| `converged` | `True` when the loop stopped because of `tol`. |
+| `log_likelihood` | The sum over the slots of log of the sum over the labels of (1/k) times the product of the likelihoods of the sources. The prior is uniform. |
+
+`fit` returns the engine. A second `fit` replaces the accuracies. With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item. An empty list raises `ValueError`. A source that has no cell in any slot raises `ValueError`, because its accuracy has no data.
+
+The voter is `ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
+| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
+| `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
+| `tol` | 1e-6 | The change of an accuracy that stops the loop. A finite number of at least 0. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights".
+
+The default `labels=10` is a choice of pyrover. No source gives it. A small `labels` makes one good source win against two weak sources that agree. A large `labels` makes an agreement strong evidence. See [BayesROVER](BayesROVER.md).
+
+## Worker key
+
+`by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md). Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker, so a worker name is the key of their models. The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key).
+
+With `by="source"`:
+
+- The items of a fit may have different numbers of sources, at least one each. Two sources of one item with the same name raise `ValueError`.
+- A pattern of a slot is the tuple of the pairs (worker, label) of the workers that have a cell, in the order of the sorted names. The number of cells of a pattern is the number of workers of the slot, so the cost does not grow with the number of workers of the whole set. The labels are numbered by first appearance in the order of the caller.
+- In each M step, h_w is the sum of q over the slots where worker w has a cell, n_w is the number of those slots, and H and N are the sums over all workers. The accuracy of w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) and k = `prior`, kept in [1e-6, 1 - 1e-6]. With k = 0 it is the M step of the section above.
+- After `fit`, `default` is p of the last M step. A worker that the table lacks gets it.
+- A worker whose cells are all silenced by a `MemberGaps` rule is not in the table.
+- With k = 0 and the same names at every index, the accuracies, `iterations`, `converged` and `log_likelihood` equal those of `by="index"` bit for bit. The sums use `math.fsum`, so the order of the terms does not change them.
+- The prior is a choice of pyrover. A sparse worker moves toward p in each M step.
+
+With `by="index"` the class is the class of the sections above, bit for bit.
+
+## Example
+
+The training set has 12 items with 3 sources. The second source is the most accurate. The three sources disagree on the test item, so `ROVER` takes the word of the first source. The learned vote takes the word of the second source.
+
+```python
+from pyrover import ROVER, OneCoinROVER
+
+items = [["a", "a", "a"]] * 6 + [["a", "a", "b"], ["b", "a", "a"], ["a", "a", "c"],
+                                 ["c", "a", "a"], ["a", "b", "a"], ["c", "c", "c"]]
+
+rover = OneCoinROVER().fit(items)
+print([round(p, 3) for p in rover.accuracies])    # [0.829, 0.917, 0.829]
+print(rover.iterations, rover.converged)          # 8 True
+print(ROVER()(["y", "x", "z"]))                   # y
+print(rover(["y", "x", "z"]))                     # x
+```
+
+## Limits
+
+- On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. On two of the six sets (MLS and VoxPopuli) the interval is above 0.
+- The model assumes errors that are independent given the true label. See the first section.
+- With two sources, the model has two accuracies, but the data shows only how often the sources agree. Many pairs of accuracies fit equally well, and EM returns one of them. Use at least three sources.
+- EM finds a local maximum, not always the global one.
+- The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence.
+- A source that deletes words gets a miss for each deleted word, because the null is a label.
+- An alignment error counts as an error of the sources.
+- The policies `Abstain`, `Protect` and `Blend` and the agreement of `HybridSelect` count the sources. They do not read the posterior. With the accuracies 0.99 and 0.6 and two different words, `Abstain()` masks the slot although the posterior is 0.98 against 0.01.
+
+## Source
+
+Key `zhang2016`: Zhang, Chen, Zhou and Jordan (2016), section 6, Eq. 12 on p. 13 and Eq. 14 and 15 of Algorithm 2 on p. 14. Key `dawid1979`: Dawid and Skene (1979), pp. 21, 23 and 24. Key `ghahramani2003`: Ghahramani and Kim (2003), section 3, p. 5. See [sources](../sources.md).

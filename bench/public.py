@@ -26,7 +26,7 @@ from pyrover import (
     ClassAwareROVER,
     ConfusionNetworkCombination,
     CrowdKitROVER,
-    DawidSkeneROVER,
+    OneCoinROVER,
     HybridSelect,
     LVROVER,
     MajoritySelect,
@@ -97,13 +97,13 @@ LEARNED = {
         lambda engine, items: engine.fit([it[1] for it in items], [it[2] for it in items]),
     ),
     "BayesROVER": (BayesROVER, lambda engine, items: engine.fit([it[1] for it in items], [it[2] for it in items])),
-    "DawidSkeneROVER": (DawidSkeneROVER, lambda engine, items: engine.fit([it[1] for it in items])),
+    "OneCoinROVER": (OneCoinROVER, lambda engine, items: engine.fit([it[1] for it in items])),
 }
 EXTRA = {
     "AgreementROVER": _plain(lambda w: AgreementROVER(**w)),
     "ClassAwareROVER": _plain(_class_aware),
     "BayesROVER": _plain(lambda w: BayesROVER(**w)),
-    "DawidSkeneROVER": _plain(lambda w: DawidSkeneROVER(**w)),
+    "OneCoinROVER": _plain(lambda w: OneCoinROVER(**w)),
     "ROVER-centroid": _plain(lambda w: ROVER(order="centroid")),
     "ROVER-oracle": lambda w: lambda srcs, ref: (None, oracle_wer(ROVER().combine(srcs).network, ref).errors),
     "OracleSelect": lambda w: lambda srcs, ref: (None, edit_counts(ref, _ORACLE(srcs, ref)).errors),
@@ -345,7 +345,7 @@ def fit(path: Path, name: str, value, items) -> dict:
         engine = learn(make(**{GRID.get(name, ("labels",))[0]: value}), items)
         path.parent.mkdir(parents=True, exist_ok=True)
         found = {"accuracies": engine.accuracies}
-        if name in ("DawidSkeneROVER", "AgreementROVER"):
+        if name in ("OneCoinROVER", "AgreementROVER"):
             found["converged"] = engine.converged
         path.write_text(json.dumps(found))
     return json.loads(path.read_text())

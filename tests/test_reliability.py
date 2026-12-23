@@ -18,7 +18,7 @@ from pyrover import (
     ROVER,
     Abstain,
     BayesROVER,
-    DawidSkeneROVER,
+    OneCoinROVER,
     Hypothesis,
     MemberGaps,
     PositionalAligner,
@@ -201,14 +201,14 @@ def test_one_m_step_and_one_e_step_by_hand():
     items = [["a", "a", "a"], ["a", "a", "b"], ["a", "b", "a"]]
     # Start, vote share: q(aaa) = (1, 0); q(aab) = q(aba) = (2/3, 1/3)
     # M step: p0 = (1 + 2/3 + 2/3) / 3 = 7/9; p1 = (1 + 2/3 + 1/3) / 3 = 2/3; p2 = (1 + 1/3 + 2/3) / 3 = 2/3
-    one = DawidSkeneROVER(labels=2, max_iter=1).fit(items)
+    one = OneCoinROVER(labels=2, max_iter=1).fit(items)
     assert one.accuracies == pytest.approx((7 / 9, 2 / 3, 2 / 3), abs=1e-12)
     # E step with p = (7/9, 2/3, 2/3):
     #   aaa: label a 7/9 * 2/3 * 2/3 = 28/81, label b 2/9 * 1/3 * 1/3 = 2/81, so q = (14/15, 1/15)
     #   aab: label a 7/9 * 2/3 * 1/3 = 14/81, label b 2/9 * 1/3 * 2/3 = 4/81, so q = (7/9, 2/9)
     #   aba: label a 7/9 * 1/3 * 2/3 = 14/81, label b 2/9 * 2/3 * 1/3 = 4/81, so q = (7/9, 2/9)
     # M step: p0 = (14/15 + 7/9 + 7/9) / 3 = 112/135; p1 = (14/15 + 7/9 + 2/9) / 3 = 29/45; p2 = 29/45
-    two = DawidSkeneROVER(labels=2, max_iter=2).fit(items)
+    two = OneCoinROVER(labels=2, max_iter=2).fit(items)
     assert two.accuracies == pytest.approx((112 / 135, 29 / 45, 29 / 45), abs=1e-12)
     # the same numbers from an independent computation with fractions
     pats = [(0, 0, 0), (0, 0, 1), (0, 1, 0)]
@@ -222,7 +222,7 @@ def test_em_with_three_labels_and_a_silent_source_matches_the_fractions():
     items = [["x", "y", "x"], ["x", "x", "z"], ["y", "y", "y"], ["z", "z", "x"]]
     pats = [(0, 1, 0), (0, 0, 1), (0, 0, 0), (0, 0, 1)]  # numbered by first appearance
     for rounds in (1, 2, 5):
-        got = DawidSkeneROVER(labels=3, max_iter=rounds, tol=0.0).fit(items).accuracies
+        got = OneCoinROVER(labels=3, max_iter=rounds, tol=0.0).fit(items).accuracies
         want = [float(x) for x in em_by_fractions(pats, 3, rounds)]
         assert got == pytest.approx(want, abs=1e-12)
 
@@ -230,12 +230,12 @@ def test_em_with_three_labels_and_a_silent_source_matches_the_fractions():
 def test_em_divides_a_silent_source_by_its_own_slots():
     # source 2 is silent in the 4 slots of "b c d e" with min_len 4, so it has a cell in 1 slot of the first item
     items = [["a b c d e", "a b c d e", "a"]]
-    fit = DawidSkeneROVER(labels=2, gaps=MemberGaps(min_len=4), max_iter=1).fit(items)
+    fit = OneCoinROVER(labels=2, gaps=MemberGaps(min_len=4), max_iter=1).fit(items)
     # slot 0 pattern (0,0,0); slots 1..4 pattern (0,0,None). Start q = (1, 0) in all patterns.
     # p0 = p1 = 5/5 = 1 (clipped to 1 - 1e-6); p2 = 1/1 = 1 (clipped)
     assert fit.accuracies == pytest.approx((1 - 1e-6, 1 - 1e-6, 1 - 1e-6), abs=1e-15)
     items = [["a b c d e", "a b c d f", "a"]]
-    fit = DawidSkeneROVER(labels=2, gaps=MemberGaps(min_len=4), max_iter=1).fit(items)
+    fit = OneCoinROVER(labels=2, gaps=MemberGaps(min_len=4), max_iter=1).fit(items)
     # slots: (a a a), (b b -), (c c -), (d d -), (e f -) with k = 2; start q = vote share
     # p0 = (1 + 1 + 1 + 1 + 1/2) / 5 = 9/10; p1 = (1 + 1 + 1 + 1 + 1/2) / 5; p2 = 1 / 1, clipped
     assert fit.accuracies == pytest.approx((0.9, 0.9, 1 - 1e-6), abs=1e-12)
@@ -278,7 +278,7 @@ def test_fit_returns_self_and_sets_a_tuple_of_floats():
     bayes = BayesROVER()
     assert bayes.fit([["a", "b"]], ["a"]) is bayes
     assert isinstance(bayes.accuracies, tuple) and all(type(p) is float for p in bayes.accuracies)
-    ds = DawidSkeneROVER()
+    ds = OneCoinROVER()
     assert ds.fit([["a", "b", "a"]]) is ds
     assert isinstance(ds.accuracies, tuple) and all(type(p) is float for p in ds.accuracies)
     assert len(ds.accuracies) == 3
@@ -291,7 +291,7 @@ def test_fit_again_replaces_the_accuracies_and_the_voter():
     bayes.fit([["a", "b"], ["b", "b"]], ["b", "b"])
     assert bayes.accuracies != first
     assert bayes.voter.accuracies == bayes.accuracies
-    ds = DawidSkeneROVER().fit([["a", "b", "a"]])
+    ds = OneCoinROVER().fit([["a", "b", "a"]])
     first_ds = ds.accuracies
     ds.fit([["a", "b", "a"], ["a", "a", "a"], ["b", "b", "a"]])
     assert ds.voter.accuracies == ds.accuracies
@@ -299,7 +299,7 @@ def test_fit_again_replaces_the_accuracies_and_the_voter():
 
 
 def test_fit_errors():
-    for rover in (BayesROVER(), DawidSkeneROVER()):
+    for rover in (BayesROVER(), OneCoinROVER()):
         extra = (["a"],) if isinstance(rover, BayesROVER) else ()
         with pytest.raises(ValueError, match="empty"):
             rover.fit([], *([[]] if extra else []))
@@ -311,21 +311,21 @@ def test_fit_errors():
         BayesROVER().fit([["a", "b"]], ["a", "a"])
 
 
-def test_dawid_skene_refuses_a_source_that_is_silent_everywhere():
+def test_one_coin_refuses_a_source_that_is_silent_everywhere():
     with pytest.raises(ValueError, match="source 1"):
-        DawidSkeneROVER(gaps=MemberGaps(min_len=2)).fit([["a b c", "", "a b c"]])
+        OneCoinROVER(gaps=MemberGaps(min_len=2)).fit([["a b c", "", "a b c"]])
     # Bayes: no cell at all gives (0 + 1) / (0 + 2)
     fit = BayesROVER(gaps=MemberGaps(min_len=2)).fit([["a b c", "", "a b c"]], ["a b c"])
     assert fit.accuracies[1] == 0.5
 
 
 def test_combine_errors():
-    for rover in (BayesROVER(), DawidSkeneROVER()):
+    for rover in (BayesROVER(), OneCoinROVER()):
         with pytest.raises(ValueError, match="call fit"):
             rover.combine(["a", "b"])
         with pytest.raises(ValueError, match="call fit"):
             rover(["a", "b"])
-    for cls in (BayesROVER, DawidSkeneROVER):
+    for cls in (BayesROVER, OneCoinROVER):
         with pytest.raises(TypeError, match="the accuracies are the weights"):
             cls([0.9, 0.8], weights=[1, 2])
         with pytest.raises(TypeError, match="the accuracies are the weights"):
@@ -340,14 +340,14 @@ def test_combine_errors():
             cls([0.9, 0.8, 0.7]).combine(["a", "b"])
     for bad in (0, -1, True, 1.5, "5"):
         with pytest.raises(ValueError, match="max_iter"):
-            DawidSkeneROVER(max_iter=bad)
+            OneCoinROVER(max_iter=bad)
     for bad in (-1.0, float("nan"), float("inf")):
         with pytest.raises(ValueError, match="tol"):
-            DawidSkeneROVER(tol=bad)
+            OneCoinROVER(tol=bad)
 
 
 def test_accuracies_given_to_the_constructor_vote_without_a_fit():
-    for cls in (BayesROVER, DawidSkeneROVER):
+    for cls in (BayesROVER, OneCoinROVER):
         rover = cls([0.9, 0.6, 0.6], labels=3)
         assert rover.accuracies == (0.9, 0.6, 0.6)
         assert rover(["x", "y", "y"]) == "x"
@@ -359,7 +359,7 @@ def test_describe_lists_the_accuracies():
     assert settings["voter"]["class"] == "pyrover.reliability.ReliabilityVoter"
     assert settings["voter"]["settings"]["accuracies"] == list(rover.accuracies)
     assert settings["voter"]["settings"]["labels"] == 4
-    assert describe(DawidSkeneROVER())["settings"]["voter"] is None
+    assert describe(OneCoinROVER())["settings"]["voter"] is None
 
 
 # --- the planted accuracies --------------------------------------------------------------------
@@ -388,7 +388,7 @@ def test_planted_accuracies_are_estimated_in_20_seeds():
     worst = {"ds": 0.0, "bayes": 0.0}
     for seed in range(20):
         items, truth = planted_items(random.Random(seed), PLANTED, 2000)
-        ds = DawidSkeneROVER(labels=10).fit(items)
+        ds = OneCoinROVER(labels=10).fit(items)
         bayes = BayesROVER(labels=10).fit(items, truth)
         for name, fit in (("ds", ds), ("bayes", bayes)):
             error = max(abs(a - b) for a, b in zip(fit.accuracies, PLANTED))
@@ -431,7 +431,7 @@ def test_log_likelihood_never_falls_from_one_round_to_the_next():
         items = [[w for w in item] for item in items]
         previous = -math.inf
         for rounds in range(1, 13):
-            fit = DawidSkeneROVER(labels=labels, max_iter=rounds, tol=0.0).fit(items)
+            fit = OneCoinROVER(labels=labels, max_iter=rounds, tol=0.0).fit(items)
             if min(fit.accuracies) <= 1e-6 or max(fit.accuracies) >= 1 - 1e-6:
                 break  # the clip changes the step
             ll = log_likelihood(fit.accuracies, items, labels)
@@ -444,29 +444,29 @@ def test_log_likelihood_never_falls_from_one_round_to_the_next():
 
 def test_tol_and_max_iter_decide_when_the_loop_stops():
     items = [["a", "a", "a"], ["a", "a", "b"], ["a", "b", "a"]]
-    loose = DawidSkeneROVER(labels=2, tol=0.5).fit(items)
+    loose = OneCoinROVER(labels=2, tol=0.5).fit(items)
     assert (loose.iterations, loose.converged) == (2, True)  # the first change that can be measured is after round 2
-    tight = DawidSkeneROVER(labels=2, tol=1e-12, max_iter=500).fit(items)
+    tight = OneCoinROVER(labels=2, tol=1e-12, max_iter=500).fit(items)
     assert tight.converged and 2 < tight.iterations < 500
     # a change equal to tol stops the loop: tol is the change between round 2 and round 3
-    two, three = (DawidSkeneROVER(labels=2, max_iter=n).fit(items).accuracies for n in (2, 3))
+    two, three = (OneCoinROVER(labels=2, max_iter=n).fit(items).accuracies for n in (2, 3))
     change = max(abs(a - b) for a, b in zip(two, three))
     assert 0 < change
-    exact = DawidSkeneROVER(labels=2, tol=change).fit(items)
+    exact = OneCoinROVER(labels=2, tol=change).fit(items)
     assert (exact.iterations, exact.converged) == (3, True)
-    capped = DawidSkeneROVER(labels=2, tol=0.0, max_iter=3).fit(items)
+    capped = OneCoinROVER(labels=2, tol=0.0, max_iter=3).fit(items)
     assert (capped.iterations, capped.converged) == (3, False)
 
 
 def test_an_accuracy_is_clipped_to_the_open_interval():
-    fit = DawidSkeneROVER(labels=10).fit([["a", "a", "b"]] * 50)
+    fit = OneCoinROVER(labels=10).fit([["a", "a", "b"]] * 50)
     assert fit.accuracies == (1 - 1e-6, 1 - 1e-6, 1e-6)
 
 
 def test_em_depends_on_the_pattern_counts_only():
     items = [["a", "a", "b"], ["a", "b", "b"], ["c", "c", "c"], ["a", "a", "a"]]
-    once = DawidSkeneROVER(labels=4).fit(items)
-    many = DawidSkeneROVER(labels=4).fit(items * 250)
+    once = OneCoinROVER(labels=4).fit(items)
+    many = OneCoinROVER(labels=4).fit(items * 250)
     assert many.accuracies == pytest.approx(once.accuracies, abs=1e-12)
     assert many.log_likelihood == pytest.approx(250 * once.log_likelihood, rel=1e-12)
 
@@ -479,7 +479,7 @@ def test_permuting_the_sources_permutes_the_accuracies():
     items, truth = planted_items(rng, PLANTED, 400)
     perm = [3, 0, 4, 1, 2]
     permuted = [[item[i] for i in perm] for item in items]
-    for make, args in ((DawidSkeneROVER, ()), (BayesROVER, (truth,))):
+    for make, args in ((OneCoinROVER, ()), (BayesROVER, (truth,))):
         a = make().fit(items, *args).accuracies
         b = make().fit(permuted, *args).accuracies
         assert b == pytest.approx([a[i] for i in perm], abs=1e-9)
@@ -492,8 +492,8 @@ def test_the_order_of_the_items_does_not_change_a_bit():
     rng.shuffle(order)
     shuffled = [items[i] for i in order]
     shuffled_truth = [truth[i] for i in order]
-    ds = DawidSkeneROVER().fit(items)
-    ds2 = DawidSkeneROVER().fit(shuffled)
+    ds = OneCoinROVER().fit(items)
+    ds2 = OneCoinROVER().fit(shuffled)
     assert ds.accuracies == ds2.accuracies
     assert (ds.iterations, ds.converged, ds.log_likelihood) == (ds2.iterations, ds2.converged, ds2.log_likelihood)
     assert BayesROVER().fit(items, truth).accuracies == BayesROVER().fit(shuffled, shuffled_truth).accuracies
@@ -501,7 +501,7 @@ def test_the_order_of_the_items_does_not_change_a_bit():
 
 SCRIPT = """
 import random
-from pyrover import BayesROVER, DawidSkeneROVER, MemberGaps
+from pyrover import BayesROVER, OneCoinROVER, MemberGaps
 rng = random.Random(9)
 items, truth = [], []
 for _ in range(200):
@@ -512,7 +512,7 @@ for _ in range(200):
     for p in (0.9, 0.7, 0.5):
         row.append(" ".join(w if rng.random() < p else rng.choice("abcdefg") for w in ref if rng.random() < 0.95))
     items.append(row)
-ds = DawidSkeneROVER(labels=7, gaps=MemberGaps(min_len=2)).fit(items)
+ds = OneCoinROVER(labels=7, gaps=MemberGaps(min_len=2)).fit(items)
 bayes = BayesROVER(labels=7).fit(items, truth)
 print(ds.accuracies, ds.iterations, ds.converged, ds.log_likelihood)
 print(bayes.accuracies)
@@ -551,10 +551,10 @@ def shared_error_items(seed=2, n=1000, labels=10):
     return items, truth
 
 
-def test_dawid_skene_trusts_sources_that_share_their_errors():
+def test_one_coin_trusts_sources_that_share_their_errors():
     # Ghahramani and Kim 2003: independence "results in performance biased toward majority voting".
     items, truth = shared_error_items()
-    ds = DawidSkeneROVER(labels=10).fit(items)
+    ds = OneCoinROVER(labels=10).fit(items)
     assert all(p > ds.accuracies[0] for p in ds.accuracies[1:])
     assert ds.accuracies[0] < 0.6 and ds.accuracies[1:] == (1 - 1e-6,) * 4  # the four copies reach the clip
     # the real accuracy of source 0 is higher than that of the four copies
@@ -600,7 +600,7 @@ def test_combine_with_a_policy_times_chunks_and_a_record():
 
 
 def test_positional_aligner_and_other_rover_arguments_are_accepted():
-    rover = DawidSkeneROVER([0.8, 0.7, 0.6], aligner=PositionalAligner(), tokenizer=str.split)
+    rover = OneCoinROVER([0.8, 0.7, 0.6], aligner=PositionalAligner(), tokenizer=str.split)
     assert rover(["a b", "a c", "a c"]) in ("a b", "a c")
     assert isinstance(rover, ROVER) and not isinstance(rover, WeightedROVER)
 
@@ -630,8 +630,8 @@ def test_the_example_of_bayes_rover_runs_as_written():
     assert ns["rover"].accuracies == pytest.approx((8 / 12, 10 / 12, 9 / 12), abs=1e-15)
 
 
-def test_the_example_of_dawid_skene_rover_runs_as_written():
-    printed, promised, ns = run_example("DawidSkeneROVER")
+def test_the_example_of_the_one_coin_rover_runs_as_written():
+    printed, promised, ns = run_example("OneCoinROVER")
     assert printed == promised == ["[0.829, 0.917, 0.829]", "8 True", "y", "x"]
     p = ns["rover"].accuracies
     assert p[0] == p[2] and p[1] > p[0]  # the first and the third source have the same counts
@@ -644,8 +644,8 @@ def test_the_labels_effect_of_the_docs():
     assert scores(BayesROVER([0.9, 0.6, 0.6], labels=3).combine(["x", "y", "y"]))["x"] == pytest.approx(9 / 14, abs=1e-12)
 
 
-def test_the_accuracies_of_the_dawid_skene_example_match_a_plain_em():
-    _, _, ns = run_example("DawidSkeneROVER")
+def test_the_accuracies_of_the_one_coin_example_match_a_plain_em():
+    _, _, ns = run_example("OneCoinROVER")
     patterns = [tuple({w: n for n, w in enumerate(dict.fromkeys(row))}[w] for w in row) for row in ns["items"]]
     want = [float(x) for x in em_by_fractions(patterns, 10, 8, exact=False)]
     assert list(ns["rover"].accuracies) == pytest.approx(want, abs=1e-9)
@@ -683,11 +683,11 @@ def test_a_new_value_of_labels_changes_the_vote():
 
 
 def test_the_documented_defaults():
-    assert ReliabilityVoter([0.5]).labels == BayesROVER().labels == DawidSkeneROVER().labels == 10
-    assert (DawidSkeneROVER().max_iter, DawidSkeneROVER().tol) == (100, 1e-6)
+    assert ReliabilityVoter([0.5]).labels == BayesROVER().labels == OneCoinROVER().labels == 10
+    assert (OneCoinROVER().max_iter, OneCoinROVER().tol) == (100, 1e-6)
 
 
-@pytest.mark.parametrize("cls", [BayesROVER, DawidSkeneROVER])
+@pytest.mark.parametrize("cls", [BayesROVER, OneCoinROVER])
 def test_describe_lists_the_labels_before_and_after_a_change(cls):
     rover = cls(labels=4)
     assert describe(rover)["settings"]["labels"] == 4

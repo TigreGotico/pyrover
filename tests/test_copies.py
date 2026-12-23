@@ -39,7 +39,8 @@ FITTED = {
     ),
     "ClassAwareROVER": (({"first": {"x"}},), X_RIGHT, Y_RIGHT, vote),
     "AgreementROVER": ((), ([[["x"], ["y"], ["y"]]] * 6,), ([[["x"], ["x"], ["y"]]] * 6,), vote),
-    "DawidSkeneROVER": ((), ([[["x"], ["y"], ["y"]]] * 6,), ([[["x"], ["x"], ["y"]]] * 6,), vote),
+    "OneCoinROVER": ((), ([[["x"], ["y"], ["y"]]] * 6,), ([[["x"], ["x"], ["y"]]] * 6,), vote),
+    "DawidSkeneROVER": ((), ([VOTE, [["x"]] * 3] * 6,), ([VOTE, [["y"]] * 3] * 6,), vote),
     "LabelROVER": ((), X_RIGHT, Y_RIGHT, lambda e: e.qualities),  # the majority vote does not use the fit
     **{name: ((), X_RIGHT, Y_RIGHT, vote) for name in ("TotPrecisionROVER", "TagPrecisionROVER", "PrecisionRecallROVER")},
     **{

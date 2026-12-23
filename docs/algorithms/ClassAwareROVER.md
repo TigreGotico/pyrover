@@ -109,11 +109,11 @@ The interval is below 0 on MINDS-14 only. It is above 0 on Common Voice 17 and o
 
 ## Limits
 
-- The class needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [DawidSkeneROVER](DawidSkeneROVER.md), which have one accuracy for each source.
+- The class needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md), which have one accuracy for each source.
 - The classes are the choice of the caller. A split that does not separate the errors of the sources gives no gain, and a class with few slots gets the accuracy of the source.
 - The class of a slot comes from the reference in `fit` and from the candidate in the vote. A candidate that is a wrong word of another class gets the accuracies of its own class.
 - The development set must look like the data, and each class needs enough slots. The shrinkage `k` is a setting that the development set must choose.
-- The sources must err independently of each other given the true label. See [DawidSkeneROVER](DawidSkeneROVER.md).
+- The sources must err independently of each other given the true label. See [OneCoinROVER](OneCoinROVER.md).
 - The labels that no source gave count as class `"other"`. This is a choice of pyrover.
 - The policies `Abstain`, `Protect` and `Blend` count the sources. They do not read the posterior.
 

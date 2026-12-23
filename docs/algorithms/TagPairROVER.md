@@ -116,7 +116,7 @@ When a tagger says A and the other says B, the votes of `LabelROVER` and of its 
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
 - The sources must be aligned: one label for each token of each source.
-- The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [DawidSkeneROVER](DawidSkeneROVER.md).
+- The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md).
 - The table of pairs grows with the square of the tagset size. A pair with few training tokens has noisy probabilities. The fall back to single tags covers only a pair with no token.
 - Each pair counts equally. The vote does not weight the pairs by the number of training tokens that they have.
 - The training data must be like the data to combine. The taggers must make the same kind of errors on it as on new data, so the taggers must not have seen the references of the training tokens.

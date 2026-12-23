@@ -26,6 +26,7 @@ from pyrover.cn import (
 from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, DistanceCost, TimeCost, ZeroOne
 from pyrover.cross import cross_posteriors
+from pyrover.dawid_skene import DawidSkeneROVER, DawidSkeneVoter
 from pyrover.diagnostics import Contest, PairAgreement, PairErrors, agreement, contested, error_overlap
 from pyrover.frames import FrameROVER
 from pyrover.gaps import MemberGaps
@@ -74,6 +75,7 @@ from pyrover.labels import (
 from pyrover.llm import sample_weights
 from pyrover.lm import LM, ArpaLM, LMNetworkROVER, LMROVER, LMSearchROVER
 from pyrover.lvrover import LVROVER
+from pyrover.mbr import MBRAligner, MBRDecoding
 from pyrover.metrics import (
     ClassCounts,
     EditCounts,
@@ -97,7 +99,7 @@ from pyrover.reliability import (
     BayesROVER,
     ClassAwareROVER,
     ClassReliabilityVoter,
-    DawidSkeneROVER,
+    OneCoinROVER,
     ReliabilityVoter,
 )
 from pyrover.result import Decision, Result
@@ -180,7 +182,9 @@ __all__ = [
     "ClassReliabilityVoter",
     "NaiveBayesROVER",
     "NaiveBayesVoter",
+    "OneCoinROVER",
     "DawidSkeneROVER",
+    "DawidSkeneVoter",
     "IROVER",
     "LabelQualities",
     "LabelROVER",
@@ -248,6 +252,8 @@ __all__ = [
     "MinRiskVoter",
     "NBestList",
     "NBestROVER",
+    "MBRAligner",
+    "MBRDecoding",
     "TimeCost",
     "TimeROVER",
     "Result",

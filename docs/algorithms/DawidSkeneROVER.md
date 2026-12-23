@@ -1,112 +1,134 @@
 # DawidSkeneROVER
 
-`DawidSkeneROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs the EM algorithm of Dawid and Skene (1979) on the one-coin model of Zhang et al. (2016) over the slots of many items.
+`DawidSkeneROVER` is a ROVER whose vote uses a full table of error rates for each source. The table holds the probability that the source gives the key l when the true key is j. The class learns the tables without references, with the EM algorithm of Dawid and Skene (1979).
 
-## Limit: sources that make the same errors
+## When to use it
 
-The model assumes that the sources err independently given the true label. Dawid and Skene state it as an assumption: "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21).
+Use it for a small, closed set of keys that comes back in many slots: class labels, tags, yes and no, or the answers of a multiple choice question. It is for sources that confuse the keys in one direction, for example a filter that lets spam pass but never blocks a good message. One accuracy for each source, as in [OneCoinROVER](OneCoinROVER.md), cannot state this.
 
-When this is false, EM can rate the weak sources above the good one. Ghahramani and Kim (2003), section 3, p. 5: "Consider several poor classifiers that make highly correlated mistakes and one good classifier. Assuming independence results in performance biased toward majority voting".
+Do not use it for the words of a transcript. Each word is then a key with its own row in each table. Two facts make the result useless there:
 
-Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth. It gives the good source the accuracy 0.56 and each copy the accuracy 0.999999. The test suite asserts this result. `BayesROVER` counts the accuracies against references, so it gives the good source 0.90 and the copies 0.62 on the same data.
+- The model has (J - 1)(JK + 1) free parameters for J keys and K sources (p. 25). For 3 sources, 4 labels give 39 parameters, and 1,000 different words give about 3 million.
+- A slot whose keys occur in no other slot teaches nothing and learns nothing. Its probabilities stay at the vote shares in every round, so its vote is the plain vote.
 
-Use `DawidSkeneROVER` only with sources that err on their own. Sources that share a model, a training set or a decoder do not.
+Give each source many items of each key. One item is enough for a row of a table to count, and one worker can then overrule all others, also a unanimous answer. Example: six workers have 30 items each, and each of them answers "y" for a different "n" item. A seventh worker has 22 of the items: 20 right "n", one "n" item answered "y", and one "y" item answered "n". When all seven then answer "y", the output is "n" with the score 1.0. The seventh worker never answered "y" for a true "y", which rules out "y", and the slips of the others keep "n" possible. Without those slips, the output is "y". This is exact Eq. 2.5. A larger `min_items` asks for more items: with `min_items=2`, the output is "y".
+
+For words, use [OneCoinROVER](OneCoinROVER.md), which learns one number for each source from all slots. With references, [NaiveBayesROVER](NaiveBayesROVER.md) counts the same tables and smooths them.
 
 ## Algorithm
 
-The model is the one-coin model (Zhang et al. 2016, Eq. 12, p. 13). The model of Dawid and Skene has a full table of error rates for each observer. pyrover fits one accuracy p_i for each source, as Zhang et al. do in section 6.
+The paper has patients, clinicians and responses. Here a slot is a patient, a source is a clinician and a key is a response. T_ij is 1 when j is the true key of slot i, and n_il^(k) is the number of times that source k gives the key l in slot i.
 
-- E step (Zhang et al., Eq. 14, p. 14): q_jl is proportional to exp( sum_i [ I(z_ij = l) log p_i + I(z_ij != l) log((1 - p_i) / (k - 1)) ] ), and the sum over the k labels is 1.
-- M step (Eq. 15, p. 14): p_i = (1/n) sum_j sum_l q_jl I(z_ij = l).
+```
+pi_jl^(k) = sum_i T_ij n_il^(k) / sum_l sum_i T_ij n_il^(k)                    (Eq. 2.3, p. 22)
+p_j       = sum_i T_ij / I                                                     (Eq. 2.4, p. 22)
+P(T_ij = 1 | data) = prod_k prod_l (pi_jl^(k))^n_il^(k) p_j / the same sum over all j   (Eq. 2.5, p. 23)
+```
 
-Dawid and Skene start with the vote shares, "Eq. 3.1" on p. 24, then run the M step first and the E step second, until the result converges (pp. 23 and 24). pyrover follows that order. Zhang et al. start with a method of moments (their Eq. 13). pyrover does not implement it.
+The steps (pp. 23 and 24): "(i) Take initial estimates of the T's. (ii) Use equations (2.3) and (2.4) to obtain estimates of the p's and π's. (iii) Use equation (2.5) and the estimates of the p's and π's to calculate new estimates of the T's. (iv) Repeat steps (ii) and (iii) until the results converge."
 
-Dawid and Skene say: "The EM algorithm is only guaranteed to converge to a local maximum" (p. 24). The start from the vote shares is a fixed start, so the result is the same for the same data. Another start can give another result.
+The first estimates are the vote shares (Eq. 3.1, p. 24). The vote of a slot is the key with the highest probability of Eq. 2.5.
 
-## Steps in pyrover
+## What follows the paper, and what does not
 
-A slot of the network is an item. A label is the key of a candidate, and the null candidate is a label. `labels` sets k.
+The start, the two steps, their order and Eq. 2.5 are those of the paper. No count is smoothed and no probability is clipped, so an error rate can be 0. These points are choices of pyrover:
 
-1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
-2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs. The numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. With `by="source"`, the pair holds the worker name. A `MemberGaps` rule makes a source silent.
-3. EM needs only how often each pattern occurs. The engine counts the patterns, so the cost of one round does not grow with the number of slots.
-4. The start value of q is the vote share in each pattern. A label that no source gave starts at 0.
-5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6]. The clip is a choice of pyrover. A source that is silent in some slots is divided by the number of slots where it has a cell.
-6. The loop stops when the largest change of an accuracy between two rounds is at most `tol`, or after `max_iter` rounds. The first round has no earlier round, so the loop stops after round 2 at the earliest.
-7. The sums over the patterns use `math.fsum`.
+- **Slots.** `fit(hyps_list)` aligns each item with the engine, and each slot is one patient. The paper has no alignment.
+- **The null.** A source with no token in a slot gives the null key. The null is a key like any other, with its own row and column. A source that a `MemberGaps` rule makes silent gives no response.
+- **The keys.** The keys are all keys that a source gives in the training. The paper has a fixed list of responses.
+- **The stop.** The loop stops when no p and no error rate changes by more than `tol`, or after `max_iter` rounds. The paper gives no number.
+- **A row with no data.** See [the section below](#a-source-with-no-data-for-a-key).
+- **No possible key.** When the tables exclude every key for a mix of answers, Eq. 2.5 is 0 / 0. The scores are then the vote shares, the first estimates of the paper, and the decision has the flag `vote_shares`.
+- **A key that no source gave.** Eq. 2.5 gives a probability to every key. When the tables show that both answers of a slot are errors for a third key, that key wins. The decision has the flag `unproposed`.
+- **Ties.** The tie chain is the one of `ROVER`: score, weight, order. A key that no source gave comes last.
 
-A slot has k = max(`labels`, c) labels, with c the number of different labels that the sources gave in it. The k - c labels that nobody gave count in the normalisation of Eq. 14.
+## A source with no data for a key
 
-After `fit`, these attributes hold the outcome:
+The denominator of Eq. 2.3 is the expected number of slots with the true key j that source k answered. `row_items[k][j]` holds it. When it is 0, Eq. 2.3 is 0 / 0 and the paper gives no value. When it is close to 0, the row comes from almost nothing, but Eq. 2.5 takes it as certain: a worker who gave no "yes" for a "yes" message then rules out "yes" against all others.
+
+The rule of pyrover: a row has no data when its number of slots is 0 or below `min_items`. The row is then empty in `error_rates`, and the vote changes in two ways. The fit does not change.
+
+- When a source of the slot has no data for a key that a source of the slot gave, the model cannot score the slot. The scores are the vote shares, and the decision has the flag `vote_shares`. A key that the training does not hold is such a key.
+- A key that no source of the slot gave cannot win when a source of the slot has no data for it.
+
+The default 0.5 is a number of pyrover, not of the paper: a row below it is nearer to no slot than to one. With `min_items=0`, only a row with the number 0 has no data, so each row that Eq. 2.3 defines counts.
+
+The cost: one worker with little data turns the model off for each of their slots where a source gives a key that they have no data for. The learned tables of the other workers do not count there. Give that worker more training items, or leave them out, or use [OneCoinROVER](OneCoinROVER.md).
+
+No limit repairs a fit on a few items for each worker. EM then gives wrong tables with rows above any small limit, and wrong answers.
+
+`Abstain` and the other policies do not read the flag. Find the slots in the result: `[d.index for d in result.decisions if "vote_shares" in d.flags]`. The flag stays when a policy changes the decision.
+
+## Outcome of a fit
+
+The paper lets a clinician see the same patient more than once. A source has one cell in each slot, so it responds once.
+
+After `fit`, these attributes hold the outcome. They are `None` before.
 
 | Attribute | Meaning |
 | :--- | :--- |
-| `accuracies` | The tuple of the accuracies, in the order of the sources. |
+| `marginals` | A dictionary from the key j to p_j. |
+| `error_rates` | One table for each source: `error_rates[k][j][l]` is the probability that source k gives l when j is true. A key l that is not in a row has the probability 0. An empty row has no data. A tuple by index, or a dictionary by name with `by="source"`. |
+| `row_items` | `row_items[k][j]` is the expected number of slots with the true key j that source k answered, in the form of `error_rates`. |
 | `iterations` | The number of rounds that ran. |
 | `converged` | `True` when the loop stopped because of `tol`. |
-| `log_likelihood` | The sum over the slots of log of the sum over the labels of (1/k) times the product of the likelihoods of the sources. The prior is uniform. |
+| `log_likelihood` | The logarithm of the likelihood (Eq. 2.7, p. 23). |
 
-`fit` returns the engine. A second `fit` replaces the accuracies. With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item. An empty list raises `ValueError`. A source that has no cell in any slot raises `ValueError`, because its accuracy has no data.
-
-The voter is `ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
+A second `fit` replaces them. `fit` raises `ValueError` when the list is empty, when no source has a cell, and, by index, when the items differ in their number of sources or when a source has no cell.
 
 ## Parameters
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
-| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
+| `by` | `"index"` | The key of a table: `"index"`, the place in the list of the caller, or `"source"`, the name `Hypothesis.source`. |
 | `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
-| `tol` | 1e-6 | The change of an accuracy that stops the loop. A finite number of at least 0. |
+| `tol` | 1e-6 | The change that stops the loop. A finite number of at least 0. |
+| `min_items` | 0.5 | A row of a table with fewer expected slots has no data. A finite number of at least 0. |
 
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights".
+The other keyword arguments go to `ROVER`. The class sets its own voter and takes no `weights`: both raise `TypeError`. `combine` before `fit` raises `ValueError`.
 
-The default `labels=10` is a choice of pyrover. No source gives it. A small `labels` makes one good source win against two weak sources that agree. A large `labels` makes an agreement strong evidence. See [BayesROVER](BayesROVER.md).
+Use `by="source"` when the sources of one item are not those of the next, as with [crowd workers](../domains/crowd.md). The items may then have different numbers of sources. Two sources of one item with the same name raise `ValueError`, and so does a name that the fit does not hold.
 
-## Worker key
+`DawidSkeneVoter(marginals, error_rates)` is the vote alone, for tables that you know. `ROVER(voter=DawidSkeneVoter(...))` uses it, without the flags. A missing or empty row is a row with no data.
 
-`by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md). Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker, so a worker name is the key of their models. The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key).
-
-With `by="source"`:
-
-- The items of a fit may have different numbers of sources, at least one each. Two sources of one item with the same name raise `ValueError`.
-- A pattern of a slot is the tuple of the pairs (worker, label) of the workers that have a cell, in the order of the sorted names. The number of cells of a pattern is the number of workers of the slot, so the cost does not grow with the number of workers of the whole set. The labels are numbered by first appearance in the order of the caller.
-- In each M step, h_w is the sum of q over the slots where worker w has a cell, n_w is the number of those slots, and H and N are the sums over all workers. The accuracy of w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) and k = `prior`, kept in [1e-6, 1 - 1e-6]. With k = 0 it is the M step of the section above.
-- After `fit`, `default` is p of the last M step. A worker that the table lacks gets it.
-- A worker whose cells are all silenced by a `MemberGaps` rule is not in the table.
-- With k = 0 and the same names at every index, the accuracies, `iterations`, `converged` and `log_likelihood` equal those of `by="index"` bit for bit. The sums use `math.fsum`, so the order of the terms does not change them.
-- The prior is a choice of pyrover. A sparse worker moves toward p in each M step.
-
-With `by="index"` the class is the class of the sections above, bit for bit.
+For sequences of labels of equal length, give `aligner=PositionalAligner()`: label j of each source goes to slot j.
 
 ## Example
 
-The training set has 12 items with 3 sources. The second source is the most accurate. The three sources disagree on the test item, so `ROVER` takes the word of the first source. The learned vote takes the word of the second source.
+The data is invented. Source 2 writes "ham" for many spam messages. It never writes "spam" for ham. The last item has one "spam", from source 2.
 
 ```python
-from pyrover import ROVER, DawidSkeneROVER
+from pyrover import ROVER, DawidSkeneROVER, OneCoinROVER
 
-items = [["a", "a", "a"]] * 6 + [["a", "a", "b"], ["b", "a", "a"], ["a", "a", "c"],
-                                 ["c", "a", "a"], ["a", "b", "a"], ["c", "c", "c"]]
-
+items = (
+    [["spam", "spam", "spam"]] * 3 + [["spam", "spam", "ham"]] * 5 + [["ham", "ham", "ham"]] * 8
+    + [["ham", "spam", "ham"], ["spam", "ham", "ham"]]
+)
 rover = DawidSkeneROVER().fit(items)
-print([round(p, 3) for p in rover.accuracies])    # [0.829, 0.917, 0.829]
-print(rover.iterations, rover.converged)          # 8 True
-print(ROVER()(["y", "x", "z"]))                   # y
-print(rover(["y", "x", "z"]))                     # x
+for true, row in rover.error_rates[2].items():
+    print(true, {key: round(p, 2) for key, p in row.items()})
+# spam {'spam': 0.38, 'ham': 0.62}
+# ham {'ham': 1.0}
+
+message = ["ham", "ham", "spam"]
+print(ROVER()(message), OneCoinROVER().fit(items)(message), rover(message))  # ham ham spam
 ```
 
 ## Limits
 
-- On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. On two of the six sets (MLS and VoxPopuli) the interval is above 0.
-- The model assumes errors that are independent given the true label. See the first section.
-- With two sources, the model has two accuracies, but the data shows only how often the sources agree. Many pairs of accuracies fit equally well, and EM returns one of them. Use at least three sources.
-- EM finds a local maximum, not always the global one.
-- The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence.
-- A source that deletes words gets a miss for each deleted word, because the null is a label.
-- An alignment error counts as an error of the sources.
-- The policies `Abstain`, `Protect` and `Blend` and the agreement of `HybridSelect` count the sources. They do not read the posterior. With the accuracies 0.99 and 0.6 and two different words, `Abstain()` masks the slot although the posterior is 0.98 against 0.01.
+- The model assumes "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21). Sources that share their errors break it, and EM can then trust the wrong ones. See [OneCoinROVER](OneCoinROVER.md#limit-sources-that-make-the-same-errors).
+- "The EM algorithm is only guaranteed to converge to a local maximum" (p. 24). The start is fixed, so the same data gives the same result.
+- An error rate of 0 or 1 comes from few data, and "One consequence of probability estimates which are either zero or one is that unrealistically accurate estimates of the T's are obtained." (p. 25). In the example, one "spam" of source 2 gives the probability 1.0. Do not read the score as a confidence.
+- EM on few items can leave an error rate near 0, such as 1e-210, and not 0. Such a rate can decide a slot with the score 1.0 and no flag.
+- "For a model as highly parameterized as this, having (J- 1)(JK+ 1) parameters, it would be naive to expect any of the theoretical large sample optimality properties to hold." (p. 25). Each key needs many slots, for each source.
+- The names of the keys come from the votes. When most sources are wrong about a key in the same way, the tables learn the wrong name.
+- The policies `Abstain`, `Protect` and `Blend` count the sources. They do not read the probability.
+- No measurement of this class exists on the public sets of the [benchmark](../benchmark.md).
+
+The test suite runs the data of Table 1 (p. 25) through the EM. The printed data gives the probabilities of Table 4 (p. 27) to 0.005. With one more response "2" of observer 2, for a patient of class 1, it gives all of them to the three printed decimals. The rate 0.22 in Table 2 also needs this response: it is 4 of 18, and Table 1 holds 3. So Table 1 probably has a misprint. The paper does not say so.
+
+Table 2 and Table 3 (p. 26) contradict each other for observer 2 and the true response 2. Table 2 has the rates 0.06, 0.84 and 0.10. Table 3, divided by the marginal 0.42, gives 0.05, 0.64 and 0.31, and the EM gives 0.05, 0.63 and 0.31. In the other cells of Table 2, with the extra response, the largest difference is 0.015.
 
 ## Source
 
-Key `zhang2016`: Zhang, Chen, Zhou and Jordan (2016), section 6, Eq. 12 on p. 13 and Eq. 14 and 15 of Algorithm 2 on p. 14. Key `dawid1979`: Dawid and Skene (1979), pp. 21, 23 and 24. Key `ghahramani2003`: Ghahramani and Kim (2003), section 3, p. 5. See [sources](../sources.md).
+Key `dawid1979`: Dawid and Skene (1979), Eq. 2.3 and 2.4 on p. 22, Eq. 2.5 and 2.7 on p. 23, the steps on pp. 23 and 24, Eq. 3.1 on p. 24, and the example on pp. 25 to 27. See [sources](../sources.md).

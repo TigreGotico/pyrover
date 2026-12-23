@@ -318,12 +318,12 @@ def shared_errors_overlap():
 
 
 def shared_errors_classes():
-    names = ("BayesROVER", "DawidSkeneROVER", "MaxConfidenceROVER", "AvgConfidenceROVER", "WeightedROVER")
+    names = ("BayesROVER", "OneCoinROVER", "MaxConfidenceROVER", "AvgConfidenceROVER", "WeightedROVER")
     panels = _shared(lambda cell: {n: cell["classes"][n]["vs_rover"]["delta"] for n in names}, "WER minus WER of ROVER, points")
-    learned = max(abs(v) for p in panels for n in ("WeightedROVER", "BayesROVER", "DawidSkeneROVER") for v in p["series"][n].values())
+    learned = max(abs(v) for p in panels for n in ("WeightedROVER", "BayesROVER", "OneCoinROVER") for v in p["series"][n].values())
     last = panels[2]["series"]
     return {"columns": 3, "sharey": True, "panels": panels,
-            "note": f"BayesROVER, DawidSkeneROVER and WeightedROVER stay within {learned:.3f} points of 0, so their lines cover each other."}, (10, 4), (
+            "note": f"BayesROVER, OneCoinROVER and WeightedROVER stay within {learned:.3f} points of 0, so their lines cover each other."}, (10, 4), (
         f"The learned classes stay within {learned:.3f} points of ROVER in every cell. At a correlation of 0.5 in the scenario {panels[2]['title']}, "
         f"MaxConfidenceROVER is {last['MaxConfidenceROVER']['0.5']:+.2f} points from ROVER and AvgConfidenceROVER {last['AvgConfidenceROVER']['0.5']:+.2f}.")
 
@@ -418,20 +418,20 @@ def crowd_workers():
     for base in ("ROVER", "CrowdKitROVER"):
         series: dict[str, dict] = {}
         for s in SPLITS:
-            for n, x in sorted(splits[s]["worker_classes"].items(), key=lambda item: "DAB".index(item[0][0])):
+            for n, x in sorted(splits[s]["worker_classes"].items(), key=lambda item: "OAB".index(item[0][0])):
                 series.setdefault(_worker_label(n), {})[s] = points(x[f"delta_pooled_vs_{base}"])
         panels.append(panel(f"Against {base}", "intervals", WER_POINTS, series))
-    learned = [v for p in panels for n in ("DawidSkeneROVER", "AgreementROVER") for v in p["series"][n].values()]
+    learned = [v for p in panels for n in ("OneCoinROVER", "AgreementROVER") for v in p["series"][n].values()]
     assert all(v[2] < 0 for v in learned)
-    ds = [v[0] for v in panels[0]["series"]["DawidSkeneROVER"].values()]
+    ds = [v[0] for v in panels[0]["series"]["OneCoinROVER"].values()]
     return {"columns": 2, "sharey": True, "panels": panels, "note": OWN_X}, (9, 3.8), (
-        "DawidSkeneROVER and AgreementROVER have fewer errors than ROVER and CrowdKitROVER on all four splits, with every 95 % interval below 0. "
-        f"DawidSkeneROVER is at {max(ds):+.2f} to {min(ds):+.2f} points from ROVER.")
+        "OneCoinROVER and AgreementROVER have fewer errors than ROVER and CrowdKitROVER on all four splits, with every 95 % interval below 0. "
+        f"OneCoinROVER is at {max(ds):+.2f} to {min(ds):+.2f} points from ROVER.")
 
 
 def crowd_prior():
     sweep = load("crowd")["prior_sweep_dev_clean"]
-    names = ("DawidSkeneROVER(by=source)", "AgreementROVER(by=source)", "BayesROVER(by=source)")
+    names = ("OneCoinROVER(by=source)", "AgreementROVER(by=source)", "BayesROVER(by=source)")
     series = {_worker_label(n): {k: sweep[k][n]["mean_wer"] for k in sorted(sweep, key=int)} for n in names}
     spread = max(max(row.values()) - min(row.values()) for row in series.values())
     return {"columns": 1, "panels": [panel("Mean WER on dev-clean", "lines", "prior k", series, y="mean WER, %", even=True)],
@@ -750,11 +750,11 @@ def calibration_vote():
 
 def agreement():
     cases = dict(zip(("independent errors", "shared, correlation 0.3", "shared, correlation 0.5"), load("agreement").values()))
-    series = {n: {case: points(x["against"][f"{n} minus ROVER"], 100) for case, x in cases.items()} for n in ("AgreementROVER", "DawidSkeneROVER")}
+    series = {n: {case: points(x["against"][f"{n} minus ROVER"], 100) for case, x in cases.items()} for n in ("AgreementROVER", "OneCoinROVER")}
     assert all(list(row.values())[2][1] > 0 and all(v[1] <= 0 <= v[2] for v in list(row.values())[:2]) for row in series.values())
     a, b = (row["shared, correlation 0.5"][0] for row in series.values())
     return {"columns": 1, "panels": [panel("Against ROVER", "intervals", WER_POINTS, series)]}, (7.5, 3), (
-        f"With shared errors at a correlation of 0.5, AgreementROVER is {a:+.2f} and DawidSkeneROVER {b:+.2f} points from ROVER, and both 95 % intervals are above 0. "
+        f"With shared errors at a correlation of 0.5, AgreementROVER is {a:+.2f} and OneCoinROVER {b:+.2f} points from ROVER, and both 95 % intervals are above 0. "
         "With independent errors and at a correlation of 0.3, the intervals hold 0.")
 
 

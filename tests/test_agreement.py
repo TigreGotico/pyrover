@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, AgreementROVER, DawidSkeneROVER, Hypothesis, Protect, ReliabilityVoter, edit_counts
+from pyrover import ROVER, AgreementROVER, OneCoinROVER, Hypothesis, Protect, ReliabilityVoter, edit_counts
 from pyrover.bootstrap import paired_bootstrap
 
 from helpers import bench, close, make_items
@@ -146,7 +146,7 @@ def test_the_order_of_the_accuracies_is_recovered_without_references():
 @functools.lru_cache(maxsize=None)
 def pooled(correlation, seeds=range(5)):
     """Dev part fits, test part scores; one (words, errors) pair per test item, pooled over the seeds."""
-    counts = {"ROVER": [], "AgreementROVER": [], "DawidSkeneROVER": []}
+    counts = {"ROVER": [], "AgreementROVER": [], "OneCoinROVER": []}
     fitted = []
     for seed in seeds:
         data = make_items(ACCURACIES, seed, items=200, correlation=correlation)
@@ -154,7 +154,7 @@ def pooled(correlation, seeds=range(5)):
         engines = {
             "ROVER": ROVER(),
             "AgreementROVER": AgreementROVER().fit([s for _, s in dev]),
-            "DawidSkeneROVER": DawidSkeneROVER().fit([s for _, s in dev]),
+            "OneCoinROVER": OneCoinROVER().fit([s for _, s in dev]),
         }
         fitted.append(engines["AgreementROVER"].accuracies)
         for name, engine in engines.items():
@@ -168,7 +168,7 @@ def difference(counts, name, base):
 
 def test_independent_errors_the_vote_does_not_change():
     counts, _ = pooled((0.0,) * 5)
-    for name in ("AgreementROVER", "DawidSkeneROVER"):
+    for name in ("AgreementROVER", "OneCoinROVER"):
         d = difference(counts, name, "ROVER")
         assert d.low <= d.delta <= d.high and d.low <= 0 <= d.high
 
@@ -179,7 +179,7 @@ def test_shared_errors_of_the_weak_sources_pull_the_weights_to_the_majority():
     assert all(p[0] < max(p[2], p[3]) for p in fitted)
     d = difference(counts, "AgreementROVER", "ROVER")
     assert d.low > 0  # worse than ROVER()
-    d = difference(counts, "AgreementROVER", "DawidSkeneROVER")
+    d = difference(counts, "AgreementROVER", "OneCoinROVER")
     assert d.low <= 0 <= d.high
 
 

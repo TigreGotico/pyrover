@@ -36,6 +36,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`LMNetworkROVER`](algorithms/LMNetworkROVER.md) | Chooses among all words with an n-gram model. The vote counts only break its ties |
 | [`LMSearchROVER`](algorithms/LMSearchROVER.md) | Chooses among all words with the vote scores and an n-gram model |
 | [`NBestROVER`](algorithms/NBestROVER.md) | All hypotheses of the N-best lists vote, with posterior weights |
+| [`MBRDecoding`](algorithms/MBRDecoding.md) | Builds the word sequence with a low expected edit distance to the sources, in a loop of alignment and vote |
 | [`FrameROVER`](algorithms/FrameROVER.md) | The path through the timed words of all sources with the lowest frame word error. Returns a `Selection`, because it has no slots |
 | [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | Aligns confusion networks and adds the posteriors of each word |
 | [`MaxPosteriorCombination`](algorithms/MaxPosteriorCombination.md) | Aligns confusion networks and takes the word with the largest single posterior |
@@ -48,7 +49,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 
 ## Combine with learned accuracies
 
-`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `DawidSkeneROVER` can take known accuracies in place of `fit`.
+`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `OneCoinROVER` can take known accuracies in place of `fit`.
 
 | Name | What it does |
 | :--- | :--- |
@@ -56,7 +57,8 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`ClassAwareROVER`](algorithms/ClassAwareROVER.md) | One accuracy for each source and class of word, counted against references |
 | [`NaiveBayesROVER`](algorithms/NaiveBayesROVER.md) | The naive Bayes vote of Boschetti et al., counted against references |
 | [`AgreementROVER`](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources |
-| [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | Accuracies learned by EM, with no references |
+| [`OneCoinROVER`](algorithms/OneCoinROVER.md) | One accuracy for each source, learned by EM, with no references |
+| [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | One table of error rates for each source, learned by EM, with no references |
 | [`IROVER`](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate |
 | [`WeightedCharVote`](algorithms/WeightedCharVote.md) | `CharVote` with points from a ranking of the sources |
 | [`LogisticRegression`](algorithms/IROVER.md#logisticregression) | The default classifier of `IROVER` |
@@ -164,6 +166,7 @@ Give a cost to `ROVER(cost=...)` or an aligner to `ROVER(aligner=...)`.
 | [`StarAligner`](contract.md#45a-staraligner) | Aligns each source to the most central source |
 | [`IterativeAligner`](contract.md#45b-iterativealigner) | Realigns each source with the others |
 | [`POAligner`](contract.md#45c-poaligner-pyroverpoapy) | Aligns the sources to a partial order graph |
+| [`MBRAligner`](algorithms/MBRDecoding.md) | Aligns the sources to the word sequence that a loop of alignment and vote builds |
 | [`PositionalAligner`](contract.md#45-positionalaligner) | Slot j holds token j of each source |
 | [`align`](contract.md#42-align) | The alignment of one source with a network, as a list of steps |
 | [`Step`](contract.md#41-step) | One move of `align` |
@@ -192,6 +195,7 @@ Give a voter to `ROVER(voter=...)`.
 | [`ReliabilityVoter`](algorithms/BayesROVER.md) | The posterior from one accuracy for each source |
 | [`ClassReliabilityVoter`](algorithms/ClassAwareROVER.md) | The posterior from one accuracy for each source and class of word |
 | [`NaiveBayesVoter`](contract.md#public-voters) | The vote of `NaiveBayesROVER` |
+| [`DawidSkeneVoter`](algorithms/DawidSkeneROVER.md) | The probability of each key, from the marginals and one table of error rates for each source |
 | [`Voter`](contract.md#55-a-custom-voter) | The base class of a voter |
 | [`build_candidates`](contract.md#public-voters) | The candidates of one slot |
 | [`rank`](algorithms/DOVERLap.md) | Sorts candidates by the [tie chain](contract.md#53-tie-chain) |
