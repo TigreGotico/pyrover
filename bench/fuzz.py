@@ -35,7 +35,7 @@ from pyrover.sim import Channel, corrupt  # noqa: E402
 
 CASE_SECONDS = 20
 # The ceiling for the share of refused cases of one class is our own choice, not a rule of the contract:
-# the largest measured share is 0.39 (WPDVROVER), and the margin is 0.11.
+# the largest measured share is 0.41 (WPDVContextROVER), and the margin is 0.09.
 REFUSED_CEILING = 0.5
 MIN_CASES = 200  # a class with fewer cases is too small for a share
 FIRST = 300  # the result file names the refused cases among the first ones, and tests/test_fuzz.py runs these cases again
@@ -67,7 +67,9 @@ def _unequal(hyps):
 MASK = "<?>"
 NEEDS_CONF = ("AvgConfidenceROVER", "MaxConfidenceROVER", "ConfidenceSelect")
 FIT_CLASSES = sorted(pyrover.cli.fit_classes("text"))
-LABEL_CLASSES = ("PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER", "WPDVROVER")
+LABEL_CLASSES = (
+    "MemoryBasedROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER", "WPDVContextROVER", "WPDVROVER",
+)
 
 
 def bad_anchor(anchor, hyps):
@@ -101,8 +103,8 @@ def anchor_refusal(hyps, spec, error):
 REFUSALS = [
     (r"(Avg|Max)ConfidenceROVER|ConfidenceSelect", r"conf", lambda h, spec, e: _any_missing(h, "conf")),
     (r"TimeROVER|FrameROVER", r"has no times", lambda h, spec, e: _any_missing(h, "start") or _any_missing(h, "end")),
-    (r"(Label|TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV)ROVER", r"token count", lambda h, spec, e: _unequal(h)),
-    (r"(TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV)ROVER", r"tokens, the reference has", lambda h, spec, e: train_unequal(spec, len(h))),
+    (r"(Label|TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV|WPDVContext|MemoryBased)ROVER", r"token count", lambda h, spec, e: _unequal(h)),
+    (r"(TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV|WPDVContext|MemoryBased)ROVER", r"tokens, the reference has", lambda h, spec, e: train_unequal(spec, len(h))),
     (r"positional", r"token count|same|equal", lambda h, spec, e: _unequal(h)),
     (r"IROVER\(fit\)", r"no slot with disagreement", lambda h, spec, e: not trained_disagreement(spec, len(h))),
     (r"Select|FrameROVER", r"no source to choose from", lambda h, spec, e: not h),

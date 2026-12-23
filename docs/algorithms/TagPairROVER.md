@@ -120,7 +120,7 @@ When a tagger says A and the other says B, the votes of `LabelROVER` and of its 
 - The table of pairs grows with the square of the tagset size. A pair with few training tokens has noisy probabilities. The fall back to single tags covers only a pair with no token.
 - Each pair counts equally. The vote does not weight the pairs by the number of training tokens that they have.
 - The training data must be like the data to combine. The taggers must make the same kind of errors on it as on new data, so the taggers must not have seen the references of the training tokens.
-- Word and context features of the paper are not built. The class stacks the tags of the sources only. For subsets of more than two tags, see [WPDVROVER](WPDVROVER.md).
+- The class stacks the tags of the sources only. For the word or the tags of the neighbours as more features, see [WPDVWordROVER](WPDVWordROVER.md) and [WPDVContextROVER](WPDVContextROVER.md). For subsets of more than two tags, see [WPDVROVER](WPDVROVER.md).
 
 ## Source
 

@@ -9,13 +9,14 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from pyrover.cn import ConfusionNetworkCombination
-from pyrover.intervals import DOVER, DOVERLap, IntervalVote
+from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
 from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _distinct, _Items
 from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.splitmerge import _unjoin
+from pyrover.stacked import WPDVWordROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 from pyrover.voting import _add
 
@@ -421,7 +422,7 @@ class OracleSelect(Select):
         return self.combine(hyps, reference, weights).text
 
 
-NO_NETWORK = (Select, IntervalVote, DOVER, DOVERLap)  # the result of these classes and of their subclasses has no network
+NO_NETWORK = (Select, IntervalVote, DOVER, MultiAnchorDOVER, DOVERLap)  # the result of these classes and of their subclasses has no network
 
 
 class HybridSelect(Select):
@@ -434,6 +435,8 @@ class HybridSelect(Select):
             raise TypeError("select must work without a reference: OracleSelect needs one")
         if isinstance(rover, ConfusionNetworkCombination):
             raise TypeError("the sources of ConfusionNetworkCombination are bins, not words: give another rover")
+        if isinstance(rover, WPDVWordROVER):
+            raise TypeError("HybridSelect has no words to give to WPDVWordROVER: give another rover")
         if isinstance(rover, NO_NETWORK):
             raise TypeError(f"{type(rover).__name__} gives no network to read the agreement from: give a rover that votes on a network")
         self.rover = rover or ROVER()

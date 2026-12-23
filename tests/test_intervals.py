@@ -21,6 +21,7 @@ from pyrover.intervals import (
     IntervalErrors,
     IntervalVote,
     Labelling,
+    MultiAnchorDOVER,
     _resolve,
     interval_error,
     max_assignment,
@@ -423,6 +424,140 @@ def test_one_source_is_returned_with_common_labels():
 def test_no_sources_give_an_empty_result():
     r = DOVER().combine([])
     assert r.intervals == () and r.regions == ()
+
+
+# --- MultiAnchorDOVER --------------------------------------------------------------------------------------------
+
+
+def test_each_source_once_as_the_anchor_on_figure_2_by_hand():
+    # Anchor A gives the consensus of test_figure_2_mapping_and_consensus: A1 on [0, 41) and [84, 100), A2 on [41, 84).
+    # Anchor B, then A, C: A1 -> B1 (38), A2 -> B2 (26); C1 -> B1 (54); C3 -> B2 (25, from B) beats C2 -> B2 (18, from A).
+    #   [41, 50) has B1, B2 and C2: the anchor wins. B1 on [0, 50) and [84, 100), B2 on [50, 84).
+    # Anchor C, then A, B: A1 -> C1 (54), A2 -> C2 (18); B1 -> C1 (41); B2 -> C2 (26, from A) beats B2 -> C3 (25, from C).
+    #   [76, 84) has C3, C1 and C2: the anchor wins. C1 on [0, 41) and [84, 100), C2 on [41, 76), C3 on [76, 84).
+    # Last run: B1 -> A1 (57), B2 -> A2 (34), C1 -> A1 (57), C2 -> A2 (35 against 8 for C3).
+    r = MultiAnchorDOVER().combine([L(*FIG_A), L(*FIG_B), L(*FIG_C)])
+    assert r.mapping == (
+        {"0:A1": "0:0:A1", "0:A2": "0:0:A2"},
+        {"1:B1": "0:0:A1", "1:B2": "0:0:A2"},
+        {"2:C1": "0:0:A1", "2:C2": "0:0:A2", "2:C3": "2:2:C3"},
+    )
+    assert [(g.start, g.end, dict(g.tally)) for g in r.regions] == [
+        (0, 41, {"0:0:A1": 3.0}),
+        (41, 50, {"0:0:A2": 2.0, "0:0:A1": 1.0}),
+        (50, 76, {"0:0:A2": 3.0}),
+        (76, 84, {"0:0:A2": 2.0, "2:2:C3": 1.0}),
+        (84, 100, {"0:0:A1": 3.0}),
+    ]
+    assert spans(r) == [(0, 41, "0:0:A1"), (41, 84, "0:0:A2"), (84, 100, "0:0:A1")]
+    assert r.order == (0, 1, 2) and r.weights == (1.0, 1.0, 1.0)
+
+
+class Ambiguous(Exception):
+    """The paper allows two results."""
+
+
+def frame_dover(columns, weights):
+    """Section 2.2 on frames of one unit, by brute force over the injective maps. `columns` holds the label or None of
+    each source in each frame, the anchor first. A label that keeps its own name is new in the common space."""
+    mapped = []
+    for column in columns:
+        labels = sorted({x for x in column if x is not None})
+        pairs = []
+        for earlier in mapped:
+            targets = sorted({x for x in earlier if x is not None}, key=str)
+            joint = {(x, y): sum(a == x and b == y for a, b in zip(column, earlier)) for x in labels for y in targets}
+            totals = {}
+            for pick in itertools.permutations([*targets, *[None] * len(labels)], len(labels)):
+                chosen = frozenset((x, y) for x, y in zip(labels, pick) if joint.get((x, y)))
+                totals.setdefault(sum(joint[p] for p in chosen), set()).add(chosen)
+            best = totals[max(totals)]
+            if len(best) > 1:
+                raise Ambiguous
+            pairs += [(joint[p], *p) for p in next(iter(best))]
+        durations = {}
+        for d, x, y in pairs:
+            durations.setdefault(d, set()).add((x, y))
+        names = {}
+        for d in sorted(durations, reverse=True):
+            free = [(x, y) for x, y in durations[d] if x not in names and y not in names.values()]
+            if len({x for x, _ in free}) < len(free) or len({y for _, y in free}) < len(free):
+                raise Ambiguous
+            names.update(free)
+        mapped.append([None if x is None else names.get(x, ("own", len(mapped), x)) for x in column])
+    out = []
+    for votes in zip(*mapped):
+        tally = {}
+        for label, w in zip(votes, weights):
+            if label is not None:
+                tally[label] = tally.get(label, 0) + w
+        out.append(max(tally, key=tally.get) if 2 * sum(tally.values()) >= sum(weights) and tally else None)
+    return out
+
+
+def frames(rows, length):
+    column = [None] * length
+    for start, end, label in rows:
+        column[start:end] = [label] * (end - start)
+    return column
+
+
+def partition(column):
+    names = {None: None}
+    return [names.setdefault(x, len(names)) for x in column]
+
+
+def test_multi_anchor_dover_equals_a_count_of_frames():
+    checked = 0
+    for seed in range(200):
+        sources = make_sources(seed, n_sources=3 + seed % 2, labels=3, items=8)
+        weights = random.Random(seed).choices([1, 2, 3], k=len(sources))
+        length = max(end for rows in sources for _, end, _ in rows)
+        columns = [frames(rows, length) for rows in sources]
+        try:
+            outputs = []
+            for k in range(len(sources)):
+                order = [k] + [s for s in range(len(sources)) if s != k]
+                outputs.append(frame_dover([columns[s] for s in order], [weights[s] for s in order]))
+            ids = [[None if x is None else str(x) for x in out] for out in outputs]
+            expected = frame_dover(ids, [1] * len(ids))
+        except Ambiguous:
+            continue
+        got = MultiAnchorDOVER(weights=weights).combine([L(*rows) for rows in sources])
+        assert partition(frames(spans(got), length)) == partition(expected), seed
+        checked += 1
+    assert checked >= 50
+
+
+def test_the_example_of_the_multi_anchor_page_prints_the_output_that_the_page_shows(capsys):
+    page = (ROOT / "docs" / "algorithms" / "MultiAnchorDOVER.md").read_text()
+    exec(page.split("```python\n")[1].split("```")[0], {})
+    assert capsys.readouterr().out == page.split("```text\n")[1].split("```")[0]
+
+
+def test_multi_anchor_dover_of_no_source_and_of_one_source():
+    assert MultiAnchorDOVER().combine([]).intervals == ()
+    assert spans(MultiAnchorDOVER().combine([L((0, 5, "a"), (5, 9, "b"))])) == [(0, 5, "0:0:a"), (5, 9, "0:0:b")]
+
+
+def test_multi_anchor_dover_uses_the_weights_of_the_sources_and_the_speech_rule():
+    a, b, c = L((0, 10, "a")), L((0, 10, "b"), (10, 20, "d")), L((0, 10, "c"))
+    # [10, 20) has a label in b only: weight 1 of 3 is dropped, and weight 4 of 6 is kept in all three runs
+    assert [i[:2] for i in spans(MultiAnchorDOVER().combine([a, b, c]))] == [(0, 10)]
+    assert [i[:2] for i in spans(MultiAnchorDOVER(weights=[1, 4, 1]).combine([a, b, c]))] == [(0, 10), (10, 20)]
+    # "winner" on Figure 2: the runs of A and B drop their tie on [41, 50), and that of C its tie on [76, 84). In the
+    # last run, C2 has one vote of three on [41, 50), and A2 has two on [76, 84).
+    r = MultiAnchorDOVER(speech="winner").combine([L(*FIG_A), L(*FIG_B), L(*FIG_C)])
+    assert spans(r) == [(0, 41, "0:0:A1"), (50, 84, "0:0:A2"), (84, 100, "0:0:A1")]
+    # The last run uses the rule too. A run drops a region where two labels have one vote each. The runs give a on [6, 10)
+    # (c -> a, the earlier source of two equal overlaps), b on [0, 4) (c -> b), and c on both (a -> c, b -> c). The last
+    # run maps c to a, so [0, 4) has one vote for b and one for a, of three.
+    a, b, c = L((6, 10, "a")), L((0, 4, "b")), L((0, 10, "c"))
+    assert spans(MultiAnchorDOVER(speech="winner").combine([a, b, c])) == [(6, 10, "0:0:a")]
+    with pytest.raises(ValueError, match="speech"):
+        MultiAnchorDOVER(speech="x")
+    with pytest.raises(ValueError, match="MultiAnchorDOVER needs sources with no overlap"):
+        MultiAnchorDOVER().combine([Labelling.of([(0, 5, "a"), (2, 7, "b")], overlap=True)])
 
 
 # --- DOVER: invariants -------------------------------------------------------------------------------------------

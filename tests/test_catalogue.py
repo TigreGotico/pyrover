@@ -49,6 +49,9 @@ EXPECTED = {
     "PrecisionRecallROVER": "vanhalteren2001",
     "TagPairROVER": "vanhalteren2001",
     "WPDVROVER": "vanhalteren2001",
+    "WPDVWordROVER": "vanhalteren2001",
+    "WPDVContextROVER": "vanhalteren2001",
+    "MemoryBasedROVER": "vanhalteren2001",
     "CharROVER": "wemhoener2013",
     "ISRIVote": "rice1996",
     "TwoLevelROVER": "correia2022",
@@ -65,10 +68,12 @@ EXPECTED = {
     "OracleSelect": "original",
     "IntervalVote": "original",
     "DOVER": "stolcke2019",
+    "MultiAnchorDOVER": "stolcke2019",
+    "GlobalMappingDOVER": "raj2021",
     "DOVERLap": "raj2021",
 }
 BASES = {"Select", "StackedROVER"}  # exported, and no algorithm of their own
-ENGINES = (pyrover.ROVER, pyrover.Select, pyrover.IntervalVote, pyrover.DOVER, pyrover.DOVERLap)
+ENGINES = (pyrover.ROVER, pyrover.Select, pyrover.IntervalVote, pyrover.DOVER, pyrover.MultiAnchorDOVER, pyrover.DOVERLap)
 
 
 def test_sources_and_order():
@@ -120,11 +125,13 @@ def inputs(given):
 def attempt(cls, given, **options):
     engine = cls(**{name: value for need in ARGUMENTS if need in given for name, value in ARGUMENTS[need].items()})
     if "fit" in given:
-        engine.fit(TRAIN, REFERENCES)
+        engine.fit(TRAIN, REFERENCES, **({"words": REFERENCES} if "words" in given else {}))
     if "fit-unlabelled" in given:
         engine.fit(TRAIN)
     if "reference" in given:
         options["reference"] = "the cat sat"
+    if "words" in given:
+        options["words"] = "the cat sat"
     return engine.combine(inputs(given), **options)
 
 
@@ -166,6 +173,7 @@ def test_each_class_needs_what_its_row_says(name, tmp_path):
     ("BayesROVER", {"needs": {"fit-unlabelled"}}, "does not run with its needs"),
     ("RASA", {"needs": {"embed"}}, "does not run with its needs"),
     ("SystemWeightedConfidenceROVER", {"needs": {"confidences"}}, "does not run with its needs"),
+    ("WPDVWordROVER", {"needs": {"fit"}}, "does not run with its needs"),
     ("OracleSelect", {"needs": set()}, "does not run with its needs"),
     ("LabelROVER", {"takes_weights": True}, "takes_weights"),
     ("ROVER", {"takes_weights": False}, "takes_weights"),

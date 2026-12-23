@@ -16,6 +16,7 @@ from pyrover.bootstrap import paired_bootstrap
 from pyrover.intervals import (
     DOVER,
     DOVERLap,
+    GlobalMappingDOVER,
     Interval,
     IntervalVote,
     Labelling,
@@ -373,6 +374,108 @@ def test_simultaneous_output_follows_the_order_of_the_common_labels():
 def test_the_output_merges_touching_regions_of_one_label_and_may_overlap():
     out, _ = vote([[(0, 4, "a"), (2, 8, "b")], [(0, 4, "a"), (2, 8, "b")]], [0.5, 0.5])
     assert out == [(0, 4, "a"), (2, 8, "b")]
+
+
+# --- GlobalMappingDOVER -------------------------------------------------------------------------------------
+
+
+def plain(source):
+    return Labelling.of(source, overlap=False)
+
+
+def test_global_mapping_dover_by_hand():
+    # The mapping of test_label_mapping_of_the_three_sources: (B, Q, Z), then (A, P, X), and Y alone.
+    # The votes: [0, 5) A A A; [5, 6) A A Y; [6, 10) A B Y, the first source wins; [10, 15) B B A; [15, 20) B B B.
+    sources = [plain(s) for s in (S0, S1, S2)]
+    r = GlobalMappingDOVER(order="given", rank_weights=False).combine(sources)
+    assert r.mapping == ({"A": "0:A", "B": "0:B"}, {"P": "0:A", "Q": "0:B"}, {"X": "0:A", "Y": "2:Y", "Z": "0:B"})
+    assert [(g.start, g.end, g.label, g.tie) for g in r.regions] == [
+        (0, 5, "0:A", False), (5, 6, "0:A", False), (6, 10, "0:A", True), (10, 15, "0:B", False), (15, 20, "0:B", False),
+    ]  # fmt: skip
+    assert spans(r.intervals) == [(0, 10, "0:A"), (10, 20, "0:B")]
+
+
+def algorithm_1(columns):
+    """Algorithm 1 of the paper on frames of one unit, in fractions: the number of the tuple that first holds each label
+    (source, label). None when two tuples with an overlap have one cost: then the paper does not fix the order."""
+    names = [list(dict.fromkeys(x for x in column if x is not None)) for column in columns]
+    ratio = {}
+    for (k, a), (l, b) in itertools.combinations(list(enumerate(columns)), 2):
+        for x in names[k]:
+            for y in names[l]:
+                together = sum(p == x and q == y for p, q in zip(a, b))
+                ratio[k, x, l, y] = F(together, a.count(x) + b.count(y))
+    cost = {
+        t: -sum(ratio[k, t[k], l, t[l]] for k, l in itertools.combinations(range(len(t)), 2)) for t in itertools.product(*names)
+    }
+    values = [c for c in cost.values() if c]
+    if len(set(values)) < len(values):
+        return None
+    remaining = {(k, x) for k, labels in enumerate(names) for x in labels}
+    matching = []
+    while remaining:
+        round_ = []
+        for t in sorted((t for t in cost if remaining & set(enumerate(t))), key=cost.get):
+            if not any(set(enumerate(t)) & set(enumerate(u)) for u in round_):
+                round_.append(t)
+        matching += round_
+        remaining -= {label for t in round_ for label in enumerate(t)}
+    return {label: n for n, t in reversed(list(enumerate(matching))) for label in enumerate(t)}
+
+
+def test_global_mapping_dover_equals_a_count_of_frames():
+    from test_intervals import frames, make_sources, partition
+
+    checked = differs = 0
+    for seed in range(300):
+        rows = make_sources(seed, n_sources=3, labels=2 + seed % 2, items=8)
+        length = max(end for source in rows for _, end, _ in source)
+        columns = [frames(source, length) for source in rows]
+        group = algorithm_1(columns)
+        if group is None:
+            continue
+        weights = random.Random(seed).choices([1, 2, 3], k=3)
+        expected = []
+        for votes in zip(*columns):
+            tally = {}
+            for k, (label, w) in enumerate(zip(votes, weights)):
+                if label is not None:
+                    tally[group[k, label]] = tally.get(group[k, label], 0) + w
+            expected.append(max(tally, key=tally.get) if tally and 2 * sum(tally.values()) >= sum(weights) else None)
+        options = {"order": "given", "rank_weights": False, "weights": weights}
+        got = GlobalMappingDOVER(**options).combine(rows)
+        assert partition(frames(spans(got.intervals), length)) == partition(expected), seed
+        differs += partition(frames(spans(DOVER(**options).combine(rows).intervals), length)) != partition(expected)
+        checked += 1
+    assert checked >= 50 and differs > 0
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_global_mapping_dover_has_the_order_of_dover_and_the_mapping_of_doverlap(seed):
+    from test_intervals import make_sources
+
+    rows = make_sources(seed)
+    got, dover = GlobalMappingDOVER().combine(rows), DOVER().combine(rows)
+    assert (got.order, got.weights) == (dover.order, dover.weights)
+    assert got.mapping == DOVERLap().combine(rows).mapping
+
+
+def test_the_example_of_the_global_mapping_page_prints_the_output_that_the_page_shows(capsys):
+    page = (ROOT / "docs" / "algorithms" / "GlobalMappingDOVER.md").read_text()
+    exec(page.split("```python\n")[1].split("```")[0], {})
+    assert capsys.readouterr().out == page.split("```text\n")[1].split("```")[0]
+
+
+def test_global_mapping_dover_limits():
+    assert GlobalMappingDOVER().combine([]).intervals == ()
+    four = [[(k, k + 1, x) for k, x in enumerate("abcd")]] * 3
+    with pytest.raises(ValueError, match="64 tuples, more than max_tuples=63"):
+        GlobalMappingDOVER(max_tuples=63).combine(four)
+    assert GlobalMappingDOVER(max_tuples=64).combine(four).intervals
+    with pytest.raises(ValueError, match="max_tuples"):
+        GlobalMappingDOVER(max_tuples=0)
+    with pytest.raises(ValueError, match="GlobalMappingDOVER needs sources with no overlap"):
+        GlobalMappingDOVER().combine([L((0, 5, "a"), (2, 7, "b"))])
 
 
 # --- Figure 2 of the paper ----------------------------------------------------------------------------------

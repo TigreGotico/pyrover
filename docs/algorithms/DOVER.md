@@ -94,7 +94,7 @@ The simulation has independent noise in each source. With sources that share err
 ## Limits
 
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. Overlapping labels need [DOVERLap](DOVERLap.md).
-- The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). The global mapping would be exponential in the number of sources.
+- The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). [MultiAnchorDOVER](MultiAnchorDOVER.md) uses each source once as the first one, and [GlobalMappingDOVER](GlobalMappingDOVER.md) has a mapping that does not follow the order. The paper says that a "non-greedy, global optimization of the label mapping for all N inputs would be exponential in the number of inputs N" (section 2.4). `GlobalMappingDOVER` looks at all sources at once, but it is greedy, so it is not that optimization.
 - A tie goes to the first source in the order.
 
 ## Source

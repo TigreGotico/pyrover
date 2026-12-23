@@ -24,11 +24,13 @@ from pyrover.gaps import MemberGaps
 from pyrover.intervals import (
     DOVER,
     DOVERLap,
+    GlobalMappingDOVER,
     Interval,
     IntervalErrors,
     IntervalResult,
     IntervalVote,
     Labelling,
+    MultiAnchorDOVER,
     OverlapRegionVote,
     RegionVote,
     interval_error,
@@ -119,7 +121,15 @@ from pyrover.selection import (
 )
 from pyrover.settings import describe
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, SplitMergeROVER
-from pyrover.stacked import StackedROVER, StackedVoter, TagPairROVER, WPDVROVER
+from pyrover.stacked import (
+    MemoryBasedROVER,
+    StackedROVER,
+    StackedVoter,
+    TagPairROVER,
+    WPDVContextROVER,
+    WPDVROVER,
+    WPDVWordROVER,
+)
 from pyrover.tokens import Hypothesis, Token
 from pyrover.voting import (
     AcousticVoter,
@@ -260,6 +270,9 @@ __all__ = [
     "StackedVoter",
     "TagPairROVER",
     "WPDVROVER",
+    "WPDVWordROVER",
+    "WPDVContextROVER",
+    "MemoryBasedROVER",
     "CharROVER",
     "ISRIVote",
     "TwoLevelROVER",
@@ -291,6 +304,8 @@ __all__ = [
     "write_ctm",
     "wer",
     "DOVER",
+    "MultiAnchorDOVER",
+    "GlobalMappingDOVER",
     "DOVERLap",
     "Interval",
     "IntervalErrors",

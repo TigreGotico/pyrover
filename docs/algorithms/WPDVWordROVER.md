@@ -1,0 +1,74 @@
+# WPDVWordROVER
+
+`WPDVWordROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with one more feature: the word that the sources gave the tags to. Thus the model can learn that a pair of tags means another thing for one word than for the others.
+
+Use it when the words are known, and the same words occur in the training data and in the data to combine. A word that the training data has fewer than `threshold` times adds nothing.
+
+## Algorithm
+
+The system WPDV(Tags+Word) of van Halteren et al. (2001). The vote is Figure 3 (PDF p. 6, journal p. 204), and [WPDVROVER](WPDVROVER.md#algorithm) explains it: each subset of the features of a token gives the probability of each tag, with the weight n! for n features.
+
+The features are in Figure 4 (PDF p. 7, journal p. 205): the tags of the sources, and "The focus token, used by stacked classifiers at level Tags+Word". The text says: "In the more advanced versions, we add information about the word in question (Tags+Word)".
+
+For m sources, a token has m + 1 features and 2^(m + 1) subsets. For one source, the four subsets are the empty one, the tag, the word, and both, with the weights 1, 1, 1 and 2.
+
+The choices of pyrover for `WPDVROVER` apply: [the empty subset, the ties and the tags that no source proposed](WPDVROVER.md#choices-of-pyrover).
+
+## Parameters and input
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `threshold` | 5 | The least number of training tokens that a subset needs. In the paper it is always 5. |
+
+The other keyword arguments are those of `WPDVROVER`.
+
+- `fit(items, references, words)`: `words[j]` holds the words of item j, one for each token of its reference.
+- `combine(sources, words)`: one word for each token of a source.
+
+The words of an item are a string, which the tokenizer of the rover splits, or a list of hashable values. The normalizer changes the tags and not the words. To ignore the case of the words, change them before the call. Another number of words than tokens raises `ValueError`.
+
+`vote(network, words)` takes the words too.
+
+## Example
+
+One tagger, which gives the tag a to two kinds of word.
+
+```python
+from pyrover import WPDVROVER, WPDVWordROVER
+
+items, references, words = [["a a a b"]], ["P P Q Q"], ["u u v v"]
+rover = WPDVWordROVER(threshold=1).fit(items, references, words)
+result = rover.combine(["a a"], "u v")
+print(result.text)
+print({c.key: round(c.score, 3) for c in result.decisions[1].candidates})
+print(WPDVROVER(threshold=1).fit(items, references).combine(["a a"]).text)
+```
+
+```text
+P Q
+{'Q': 0.767, 'P': 0.233}
+P P
+```
+
+The second token has the tag a and the word v:
+
+| Subset | n! | Tokens | P(P \| subset) | P(Q \| subset) |
+| :--- | ---: | ---: | ---: | ---: |
+| empty | 1 | 4 | 1/2 | 1/2 |
+| tag a | 1 | 3 | 2/3 | 1/3 |
+| word v | 1 | 2 | 0 | 1 |
+| tag a, word v | 2 | 1 | 0 | 1 |
+
+W_norm is 5, so P(Q) = (1/2 + 1/3 + 1 + 2) / 5 = 0.767. Without the word, both tokens have the same features, and P wins.
+
+## Limits
+
+- The cost is 2^(m + 1) subsets for each token, for m sources.
+- The command line does not take the class, because its files have no words next to the labels.
+- `HybridSelect(rover=...)` raises `TypeError` for this class, and `ROVER(voter=StackedVoter(...))` raises `ValueError`. Neither has the words.
+- pyrover has no measurement that compares this class with `WPDVROVER`.
+- The limits of [WPDVROVER](WPDVROVER.md#limits) apply.
+
+## Source
+
+Key `vanhalteren2001` in [sources](../sources.md): Figures 3 and 4, pp. 204 and 205.

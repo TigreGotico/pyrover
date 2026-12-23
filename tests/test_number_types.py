@@ -18,6 +18,7 @@ from pyrover import (
     Calibrate,
     DOVER,
     ConfidenceSelect,
+    GlobalMappingDOVER,
     HistogramBinning,
     Hypothesis,
     Interval,
@@ -25,6 +26,7 @@ from pyrover import (
     IROVER,
     Labelling,
     LogisticRegression,
+    MultiAnchorDOVER,
     PlattScaling,
     RASA,
     ROVER,
@@ -304,6 +306,17 @@ def test_interval_error_with_an_unsigned_collar():
     # the zones are -30 to 70 and 150 to 250 around the boundaries 20 and 200, so 70 to 150 is scored
     errors = interval_error([(20, 200, "x")], [(20, 120, "x")], collar=Byte(50))
     assert (errors.missed, errors.reference_time) == (30, 80)
+
+
+@pytest.mark.parametrize("cls", [MultiAnchorDOVER, GlobalMappingDOVER])
+def test_the_dover_classes_take_unsigned_times_and_weights(cls):
+    rows = ([(0, 90, "a"), (90, 250, "b")], [(0, 100, "c"), (100, 250, "d")], [(0, 200, "e"), (200, 250, "f")])
+
+    def run(number):
+        sources = [[Interval(number(s), number(e), x) for s, e, x in source] for source in rows]
+        return cls(weights=[number(200), number(100), number(150)]).combine(sources)
+
+    assert run(Byte) == run(int)
 
 
 def test_the_rank_weights_of_dover_are_not_rounded_to_a_narrow_type():

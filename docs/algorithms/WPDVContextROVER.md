@@ -1,0 +1,56 @@
+# WPDVContextROVER
+
+`WPDVContextROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with two more features: the tags that the sources gave to the previous token, and those that they gave to the next token.
+
+Use it when the order of the tokens has a meaning and each item is one sequence, for example one sentence. The features come from the sources, so the class needs no more input than `WPDVROVER`.
+
+## Algorithm
+
+The system WPDV(Tags+Context) of van Halteren et al. (2001). The vote is Figure 3 (PDF p. 6, journal p. 204), and [WPDVROVER](WPDVROVER.md#algorithm) explains it: each subset of the features of a token gives the probability of each tag, with the weight n! for n features.
+
+The features are in Figure 4 (PDF p. 7, journal p. 205): the tags of the sources, and the "Compressed form of the context tags, used by WPDV(Tags+Context), because the system was unable to cope with the large number of features". In the example of the figure, four taggers give the previous token the tags JJ, NN, NN and JJ, and the feature is `Prev = JJ+NN+NN+JJ`. So the previous tags of all sources are one feature with one value. The next tags are another one.
+
+For m sources, a token has m + 2 features and 2^(m + 2) subsets. A context feature is equal in two tokens only when every source gave the same tag to the neighbour in both.
+
+The choices of pyrover for `WPDVROVER` apply: [the empty subset, the ties and the tags that no source proposed](WPDVROVER.md#choices-of-pyrover). One more choice is the edge of an item. The paper does not say what the feature is when a token has no previous or no next token. In pyrover the feature then has a value of its own, "no token". So the model can learn from the start and the end of an item.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `threshold` | 5 | The least number of training tokens that a subset needs. In the paper it is always 5. |
+
+The other keyword arguments, `fit(items, references)` and `combine(sources)` are those of `WPDVROVER`. The normalizer applies to the tags of the context too.
+
+## Example
+
+One tagger, which gives the tag a to the first two tokens.
+
+```python
+from pyrover import WPDVContextROVER, WPDVROVER
+
+items, references = [["a a b"]], ["P Q R"]
+result = WPDVContextROVER(threshold=1).fit(items, references).combine(["a a b"])
+print(result.text)
+print({c.key: round(c.score, 3) for c in result.decisions[0].candidates})
+print(WPDVROVER(threshold=1).fit(items, references).combine(["a a b"]).text)
+```
+
+```text
+P Q R
+{'P': 0.927, 'Q': 0.052, 'R': 0.021}
+P P R
+```
+
+The first token has the features "tag a", "no previous token" and "next tag a". The empty subset gives 1/3 to each tag. The tag a gives 1/2 to P and to Q. Each of the other six subsets occurs in the first token only, so it gives 1 to P: two subsets of one feature, three of two features with the weight 2, and one of three features with the weight 6. W_norm is 1 + 3 + 6 + 6 = 16, and P(P) = (1/3 + 1/2 + 2 + 6 + 6) / 16 = 0.927. Without the context, the first two tokens have the same features.
+
+## Limits
+
+- The cost is 2^(m + 2) subsets for each token, for m sources.
+- An item must be one sequence. Two sentences in one item make neighbours of the last token of one and the first token of the other.
+- pyrover has no measurement that compares this class with `WPDVROVER`.
+- The limits of [WPDVROVER](WPDVROVER.md#limits) apply.
+
+## Source
+
+Key `vanhalteren2001` in [sources](../sources.md): Figures 3 and 4, pp. 204 and 205. The value at the edge of an item is a choice of pyrover.

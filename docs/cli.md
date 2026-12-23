@@ -277,7 +277,7 @@ Groups:
 
 A run with fewer than 2 groups is an error.
 
-Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER` and `WeightedWordVote`. `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` needs at least four systems, for example `--ks 4,5`: with three, its output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER` and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` needs at least four systems, for example `--ks 4,5`: with three, its output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -413,6 +413,9 @@ Label sequences
   PrecisionRecallROVER           vanhalteren2001     fit
   TagPairROVER                   vanhalteren2001     fit
   WPDVROVER                      vanhalteren2001     fit
+  WPDVWordROVER                  vanhalteren2001     fit, words
+  WPDVContextROVER               vanhalteren2001     fit
+  MemoryBasedROVER               vanhalteren2001     fit
 
 Characters
   CharROVER                      wemhoener2013
@@ -437,6 +440,8 @@ Choose one whole source
 Labelled intervals
   IntervalVote                   original            intervals
   DOVER                          stolcke2019         intervals
+  MultiAnchorDOVER               stolcke2019         intervals
+  GlobalMappingDOVER             raj2021             intervals
   DOVERLap                       raj2021             intervals
 ```
 
@@ -457,6 +462,7 @@ The needs are:
 | `fit` | a fit on items with references |
 | `fit-unlabelled` | a fit on items without references |
 | `reference` | the reference of each item |
+| `words` | the words of each item, one for each label |
 
 The needs tell which command takes a class:
 

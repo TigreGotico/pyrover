@@ -1,0 +1,70 @@
+# GlobalMappingDOVER
+
+`GlobalMappingDOVER` combines several labellings of one axis when the labels of each source are anonymous. It is [DOVER](DOVER.md) with another label mapping: the one of [DOVERLap](DOVERLap.md), which looks at the labels of all sources at once.
+
+Use it when each place has one label at most, and the mapping must not depend on the order of the sources by their error. Use `DOVERLap` when the output can have more than one label at one place.
+
+## Algorithm
+
+The paper is Raj et al. (2021), key `raj2021`. The saved copy has no printed page numbers, so page numbers are PDF pages. The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
+
+**Label mapping** (pp. 3 and 4, section 2.3 and Algorithm 1): the cost of a tuple of labels, one from each source, is minus the sum of the relative overlaps of its pairs. A greedy matching takes the tuples from the lowest cost up, in rounds, until every label is in a tuple. [DOVERLap](DOVERLap.md#algorithm) has the details. The relative overlap is the common time over the sum of the two speaking times, as the paper says.
+
+**Order, weights and vote**: those of `DOVER`. The sources are ranked by their mean error against the others, and the source of rank i has the weight 1 / i^0.1. In each region the label with the highest tally wins, and a tie goes to the first source of the order. The paper describes the ranking, the weights and the vote of DOVER on p. 3 (section 2.2 and Eq. 2).
+
+### Where the paper is not exact
+
+- pyrover refuses a source with overlap. This is a choice of pyrover, not a rule of the paper. Table 1 is for the outputs of systems that can give several speakers at one time, and the output of DOVER has one speaker at most in each region. The paper says that "DOVER is not designed to handle overlapping speaker assignments" and that its missed speech "is equal to the overlap durations" (p. 5). Eq. 2 (p. 3) gives each source one label in a region, and the paper has no rule for the vote of a source with two. `DOVER` in pyrover refuses such a source too, with `ValueError`.
+- Two tuples can have the same cost, and the paper has no rule for this case. The first one in the order of the labels wins. The labels are in caller order of the sources, then in order of first appearance.
+- A label can be in a tuple of a later round again. It keeps its first partner, as in [DOVERLap](DOVERLap.md#labels-that-are-left-after-the-first-round).
+- Eq. 2 has no rule for a region where most sources have no label. pyrover keeps the rule of `DOVER`, the parameter `speech`.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
+
+The other parameters are those of [DOVER](DOVER.md#parameters): `weights`, `order`, `rank_weights` and `speech`. `order` changes the votes, the ties and the rank weights, not the mapping.
+
+## Result
+
+`IntervalResult` as in [DOVER](DOVER.md#result). A common label is the string `"{source index}:{label}"`. It names the member of the group that comes from the source of the lowest index in the caller list.
+
+## Example
+
+Three annotators mark a rail of 20 m. Each uses its own labels.
+
+```python
+from pyrover import GlobalMappingDOVER
+
+a = [(0, 10, "A"), (10, 20, "B")]
+b = [(0, 6, "P"), (6, 20, "Q")]
+c = [(0, 5, "X"), (5, 10, "Y"), (10, 15, "X"), (15, 20, "Z")]
+result = GlobalMappingDOVER(order="given", rank_weights=False).combine([a, b, c])
+for names in result.mapping:
+    print(names)
+for i in result.intervals:
+    print(i.start, i.end, i.label)
+```
+
+```text
+{'A': '0:A', 'B': '0:B'}
+{'P': '0:A', 'Q': '0:B'}
+{'X': '0:A', 'Y': '2:Y', 'Z': '0:B'}
+0 10 0:A
+10 20 0:B
+```
+
+The tuple (B, Q, Z) has the lowest cost: B and Q share 10 of 10 + 14, B and Z 5 of 10 + 5, and Q and Z 5 of 14 + 5. The sum is 1.013. The next tuple with other labels is (A, P, X), with 6/16 + 5/20 + 5/16 = 0.938. The label Y is left, and it gets a group of its own. Between 6 and 10 the three sources have three different labels, and the first source wins the tie.
+
+## Limits
+
+- The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
+- The cost tensor has one entry for each tuple of labels, one from each source. Its size is the product of the label counts, and `max_tuples` limits it.
+- The matching is greedy. It does not find the best mapping, which is NP-hard for K > 2 (p. 3).
+- pyrover has no measurement that compares this class with `DOVER`. The numbers of Table 1 are for recordings with overlapping speech, and the class refuses sources with overlap, so it cannot repeat them.
+
+## Source
+
+Key `raj2021` in [sources](../sources.md): section 2.3, Algorithm 1, section 3.3 and Table 1. Key `stolcke2019` for DOVER.

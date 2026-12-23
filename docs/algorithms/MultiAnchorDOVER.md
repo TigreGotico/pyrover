@@ -1,0 +1,90 @@
+# MultiAnchorDOVER
+
+`MultiAnchorDOVER` combines several labellings of one axis when the labels of each source are anonymous, as [DOVER](DOVER.md) does. The label mapping of DOVER depends on the source that comes first. This class runs DOVER once with each source as the first one, and combines the outputs with DOVER again.
+
+Use it when no source is a clear choice for the anchor, and when the time for N + 1 runs is available. With `DOVER`, the anchor is the source with the lowest mean error against the others, or the first source of the caller.
+
+## Algorithm
+
+The paper is Stolcke and Yoshioka (2019), key `stolcke2019`, section 2.4 (PDF p. 2). The paper has no printed page numbers. The label mapping of DOVER is greedy, and "The choice of the first input, in particular, could affect the quality of results, since it anchors the computation of all label mappings." The paper names two strategies for the anchor. One is the input with the smallest summed error against the others. The other is this class:
+
+"Another, more costly, approach is to run the algorithm N times, once for each input as the anchor. Then, the N DOVER outputs are themselves combined again (with equal weights) in another run of the algorithm. For N inputs, this multiplies the overall computation by a factor of N + 1."
+
+1. For each source k, run DOVER with k first. The mapping, the vote and the rule for ties are those of [DOVER](DOVER.md).
+2. Run DOVER on the N outputs, with the weight 1 for each output.
+
+The paper gives this strategy no name and no result. The name of the class comes from pyrover.
+
+### Choices of pyrover
+
+The paper does not say these points:
+
+- **The order of the other sources.** In run k, the source k comes first and the other sources follow in caller order.
+- **The order of the last run.** The outputs come in the order of their anchors, so the output of run 0 is the anchor of the last run. The result can thus still depend on the caller order.
+- **No rank weights.** The weights `1 / i^0.1` of `DOVER` belong to the other strategy: "In our experiments we use a variant of the centroid approach" (PDF p. 3). The N runs use the weights of the caller.
+
+The points in [Where the source is not exact](DOVER.md#where-the-source-is-not-exact) apply to each run, except the two on the order.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight`. The N runs use it, and the last run does not. |
+| `speech` | `"total"` | `"total"` or `"winner"`, as in [IntervalVote](IntervalVote.md). All runs use it. |
+
+## Result
+
+`IntervalResult` as in [DOVER](DOVER.md#result), for the last run. A source of the last run is the output of one run:
+
+- `mapping`: one dictionary for each run, from the label in the output of the run to the common label.
+- `regions`: the votes of the outputs.
+- `order` and `weights`: `0, 1, ..., N - 1`, and 1.0 for each run.
+
+The label `"2:C3"` in an output is the label C3 of source 2. A common label has the index of the run in front: `"0:0:A1"` is the label A1 of source 0 in the output of run 0.
+
+## Example
+
+The three sources of Figure 2 of the paper. The figure has no time axis, so the times are the widths of the figure on a scale of 100.
+
+```python
+from pyrover import MultiAnchorDOVER
+
+a = [(0, 38, "A1"), (38, 76, "A2"), (76, 100, "A1")]
+b = [(0, 50, "B1"), (50, 88, "B2"), (88, 100, "B3")]
+c = [(0, 41, "C1"), (41, 59, "C2"), (59, 84, "C3"), (84, 100, "C1")]
+result = MultiAnchorDOVER().combine([a, b, c])
+for names in result.mapping:
+    print(names)
+for i in result.intervals:
+    print(i.start, i.end, i.label)
+```
+
+```text
+{'0:A1': '0:0:A1', '0:A2': '0:0:A2'}
+{'1:B1': '0:0:A1', '1:B2': '0:0:A2'}
+{'2:C1': '0:0:A1', '2:C2': '0:0:A2', '2:C3': '2:2:C3'}
+0 41 0:0:A1
+41 84 0:0:A2
+84 100 0:0:A1
+```
+
+The three runs give three outputs:
+
+| Anchor | Output |
+| :--- | :--- |
+| a | A1 to 41, A2 to 84, A1 to 100 |
+| b | B1 to 50, B2 to 84, B1 to 100 |
+| c | C1 to 41, C2 to 76, C3 to 84, C1 to 100 |
+
+Between 41 and 50, the three sources have three different labels in runs a and b, and the anchor wins the tie. The same occurs in run c between 76 and 84. The last run has two votes against one in both stretches.
+
+## Limits
+
+- The intervals of one source must not overlap, as in `DOVER`. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
+- The result has no mapping from the labels of a source to the common labels. A label of a source can have another partner in each run.
+- The time is that of N + 1 runs of `DOVER` with `order="given"`.
+- pyrover has no measurement that compares this class with `DOVER`.
+
+## Source
+
+Key `stolcke2019` in [sources](../sources.md): section 2.4.

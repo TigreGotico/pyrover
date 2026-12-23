@@ -19,7 +19,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/labels.py`, `pyrover/stacked.py` | Label sequences |
 | `pyrover/frames.py` | `FrameROVER`: the vote on time frames, with no alignment |
 | `pyrover/chars.py`, `pyrover/mt.py` | Characters; translations and `ter` |
-| `pyrover/intervals.py` | `Interval`, `Labelling`, `IntervalVote`, `DOVER`, `DOVERLap`, `interval_error` |
+| `pyrover/intervals.py` | `Interval`, `Labelling`, `IntervalVote`, `DOVER`, `MultiAnchorDOVER`, `GlobalMappingDOVER`, `DOVERLap`, `interval_error` |
 | `pyrover/selection.py`, `pyrover/oracle.py` | The `Select` classes, `OracleROVER` |
 | `pyrover/cross.py`, `pyrover/llm.py`, `pyrover/calibrate.py` | Source weights from model scores, sample weights, calibrated confidences |
 | `pyrover/tune.py` | `tune.select`: cross-validated choice of sources and parameters |

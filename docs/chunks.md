@@ -59,7 +59,7 @@ The second condition is for the classes that leave out candidates. In these thre
 
 - `LVROVER`: a source wrote a word that is off the path.
 - `ISRIVote(reject=...)`: one source gave the reject character, and another source gave a different character. A slot where all sources gave the reject character is agreed.
-- `TagPairROVER` and `WPDVROVER`: a source gave a tag that the model scores 0.
+- The subclasses of `StackedROVER`, for example `TagPairROVER`: a source gave a tag that the model scores 0.
 
 For `ConfusionNetworkCombination`, the first condition is enough, because each word of a bin with a posterior above 0 is a candidate.
 

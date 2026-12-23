@@ -7,7 +7,7 @@ from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.compat import CrowdKitROVER
 from pyrover.frames import FrameROVER
-from pyrover.intervals import DOVER, DOVERLap, IntervalVote
+from pyrover.intervals import DOVER, DOVERLap, GlobalMappingDOVER, IntervalVote, MultiAnchorDOVER
 from pyrover.irover import IROVER
 from pyrover.labels import LabelROVER, PrecisionRecallROVER, TagPrecisionROVER, TotPrecisionROVER
 from pyrover.lm import LMNetworkROVER, LMROVER, LMSearchROVER
@@ -43,7 +43,7 @@ from pyrover.selection import (
     WeightedWordVote,
 )
 from pyrover.splitmerge import SplitMergeROVER
-from pyrover.stacked import TagPairROVER, WPDVROVER
+from pyrover.stacked import MemoryBasedROVER, TagPairROVER, WPDVContextROVER, WPDVROVER, WPDVWordROVER
 
 __all__ = ["FAMILIES", "NEEDS", "Algorithm", "catalogue"]
 
@@ -60,7 +60,8 @@ FAMILIES = {
     "intervals": "Labelled intervals",
 }
 
-# `weights`, `system_weights`, `classes`, `lm`, `embed` and `scorer` are arguments of the constructor, and `reference` is one of `combine`.
+# `weights`, `system_weights`, `classes`, `lm`, `embed` and `scorer` are arguments of the constructor. `reference` is one of
+# `combine`, and `words` is one of `fit` and of `combine`.
 NEEDS = {
     "confidences": "a confidence on each token",
     "times": "a start and an end on each token",
@@ -75,6 +76,7 @@ NEEDS = {
     "fit": "a fit on items with references",
     "fit-unlabelled": "a fit on items without references",
     "reference": "the reference of each item",
+    "words": "the words of each item, one for each label",
 }
 
 
@@ -186,6 +188,20 @@ _TABLE = (
         "The probability of each tag given each subset of the source tags, weighted by the size of the subset",
         frozenset({"fit"}), takes_weights=False,
     ),
+    Algorithm(
+        WPDVWordROVER, "vanhalteren2001", "labels", "The vote of WPDVROVER with the word as one more feature",
+        frozenset({"fit", "words"}), takes_weights=False,
+    ),
+    Algorithm(
+        WPDVContextROVER, "vanhalteren2001", "labels",
+        "The vote of WPDVROVER with the tags of the previous and of the next token as two more features",
+        frozenset({"fit"}), takes_weights=False,
+    ),
+    Algorithm(
+        MemoryBasedROVER, "vanhalteren2001", "labels",
+        "The most frequent reference tag of the training tokens whose source tags are the most like those of the token",
+        frozenset({"fit"}), takes_weights=False,
+    ),
 
     # The space between two words is a token of the first two, and a CTM word holds no white space.
     Algorithm(CharROVER, "wemhoener2013", "characters", "ROVER on characters, for OCR text", writes_ctm=False),
@@ -233,6 +249,14 @@ _TABLE = (
     ),
     Algorithm(
         DOVER, "stolcke2019", "intervals", "The interval vote after a mapping of anonymous labels, as in speaker diarization",
+        frozenset({"intervals"}), takes_weights=False, writes_ctm=False,
+    ),
+    Algorithm(
+        MultiAnchorDOVER, "stolcke2019", "intervals", "DOVER with each source once as the anchor, then DOVER on the outputs",
+        frozenset({"intervals"}), takes_weights=False, writes_ctm=False,
+    ),
+    Algorithm(
+        GlobalMappingDOVER, "raj2021", "intervals", "DOVER with the label mapping of DOVERLap: all sources at once",
         frozenset({"intervals"}), takes_weights=False, writes_ctm=False,
     ),
     Algorithm(

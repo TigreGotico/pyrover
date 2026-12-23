@@ -108,7 +108,7 @@ In every seed, `WPDVROVER` is at most 0.64 points below `TagPairROVER`, and it i
 - The cost is 2^m subsets for each token, for m sources.
 - A subset with few training tokens has noisy probabilities. The threshold removes a subset with fewer tokens than `threshold`, and a subset with exactly `threshold` tokens is still noisy.
 - The training data must be like the data to combine.
-- Word and context features of the paper (the levels Tags+Word and Tags+Context) are not built. The class stacks the tags of the sources only. Later versions of WPDV, with more parameters and other weights, are not built (footnote 3).
+- The class stacks the tags of the sources only. The word is a feature of [WPDVWordROVER](WPDVWordROVER.md), and the tags of the neighbours are features of [WPDVContextROVER](WPDVContextROVER.md). Later versions of WPDV, with more parameters and other weights, are not built (footnote 3).
 
 ## Source
 

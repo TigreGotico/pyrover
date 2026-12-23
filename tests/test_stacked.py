@@ -2,17 +2,24 @@ from __future__ import annotations
 
 import copy
 import functools
+import itertools
+import math
 import os
 import random
 import subprocess
 import sys
+from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
 
 import pyrover
 from helpers import bench, close
-from pyrover import Abstain, Blend, LabelROVER, PrecisionRecallROVER, Protect, ROVER, TagPairROVER, Token, WPDVROVER, contested, paired_bootstrap
+from pyrover import (
+    ROVER, Abstain, Blend, LabelROVER, MemberGaps, MemoryBasedROVER, PositionalAligner, PrecisionRecallROVER, ProgressiveAligner, Protect,
+    StackedVoter, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, contested, describe, paired_bootstrap,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -331,9 +338,146 @@ def test_wpdv_threshold_must_be_a_positive_integer(bad):
         WPDVROVER(threshold=bad)
 
 
+# ---------------------------------------------------------------- WPDV with the word or the context
+
+
+def test_wpdv_word_by_hand():
+    # (tag, word | reference): (a, u | P) (a, u | P) (a, v | Q) (b, v | Q). Vote (a, v), all subsets, W_norm = 1 + 1 + 1 + 2.
+    # {}: P 1/2, Q 1/2.  {a}: P 2/3, Q 1/3.  {v}: Q 1.  {a, v}: Q 1, twice.
+    rover = WPDVWordROVER(threshold=1).fit([["a a a b"]], ["P P Q Q"], ["u u v v"])
+    assert scores(rover.combine(["a"], "v"), 0) == pytest.approx({"P": (1 / 2 + 2 / 3) / 5, "Q": (1 / 2 + 1 / 3 + 3) / 5}, abs=1e-12)
+    assert rover(["a a"], "u v") == "P Q"
+    # without the word, both tokens have the same case
+    assert WPDVROVER(threshold=1).fit([["a a a b"]], ["P P Q Q"])(["a a"]) == "P P"
+
+
+def test_wpdv_context_by_hand():
+    # The tags a a b with the references P Q R. The first token has the features a, no previous token, next a.
+    # {}: 1/3 each.  {a}: P 1/2, Q 1/2.  {no previous}, {next a}: P 1.  Three pairs: P 1, weight 2.  All three: P 1, weight 6.
+    rover = WPDVContextROVER(threshold=1).fit([["a a b"]], ["P Q R"])
+    r = rover.combine(["a a b"])
+    want = {"P": (1 / 3 + 1 / 2 + 2 + 6 + 6) / 16, "Q": (1 / 3 + 1 / 2) / 16, "R": 1 / 3 / 16}
+    assert scores(r, 0) == pytest.approx(want, abs=1e-12)
+    assert r.text == "P Q R" and WPDVROVER(threshold=1).fit([["a a b"]], ["P Q R"])(["a a b"]) == "P P R"
+
+
+def features(tags, words, level):
+    """Figure 4: the features of each token by name. The previous and the next tags are one feature each."""
+    n = len(words)
+    out = []
+    for k in range(n):
+        case = {f"Tag{i}": row[k] for i, row in enumerate(tags)}
+        if level == "word":
+            case["Word"] = words[k]
+        if level == "context":
+            case["Prev"] = "+".join(row[k - 1] for row in tags) if k else "start"
+            case["Next"] = "+".join(row[k + 1] for row in tags) if k + 1 < n else "end"
+        out.append(case)
+    return out
+
+
+def figure_3(training, case, threshold):
+    """P(tag) of Figure 3, with a scan of the training tokens for each subset of the features."""
+    votes, norm = Counter(), 0
+    for n in range(len(case) + 1):
+        for subset in itertools.combinations(case, n):
+            seen = [ref for other, ref in training if all(other[f] == case[f] for f in subset)]
+            if n == 0 or len(seen) >= threshold:
+                norm += math.factorial(n)
+                for ref in seen:
+                    votes[ref] += Fraction(math.factorial(n), len(seen))
+    return {tag: v / norm for tag, v in votes.items()}
+
+
+def random_items(rng, items, sources, tags="ABC", words="uvw"):
+    """Items of (tags of each source, reference, words)."""
+    out = []
+    for _ in range(items):
+        truth = [rng.choice(tags) for _ in range(rng.randint(1, 9))]
+        rows = [[t if rng.random() < 0.6 else rng.choice(tags) for t in truth] for _ in range(sources)]
+        out.append((rows, truth, [rng.choice(words) for _ in truth]))
+    return out
+
+
+@pytest.mark.parametrize("cls, level", [(WPDVROVER, "tags"), (WPDVWordROVER, "word"), (WPDVContextROVER, "context")])
+def test_wpdv_equals_a_scan_of_the_training_tokens(cls, level):
+    rng = random.Random(11)
+    for trial in range(12):
+        sources, threshold = 1 + trial % 3, rng.choice([1, 2, 5])
+        train, test = random_items(rng, 6, sources), random_items(rng, 3, sources)
+        training = [x for tags, truth, words in train for x in zip(features(tags, words, level), truth)]
+        with_words = level == "word"
+        rover = cls(threshold=threshold).fit(
+            [tags for tags, _, _ in train], [truth for _, truth, _ in train], *([[w for _, _, w in train]] if with_words else [])
+        )
+        for tags, _, words in test:
+            result = rover.combine(tags, *([words] if with_words else []))
+            for j, case in enumerate(features(tags, words, level)):
+                want = figure_3(training, case, threshold)
+                assert scores(result, j) == pytest.approx({t: float(p) for t, p in want.items()}, abs=1e-12)
+
+
+def test_wpdv_word_errors_and_the_normalizer():
+    fitted = WPDVWordROVER(threshold=1).fit([["a b"]], ["P Q"], ["u v"])
+    with pytest.raises(ValueError, match="1 words for 2 tokens"):
+        fitted.combine(["a b"], "u")
+    with pytest.raises(ValueError, match="1 words for 2 tokens"):
+        WPDVWordROVER().fit([["a b"]], ["P Q"], ["u"])
+    with pytest.raises(ValueError, match="2 word sequences for 1 items"):
+        WPDVWordROVER().fit([["a b"]], ["P Q"], ["u v", "u v"])
+    with pytest.raises(ValueError, match=r"call fit\(\) first"):
+        WPDVWordROVER().combine(["a"], "u")
+    with pytest.raises(ValueError, match="fitted with 1 sources, 2 sources given"):
+        fitted.combine(["a", "a"], "u")
+    # the normalizer makes the tags lower case, and the words u and U stay two words
+    lower = WPDVWordROVER(threshold=1, normalizer=lambda t: Token(t.value.lower())).fit([["A A"]], ["P Q"], ["u U"])
+    assert lower(["a a"], "U u") == "q p"
+    with pytest.raises(ValueError, match="needs the words of the item"):
+        fitted.combine(["a b"], None)
+
+
+def test_wpdv_word_splits_the_words_with_the_tokenizer_of_the_rover():
+    rover = WPDVWordROVER(threshold=1, tokenizer=lambda text: text.split("|"))
+    rover.fit([["a|a|a|b"]], ["P|P|Q|Q"], ["u|u|v v|v v"])  # the data of test_wpdv_word_by_hand, with "v v" for v
+    assert rover.combine(["a|a"], "u|v v").values == ["P", "Q"]
+
+
+# ---------------------------------------------------------------- the memory-based combination
+
+
+def test_memory_based_by_hand():
+    # the training tokens of WPDV2: (a,x) P P Q, (a,y) Q Q, (b,x) P, (b,y) Q P
+    rover = fit(MemoryBasedROVER, *WPDV2)
+    assert scores(rover.combine([["a"], ["x"]]), 0) == pytest.approx({"P": 2 / 3, "Q": 1 / 3}, abs=1e-12)  # a stored case
+    assert scores(rover.combine([["a"], ["z"]]), 0) == pytest.approx({"P": 2 / 5, "Q": 3 / 5}, abs=1e-12)  # (a,x) and (a,y)
+    assert scores(rover.combine([["z"], ["x"]]), 0) == pytest.approx({"P": 3 / 4, "Q": 1 / 4}, abs=1e-12)  # (a,x) and (b,x)
+    d = rover.combine([["z"], ["z"]]).decisions[0]  # no tag in common: every case is as near
+    assert (d.key, d.score, d.flags) == ("P", 0.5, {"tie", "unproposed"})
+
+
+def test_memory_based_equals_a_scan_of_the_training_tokens():
+    rng = random.Random(12)
+    stored = 0
+    for trial in range(40):
+        sources = 1 + trial % 4
+        train, test = random_items(rng, 4, sources, tags="ABCDE"), random_items(rng, 3, sources, tags="ABCDE")
+        training = [(case, ref) for tags, truth, _ in train for case, ref in zip(zip(*tags), truth)]
+        rover = MemoryBasedROVER().fit([tags for tags, _, _ in train], [truth for _, truth, _ in train])
+        for tags, _, _ in test:
+            result = rover.combine(tags)
+            for j, case in enumerate(zip(*tags)):
+                distance = [sum(a != b for a, b in zip(case, other)) for other, _ in training]
+                nearest = [ref for (_, ref), d in zip(training, distance) if d == min(distance)]
+                stored += min(distance) == 0
+                want = {t: n / len(nearest) for t, n in Counter(nearest).items()}
+                assert scores(result, j) == pytest.approx(want, abs=1e-12)
+                assert Counter(nearest)[result.decisions[j].key] == max(Counter(nearest).values())
+    assert 0 < stored < 40 * 3 * 5
+
+
 # ---------------------------------------------------------------- errors, refused arguments, the normalizer
 
-CLASSES = [TagPairROVER, WPDVROVER]
+CLASSES = [TagPairROVER, WPDVROVER, WPDVContextROVER, MemoryBasedROVER]
 
 
 @pytest.mark.parametrize("cls", CLASSES)
@@ -397,12 +541,66 @@ def test_the_normalizer_applies_in_fit_and_in_vote(cls):
     lower = lambda t: Token(t.value.lower())
     cols, ref = WPDV2
     upper = [[v.upper() for v in c] for c in cols]
-    kw = {"threshold": 2} if cls is WPDVROVER else {}
+    kw = {"threshold": 2} if issubclass(cls, WPDVROVER) else {}
     a = cls(normalizer=lower, **kw).fit([upper], [[v.lower() for v in ref]])
     b = cls(**kw).fit([cols], [[v.lower() for v in ref]])
     got = a.combine([["A"], ["X"]])
     want = b.combine([["a"], ["x"]])
     assert [(c.key, c.score) for c in got.decisions[0].candidates] == [(c.key, c.score) for c in want.decisions[0].candidates]
+
+
+# ---------------------------------------------------------------- the public voter in a ROVER
+
+
+@pytest.mark.parametrize("aligner", [PositionalAligner, ProgressiveAligner])
+@pytest.mark.parametrize("cls, want", [
+    # TagPair: each pair of tags was seen with one reference
+    (TagPairROVER, [{"P": 1.0}, {"P": 1.0}, {"R": 1.0}]),
+    # WPDV, weights 1 1 1 2. Token (a, x): {} P 1/2 Q 1/4 R 1/4, {a} P 1, {x} P 1/2 R 1/2, {a, x} P 1: P 4/5, R 3/20, Q 1/20
+    (WPDVROVER, [{"P": 0.8, "Q": 0.05, "R": 0.15}, {"P": 0.8, "Q": 0.15, "R": 0.05}, {"P": 0.2, "Q": 0.15, "R": 0.65}]),
+])
+def test_the_voter_in_a_rover_gives_the_scores_by_hand(cls, want, aligner):
+    fitted = cls(**kw_for(cls)).fit([["a a b b", "x y y x"]], ["P P Q R"])
+    result = ROVER(voter=StackedVoter(fitted), aligner=aligner()).combine(["a a b", "x y x"])
+    assert result.text == "a a b"  # a plain ROVER writes the tokens of a source
+    assert [scores(result, j) for j in range(3)] == [pytest.approx(w, abs=1e-12) for w in want]
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_the_voter_in_a_rover_gives_the_scores_of_the_class(cls):
+    rng = random.Random(13)
+    for sources in (1, 2, 3):
+        train, test = random_items(rng, 6, sources), random_items(rng, 5, sources)
+        fitted = cls(**kw_for(cls)).fit([tags for tags, _, _ in train], [truth for _, truth, _ in train])
+        for tags, _, _ in test:
+            got = ROVER(voter=StackedVoter(fitted), aligner=PositionalAligner()).combine(tags)
+            want = fitted.combine(tags)
+            assert [scores(got, j) for j in range(len(tags[0]))] == [scores(want, j) for j in range(len(tags[0]))]
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_the_voter_needs_a_token_of_each_source_in_every_slot(cls):
+    fitted = fit(cls, *WPDV2)
+    for gaps in (None, MemberGaps(1)):
+        with pytest.raises(ValueError, match="one single-token cell for each source"):
+            ROVER(voter=StackedVoter(fitted), gaps=gaps).combine([["a", "b"], ["x"]])
+
+
+def test_the_voter_of_a_rover_with_words_says_that_they_are_missing():
+    fitted = WPDVWordROVER(threshold=1).fit([["a b"]], ["P Q"], ["u v"])
+    with pytest.raises(ValueError, match="needs the words of the item"):
+        ROVER(voter=StackedVoter(fitted), aligner=PositionalAligner()).combine(["a b"])
+
+
+@pytest.mark.parametrize("cls", [*CLASSES, WPDVWordROVER])
+def test_a_vote_does_not_change_the_voter_and_describe_shows_no_cases(cls):
+    words = ["u v"] if cls is WPDVWordROVER else []
+    rover = cls().fit([["a b"]], ["P Q"], *([words] if words else []))
+    voter, before = rover.voter, dict(vars(rover.voter))
+    rover.combine(["a b"], *words)
+    assert rover.voter is voter and vars(voter) == before
+    assert describe(rover)["settings"]["voter"] == {
+        "class": "pyrover.stacked.StackedVoter", "settings": {"rover": f"pyrover.stacked.{cls.__name__}"}}
 
 
 def test_exports():
@@ -447,7 +645,7 @@ def test_the_output_does_not_depend_on_the_order_of_the_items(cls):
         truth = [rng.choice("ABC") for _ in range(n)]
         items.append([[t if rng.random() < 0.7 else rng.choice("ABC") for t in truth] for _ in range(3)])
         refs.append(truth)
-    kw = {"threshold": 2} if cls is WPDVROVER else {}
+    kw = {"threshold": 2} if issubclass(cls, WPDVROVER) else {}
     a = cls(**kw).fit(items, refs)
     b = cls(**kw).fit(items[::-1], refs[::-1])
     test = [list("ABCABC"), list("BBCAAC"), list("ACCABB")]
@@ -520,7 +718,7 @@ def test_the_simulation_gives_the_result_file(seed):
 
 # ---------------------------------------------------------------- the docs
 
-@pytest.mark.parametrize("name", ["TagPairROVER", "WPDVROVER"])
+@pytest.mark.parametrize("name", ["TagPairROVER", "WPDVROVER", "WPDVWordROVER", "WPDVContextROVER", "MemoryBasedROVER"])
 def test_the_example_of_the_docs_prints_the_output_that_the_page_shows(name, capsys):
     page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text()
     code = page.split("```python\n")[1].split("```")[0]
@@ -541,7 +739,7 @@ def test_the_pages_are_in_the_index_and_the_sources_have_the_quotes():
 # ---------------------------------------------------------------- policies, diagnostics, copies, ties of equal str
 
 def kw_for(cls):
-    return {"threshold": 1} if cls is WPDVROVER else {}
+    return {"threshold": 1} if issubclass(cls, WPDVROVER) else {}
 
 
 def pair_rover(cls, a=8, **kw):
@@ -607,7 +805,7 @@ def test_rover_output_tokens_of_a_key_without_sources_needs_no_stacked_class():
     assert (tokens, flag, source) == ((Token("z", start=2.0, end=4.0),), "time_borrowed", 1)
 
 
-@pytest.mark.parametrize("cls", CLASSES)
+@pytest.mark.parametrize("cls", [TagPairROVER, WPDVROVER, MemoryBasedROVER])
 def test_contested_counts_an_unproposed_win_as_unmatched(cls):
     # Pair (A, B): C 8, A 2. Pair (A, Y): A 3, Y 1. Slot 0 is won by C that no source proposed. Slot 1 is won by A (source 0 alone).
     rover = cls(**kw_for(cls)).fit(

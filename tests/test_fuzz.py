@@ -65,12 +65,12 @@ PLAIN = {
 }
 FITTED = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER", "WeightedWordVote",
+    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedWordVote",
 }
 NOT_FUZZED = {
-    "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "IntervalVote",
-    "LMNetworkROVER", "LMROVER", "LMSearchROVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
-    "SystemWeightedConfidenceROVER", "WeightedROVER",
+    "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "GlobalMappingDOVER", "IntervalVote",
+    "LMNetworkROVER", "LMROVER", "LMSearchROVER", "MultiAnchorDOVER", "NBestROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
+    "SystemWeightedConfidenceROVER", "WPDVWordROVER", "WeightedROVER",
 }
 
 
@@ -205,7 +205,7 @@ def test_fit_classes_run_and_reach_unproposed_winners():
         if engine[1] != "WeightedWordVote" and any("unproposed" in d.flags for d in result.decisions):  # it returns a Selection
             unproposed.add(engine[1])
     assert ran == set(fuzz.FIT_CLASSES)
-    assert {"TagPairROVER", "WPDVROVER"} <= unproposed
+    assert {"TagPairROVER", "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER"} <= unproposed
 
 
 def test_classes_that_need_confidences_and_times_mostly_run():

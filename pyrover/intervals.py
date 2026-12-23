@@ -1,4 +1,5 @@
-"""Voting on labelled intervals of a continuous axis: `IntervalVote`, `DOVER` (Stolcke and Yoshioka 2019) and `DOVERLap` (Raj et al. 2021)."""
+"""Voting on labelled intervals of a continuous axis: `IntervalVote`, `DOVER` and `MultiAnchorDOVER` (Stolcke and Yoshioka 2019),
+`GlobalMappingDOVER` and `DOVERLap` (Raj et al. 2021)."""
 from __future__ import annotations
 
 import dataclasses
@@ -329,7 +330,7 @@ class OverlapRegionVote:
 class IntervalResult:
     intervals: tuple[Interval, ...]
     regions: tuple[RegionVote | OverlapRegionVote, ...]
-    mapping: tuple[dict, ...] = ()  # DOVER: for each source in caller order, its label -> the common label
+    mapping: tuple[dict, ...] = ()  # for each source in caller order, its label -> the common label
     order: tuple[int, ...] = ()  # the order in which the sources vote and tie (indexes into the caller list)
     weights: tuple[float, ...] = ()  # the weight of each source, in caller order
 
@@ -432,6 +433,44 @@ def _resolve(pairs: Sequence[tuple[Hashable, Hashable, float, int]]) -> dict:
     return kept
 
 
+def _names(sources: Sequence[Labelling]) -> list[list]:
+    """The labels of each source, in order of first appearance. A common label holds `str(label)`, so these must differ."""
+    names = [_labels(s.intervals) for s in sources]
+    for labels in names:
+        if len({str(x) for x in labels}) != len(labels):
+            raise ValueError(f"two labels of one source have the same string: {labels}")
+    return names
+
+
+def _relabel(source: Labelling, names: dict) -> Labelling:
+    return Labelling(tuple(Interval(i.start, i.end, names[i.label]) for i in source.intervals), overlap=source.overlap)
+
+
+def _incremental_mapping(sources: Sequence[Labelling], order: Sequence[int]) -> list[dict]:
+    """Section 2.2 of Stolcke and Yoshioka: map each source, in order, to the earlier ones; a label without a partner keeps its own."""
+    names = _names(sources)
+    mapping: list[dict] = [{} for _ in sources]
+    earlier: list[Labelling] = []
+    for s in order:
+        pairs = [
+            (label, target, d, q)
+            for q, mapped in enumerate(earlier)
+            for label, target, d in _best_map(sources[s].intervals, mapped.intervals).pairs
+        ]
+        chosen = _resolve(pairs)
+        mapping[s] = {label: chosen.get(label, f"{s}:{label}") for label in names[s]}
+        earlier.append(_relabel(sources[s], mapping[s]))
+    return mapping
+
+
+def _mapped_vote(
+    sources: Sequence[Labelling], mapping: Sequence[dict], order: Sequence[int], weights: Sequence[float], speech: str
+) -> IntervalResult:
+    """The vote on the common labels. The sources vote and tie in `order`; the other arguments are in caller order."""
+    intervals, votes = _vote([_relabel(sources[s], mapping[s]) for s in order], [weights[s] for s in order], speech)
+    return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), tuple(weights))
+
+
 class DOVER:
     """Diarization output voting: map the labels of each source to a common space, then `IntervalVote`.
 
@@ -455,22 +494,13 @@ class DOVER:
         self.weights, self.order, self.rank_weights, self.speech = weights, order, rank_weights, speech
 
     def combine(self, labellings: Iterable[Any]) -> IntervalResult:
-        sources = _single_speaker_sources(labellings, "DOVER")
-        for s in sources:
-            labels = _labels(s.intervals)
-            if len({str(x) for x in labels}) != len(labels):
-                raise ValueError(f"two labels of one source have the same string: {labels}")
-        base = _source_weights(sources, self.weights)
+        sources = _single_speaker_sources(labellings, type(self).__name__)
+        weights = _source_weights(sources, self.weights)
         order = self._order(sources)
-        mapping, relabelled = _map_labels(sources, order)
-        weights = list(base)
         if self.rank_weights:
             for rank, s in enumerate(order, 1):
-                weights[s] = base[s] * rank**-RANK_EXPONENT
-        intervals, votes = _vote(
-            [Labelling(tuple(relabelled[s])) for s in order], [weights[s] for s in order], self.speech
-        )
-        return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), tuple(weights))
+                weights[s] *= rank**-RANK_EXPONENT
+        return _mapped_vote(sources, self._mapping(sources, order), order, weights, self.speech)
 
     def _order(self, sources: Sequence[Labelling]) -> list[int]:
         n = len(sources)
@@ -483,22 +513,32 @@ class DOVER:
             mean.append(math.fsum(rates) / len(rates) if rates else 0.0)
         return sorted(range(n), key=mean.__getitem__)
 
+    def _mapping(self, sources: Sequence[Labelling], order: Sequence[int]) -> list[dict]:
+        return _incremental_mapping(sources, order)
 
-def _map_labels(sources: Sequence[Labelling], order: Sequence[int]) -> tuple[list[dict], dict[int, list[Interval]]]:
-    """Section 2.2: map each source, in order, to the earlier ones; a label without a partner keeps its own."""
-    mapping: list[dict] = [{} for _ in sources]
-    relabelled: dict[int, list[Interval]] = {}
-    for position, s in enumerate(order):
-        items = sources[s].intervals
-        pairs = [
-            (label, target, d, q)
-            for q in range(position)
-            for label, target, d in _best_map(items, relabelled[order[q]]).pairs
-        ]
-        chosen = _resolve(pairs)
-        mapping[s] = {label: chosen.get(label, f"{s}:{label}") for label in _labels(items)}
-        relabelled[s] = [Interval(i.start, i.end, mapping[s][i.label]) for i in items]
-    return mapping, relabelled
+
+class MultiAnchorDOVER:
+    """DOVER with each source once as the anchor, then DOVER on the outputs (Stolcke and Yoshioka 2019, section 2.4).
+
+    Run k maps the labels with source k first and the other sources after it in caller order. The last run combines the
+    outputs with equal weights, in the order of their anchors. There are no rank weights: in the paper they belong to
+    the other strategy, the order by DER. In the result a source is a run: `mapping[k]` maps the labels of the output
+    of run k, and a common label is `"{run}:{source index}:{label}"`.
+    """
+
+    def __init__(self, *, weights: Sequence[float] | None = None, speech: str = "total"):
+        _check_speech(speech)
+        self.weights, self.speech = weights, speech
+
+    def combine(self, labellings: Iterable[Any]) -> IntervalResult:
+        sources = _single_speaker_sources(labellings, "MultiAnchorDOVER")
+        weights = _source_weights(sources, self.weights)
+        outputs = []
+        for anchor in range(len(sources)):
+            order = [anchor, *(s for s in range(len(sources)) if s != anchor)]
+            run = _mapped_vote(sources, _incremental_mapping(sources, order), order, weights, self.speech)
+            outputs.append(Labelling(run.intervals))
+        return DOVER(order="given", rank_weights=False, speech=self.speech).combine(outputs)
 
 
 OVERLAP_RULES = ("sum", "iou")
@@ -658,6 +698,65 @@ def _vote_overlap(
     return intervals, votes
 
 
+def _check_max_tuples(max_tuples) -> None:
+    if not isinstance(max_tuples, int) or isinstance(max_tuples, bool) or max_tuples < 1:
+        raise ValueError(f"max_tuples must be an integer of 1 or more, got {max_tuples!r}")
+
+
+def _global_mapping(sources: Sequence[Labelling], overlap: str, max_tuples: int) -> tuple[list[dict], list[str], list[float]]:
+    """Section 2.3 of Raj et al.: Algorithm 1 over the sources that have a label.
+
+    Returns the mapping of each source, the common labels in the order of their tuples, and the total relative
+    overlap of each source with the others."""
+    names = _names(sources)
+    live = [s for s, labels in enumerate(names) if labels]
+    sizes = tuple(len(names[s]) for s in live)
+    tuples = math.prod(sizes)
+    if tuples > max_tuples:
+        raise ValueError(
+            f"the cost tensor has {tuples} tuples, more than max_tuples={max_tuples}; "
+            "its size is the product of the label counts and grows exponentially with the number of sources"
+        )
+    pairs = {
+        (p, q): _relative_overlaps(sources[live[p]], sources[live[q]], overlap)
+        for p in range(len(live))
+        for q in range(p + 1, len(live))
+    }
+    totals = [0.0] * len(sources)
+    for (p, q), matrix in pairs.items():
+        weight = sum(sum(row) for row in matrix)
+        totals[live[p]] += weight
+        totals[live[q]] += weight
+    group: list[dict[Hashable, int]] = [{} for _ in sources]
+    for k, t in enumerate(_greedy_matching(_tuple_costs(pairs, sizes), sizes)):
+        for p, label in enumerate(t):
+            group[live[p]].setdefault(names[live[p]][label], k)
+    common: dict[int, str] = {}
+    for s, labels in enumerate(names):
+        for label in labels:
+            common.setdefault(group[s][label], f"{s}:{label}")
+    mapping = [{label: common[group[s][label]] for label in labels} for s, labels in enumerate(names)]
+    return mapping, [common[k] for k in sorted(common)], totals
+
+
+class GlobalMappingDOVER(DOVER):
+    """DOVER with the label mapping of DOVER-Lap (Raj et al. 2021, section 3.3 and Table 1, "DOVER + global mapping").
+
+    The order, the weights and the vote are those of `DOVER`, whose arguments it takes. The labels of all sources are
+    mapped at once by Algorithm 1 of the paper, as in `DOVERLap`, so the mapping does not follow the order.
+    `max_tuples` limits the size of the cost tensor. A common label is the string `"{source index}:{label}"` of its
+    member from the source of the lowest index.
+    """
+
+    def __init__(self, *, max_tuples: int = 1_000_000, **dover_kwargs):
+        super().__init__(**dover_kwargs)
+        _check_max_tuples(max_tuples)
+        self.max_tuples = max_tuples
+
+    def _mapping(self, sources: Sequence[Labelling], order: Sequence[int]) -> list[dict]:
+        return _global_mapping(sources, "sum", self.max_tuples)[0]
+
+
 class DOVERLap:
     """DOVER-Lap: map the labels of all sources to a common space at once, then vote with several speakers a region.
 
@@ -686,64 +785,23 @@ class DOVERLap:
         for name, value, allowed in (("overlap", overlap, OVERLAP_RULES), ("tie", tie, TIE_RULES), ("rank", rank, RANK_RULES)):
             if value not in allowed:
                 raise ValueError(f"{name} must be one of {allowed}, got {value!r}")
-        if not isinstance(max_tuples, int) or isinstance(max_tuples, bool) or max_tuples < 1:
-            raise ValueError(f"max_tuples must be an integer of 1 or more, got {max_tuples!r}")
+        _check_max_tuples(max_tuples)
         self.weights, self.overlap, self.tie, self.rank, self.max_tuples = weights, overlap, tie, rank, max_tuples
 
     def combine(self, labellings: Iterable[Any]) -> IntervalResult:
         sources = [Labelling.of(x, overlap=True) for x in _source_list(labellings)]
         if not sources:
             return IntervalResult((), (), (), (), ())
-        names = [_labels(s.intervals) for s in sources]
-        for labels in names:
-            if len({str(x) for x in labels}) != len(labels):
-                raise ValueError(f"two labels of one source have the same string: {labels}")
         base = _source_weights(sources, self.weights)
-        matching, group, totals = self._match(sources, names)
+        mapping, common, totals = _global_mapping(sources, self.overlap, self.max_tuples)
         order = sorted(range(len(sources)), key=totals.__getitem__ if self.rank == "paper" else lambda s: -totals[s])
         rank_weights = [0.0] * len(sources)
         for rank, s in enumerate(order, 1):
             rank_weights[s] = rank**-RANK_EXPONENT
         weights = _normalised([b * w for b, w in zip(base, _normalised(rank_weights))])
-        common: dict[int, str] = {}
-        for s, labels in enumerate(names):
-            for label in labels:
-                common.setdefault(group[s][label], f"{s}:{label}")
-        mapping = [{label: common[group[s][label]] for label in labels} for s, labels in enumerate(names)]
-        relabelled = [
-            Labelling(tuple(Interval(i.start, i.end, mapping[s][i.label]) for i in src.intervals), overlap=True)
-            for s, src in enumerate(sources)
-        ]
-        intervals, votes = _vote_overlap(relabelled, weights, self.tie, [common[k] for k in sorted(common)])
+        relabelled = [_relabel(source, names) for source, names in zip(sources, mapping)]
+        intervals, votes = _vote_overlap(relabelled, weights, self.tie, common)
         return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), tuple(weights))
-
-    def _match(self, sources: Sequence[Labelling], names: Sequence[Sequence[Hashable]]):
-        """Algorithm 1 over the sources that have a label: the matching, the group of each label, and the total
-        relative overlap of each source with the others."""
-        live = [s for s, labels in enumerate(names) if labels]
-        sizes = tuple(len(names[s]) for s in live)
-        tuples = math.prod(sizes)
-        if tuples > self.max_tuples:
-            raise ValueError(
-                f"the cost tensor has {tuples} tuples, more than max_tuples={self.max_tuples}; "
-                "its size is the product of the label counts and grows exponentially with the number of sources"
-            )
-        pairs = {
-            (p, q): _relative_overlaps(sources[live[p]], sources[live[q]], self.overlap)
-            for p in range(len(live))
-            for q in range(p + 1, len(live))
-        }
-        totals = [0.0] * len(sources)
-        for (p, q), matrix in pairs.items():
-            weight = sum(sum(row) for row in matrix)
-            totals[live[p]] += weight
-            totals[live[q]] += weight
-        matching = _greedy_matching(_tuple_costs(pairs, sizes), sizes)
-        group: list[dict[Hashable, int]] = [{} for _ in sources]
-        for k, t in enumerate(matching):
-            for p, label in enumerate(t):
-                group[live[p]].setdefault(names[live[p]][label], k)
-        return matching, group, totals
 
 
 def _normalised(values: Sequence[float]) -> list[float]:

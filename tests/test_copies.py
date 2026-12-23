@@ -44,8 +44,9 @@ FITTED = {
     **{name: ((), X_RIGHT, Y_RIGHT, vote) for name in ("TotPrecisionROVER", "TagPrecisionROVER", "PrecisionRecallROVER")},
     **{
         name: ((), X_RIGHT, Y_RIGHT, vote)
-        for name in ("BayesROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER")
+        for name in ("BayesROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER")
     },
+    "WPDVWordROVER": ((), (*X_RIGHT, [["w"]] * 6), (*Y_RIGHT, [["w"]] * 6), lambda e: e.combine(VOTE, ["w"]).text),
     "RASA": ((counts,), ([[["x"], ["y"], ["y"]]] * 6,), ([[["x"], ["x"], ["y"]]] * 6,), scores),
     "WeightedWordVote": ((), X_RIGHT, Y_RIGHT, scores),
     "IROVER": ((), X_RIGHT, Y_RIGHT, lambda e: e.combine(VOTE).text),
@@ -54,7 +55,7 @@ FITTED = {
 
 def test_the_table_holds_every_public_class_with_a_fit():
     with_fit = {name for name in pyrover.__all__ if hasattr(getattr(pyrover, name), "fit")}
-    assert set(FITTED) == with_fit - {"StackedROVER"}  # the abstract base of TagPairROVER and WPDVROVER
+    assert set(FITTED) == with_fit - {"StackedROVER"}  # an abstract base
 
 
 @pytest.mark.parametrize("name", FITTED)
@@ -118,7 +119,7 @@ def words(text):
 
 
 def outcome(name, engine):
-    if name in ("IntervalVote", "DOVER", "DOVERLap"):
+    if "intervals" in pyrover.catalogue()[name].needs:
         labellings = [[Interval(0, 2, "s")], [Interval(1, 3, "s")], [Interval(0, 3, "s")]]
         return engine.combine(labellings).intervals
     sources = [words("a b c"), words("a c c"), words("a b b")]
@@ -126,8 +127,8 @@ def outcome(name, engine):
         sources = [words("x"), words("y"), words("y")]
     if name == "NBestROVER":
         sources = [NBestList(sources, [[0.0], [-1.0], [-2.0]]), NBestList(sources[1:], [[0.0], [-1.0]])]
-    reference = (["a", "b", "b"],) if name.startswith("Oracle") else ()
-    result = engine.combine(sources, *reference)
+    more = (["a", "b", "b"],) if name.startswith("Oracle") else (["w"],) if name == "WPDVWordROVER" else ()
+    result = engine.combine(sources, *more)
     return result.scores if hasattr(result, "scores") else result.to_dict()
 
 

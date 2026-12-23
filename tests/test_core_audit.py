@@ -24,6 +24,9 @@ from pyrover import (
     ConsensusMT,
     MultiSkeletonMT,
     DOVERLap,
+    GlobalMappingDOVER,
+    MultiAnchorDOVER,
+    WPDVWordROVER,
     FrequencyVoter,
     HybridSelect,
     Hypothesis,
@@ -142,6 +145,9 @@ BARE_STR = {
     "IntervalVote": lambda: IntervalVote().combine("abc"),
     "DOVER": lambda: DOVER().combine("abc"),
     "DOVERLap": lambda: DOVERLap().combine("abc"),
+    "MultiAnchorDOVER": lambda: MultiAnchorDOVER().combine("abc"),
+    "GlobalMappingDOVER": lambda: GlobalMappingDOVER().combine("abc"),
+    "WPDVWordROVER.fit": lambda: WPDVWordROVER().fit([["a"]], ["a"], "w"),
 }
 
 

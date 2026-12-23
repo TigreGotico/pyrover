@@ -69,7 +69,10 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`LabelQualities`](algorithms/LabelROVER.md#the-qualities) | The accuracy, precision and recall of each source, for the four classes above |
 | [`TagPairROVER`](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag |
 | [`WPDVROVER`](algorithms/WPDVROVER.md) | Each subset of the source tags votes, weighted by its size |
-| [`StackedROVER`](contract.md#public-voters) | The base class of `TagPairROVER` and `WPDVROVER` |
+| [`WPDVWordROVER`](algorithms/WPDVWordROVER.md) | The vote of `WPDVROVER` with the word as one more feature |
+| [`WPDVContextROVER`](algorithms/WPDVContextROVER.md) | The vote of `WPDVROVER` with the tags of the previous and of the next token as two more features |
+| [`MemoryBasedROVER`](algorithms/MemoryBasedROVER.md) | The most frequent reference tag of the most similar training tokens |
+| [`StackedROVER`](contract.md#public-voters) | The base class of `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER` and `MemoryBasedROVER` |
 
 ## Combine labelled intervals
 
@@ -77,11 +80,13 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | :--- | :--- |
 | [`IntervalVote`](algorithms/IntervalVote.md) | Weighted vote on each region, for labels in one space |
 | [`DOVER`](algorithms/DOVER.md) | Maps anonymous labels to a common space, then votes |
+| [`MultiAnchorDOVER`](algorithms/MultiAnchorDOVER.md) | Runs `DOVER` with each source once as the anchor, then on the outputs |
+| [`GlobalMappingDOVER`](algorithms/GlobalMappingDOVER.md) | `DOVER` with the label mapping of `DOVERLap` |
 | [`DOVERLap`](algorithms/DOVERLap.md) | Maps the labels of all sources at once, and can keep several labels in one region |
 | [`Interval`](algorithms/IntervalVote.md) | A start, an end and a label |
 | [`Labelling`](algorithms/IntervalVote.md) | One source: its intervals, with a name and a weight |
 | [`IntervalResult`](algorithms/IntervalVote.md#result) | The output intervals and the vote of each region |
-| [`RegionVote`](algorithms/IntervalVote.md#result) | The tally and the label of one region of `IntervalVote` and `DOVER` |
+| [`RegionVote`](algorithms/IntervalVote.md#result) | The tally and the label of one region of `IntervalVote` and the `DOVER` classes |
 | [`OverlapRegionVote`](algorithms/DOVERLap.md#result) | The tally and the kept labels of one region of `DOVERLap` |
 | [`regions`](algorithms/IntervalVote.md#algorithm) | The segments between consecutive boundaries of any source |
 | [`interval_error`](algorithms/DOVER.md) | Missed, false alarm and confusion time against a reference |
@@ -177,7 +182,7 @@ Give a voter to `ROVER(voter=...)`.
 | [`TotPrecisionVoter`](contract.md#public-voters) | The vote of `TotPrecisionROVER` |
 | [`TagPrecisionVoter`](contract.md#public-voters) | The vote of `TagPrecisionROVER` |
 | [`PrecisionRecallVoter`](contract.md#public-voters) | The vote of `PrecisionRecallROVER` |
-| [`StackedVoter`](contract.md#public-voters) | The vote of `TagPairROVER` and `WPDVROVER` |
+| [`StackedVoter`](contract.md#public-voters) | The vote of the subclasses of `StackedROVER` |
 | [`ReliabilityVoter`](algorithms/BayesROVER.md) | The posterior from one accuracy for each source |
 | [`ClassReliabilityVoter`](algorithms/ClassAwareROVER.md) | The posterior from one accuracy for each source and class of word |
 | [`NaiveBayesVoter`](contract.md#public-voters) | The vote of `NaiveBayesROVER` |

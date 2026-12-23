@@ -95,6 +95,7 @@ The rows are in reading order.
 | `fit` | a fit on items with references |
 | `fit-unlabelled` | a fit on items without references |
 | `reference` | the reference of each item |
+| `words` | the words of each item, one for each label |
 
 #### Vote on words
 
@@ -159,6 +160,9 @@ The rows are in reading order.
 | [PrecisionRecallROVER](algorithms/PrecisionRecallROVER.md) | The precision for the proposed tag, and 1 minus the recall for each other candidate | `fit` |
 | [TagPairROVER](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag given the two tags. A tag that no source proposed can win | `fit` |
 | [WPDVROVER](algorithms/WPDVROVER.md) | The probability of each tag given each subset of the source tags, weighted by the size of the subset | `fit` |
+| [WPDVWordROVER](algorithms/WPDVWordROVER.md) | The vote of `WPDVROVER` with the word as one more feature | `fit`, `words` |
+| [WPDVContextROVER](algorithms/WPDVContextROVER.md) | The vote of `WPDVROVER` with the tags of the previous and of the next token as two more features | `fit` |
+| [MemoryBasedROVER](algorithms/MemoryBasedROVER.md) | The most frequent reference tag of the training tokens whose source tags are the most like those of the token | `fit` |
 
 #### Characters
 
@@ -197,6 +201,8 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | :--- | :--- | :--- |
 | [IntervalVote](algorithms/IntervalVote.md) | A vote on labelled intervals of a continuous axis, with labels in one space | `intervals` |
 | [DOVER](algorithms/DOVER.md) | The interval vote after a mapping of anonymous labels, as in speaker diarization | `intervals` |
+| [MultiAnchorDOVER](algorithms/MultiAnchorDOVER.md) | DOVER with each source once as the anchor, then DOVER on the outputs | `intervals` |
+| [GlobalMappingDOVER](algorithms/GlobalMappingDOVER.md) | DOVER with the label mapping of `DOVERLap`: all sources at once | `intervals` |
 | [DOVERLap](algorithms/DOVERLap.md) | The mapping of all sources at once, and a vote that keeps several labels in one region | `intervals` |
 
 ### Recipes for one kind of token

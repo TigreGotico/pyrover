@@ -33,6 +33,7 @@ from pyrover import (
     SplitMergeROVER,
     Token,
     WeightedROVER,
+    WPDVWordROVER,
     describe,
 )
 
@@ -629,6 +630,8 @@ def test_hybrid_refuses_engines_that_cannot_share_the_sources():
         HybridSelect(select=OracleSelect())
     with pytest.raises(TypeError, match="ConfusionNetworkCombination"):
         HybridSelect(rover=ConfusionNetworkCombination())
+    with pytest.raises(TypeError, match="no words to give to WPDVWordROVER"):
+        HybridSelect(rover=WPDVWordROVER(threshold=1).fit([["a b"]], ["P Q"], ["u v"]))
 
 
 def test_describe_hybrid_lists_only_its_own_settings():

@@ -372,7 +372,7 @@ TEXT_SET = {
 }
 NO_NETWORK = {
     "MajoritySelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
-    "RASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "DOVERLap",
+    "RASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "MultiAnchorDOVER", "GlobalMappingDOVER", "DOVERLap",
 }
 # CharROVER and ISRIVote write the space between two words as a token, which a CTM record cannot hold
 CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "FrameROVER", "ConfidenceSelect"}
@@ -916,6 +916,7 @@ def test_tune_a_bad_value_of_a_parameter_is_one_line(tri, capsys):
     ("WeightedROVER", "class WeightedROVER needs one weight for each source: use it from Python"),
     ("AvgConfidenceROVER", "class AvgConfidenceROVER needs a confidence on each token: use --format ctm"),
     ("OracleROVER", "class OracleROVER needs the reference of each item: use it from Python"),
+    ("WPDVWordROVER", "class WPDVWordROVER needs a fit on items with references and the words of each item, one for each label: use it from Python"),
     ("NoSuchROVER", "unknown class NoSuchROVER"),
 ])
 def test_tune_refused_class(tri, capsys, name, reason):
@@ -986,7 +987,7 @@ def test_parameters_print_as_pairs():
 
 FIT_SET = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER", "WeightedWordVote",
+    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedWordVote",
 }
 
 
