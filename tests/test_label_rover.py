@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import functools
+import json
 import os
 import pickle
 import random
@@ -181,6 +182,16 @@ def test_rounding_does_not_decide_an_exact_tie():
     r = PrecisionRecallROVER().fit([sources], [reference]).combine([["B"], ["C"], ["A"]])
     assert r.values == ["B"] and r.decisions[0].flags == {"tie"}
     assert scores(r, 0) == {"B": 7 / 3, "A": 7 / 3, "C": 2.0}
+
+
+def test_the_text_of_a_quality_keeps_an_exact_tie():
+    reference, sources = list("BACCC"), [list("BBCBA"), list("ACCAC"), list("AAABC")]
+    q = PrecisionRecallROVER().fit([sources], [reference]).qualities
+    stored = json.dumps([[str(a) for a in q.accuracy], *[[{t: str(v) for t, v in d.items()} for d in part] for part in (q.precision, q.recall)]])
+    accuracy, precision, recall = json.loads(stored)
+    again = LabelQualities([F(a) for a in accuracy], *[[{t: F(v) for t, v in d.items()} for d in part] for part in (precision, recall)])
+    assert again == q
+    assert PrecisionRecallROVER(again).combine([["B"], ["C"], ["A"]]).decisions[0].flags == {"tie"}
 
 
 def test_ties_order_goes_to_caller_order():

@@ -422,7 +422,7 @@ def test_wpdv_equals_a_scan_of_the_training_tokens(cls, level):
             result = rover.combine(tags, *([words] if with_words else []))
             for j, case in enumerate(features(tags, words, level)):
                 want = figure_3(training, case, threshold)
-                assert scores(result, j) == pytest.approx({t: float(p) for t, p in want.items()}, abs=1e-12)
+                assert scores(result, j) == {t: float(p) for t, p in want.items()}
 
 
 def test_wpdv_word_errors_and_the_normalizer():
@@ -481,6 +481,55 @@ def test_memory_based_equals_a_scan_of_the_training_tokens():
                 assert scores(result, j) == pytest.approx(want, abs=1e-12)
                 assert Counter(nearest)[result.decisions[j].key] == max(Counter(nearest).values())
     assert 0 < stored < 40 * 3 * 5
+
+
+# ---------------------------------------------------------------- exact ties
+
+
+def figure_2(training, tags):
+    """V(tag) of TagPair in fractions, with a scan of the training tokens for each pair of sources."""
+    def share(match):
+        seen = [ref for case, ref in training if match(case)]
+        return {t: Fraction(n, len(seen)) for t, n in Counter(seen).items()}
+
+    single = [share(lambda case: case[i] == tag) or {tag: Fraction(1)} for i, tag in enumerate(tags)]
+    if len(tags) == 1:
+        return single[0]
+    votes = Counter()
+    for i, j in itertools.combinations(range(len(tags)), 2):
+        votes.update(share(lambda case: (case[i], case[j]) == (tags[i], tags[j]))
+                     or {t: (single[i].get(t, 0) + single[j].get(t, 0)) / 2 for t in {**single[i], **single[j]}})
+    return dict(votes)
+
+
+def test_tagpair_equals_a_scan_of_the_training_tokens():
+    rng = random.Random(14)
+    for trial in range(40):
+        sources = 1 + trial % 4
+        train, test = random_items(rng, 3, sources), random_items(rng, 2, sources, tags="ABCD")
+        training = [(case, ref) for tags, truth, _ in train for case, ref in zip(zip(*tags), truth)]
+        rover = TagPairROVER().fit([tags for tags, _, _ in train], [truth for _, truth, _ in train])
+        for tags, _, _ in test:
+            result = rover.combine(tags)
+            for j, case in enumerate(zip(*tags)):
+                assert scores(result, j) == {t: float(v) for t, v in figure_2(training, case).items()}
+
+
+# In each case the two best tags have the same exact score, and a sum of floats makes one of them a little larger.
+@pytest.mark.parametrize("cls, columns, reference, tags, score, winner", [
+    # B: S0 has 5 of 8 right, S2 6. C: S1 has 6. S1 is before S2, so C wins.
+    (TagPairROVER, ["BCCCBBBC", "ACCCCACA", "BBCCBABA"], "BCCCBACA", "BCB", 1.5, "C"),
+    # A: S0 has 7 of 10 right. C is no reference tag. No source proposes B.
+    (WPDVROVER, ["AAABABBACA", "ABABBCCACB"], "ABABBBBAAA", "AC", 0.5, "A"),
+    # every source proposes A
+    (WPDVContextROVER, ["CBBCAB", "CABCCA", "ABBAAB", "ABBAAB"], "BBBAAB", "AAAA", 0.5, "A"),
+])
+def test_rounding_does_not_decide_an_exact_tie(cls, columns, reference, tags, score, winner):
+    kw = {} if cls is TagPairROVER else {"threshold": 2}
+    d = fit(cls, [list(c) for c in columns], list(reference), **kw).combine([[t] for t in tags]).decisions[0]
+    first, second = d.candidates[:2]
+    assert (first.score, second.score) == (score, score)
+    assert d.key == winner and d.flags == {"tie"}
 
 
 # ---------------------------------------------------------------- errors, refused arguments, the normalizer

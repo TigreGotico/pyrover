@@ -66,8 +66,9 @@ def _convert(value, path: tuple[int, ...]):
         return [_convert(v, path) for v in value]
     if isinstance(value, (set, frozenset)):
         return sorted((_convert(v, path) for v in value), key=repr)  # a set has no fixed order
-    if isinstance(value, dict) and all(isinstance(k, str) for k in value):
-        return {k: _convert(v, path) for k, v in value.items()}
+    if isinstance(value, dict):
+        converted = {k: _convert(v, path) for k, v in value.items()}
+        return converted if all(isinstance(k, str) for k in value) else repr(converted)  # JSON has only `str` keys
     if isinstance(value, _FUNCTION_TYPES):
         return _function_name(value)
     if isinstance(value, functools.partial):

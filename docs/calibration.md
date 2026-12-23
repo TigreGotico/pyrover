@@ -58,7 +58,7 @@ Isotonic regression is not built.
 - `PlattScaling(on)`.
 - An object of the caller with `fit(confidences, labels)` that returns the fitted calibrator, and a call that takes one confidence.
 
-Each source gets a deep copy of `calibrator`, and `fit` leaves the given object as it is. `calibrators` holds the fitted copies in the order of the sources.
+A name such as `"platt"` or a class raises `TypeError`. Each source gets a deep copy of `calibrator`, and `fit` leaves the given object as it is. `calibrators` holds the fitted copies in the order of the sources.
 
 - `fit(hyps_list, references, *, tokenizer=str.split)`: `hyps_list[j]` holds the sources of item `j`, `references[j]` is its reference. The calibrator of source `i` is fitted on the tokens of the sources at index `i` that have `conf`. A source with no confidence gets no calibrator (`None`). Every item must have the same number of sources.
 - `apply(hyps)`: returns new hypotheses with the calibrated `conf`. A token without `conf` and a source without calibrator stay as they are. The number of sources must equal the number at fit, else `ValueError`.

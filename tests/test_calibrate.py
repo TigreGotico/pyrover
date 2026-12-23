@@ -498,6 +498,12 @@ class Constant:
         return self.share
 
 
+@pytest.mark.parametrize("bad", ["platt", PlattScaling])
+def test_calibrate_refuses_a_name_and_a_class(bad):
+    with pytest.raises(TypeError, match=r"HistogramBinning\(\) or PlattScaling\(\)"):
+        Calibrate(bad)
+
+
 def test_calibrate_takes_a_calibrator_of_the_caller():
     cal = Calibrate(Constant()).fit([[src("a b c d", [0.1, 0.2, 0.3, 0.4])]], ["a b c x"])
     assert [t.conf for t in cal.apply([src("p q", [0.9, 0.0])])[0].tokens] == [0.75, 0.75]

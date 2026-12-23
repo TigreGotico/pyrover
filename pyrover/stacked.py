@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import math
 from collections import Counter
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from operator import eq
 
 from pyrover.labels import PositionalROVER, read_items
@@ -128,6 +128,19 @@ def _tags(network: Network) -> list[list]:
     return [[t.value for t in source.tokens] for source in network.sources]
 
 
+def _sum_shares(terms: list[tuple[Mapping[Hashable, int], int, int]], norm: int = 1) -> dict[Hashable, float]:
+    """For each tag, the sum of `weight * counts[tag] / total` over the terms (counts, weight, total), divided by `norm`.
+
+    The sum is in integers over one denominator, so equal sums are equal floats."""
+    common = math.lcm(*{total for _, _, total in terms})
+    votes: dict[Hashable, int] = {}
+    for counts, weight, total in terms:
+        factor = common // total * weight
+        for t, n in counts.items():
+            votes[t] = votes.get(t, 0) + n * factor
+    return {t: v / (common * norm) for t, v in votes.items()}
+
+
 class TagPairROVER(StackedROVER):
     """TagPair of van Halteren et al. 2001, Figure 2: every pair of sources votes with P(tag | tag of i, tag of j).
 
@@ -143,30 +156,20 @@ class TagPairROVER(StackedROVER):
                 for j in range(i + 1, m):
                     self._pair.setdefault((i, j), {}).setdefault((case[i], case[j]), Counter())[ref] += 1
 
-    def _probabilities(self, i, tag):
-        counts = self._single[i].get(tag)
-        if counts is None:
-            return {tag: 1.0}
-        total = sum(counts.values())
-        return {t: n / total for t, n in counts.items()}
-
     def _distribution(self, tags):
         m = len(tags)
+        single = [self._single[i].get(tag) or {tag: 1} for i, tag in enumerate(tags)]
         if m == 1:
-            return self._probabilities(0, tags[0])
-        votes: dict[Hashable, float] = {}
+            return _sum_shares([(single[0], 1, sum(single[0].values()))])
+        terms = []
         for i in range(m):
             for j in range(i + 1, m):
                 counts = self._pair[(i, j)].get((tags[i], tags[j]))
                 if counts is not None:
-                    total = sum(counts.values())
-                    vote = {t: n / total for t, n in counts.items()}
+                    terms.append((counts, 1, sum(counts.values())))
                 else:
-                    a, b = self._probabilities(i, tags[i]), self._probabilities(j, tags[j])
-                    vote = {t: 0.5 * a.get(t, 0.0) + 0.5 * b.get(t, 0.0) for t in {**a, **b}}
-                for t, v in vote.items():
-                    votes[t] = votes.get(t, 0.0) + v
-        return votes
+                    terms += [(single[k], 1, 2 * sum(single[k].values())) for k in (i, j)]
+        return _sum_shares(terms)
 
 
 class WPDVROVER(StackedROVER):
@@ -195,8 +198,7 @@ class WPDVROVER(StackedROVER):
                 self._table.setdefault(tuple((i, case[i]) for i in indexes), Counter())[ref] += 1
 
     def _distribution(self, case):
-        numerator: dict[Hashable, float] = {}
-        norm = 0
+        terms, norm = [], 0
         for indexes in self._subset_indexes:
             counts = self._table.get(tuple((i, case[i]) for i in indexes))
             if counts is None:
@@ -206,9 +208,8 @@ class WPDVROVER(StackedROVER):
                 continue
             weight = math.factorial(len(indexes))
             norm += weight
-            for t, n in counts.items():
-                numerator[t] = numerator.get(t, 0.0) + weight * (n / total)
-        return {t: v / norm for t, v in numerator.items()}
+            terms.append((counts, weight, total))
+        return _sum_shares(terms, norm)
 
 
 class WPDVWordROVER(WPDVROVER):

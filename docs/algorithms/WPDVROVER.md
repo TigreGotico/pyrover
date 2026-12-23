@@ -21,7 +21,7 @@ For 2 sources, a case has 4 subsets: the empty subset, each tag alone, and the p
 These parts are not in the paper:
 
 - "All possible subsets" includes the empty subset: n = 0, weight 0! = 1, and P(C_x | empty subset) is the share of C_x in the training references. The empty subset is always used, also when the training data has fewer tokens than `threshold`. Thus every token has a defined answer when no other subset reaches the threshold.
-- The ranking of ties and the flag `tie` are the same as in TagPairROVER. See [the tie rule](TagPairROVER.md#ties). The scores are sums of floats, so two scores that are equal in exact arithmetic can differ in the last bit. Then the flag `tie` and the tie chain do not apply. See the note on exact ties in [contract](../contract.md).
+- The ranking of ties and the flag `tie` are the same as in TagPairROVER. See [the tie rule](TagPairROVER.md#ties). The sum is in integers over one denominator, as there, so two scores that are equal in exact arithmetic always tie.
 - A tag that no source proposed can win. It has `sources=()` and `weight=0.0`, and the decision has the flag `unproposed`. The output token and its times follow [the rule of TagPairROVER](TagPairROVER.md#tags-that-no-source-proposed).
 - The class has no limit on the number of sources. See the cost below.
 

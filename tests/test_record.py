@@ -14,6 +14,7 @@ from pyrover import (
     Abstain,
     CrowdKitROVER,
     Hypothesis,
+    LabelROVER,
     Protect,
     SplitMergeROVER,
     Token,
@@ -215,6 +216,13 @@ def test_describe_names_a_function_and_reprs_the_rest():
 
 def test_describe_gives_a_fraction_as_a_float():
     assert describe(ROVER(weights=(Fraction(1, 2), 1)))["settings"]["weights"] == [0.5, 1]
+
+
+def test_describe_of_a_dict_with_other_keys_is_the_text_with_the_values_by_the_same_rule():
+    rover = LabelROVER().fit([[[1, 2, 2, 2]]], [[1, 2, 2, 1]])
+    qualities = describe(rover)["settings"]["voter"]["settings"]["qualities"]["settings"]
+    assert qualities["precision"] == ["{1: 1.0, 2: 0.6666666666666666}"]
+    assert qualities["recall"] == ["{1: 0.5, 2: 1.0}"]
 
 
 def test_describe_cuts_a_cycle_at_the_second_visit():

@@ -35,9 +35,9 @@ class LabelQualities:
     `precision[i][tag]` is Prec(T_i, tag) and `recall[i][tag]` is Rec(T_i, tag). A tag that a mapping lacks
     takes `accuracy[i]`: with no tag in view, precision and recall are equal (van Halteren et al. 2001, p. 203)."""
 
-    accuracy: tuple[float, ...]
-    precision: tuple[Mapping[Hashable, float], ...]
-    recall: tuple[Mapping[Hashable, float], ...]
+    accuracy: tuple[Fraction | float, ...]
+    precision: tuple[Mapping[Hashable, Fraction | float], ...]
+    recall: tuple[Mapping[Hashable, Fraction | float], ...]
 
     def __post_init__(self):
         object.__setattr__(self, "accuracy", tuple(self.accuracy))
@@ -86,7 +86,7 @@ class LabelVoter(Voter):
             # the qualities of a `fit` are fractions: their sum is exact, so equal votes are equal floats
             c.score = float(_add(filter(None, (self._term(c.key, i, i in c.sources) for i in range(m)))))
 
-    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> Fraction | float:
         """What source i adds to V(tag, token); `proposed` says that S_i(token) = tag."""
         return 1 if proposed else 0
 
@@ -96,7 +96,7 @@ class TotPrecisionVoter(LabelVoter):
 
     _needs_qualities = True
 
-    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> Fraction | float:
         return self.qualities.accuracy[i] if proposed else 0
 
 
@@ -105,7 +105,7 @@ class TagPrecisionVoter(LabelVoter):
 
     _needs_qualities = True
 
-    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> Fraction | float:
         return self.qualities.precision[i].get(tag, self.qualities.accuracy[i]) if proposed else 0
 
 
@@ -115,7 +115,7 @@ class PrecisionRecallVoter(LabelVoter):
 
     _needs_qualities = True
 
-    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> Fraction | float:
         if proposed:
             return self.qualities.precision[i].get(tag, self.qualities.accuracy[i])
         return 1 - self.qualities.recall[i].get(tag, self.qualities.accuracy[i])

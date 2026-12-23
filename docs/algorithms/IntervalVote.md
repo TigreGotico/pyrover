@@ -10,7 +10,7 @@ The labels of all sources must be in one space, for example event classes. For a
 
 1. Take all starts and ends of all sources. Sort them. The segments between consecutive values are the regions. The regions cover the axis from the first start to the last end. A gap that no source labels is a region too.
 2. In each region, add up the weight of each label over the sources that have it. The labels are in the order of the first source that supports them.
-3. The winner is the label with the highest tally. A tie goes to the label of the earliest source that supports it. The region record has the flag `tie`.
+3. The winner is the label with the highest tally. A tie goes to the label of the earliest source that supports it, as in section 2.3 of the paper: "we break ties by picking the first label". The paper names two other ways, a random label and an equal division of the region between the tied labels. This class has neither of them. The region record has the flag `tie`.
 4. The region keeps the winner only when the speech rule passes (next section).
 5. Adjacent regions with the same output label become one interval. A region with no output label ends the interval.
 

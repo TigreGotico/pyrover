@@ -238,6 +238,8 @@ class Calibrate:
     when it has none. `report[i]` holds NCE and ECE before and after on the data of `fit` (in-sample), or None."""
 
     def __init__(self, calibrator: HistogramBinning | PlattScaling | None = None):
+        if isinstance(calibrator, (str, type)):
+            raise TypeError(f"calibrator is an object such as HistogramBinning() or PlattScaling(), got {calibrator!r}")
         self.calibrator = HistogramBinning() if calibrator is None else calibrator
         self.calibrators: list[HistogramBinning | PlattScaling | None] | None = None
         self.report: list[dict | None] | None = None

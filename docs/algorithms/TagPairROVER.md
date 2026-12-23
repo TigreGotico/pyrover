@@ -37,7 +37,7 @@ The ranking of the candidates has five levels. It is a choice of pyrover.
 4. `str(tag)`, in ascending order.
 5. The type name of the tag, then `repr(tag)`, in ascending order. This level orders tags that share `str`, for example 1 and "1", so that the result does not depend on the order of the training items.
 
-The decision has the flag `tie` when the two best scores are equal. The scores are sums of floats, so two scores that are equal in exact arithmetic can differ in the last bit. Then the flag `tie` and the tie chain do not apply, and the larger float wins. See the note on exact ties in [contract](../contract.md). `Decision.score` is V of the winner, and `margin` is the winner minus the runner-up.
+The decision has the flag `tie` when the two best scores are equal. The shares are ratios of counts. pyrover adds them in integers over one denominator and rounds only the sum, so two scores that are equal in exact arithmetic always tie. `Decision.score` is V of the winner, and `margin` is the winner minus the runner-up.
 
 ### Tags that no source proposed
 
