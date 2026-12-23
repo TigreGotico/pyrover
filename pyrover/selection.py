@@ -16,7 +16,7 @@ from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _distinct, _Items
 from pyrover.result import Result
-from pyrover.rover import ROVER, TimeROVER
+from pyrover.rover import ROVER
 from pyrover.splitmerge import _unjoin
 from pyrover.stacked import WPDVWordROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
@@ -52,7 +52,6 @@ class Select:
     """Score every source and return the best one. A subclass implements `scores`."""
 
     _sources = ROVER._sources  # the input rules of ROVER
-    reads_token_times = False
 
     def __init__(
         self,
@@ -518,15 +517,12 @@ class HybridSelect(Select):
     def __init__(self, rover: ROVER | None = None, select: Select | None = None, min_agreement: float = 0.5):
         if not 0 <= min_agreement <= 1:
             raise ValueError(f"min_agreement must be between 0 and 1, got {min_agreement!r}")
+        if select is not None and not isinstance(select, Select):
+            raise TypeError(f"select must be a Select, got {select!r}")
         if isinstance(select, OracleSelect):
             raise TypeError("select must work without a reference: OracleSelect needs one")
         if isinstance(select, CharVote) or isinstance(select, HybridSelect) and isinstance(select.rover, _CharacterEngine):
             raise TypeError(f"the output of {type(select).__name__} is characters, not words: give another select")
-        if isinstance(rover, _CharacterEngine) and select is not None and select.reads_token_times:
-            raise TypeError(
-                f"{type(select).__name__} reads the times of each token, and a character of {type(rover).__name__} "
-                "has only those of its word: give another rover or select"
-            )
         if isinstance(rover, ConfusionNetworkCombination):
             raise TypeError("the sources of ConfusionNetworkCombination are bins, not words: give another rover")
         if isinstance(rover, WPDVWordROVER):
@@ -536,10 +532,6 @@ class HybridSelect(Select):
         self.rover = rover or ROVER()
         self.select = select or MBRSelect()
         self.min_agreement = min_agreement
-
-    @property
-    def reads_token_times(self) -> bool:
-        return self.select.reads_token_times or isinstance(self.rover, TimeROVER)
 
     def combine(self, hyps, weights: Sequence[float] | None = None) -> Selection:
         hyps = _source_list(hyps)

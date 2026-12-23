@@ -6,7 +6,7 @@ from itertools import groupby, islice
 
 from pyrover.network import Network, Span, default_key
 from pyrover.result import Decision, Result, _silent_sources
-from pyrover.rover import ROVER, _retime, _timed
+from pyrover.rover import ROVER, _retime, _span, _timed
 from pyrover.splitmerge import _Joined, _spell, is_tabled
 from pyrover.tokens import Token
 from pyrover.voting import Candidate, _add, total_weight
@@ -55,7 +55,7 @@ def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
     end = max(c[-1].end for c in timed) if timed else None
     decision.flags -= REPLACED_FLAGS
     decision.key = mask
-    decision.tokens = (Token(mask, start, end),)
+    decision.tokens = (Token(mask, start, end, own_times=all(t.own_times for c in timed for t in c)),)
     decision.time_source = None
     decision.flags.add("abstained")
 
@@ -83,7 +83,7 @@ def _switch(decision: Decision, candidate: Candidate, network: Network) -> str |
     own = _own_words(tokens)
     if not _timed(own) and _timed(tokens):
         # a joined word whose source words lack times shares the span of its token in equal parts
-        own = _retime(own, tokens[0].start, tokens[-1].end)
+        own = _retime(own, *_span(tokens))
     decision.tokens = own
     decision.time_source = time_source
     decision.flags -= REPLACED_FLAGS
@@ -236,7 +236,7 @@ def _borrow(decision, tokens, cells, network) -> None:
     """Give the untimed `tokens` of the decision the span of the donor cell, when the slot has a timed cell."""
     donor = _donor(cells, network)
     if donor is not None:
-        decision.tokens = _retime(tokens, cells[donor][0].start, cells[donor][-1].end)
+        decision.tokens = _retime(tokens, *_span(cells[donor]))
         decision.time_source = donor
         decision.flags.add("time_borrowed")
 

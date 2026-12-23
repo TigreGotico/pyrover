@@ -150,6 +150,10 @@ class CharCost(DistanceCost):
         return row
 
 
+def has_own_times(token) -> bool:
+    return token.own_times and token.start is not None and token.end is not None
+
+
 class UntimedToken(ValueError):
     """A token to align has no times. The aligner turns it into an `UntimedSource`."""
 
@@ -162,7 +166,8 @@ class UntimedSource(ValueError):
 
     @classmethod
     def at(cls, source: int, index: int, token) -> UntimedSource:
-        detail = f"token {index} ({token.value!r}) has no times"
+        lack = "has no times" if token.own_times else "is a character with only the times of its word"
+        detail = f"token {index} ({token.value!r}) {lack}"
         error = cls(f"source {source}, {detail}")
         error.source, error.detail = source, detail
         return error
@@ -170,7 +175,7 @@ class UntimedSource(ValueError):
     @classmethod
     def first(cls, source: int, tokens) -> UntimedSource:
         """The error for the first token of `tokens` without times."""
-        return cls.at(source, *next((i, t) for i, t in enumerate(tokens) if t.start is None or t.end is None))
+        return cls.at(source, *next((i, t) for i, t in enumerate(tokens) if not has_own_times(t)))
 
 
 class TimeCost(Cost):
@@ -200,7 +205,7 @@ class TimeCost(Cost):
         return None
 
     def insert(self, token, net):
-        if token.start is None or token.end is None:
+        if not has_own_times(token):
             if self.untimed is None:
                 raise UntimedToken(f"token {token.value!r} has no times")
             return self.untimed
@@ -226,7 +231,7 @@ class TimeCost(Cost):
         return self._row(token, slots, net)
 
     def _row(self, token, slots, net):
-        if token.start is None or token.end is None:
+        if not has_own_times(token):
             if self.untimed is None:
                 raise UntimedToken(f"token {token.value!r} has no times")
             key = net.key((token.value,))
@@ -277,7 +282,7 @@ class TimeCost(Cost):
         for source, indexes in slot.cells.items():
             for i in indexes:
                 token = net.sources[source].tokens[i]
-                if token.start is None or token.end is None:
+                if not has_own_times(token):
                     raise UntimedSource.at(source, i, token)
         raise ValueError("a slot has no token with times")
 
@@ -289,6 +294,6 @@ def _timed_cells(slot, net):
         if indexes:
             tokens = net.sources[source].tokens
             first, last = tokens[indexes[0]], tokens[indexes[-1]]
-            if first.start is not None and last.end is not None:
+            if first.own_times and first.start is not None and last.end is not None:
                 cells.append((first.start, last.end, net.key(tuple(tokens[i].value for i in indexes))))
     return cells

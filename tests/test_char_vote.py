@@ -8,17 +8,21 @@ import random
 import pytest
 
 from pyrover import (
+    DOVER,
     ROVER,
     CharROVER,
     CharVote,
     FrameROVER,
     HybridSelect,
     Hypothesis,
+    IntervalVote,
     ISRIVote,
     MajoritySelect,
     MBRSelect,
     SequenceMajorityVoting,
     SequenceMaximumSimilarity,
+    SplitMergeROVER,
+    TimeCost,
     TimeROVER,
     Token,
     TwoLevelROVER,
@@ -205,14 +209,64 @@ class MyFrames(FrameROVER):
 TIMED = [Hypothesis(tuple(Token(w, i, i + 1, conf=0.5) for i, w in enumerate(text.split()))) for text in ("the cat sat", "a dog ran", "one fish swam")]
 
 
-@pytest.mark.parametrize("select", [FrameROVER(), MyFrames(), HybridSelect(select=FrameROVER()), HybridSelect(TimeROVER())])
-def test_a_choice_that_reads_token_times_is_refused_for_a_character_rover(select):
-    # the characters of a word all have the times of the word
-    for rover in (CharROVER(), ISRIVote(), MyCharROVER()):
-        with pytest.raises(TypeError, match=f"{type(select).__name__} reads the times of each token, and a character of {type(rover).__name__} has only those of its word"):
-            HybridSelect(rover, select, 1)
+READ_TIMES = [FrameROVER(), MyFrames(), HybridSelect(select=FrameROVER(), min_agreement=1), HybridSelect(TimeROVER()), HybridSelect(ROVER(cost=TimeCost()))]
+
+
+@pytest.mark.parametrize("select", READ_TIMES)
+def test_a_choice_that_reads_times_refuses_the_characters_of_a_word(select):
+    for rover in (CharROVER(), ISRIVote(), MyCharROVER(), CharROVER(normalizer=lambda t: Token(t.value, t.start, t.end, t.conf))):
+        with pytest.raises(ValueError, match=r"^source \d, token 0 \('.'\) is a character with only the times of its word$"):
+            HybridSelect(rover, select, 1)(TIMED)
     for rover in (ROVER(), TwoLevelROVER()):
         assert HybridSelect(rover, select, 1)(TIMED) == "the cat sat"
+
+
+def _rebuild(token):
+    return Token(token.value.lower(), token.start, token.end, token.conf)
+
+
+def _offset(token):
+    return Token(token.value, token.start + 0.5, token.end + 0.5, token.conf)
+
+
+def _round(token):
+    return Token(token.value, round(token.start, 1), round(token.end, 1), token.conf)
+
+
+@pytest.mark.parametrize("normalizer", [_rebuild, _offset, _round])
+@pytest.mark.parametrize("choice", [
+    lambda f: FrameROVER(normalizer=f),
+    lambda f: HybridSelect(select=FrameROVER(normalizer=f), min_agreement=1),
+    lambda f: HybridSelect(ROVER(normalizer=f), FrameROVER(), 1),
+    lambda f: HybridSelect(ROVER(cost=TimeCost(), normalizer=f)),
+], ids=["frame", "nested select", "nested rover", "time cost"])
+def test_a_normalizer_of_the_choice_keeps_the_mark_of_a_character(choice, normalizer):
+    sources = [Hypothesis(tuple(Token(t.value, t.start + 0.04, t.end + 0.04, t.conf) for t in h.tokens)) for h in TIMED]
+    with pytest.raises(ValueError, match="is a character with only the times of its word$"):
+        HybridSelect(CharROVER(), choice(normalizer), 1)(sources)
+
+
+def test_a_join_of_the_choice_keeps_the_mark_of_a_character():
+    words = [Hypothesis((Token("th", 0.0, 0.2),)), Hypothesis((Token("ht", 0.0, 0.2),))]
+    joined = SplitMergeROVER(convention={"t h": "th", "h t": "ht"}, cost=TimeCost())
+    with pytest.raises(ValueError, match=r"token 0 \('(th|ht)'\) is a character with only the times of its word$"):
+        HybridSelect(CharROVER(), HybridSelect(joined), 1)(words)
+
+
+@pytest.mark.parametrize("select", READ_TIMES)
+def test_a_choice_that_reads_times_takes_characters_with_their_own_times(select):
+    def characters(text, shift):
+        return [Token(c, i + shift, i + shift + 0.9) for i, c in enumerate(text)]
+
+    items = [characters("a b", 0), characters("a c", 0.05), characters("a b", 0.02)]
+    for rover in (CharROVER(), ISRIVote()):
+        assert HybridSelect(rover, select, 1)(items) == "a b"
+
+
+@pytest.mark.parametrize("select", [ROVER(), CharROVER(), IntervalVote(), DOVER(), MBRSelect])
+def test_a_choice_that_is_no_select_is_refused(select):
+    with pytest.raises(TypeError, match="^select must be a Select, got "):
+        HybridSelect(select=select)
 
 
 def test_fit_drops_the_blanks_that_the_vote_drops():

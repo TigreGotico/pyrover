@@ -25,8 +25,10 @@ class Token:
     end: float | None = None
     conf: float | None = None
     meta: Any = None   # excluded from eq and hash
+    own_times: bool = True   # excluded from eq, hash and repr
 ```
 
+- `own_times` is `False` when `start` and `end` are the times of a longer token that holds this one. `CharROVER` and `ISRIVote` set it on the characters of a word. `TimeCost` and `FrameROVER` take such a token as a token without times. A `normalizer` never removes the mark, also when it changes `start` or `end`. The rules for [output times](#output-times) do not read it, but a token that gets its times from such a token has the mark too. The joins of `SplitMergeROVER`, the mask of `Abstain` and the `Bin` of `ConfusionNetwork.from_hypothesis` do the same. A file does not hold the mark.
 - `value` is any hashable object except `None`. `Token(None)` raises `ValueError`.
 - A value must be equal to itself: `value == value` is true. NaN breaks this rule. The engine does not check the rule. A vote puts one NaN object in one candidate, but two NaN objects are two candidates. The edit counts and each `fit` compare with `==`, so they count a NaN as wrong against the same NaN. Give a missing value another marker, for example the string `"nan"`.
 - `conf` is `None` or a finite real number, by the same rule as a time (section 2.2). Another `conf` raises `ValueError`.
@@ -284,7 +286,7 @@ The sources are aligned to one word sequence, which a loop of alignment and vote
 | :--- | :--- |
 | `"given"` | caller order |
 | `"weight"` | weight descending; equal weights in caller order |
-| `"canonical"` | weight descending, then token count descending, then the tuple of `repr(value)` of the tokens ascending, then source name ascending, then the tuple of `repr((start, end, conf))` of the tokens ascending, then caller order |
+| `"canonical"` | weight descending, then token count descending, then the tuple of `repr(value)` of the tokens ascending, then source name ascending, then the tuple of `repr((start, end, conf))` of the tokens ascending, then the tuple of `own_times` of the tokens ascending (`False` first), then caller order |
 | `"centroid"` | summed `ZeroOne` edit distance to the other sources ascending, then the `"canonical"` chain |
 | a callable | `order(hypotheses) -> list[int]`, a permutation |
 

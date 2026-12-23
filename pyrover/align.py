@@ -369,7 +369,7 @@ def _canonical_key(i: int, hypotheses) -> tuple:
     h = hypotheses[i]
     values = tuple(repr(t.value) for t in h.tokens)
     marks = tuple(repr((t.start, t.end, t.conf)) for t in h.tokens)
-    return (-h.weight, -len(h.tokens), values, h.source, marks, i)
+    return (-h.weight, -len(h.tokens), values, h.source, marks, tuple(t.own_times for t in h.tokens), i)
 
 
 def _centroid_sums(hypotheses) -> list[int]:

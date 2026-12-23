@@ -5,7 +5,7 @@ import math
 from collections.abc import Hashable, Sequence
 from typing import NamedTuple
 
-from pyrover.costs import UntimedSource
+from pyrover.costs import UntimedSource, has_own_times
 from pyrover.selection import TIE, Select, Selection
 from pyrover.tokens import Hypothesis, Token, _is_number
 from pyrover.voting import _add
@@ -19,8 +19,6 @@ class _Arc(NamedTuple):
 
 class FrameROVER(Select):
     """The path through the words of all sources with the lowest frame word error (hoffmeister2006, Eq. 5 and 6)."""
-
-    reads_token_times = True
 
     def __init__(self, alpha: float = 0.05, frame: float = 0.02, **kwargs):
         if not (_is_number(alpha) and 0 <= alpha <= 1):
@@ -79,7 +77,7 @@ class FrameROVER(Select):
         for s, h in enumerate(sources):
             words, before, free = [], -math.inf, -math.inf  # free: the end frame of the word in front
             for i, t in enumerate(h.tokens):
-                if t.start is None or t.end is None:
+                if not has_own_times(t):
                     raise UntimedSource.at(s, i, t)
                 if t.end < t.start or t.start < before:
                     fault = "ends before it starts" if t.end < t.start else "starts before the token in front of it"

@@ -82,7 +82,7 @@ class ROVER:
         _check_total(sources)
         if self.normalizer is not None:
             sources = [
-                dataclasses.replace(h, tokens=tuple(self.normalizer(t) for t in h.tokens))
+                dataclasses.replace(h, tokens=tuple(_with_mark(t, self.normalizer(t)) for t in h.tokens))
                 for h in sources
             ]
         return sources
@@ -175,7 +175,7 @@ class ROVER:
             if not donors:
                 return (Token(win.key),), None, None
             donor = cells[donors[0]]
-            return _retime((Token(win.key),), donor[0].start, donor[-1].end), "time_borrowed", donors[0]
+            return _retime((Token(win.key),), *_span(donor)), "time_borrowed", donors[0]
         by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
         values = {s: tuple(t.value for t in cells[s]) for s in win.sources}
         forms: dict[tuple, list[int]] = {}
@@ -195,7 +195,7 @@ class ROVER:
         if not donors:
             return cells[supporters[0]], None, None
         donor = cells[donors[0]]
-        return _retime(cells[supporters[0]], donor[0].start, donor[-1].end), "time_borrowed", donors[0]
+        return _retime(cells[supporters[0]], *_span(donor)), "time_borrowed", donors[0]
 
     @staticmethod
     def _interpolate(decisions, span):
@@ -216,10 +216,11 @@ class ROVER:
             if (has_before and has_after) or (span is not None and (has_before or has_after)):
                 gap_start = with_tokens[i - 1].tokens[-1].end if has_before else span[0]
                 gap_end = with_tokens[j].tokens[0].start if has_after else span[1]
+                own = (not has_before or with_tokens[i - 1].tokens[-1].own_times) and (not has_after or with_tokens[j].tokens[0].own_times)
                 if gap_start <= gap_end:
                     bounds = _bounds(gap_start, gap_end, j - i)
                     for d, (start, end) in zip(with_tokens[i:j], zip(bounds, bounds[1:])):
-                        d.tokens = _retime(d.tokens, start, end)
+                        d.tokens = _retime(d.tokens, start, end, own)
                         d.flags.add("time_interpolated")
             i = j
 
@@ -245,11 +246,23 @@ def _bounds(start, end, k):
     return [start + (end - start) * i / k for i in range(k)] + [end]
 
 
-def _retime(tokens, start, end):
+def _span(tokens):
+    """(start, end, own_times) of timed tokens."""
+    return tokens[0].start, tokens[-1].end, all(t.own_times for t in tokens)
+
+
+def _with_mark(token, normalized):
+    """The normalized token. It keeps `own_times=False` of `token`, also with other times."""
+    if token.own_times:
+        return normalized
+    return dataclasses.replace(normalized, own_times=False)
+
+
+def _retime(tokens, start, end, own_times):
     """The tokens with their times replaced by equal parts of [start, end]."""
     bounds = _bounds(start, end, len(tokens))
     return tuple(
-        dataclasses.replace(t, start=bounds[i], end=bounds[i + 1]) for i, t in enumerate(tokens)
+        dataclasses.replace(t, start=bounds[i], end=bounds[i + 1], own_times=own_times) for i, t in enumerate(tokens)
     )
 
 

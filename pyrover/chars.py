@@ -38,14 +38,16 @@ class _CharacterEngine(ROVER):
 
     def _explode(self, hyp: Hypothesis) -> Hypothesis:
         """A hypothesis of words as a hypothesis of characters. A character has the confidence and the times of its word.
-        The space between two words has the confidence of the word before it, and the end of that word as start and end."""
+        The space between two words has the confidence of the word before it, and the end of that word as start and end.
+        No cost and no vote on times reads these times: `own_times` is False."""
         tokens: list[Token] = []
         for i, word in enumerate(hyp.tokens):
             conf = word.conf if self.word_conf else None
             if i:
                 before = hyp.tokens[i - 1]
-                tokens.append(Token(" ", before.end, before.end, before.conf if self.word_conf else None))
-            tokens.extend(Token(c, word.start, word.end, conf) for c in str(word.value))
+                tokens.append(Token(" ", before.end, before.end, before.conf if self.word_conf else None, own_times=before.end is None))
+            untimed = word.start is None and word.end is None
+            tokens.extend(Token(c, word.start, word.end, conf, own_times=untimed) for c in str(word.value))
         return dataclasses.replace(hyp, tokens=tuple(tokens))
 
 

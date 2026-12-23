@@ -13,16 +13,24 @@ import pytest
 from helpers import bench, close
 from pyrover import (
     Abstain,
+    Candidate,
     CharROVER,
     ConfidenceVoter,
+    ConfusionNetwork,
+    ConfusionNetworkCombination,
     FrequencyVoter,
     Hypothesis,
     ISRIVote,
     MemberGaps,
     Network,
+    POAligner,
     ProgressiveAligner,
     ROVER,
+    Slot,
+    SplitMergeROVER,
+    StarAligner,
     Step,
+    TimeCost,
     Token,
     TwoLevelROVER,
     ZeroOne,
@@ -389,6 +397,145 @@ def test_words_without_times_give_characters_without_times():
     assert [(t.value, t.start, t.end, t.conf) for t in source.tokens] == [
         ("a", None, None, None), ("b", None, None, None), (" ", None, None, None), ("c", None, None, None),
     ]
+
+
+TIMED_WORDS = [  # issue 111: the same text, with other times in each source
+    Hypothesis((Token("d", a, b), Token("b", c, d)))
+    for a, b, c, d in ((0.001, 0.108, 0.127, 0.231), (0.016, 0.103, 0.128, 0.233), (0.015, 0.110, 0.120, 0.225))
+]
+
+
+@pytest.mark.parametrize("engine", [CharROVER, ISRIVote])
+def test_a_cost_on_times_refuses_the_characters_of_a_word(engine):
+    message = r"^source \d, token 0 \('d'\) is a character with only the times of its word$"
+    rebuild = lambda t: Token(t.value, t.start, t.end)
+    for options in ({"cost": TimeCost()}, {"cost": TimeCost(), "normalizer": rebuild}, {"aligner": StarAligner(TimeCost())}, {"aligner": POAligner(TimeCost())}):
+        with pytest.raises(ValueError, match=message):
+            engine(**options)(TIMED_WORDS)
+
+
+@pytest.mark.parametrize("engine", [CharROVER, ISRIVote])
+def test_untimed_is_the_cost_of_the_characters_of_a_word(engine):
+    result = engine(cost=TimeCost(untimed=1.0)).combine(TIMED_WORDS)
+    assert result.text == "d b"
+    assert [(t.start, t.end) for t in result.tokens] == [(0.001, 0.108), (0.108, 0.108), (0.127, 0.231)]
+
+
+def test_a_cost_on_times_takes_characters_with_their_own_times():
+    sources = [[Token("d", 0.0, 0.1), Token(" ", 0.1, 0.2), Token("b", 0.2, 0.3)], [Token("d", 0.01, 0.11), Token(" ", 0.11, 0.19), Token("b", 0.19, 0.3)]]
+    assert CharROVER(cost=TimeCost())(sources) == "d b"
+
+
+OWN_TIMES = [Token("d", 0.0, 0.1), Token(" ", 0.1, 0.2), Token("b", 0.2, 0.3)]
+
+
+@pytest.mark.parametrize("sources, source", [([TIMED_WORDS[0], OWN_TIMES], 0), ([OWN_TIMES, TIMED_WORDS[0]], 1)])
+def test_a_cost_on_times_refuses_one_source_of_words(sources, source):
+    with pytest.raises(ValueError, match=rf"^source {source}, token 0 \('d'\) is a character with only the times of its word$"):
+        CharROVER(cost=TimeCost())(sources)
+
+
+def test_each_move_of_the_cost_on_times_reads_the_mark():
+    marked, own = Token("d", 1.0, 3.0, own_times=False), Token("d", 1.0, 3.0)
+    net = Network([Hypothesis((marked,)), Hypothesis((own,))], default_key)
+    net.seed(0)
+    slot = net.slots[0]
+    cost = TimeCost(untimed=7.0)
+    assert (cost.insert(marked, net), cost.insert(own, net)) == (7.0, 2.0)
+    assert (cost.match((marked,), slot, net), cost.match((own,), slot, net)) == (0.0, 0.0)  # 7 times the ZeroOne cost of an equal word
+    assert cost.match((Token("e", 1.0, 3.0, own_times=False),), slot, net) == cost.match((Token("e", 1.0, 3.0),), slot, net) == 7.0
+    assert cost.delete(slot, net) == 7.0
+    net = Network([Hypothesis((own,)), Hypothesis((marked,))], default_key)
+    net.seed(0)
+    assert cost.match((Token("e", 1.0, 3.0, own_times=False),), net.slots[0], net) == 7.0
+    assert cost.match((Token("e", 1.0, 3.0),), net.slots[0], net) == cost.mismatch
+    assert cost.delete(net.slots[0], net) == 2.0
+    with pytest.raises(ValueError, match="'d' has no times"):
+        TimeCost().insert(marked, net)
+
+
+@pytest.mark.parametrize("order", ["canonical", "centroid"])
+def test_a_merge_order_reads_the_mark(order):
+    words = Hypothesis((Token("d", 1.0, 2.0),))
+    characters = Hypothesis.of([Token("d", 1.0, 2.0)])
+    for sources in ([words, list(characters.tokens)], [list(characters.tokens), words]):
+        assert [t.own_times for t in CharROVER(order=order).combine(sources).tokens] == [False]
+
+
+def _marks(tokens):
+    return [(t.value, t.start, t.end, t.own_times) for t in tokens]
+
+
+ONE_A, ONE_B = Hypothesis((Token("a", 1.0, 2.0),)), Hypothesis((Token("b", 1.0, 2.0),))
+CHARACTERS = [Token("a", 1.0, 2.0, own_times=False), Token("b", 1.0, 2.0, own_times=False)]
+
+
+def test_a_mask_with_the_times_of_a_word_keeps_the_mark():
+    assert _marks(CharROVER(policies=[Abstain(mask="?")]).combine([ONE_A, ONE_B]).tokens) == [("?", 1.0, 2.0, False)]
+
+
+def test_a_token_that_borrows_the_times_of_a_word_keeps_the_mark():
+    assert _marks(CharROVER().combine([["a"], ["a"], ONE_B]).tokens) == [("a", 1.0, 2.0, False)]
+    unproposed, *_ = ROVER._output_tokens(Candidate("z", 0.0, ()), Slot({0: (0,)}), CharROVER().align([ONE_A]))
+    assert _marks(unproposed) == [("z", 1.0, 2.0, False)]
+
+
+def test_a_confusion_network_keeps_the_mark():
+    tokens = ConfusionNetworkCombination().combine([CHARACTERS]).tokens
+    assert _marks(tokens) == [("a", 1.0, 2.0, False), ("b", 1.0, 2.0, False)]
+
+
+def test_a_cost_on_times_refuses_a_confusion_network_of_characters():
+    network = ConfusionNetwork.from_hypothesis(Hypothesis(tuple(CHARACTERS))).to_hypothesis()
+    with pytest.raises(ValueError, match="is a character with only the times of its word$"):
+        ROVER(cost=TimeCost())([network, network])
+
+
+def test_a_join_and_a_split_keep_the_mark():
+    assert _marks(SplitMergeROVER().combine([CHARACTERS, ["ab"], ["ab"]]).tokens) == [("ab", 1.0, 2.0, False)]
+    split = SplitMergeROVER().combine([CHARACTERS, ["a", "b"], ["ab"]]).tokens
+    assert _marks(split) == [("a", 1.0, 2.0, False), ("b", 1.0, 2.0, False)]
+    canonical = SplitMergeROVER(convention={"a": "x y"}).combine([CHARACTERS[:1]]).tokens
+    assert _marks(canonical) == [("x", 1.0, 1.5, False), ("y", 1.5, 2.0, False)]
+
+
+def _offset(token):
+    return Token(token.value, token.start + 0.5, token.end + 0.5)
+
+
+def _round(token):
+    return Token(token.value, round(token.start, 2), round(token.end, 2))
+
+
+@pytest.mark.parametrize("normalizer", [_offset, _round])
+@pytest.mark.parametrize("engine", [CharROVER, ISRIVote])
+def test_a_normalizer_that_changes_the_times_keeps_the_mark(engine, normalizer):
+    with pytest.raises(ValueError, match=r"token 0 \('d'\) is a character with only the times of its word$"):
+        engine(cost=TimeCost(), normalizer=normalizer)(TIMED_WORDS)
+    (source,) = engine(normalizer=_offset).align([ONE_A]).sources
+    assert _marks(source.tokens) == [("a", 1.5, 2.5, False)]
+
+
+def test_a_time_next_to_a_marked_time_keeps_the_mark():
+    marked = [Token("a", 0.0, 1.0, own_times=False), Token("b"), Token("c", 2.0, 3.0)]
+    assert _marks(CharROVER().combine([marked]).tokens) == [("a", 0.0, 1.0, False), ("b", 1.0, 2.0, False), ("c", 2.0, 3.0, True)]
+    before_marked = [Token("a", 0.0, 1.0), Token("b"), Token("c", 2.0, 3.0, own_times=False)]
+    assert _marks(CharROVER().combine([before_marked]).tokens) == [("a", 0.0, 1.0, True), ("b", 1.0, 2.0, False), ("c", 2.0, 3.0, False)]
+    own = [Token("a", 0.0, 1.0), *marked[1:]]
+    assert _marks(CharROVER().combine([own]).tokens) == [("a", 0.0, 1.0, True), ("b", 1.0, 2.0, True), ("c", 2.0, 3.0, True)]
+
+
+def test_a_mask_and_a_borrowed_token_of_own_times_have_no_mark():
+    own = [[Token("a", 1.0, 2.0)], [Token("b", 1.5, 2.5)]]
+    assert _marks(CharROVER(policies=[Abstain(mask="?")]).combine(own).tokens) == [("?", 1.0, 2.5, True)]
+    assert _marks(CharROVER().combine([["a"], ["a"], own[1]]).tokens) == [("a", 1.5, 2.5, True)]
+
+
+def test_the_mark_of_a_character_of_a_word_is_in_no_comparison():
+    (marked, plain) = CharROVER().align([TIMED_WORDS[0], [Token("d", 0.001, 0.108)]]).sources
+    assert marked.tokens[0] == plain.tokens[0] == Token("d", 0.001, 0.108)
+    assert repr(marked.tokens[0]) == repr(plain.tokens[0]) and hash(marked.tokens[0]) == hash(plain.tokens[0])
+    assert (marked.tokens[0].own_times, plain.tokens[0].own_times) == (False, True)
 
 
 def test_a_string_is_split_into_characters_and_a_word_list_is_exploded_too():

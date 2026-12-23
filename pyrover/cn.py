@@ -25,9 +25,10 @@ class Bin:
     entries: tuple[tuple[Hashable, float], ...]
     start: float | None = None
     end: float | None = None
+    own_times: bool = field(default=True, compare=False, hash=False, repr=False)  # as in Token
     _posterior: dict = field(compare=False, hash=False, repr=False)
 
-    def __init__(self, posteriors, start=None, end=None, *, normalize: bool = False):
+    def __init__(self, posteriors, start=None, end=None, *, normalize: bool = False, own_times: bool = True):
         pairs = list(posteriors.items() if isinstance(posteriors, Mapping) else posteriors)
         if not pairs:
             raise ValueError("a Bin needs at least one entry")
@@ -60,6 +61,7 @@ class Bin:
         object.__setattr__(self, "entries", entries)
         object.__setattr__(self, "start", start)
         object.__setattr__(self, "end", end)
+        object.__setattr__(self, "own_times", own_times)
         object.__setattr__(self, "_posterior", dict(entries))
 
     def posterior(self, value: Hashable) -> float:
@@ -90,12 +92,12 @@ class ConfusionNetwork:
     @classmethod
     def from_hypothesis(cls, hypothesis: Hypothesis) -> ConfusionNetwork:
         """One bin `{value: 1.0}` for each token, with the times of the token."""
-        bins = tuple(Bin({t.value: 1.0}, t.start, t.end) for t in hypothesis.tokens)
+        bins = tuple(Bin({t.value: 1.0}, t.start, t.end, own_times=t.own_times) for t in hypothesis.tokens)
         return cls(bins, hypothesis.source, hypothesis.weight)
 
     def to_hypothesis(self) -> Hypothesis:
         """The alignment input: the value of each token is the `Bin`."""
-        tokens = tuple(Token(b, b.start, b.end) for b in self.bins)
+        tokens = tuple(Token(b, b.start, b.end, own_times=b.own_times) for b in self.bins)
         return Hypothesis(tokens, self.source, self.weight)
 
 
@@ -245,7 +247,7 @@ class ConfusionNetworkCombination(ROVER):
         if best is None:
             return (Token(win.key, conf=win.score),), None, None
         _, source, b = best
-        return (Token(win.key, b.start, b.end, conf=win.score),), None, source
+        return (Token(win.key, b.start, b.end, conf=win.score, own_times=b.own_times),), None, source
 
 
 class MaxPosteriorCombination(ConfusionNetworkCombination):

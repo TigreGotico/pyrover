@@ -144,6 +144,7 @@ def _join_tokens(value: str, run: Sequence[Token], form: str, tabled: bool = Fal
         run[0].start if timed else None,
         run[-1].end if timed else None,
         conf,
+        own_times=all(t.own_times for t in run),
         form=form,
         parts=tuple(run),
         tabled=tabled,
@@ -253,7 +254,7 @@ def is_tabled(tokens: Sequence[Token]) -> bool:
 
 
 def _plain(token: Token) -> Token:
-    return Token(token.value, token.start, token.end, token.conf, token.meta) if _is_joined(token) else token
+    return Token(token.value, token.start, token.end, token.conf, token.meta, token.own_times) if _is_joined(token) else token
 
 
 def _spell(token: Token, words: list[str]) -> tuple[Token, ...]:
@@ -270,6 +271,7 @@ def _spell(token: Token, words: list[str]) -> tuple[Token, ...]:
             token.start + step * k if timed else None,
             (token.start + step * (k + 1) if k + 1 < n else token.end) if timed else None,
             token.conf,
+            own_times=token.own_times,
         )
         for k, w in enumerate(words)
     )

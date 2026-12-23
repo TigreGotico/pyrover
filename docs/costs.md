@@ -170,7 +170,7 @@ When each slot of network A is the set of parallel arcs between two nodes, and n
 | `None` (default) | `ValueError` that names the source, the token index and the value, for example `source 1, token 1 ('zeta') has no times` |
 | a number `s` of 0 or more | The cost is `s` times the `ZeroOne` cost of the move: 0 or 1 for a match, 1 for an insertion, 0 or 1 for a deletion |
 
-A slot has no times when none of its non-null cells has times. A source without times raises in the first alignment that has it. The text that `ROVER` splits into words has no times, so `TimeROVER` needs `Hypothesis` objects with timed tokens, or `untimed`.
+A slot has no times when none of its non-null cells has times. A source without times raises in the first alignment that has it. The text that `ROVER` splits into words has no times, so `TimeROVER` needs `Hypothesis` objects with timed tokens, or `untimed`. A character that `CharROVER` or `ISRIVote` makes from a word has only [the times of the word](algorithms/CharROVER.md#times), so it counts as a token without times.
 
 ### Anchors are off
 

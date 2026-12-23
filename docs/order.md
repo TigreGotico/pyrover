@@ -8,7 +8,7 @@ Progressive alignment depends on the merge order. A merge order that comes from 
 | :--- | :--- |
 | `"given"` | caller order. The default |
 | `"weight"` | weight descending, then caller order |
-| `"canonical"` | weight descending, token count descending, the tuple of `repr(value)` of the tokens ascending, source name ascending, the tuple of `repr((start, end, conf))` of the tokens ascending, then caller order |
+| `"canonical"` | weight descending, token count descending, the tuple of `repr(value)` of the tokens ascending, source name ascending, the tuple of `repr((start, end, conf))` of the tokens ascending, the tuple of `own_times` of the tokens ascending (`False` first), then caller order |
 | `"centroid"` | summed edit distance to all other sources ascending, then the `"canonical"` chain |
 
 The edit distance of `"centroid"` is the number of substitutions, deletions and insertions of `edit_counts` on the token values. A source with a small sum is close to all other sources, so it seeds the network. `repr` gives a string order, so `10` comes before `9`.

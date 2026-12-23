@@ -18,6 +18,12 @@ A `Hypothesis` of word tokens becomes a `Hypothesis` of character tokens. The so
 
 The string form of the word value gives the characters.
 
+### Times
+
+The `start` and `end` of a character of a word are those of the word. They are not the times of the character, so `Token.own_times` is `False`, and a cost or a vote on times does not read them. A `normalizer` that changes the times does not make them the times of the character. An output token with times from such a character has `own_times=False` too. This includes a borrowed or an interpolated time and the mask of `Abstain`. A file does not hold this mark: do not read the characters back from a file for a cost on times. `CharROVER(cost=TimeCost())` raises `ValueError` for a `Hypothesis` of timed words, for example `source 1, token 0 ('d') is a character with only the times of its word`. `TimeCost(untimed=s)` takes these characters as tokens without times. The same holds for `ISRIVote`, and for `FrameROVER` in a [HybridSelect](HybridSelect.md).
+
+A source that is a list of `Token` objects gives the characters with their own times, and `TimeCost` reads them.
+
 ## Vote
 
 The aligner builds a network of characters. Each slot votes alone, as in [ROVER](ROVER.md). With `order="centroid"`, the method is close to the pivot method of Wemhoener et al. (2013). It is not the same. Their method aligns each text with one pivot text (a centre-star alignment). The aligner of pyrover merges the sources one by one into the network (a progressive alignment).

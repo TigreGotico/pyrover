@@ -19,10 +19,12 @@ With the vote: `index` is `None`, `hypothesis` holds the tokens of the result, `
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` and `MaxPosteriorCombination` raise `TypeError`, because their sources are bins. `FrameROVER`, the `Select` classes and the interval classes raise it too, because they give no network. `WPDVWordROVER` raises it, because its `combine` needs the words. |
-| `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. `CharVote`, `WeightedCharVote` and a `HybridSelect` with a `CharROVER` or an `ISRIVote` raise it too, because their output is characters and not words. With a `CharROVER` or an `ISRIVote` as `rover`, a `FrameROVER` and a `HybridSelect` with a `FrameROVER` or a `TimeROVER` raise it: they read the times of each token, and all characters of a word have the times of the word. |
+| `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. `CharVote`, `WeightedCharVote` and a `HybridSelect` with a `CharROVER` or an `ISRIVote` raise it too, because their output is characters and not words. An object that is not a `Select`, for example a `ROVER`, raises it too. |
 | `min_agreement` | 0.5 | From 0 to 1. Another value raises `ValueError`. |
 
 `combine(hyps, weights=None)` gives its input to `rover`. `select` gets the sources of that vote (`result.network.sources`), with their weights and normalized tokens. For `SplitMergeROVER`, these are the tokens before its joins, so the choice is a source as it was written. For `ConsensusMT` and `MultiSkeletonMT`, these are the sources before the class moves their words, with the weights of the caller. `result.network.sources` holds the moved words, which can be a text that no source wrote. With `NBestROVER`, these are the hypotheses of all lists with their posterior weights. Weights or a normalizer that you give to `select` itself apply on top. `MajoritySelect` gives each source one vote, whatever its weight: use `WeightedSumSelect` to keep the weights. `index` is an index into `sources`: a source that `rover` dropped is not there.
+
+With a `CharROVER` or an `ISRIVote` as `rover`, a choice that reads times needs characters with their own times. Such a choice is `FrameROVER`, or a `HybridSelect` with `TimeROVER` or `TimeCost`. Give each source as a list of character tokens. The characters of a word have only [the times of the word](CharROVER.md#times), and `combine` raises `ValueError` when it comes to the choice.
 
 ## Example
 

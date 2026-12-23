@@ -51,6 +51,7 @@ class Token:
     end: float | None = None
     conf: float | None = None
     meta: Any = field(default=None, compare=False, hash=False)
+    own_times: bool = field(default=True, compare=False, hash=False, repr=False)  # False: a character with the times of its word
 
     def __post_init__(self):
         if self.value is None:
