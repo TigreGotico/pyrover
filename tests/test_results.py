@@ -19,6 +19,7 @@ sys.path[:0] = [str(ROOT / "bench"), str(ROOT / "docs" / "img")]
 
 import aligners  # noqa: E402
 import cnc  # noqa: E402
+import frames  # noqa: E402
 import fuzz  # noqa: E402
 import g2p  # noqa: E402
 import irover  # noqa: E402
@@ -29,6 +30,8 @@ import report_public  # noqa: E402
 import results  # noqa: E402
 from helpers import close  # noqa: E402
 from plot_results import FIGURES  # noqa: E402
+
+from pyrover import FrameROVER  # noqa: E402
 
 DOCS = ROOT / "docs"
 ALGORITHMS = "algorithms/"
@@ -41,6 +44,7 @@ PAGES = {
     "cnc": {"*": [ALGORITHMS + "ConfusionNetworkCombination"]},
     "consensus_mt": {"*": [ALGORITHMS + "ConsensusMT"]},
     "dover": {"DOVER": [ALGORITHMS + "DOVER"], "DOVERLap": [ALGORITHMS + "DOVERLap"]},
+    "frames": {"*": [ALGORITHMS + "FrameROVER"]},
     "g2p": {"*": ["domains/g2p"]},
     "irover": {"*": [ALGORITHMS + "IROVER"]},
     "iterative": {"*": [ALGORITHMS + "IterativeROVER"]},
@@ -249,6 +253,45 @@ def test_the_text_about_the_two_ranks_of_doverlap():
 def test_a_half_goes_away_from_0():
     # 1 / 2000 = 0.0005 and 835 / 2000 = 0.4175 are halves, 834 / 2000 = 0.417 is not
     assert [llm.decimals(n, 2000) for n in (1, -1, 835, 834, 2000, 0)] == ["0.001", "-0.001", "0.418", "0.417", "1.000", "0.000"]
+
+
+def test_the_first_cases_of_the_frame_vote():
+    for draw, rows in results.load("frames").items():
+        assert [(x["sources"], x["median"], x["noise"]) for x in rows] == [
+            (s, m, n) for s in frames.SOURCES for m in frames.MEDIANS for n in frames.NOISE]
+        for x in rows:
+            assert {len(errors) for errors in x["errors"].values()} == {frames.CASES}
+            found = frames.cell(draw, x["sources"], x["median"], x["noise"], cases=2)
+            assert found["errors"] == {name: errors[:2] for name, errors in x["errors"].items()}
+
+
+def test_the_intervals_of_the_frame_vote_follow_from_the_errors():
+    for x in results.load("frames")["evaluation"]:
+        assert close(frames.intervals(x), x["against"])
+
+
+def test_the_default_frame_is_the_best_of_the_development_draw():
+    assert FrameROVER().frame == frames.best_frame(results.load("frames")["development"])
+
+
+def test_the_text_about_the_frame_vote():
+    data, text = results.load("frames"), page(ALGORITHMS + "FrameROVER")
+    rows = {(x["median"], x["noise"]): x["against"] for x in data["evaluation"] if x["sources"] == 3}
+    below, above = ({frame: {k for k, x in rows.items() if side(x[frame])} for frame in frames.FRAMES}
+                    for side in (lambda d: d["high"] < 0, lambda d: d["low"] > 0))
+    counts = len(below["0.02"]), len(rows), len(rows) - len(below["0.02"]) - len(above["0.02"]), len(above["0.02"])
+    assert "the interval is below 0 in {} of the {} rows, holds 0 in {} rows, and is above 0 in {} rows.".format(*counts) in text
+    assert {k for k in rows if k[1] <= 0.02} - below["0.05"] == {(0.11, 0.02)} and "below 0 in 8 of 9 rows. The exception is 110 ms with 20 ms of noise" in text
+    assert not any(noise == 0.05 for keys in below.values() for _, noise in keys)
+    assert not any(noise <= 0.01 for _, noise in above["0.02"]) and above["0.02"] == {(m, 0.05) for m in frames.MEDIANS} | {(0.11, 0.02)}
+    alone = [min(means, key=means.get) for means in (frames.mean_wer(data["development"], (s,)) for s in (3, 2))]
+    assert "the 3 sources alone would give {}, and the 2 sources alone would give {}.".format(*alone) in text
+    means = frames.mean_wer(data["development"])
+    assert f"The mean of 0.02 is {means['0.05'] - means['0.02']:.2f} points below the mean of 0.05" in text
+    same = frames.mean_wer(data["development"], (2,))
+    assert f"grows with the frame, from {same['0.01']:.2f} % at 0.01 s to {same['0.1']:.2f} % at 0.1 s" in text and list(same.values()) == sorted(same.values())
+    exact = next(x for x in data["evaluation"] if (x["sources"], x["median"], x["noise"]) == (3, 0.11, 0.0))
+    assert f"`frame=0.1` has a WER of {frames.wer(exact, '0.1'):.2f} %, and `frame=0.05` has {frames.wer(exact, '0.05'):.2f} %" in text
 
 
 def test_the_first_cases_of_the_refinement():

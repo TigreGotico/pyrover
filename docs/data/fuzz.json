@@ -6,16 +6,18 @@
   21,
   29,
   34,
+  45,
   49,
   64,
   73,
   80,
   89,
+  90,
   91,
   102,
   103,
+  107,
   118,
-  138,
   153,
   155,
   163,
@@ -23,7 +25,7 @@
   177,
   194,
   195,
-  200,
+  196,
   219,
   221,
   225,
@@ -38,75 +40,79 @@
  ],
  "engines": {
   "AvgConfidenceROVER": [
-   1553,
-   158
+   1490,
+   152
   ],
   "BayesROVER(fit)": [
    497,
    0
   ],
   "CharROVER": [
-   1521,
+   1447,
    0
   ],
   "ConfidenceSelect": [
-   1640,
-   336
+   1572,
+   324
   ],
   "ConfusionNetworkCombination": [
-   1578,
+   1502,
    0
   ],
   "ConsensusMT": [
-   1532,
+   1468,
    0
   ],
   "CrowdKitROVER": [
-   1644,
+   1579,
    0
   ],
+  "FrameROVER": [
+   1532,
+   359
+  ],
   "HybridSelect": [
-   1602,
-   127
+   1548,
+   124
   ],
   "IROVER(fit)": [
    497,
    173
   ],
   "ISRIVote": [
-   1630,
+   1546,
    0
   ],
   "IterativeROVER": [
-   1607,
+   1501,
    0
   ],
   "LVROVER": [
-   1558,
+   1582,
    0
   ],
   "LabelROVER": [
-   1655,
-   560
+   1551,
+   550
   ],
   "MBRSelect": [
-   1628,
-   124
+   1543,
+   131
   ],
   "MajoritySelect": [
-   1616,
-   137
+   1534,
+   129
   ],
   "MajoritySelect[aggregate=mean]": [
    2564,
    230
   ],
   "MaxConfidenceROVER": [
-   1608,
-   171
+   1550,
+   164
   ],
   "MinRiskROVER": [
-   1615,
+   1487,
    0
   ],
   "MinRiskROVER+Abstain": [
@@ -450,7 +456,7 @@
    0
   ],
   "POAROVER": [
-   1555,
+   1557,
    0
   ],
   "POAROVER[cost=char]": [
@@ -470,7 +476,7 @@
    197
   ],
   "ROVER": [
-   1629,
+   1491,
    0
   ],
   "ROVER+Abstain": [
@@ -890,15 +896,15 @@
    0
   ],
   "SCTKROVER": [
-   1551,
+   1484,
    0
   ],
   "SplitMergeROVER": [
-   1568,
+   1462,
    0
   ],
   "StarROVER": [
-   1539,
+   1516,
    0
   ],
   "TagPairROVER(fit)": [
@@ -910,15 +916,15 @@
    171
   ],
   "TimeROVER": [
-   1583,
-   178
+   1494,
+   163
   ],
   "TotPrecisionROVER(fit)": [
    518,
    186
   ],
   "TwoLevelROVER": [
-   1544,
+   1520,
    0
   ],
   "TwoLevelROVER[align=aligned,contested=no_majority]": [
@@ -955,8 +961,8 @@
   ]
  },
  "status": {
-  "ok": 90376,
-  "refused": 9624
+  "ok": 90071,
+  "refused": 9929
  },
  "permutation_failures": 0,
  "hash_cases": 1000,

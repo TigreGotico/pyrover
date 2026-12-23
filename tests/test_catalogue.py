@@ -22,6 +22,7 @@ EXPECTED = {
     "SplitMergeROVER": "original",
     "LVROVER": "stuner2017",
     "ConfusionNetworkCombination": "hoffmeister2006",
+    "FrameROVER": "hoffmeister2006",
     "NBestROVER": "stolcke2000",
     "LMROVER": "schwenk2000",
     "BayesROVER": "original",

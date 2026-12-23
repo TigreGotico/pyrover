@@ -390,7 +390,7 @@ MajoritySelect               wang2022
 HybridSelect                 original
 ```
 
-For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error. The list drops `CharROVER` and `ISRIVote`: their output holds the space between two words as a token, and a CTM record cannot hold white space. A class is accepted for `ctm` only when its output can be written as a CTM.
+For `ctm`, the list adds `AvgConfidenceROVER`, `MaxConfidenceROVER`, `TimeROVER`, `FrameROVER` and `ConfidenceSelect`. They need a confidence on each token, or times. A CTM file with no confidence column makes the confidence classes fail with an error. The list drops `CharROVER` and `ISRIVote`: their output holds the space between two words as a token, and a CTM record cannot hold white space. A class is accepted for `ctm` only when its output can be written as a CTM.
 
 ```text
 $ pyrover classes --format ctm
@@ -407,6 +407,7 @@ CrowdKitROVER                pavlichenko2021
 SplitMergeROVER              original
 LVROVER                      stuner2017
 ConfusionNetworkCombination  hoffmeister2006
+FrameROVER                   hoffmeister2006
 LabelROVER                   vanhalteren2001
 TwoLevelROVER                correia2022
 ConsensusMT                  rosti2007
@@ -423,7 +424,7 @@ HybridSelect                 original
 | Class | Reason |
 | :--- | :--- |
 | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | confidence: the input has no confidence on a token |
-| `TimeROVER` | times: the input has no times on a token |
+| `TimeROVER`, `FrameROVER` | times: the input has no times on a token |
 | `WeightedROVER` | argument: `weights` |
 | `LMROVER` | argument: `lm` |
 | `ClassAwareROVER` | argument: `classes` |

@@ -100,12 +100,12 @@ def anchor_refusal(hyps, spec, error):
 # The condition gets the sources, the spec and the error.
 REFUSALS = [
     (r"(Avg|Max)ConfidenceROVER|ConfidenceSelect", r"conf", lambda h, spec, e: _any_missing(h, "conf")),
-    (r"TimeROVER", r"has no times", lambda h, spec, e: _any_missing(h, "start") or _any_missing(h, "end")),
+    (r"TimeROVER|FrameROVER", r"has no times", lambda h, spec, e: _any_missing(h, "start") or _any_missing(h, "end")),
     (r"(Label|TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV)ROVER", r"token count", lambda h, spec, e: _unequal(h)),
     (r"(TotPrecision|TagPrecision|PrecisionRecall|TagPair|WPDV)ROVER", r"tokens, the reference has", lambda h, spec, e: train_unequal(spec, len(h))),
     (r"positional", r"token count|same|equal", lambda h, spec, e: _unequal(h)),
     (r"IROVER\(fit\)", r"no slot with disagreement", lambda h, spec, e: not trained_disagreement(spec, len(h))),
-    (r"Select", r"no source to choose from", lambda h, spec, e: not h),
+    (r"Select|FrameROVER", r"no source to choose from", lambda h, spec, e: not h),
     (r"policy", r"anchor ", anchor_refusal),
 ]
 
@@ -145,7 +145,7 @@ def generate(rng):
     if spec[0] == "class" and spec[1] in NEEDS_CONF and rng.random() < 0.8:
         conf_mode = "all"
     half_timed = True
-    if spec[0] == "class" and spec[1] == "TimeROVER" and rng.random() < 0.8:
+    if spec[0] == "class" and spec[1] in ("TimeROVER", "FrameROVER") and rng.random() < 0.8:
         timed_mode, half_timed = "all", False
     base_n = rng.randint(0, 40)
     base = [rng.choice(vocab) for _ in range(base_n)]

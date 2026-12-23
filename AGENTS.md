@@ -16,6 +16,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/cn.py`, `pyrover/nbest.py`, `pyrover/lm.py` | Confusion networks, N-best lists, language models |
 | `pyrover/reliability.py`, `pyrover/naive_bayes.py`, `pyrover/irover.py` | Classes that learn from many items |
 | `pyrover/labels.py`, `pyrover/stacked.py` | Label sequences |
+| `pyrover/frames.py` | `FrameROVER`: the vote on time frames, with no alignment |
 | `pyrover/chars.py`, `pyrover/mt.py` | Characters; translations and `ter` |
 | `pyrover/intervals.py` | `Interval`, `Labelling`, `IntervalVote`, `DOVER`, `DOVERLap`, `interval_error` |
 | `pyrover/selection.py`, `pyrover/oracle.py` | The `Select` classes, `OracleROVER` |

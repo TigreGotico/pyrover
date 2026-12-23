@@ -60,7 +60,7 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 
 PLAIN = {
     "AvgConfidenceROVER", "CharROVER", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
-    "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
+    "FrameROVER", "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
     "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
 }
 FITTED = {
@@ -147,6 +147,8 @@ def test_decreasing_output_times_of_equal_sources_are_a_violation():
         (("class", "LabelROVER"), ["a b", "a"]),
         (("rover", "given", "positional", 2), ["a b", "a"]),
         (("class", "MBRSelect"), []),
+        (("class", "FrameROVER"), []),
+        (("class", "FrameROVER"), ["a b"]),
         (("class", "AvgConfidenceROVER"), ["a b"]),
     ],
 )
@@ -207,7 +209,7 @@ def test_fit_classes_run_and_reach_unproposed_winners():
 
 def test_classes_that_need_confidences_and_times_mostly_run():
     rng = random.Random(4)
-    counts = {"TimeROVER": [0, 0], "AvgConfidenceROVER": [0, 0], "ConfidenceSelect": [0, 0]}
+    counts = {"TimeROVER": [0, 0], "FrameROVER": [0, 0], "AvgConfidenceROVER": [0, 0], "ConfidenceSelect": [0, 0]}
     for _ in range(6000):
         kind, hyps, engine = fuzz.generate(random.Random(rng.randrange(2**62)))
         if engine[0] == "class" and engine[1] in counts:

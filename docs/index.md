@@ -96,6 +96,7 @@ The rows are in reading order.
 | [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md) | Vote share and maximum confidence |
 | [SCTKROVER](algorithms/SCTKROVER.md) | The methods of the SCTK `rover` program |
 | [TimeROVER](algorithms/TimeROVER.md) | Alignment by word times, as in `rover -T` |
+| [FrameROVER](algorithms/FrameROVER.md) | No alignment: the cheapest path through the timed words of all sources, by the vote in each time frame |
 | [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) | Alignment of confusion networks and a vote on the summed posteriors |
 | [NBestROVER](algorithms/NBestROVER.md) | All hypotheses of N-best lists vote, with posterior weights |
 | [LMROVER](algorithms/LMROVER.md) | An n-gram model chooses among the tied words, and the ARPA format |

@@ -33,6 +33,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`AcousticROVER`](algorithms/AcousticROVER.md) | Mixes the vote share with an outside score of each candidate |
 | [`LMROVER`](algorithms/LMROVER.md) | Chooses among the tied words with an n-gram model. Other modes let it choose among all words |
 | [`NBestROVER`](algorithms/NBestROVER.md) | All hypotheses of the N-best lists vote, with posterior weights |
+| [`FrameROVER`](algorithms/FrameROVER.md) | The path through the timed words of all sources with the lowest frame word error. Returns a `Selection`, because it has no slots |
 | [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | Aligns confusion networks and adds the posteriors of each word |
 | [`CharROVER`](algorithms/CharROVER.md) | Votes on characters |
 | [`ISRIVote`](algorithms/ISRIVote.md) | The region vote of the ISRI `vote` program |
@@ -95,7 +96,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`RASA`](algorithms/RASA.md) | The source closest to the mean embedding, weighted by a reliability of each source learned without references |
 | [`HybridSelect`](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else the choice of a `Select` |
 | [`Select`](algorithms/HybridSelect.md) | The base class. A subclass implements `scores` |
-| [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source |
+| [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source. The index is `None` when a vote made the output, as in `HybridSelect` and `FrameROVER` |
 
 ## Read and write files
 

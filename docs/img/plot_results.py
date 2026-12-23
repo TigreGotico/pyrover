@@ -760,6 +760,18 @@ def costs_wer():
         "With random substitutions, CharCost has a higher WER than ZeroOne, and with one-letter substitutions a lower one. No 95 % interval holds 0.")
 
 
+def frames():
+    rows = [x for x in load("frames")["evaluation"] if x["sources"] == 3]
+    panels = [panel(f"words of {1000 * m:.0f} ms (median)", "intervals", f"WER of FrameROVER minus ROVER, {POINTS}", {
+        f"frame {f} s": {f"{1000 * x['noise']:.0f} ms": points(x["against"][f], 100) for x in rows if x["median"] == m} for f in rows[0]["against"]})
+        for m in dict.fromkeys(x["median"] for x in rows)]
+    assert not any(row["50 ms"][2] < 0 for p in panels for row in p["series"].values())
+    better = [v[2] < 0 for p in panels for label, v in p["series"]["frame 0.02 s"].items() if label != "50 ms"]
+    return {"columns": 3, "sharey": True, "panels": panels, "note": f"The y axis is the noise of the word boundaries. {OWN_X}"}, (10, 4), (
+        f"With the default frame of 0.02 s and a noise of 20 ms or less, the 95 % interval of FrameROVER minus ROVER is below 0 in {sum(better)} of {len(better)} cells. "
+        "With a noise of 50 ms, no interval is below 0.")
+
+
 def _exact(excess: list[float]) -> float:
     return 100 * sum(e <= 0 for e in excess) / len(excess)
 
@@ -798,7 +810,7 @@ FIGURES = {f.__name__.replace("_", "-"): f for f in (
     aligners_mixed, aligners_substitutions, cnc_cases, cnc_wer, iterative, g2p, llm, ocr_mean, ocr_seeds, fuzz, chars,
     consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked,
     irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
-    agreement, agreement_benchmark, costs_wer, anchors_costs, anchors_size, anchors_limits)}
+    agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits)}
 
 
 if __name__ == "__main__":

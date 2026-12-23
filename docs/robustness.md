@@ -26,16 +26,16 @@ A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts i
 | Engine | Input | Message |
 | :--- | :--- | :--- |
 | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | a token without `conf` | missing confidence |
-| `TimeROVER` | a token without times | no times |
+| `TimeROVER`, `FrameROVER` | a token without times | no times |
 | `LabelROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER`, positional aligner | sources with unequal token counts | token count |
 | `IROVER` | training items with no slot where two or more candidates exist and the reference fills the slot 1:1. The fuzz finds this with `ProgressiveAligner` and `align`, and does not call `IROVER` | no slot with disagreement |
 | `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER` | a training source with another token count than its reference (the generator never makes one) | tokens, the reference has |
-| `Select` classes | no source | no source to choose from |
+| `Select` classes, `FrameROVER` | no source | no source to choose from |
 | `Abstain` with `outcome="keep_anchor"`, `Protect` | an `anchor` that is outside `0 .. n - 1`, or a name that matches a number of sources other than 1 | the message names that anchor |
 
 Any other exception, and any run that takes more than 20 s of CPU time, is a failure. A refusal of a valid anchor is a failure. The timer is `ITIMER_PROF`, so the time limit works on Unix only. A run that waits and uses no CPU is not stopped.
 
-Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect`, `TimeROVER`) get fully confident or fully timed sources in 80 % of their cases.
+Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect`, `TimeROVER`, `FrameROVER`) get fully confident or fully timed sources in 80 % of their cases.
 
 ## Invariants
 
@@ -53,7 +53,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,376 cases ran and passed. 9,624 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 3,999, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 4,047, `CharROVER` in 1,521, `ISRIVote` in 1,630 and `IterativeROVER` in 1,607.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,071 cases ran and passed. 9,929 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,001, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 4,023, `CharROVER` in 1,447, `ISRIVote` in 1,546 and `IterativeROVER` in 1,501.
 
 The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.39 (`WPDVROVER`), and the margin is 0.11. A class that refuses more than the ceiling no longer tests its output.
 
@@ -67,14 +67,15 @@ The run prints the refused share of each class. The command fails when a class w
 | `PrecisionRecallROVER` | 0.38 |
 | `TagPairROVER` | 0.37 |
 | `TotPrecisionROVER` | 0.36 |
-| `IROVER` | 0.35 |
-| `LabelROVER`, `TagPrecisionROVER` | 0.34 |
-| `ConfidenceSelect` | 0.20 |
+| `LabelROVER`, `IROVER` | 0.35 |
+| `TagPrecisionROVER` | 0.34 |
+| `FrameROVER` | 0.23 |
+| `ConfidenceSelect` | 0.21 |
 | `MinRiskROVER` (with the policies) | 0.19 |
-| `MaxConfidenceROVER`, `TimeROVER` | 0.11 |
+| `TimeROVER`, `MaxConfidenceROVER` | 0.11 |
 | `AvgConfidenceROVER`, `ROVER` (with the aligners and policies) | 0.10 |
 | `MajoritySelect` | 0.09 |
-| `HybridSelect`, `MBRSelect` | 0.08 |
+| `MBRSelect`, `HybridSelect` | 0.08 |
 | every other class | 0 |
 
 The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `IntervalVote`, `LMROVER`, `NBestROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen.

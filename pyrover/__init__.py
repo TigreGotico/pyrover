@@ -18,6 +18,7 @@ from pyrover.compat import CrowdKitROVER
 from pyrover.costs import CharCost, Cost, DistanceCost, TimeCost, ZeroOne
 from pyrover.cross import cross_posteriors
 from pyrover.diagnostics import Contest, PairAgreement, PairErrors, agreement, contested, error_overlap
+from pyrover.frames import FrameROVER
 from pyrover.gaps import MemberGaps
 from pyrover.intervals import (
     DOVER,
@@ -149,6 +150,7 @@ def catalogue() -> dict[str, str]:
         "SplitMergeROVER": "original",
         "LVROVER": "stuner2017",
         "ConfusionNetworkCombination": "hoffmeister2006",
+        "FrameROVER": "hoffmeister2006",
         "NBestROVER": "stolcke2000",
         "LMROVER": "schwenk2000",
         "BayesROVER": "original",
@@ -257,6 +259,7 @@ __all__ = [
     "LMROVER",
     "LVROVER",
     "PositionalAligner",
+    "FrameROVER",
     "FrequencyVoter",
     "MaxConfidenceROVER",
     "MemberGaps",

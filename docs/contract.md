@@ -478,6 +478,17 @@ A part of a span from `start` to `end` in k parts has the boundaries `start + (e
 
 The rules do not make the output starts non-decreasing. Rule 2 can copy the time of a cell that the alignment placed out of order with its neighbours, and sources with different clocks can give decreasing times through rule 1. A policy can check the order.
 
+### `Selection` (`pyrover/selection.py`)
+
+The `Select` classes make no network of their own, so they return a `Selection` and not a `Result`. A `Selection` has no `network` and no `decisions`, and policies do not apply.
+
+- `index` is the position of the chosen source in `sources`, and `hypothesis` is that source. `index` is `None` when a vote made the output, as in `HybridSelect` and `FrameROVER`. Then `hypothesis` holds the output, and its `source` is `"vote"`.
+- `sources` holds the sources that took part, after the tokenizer and the `normalizer`.
+- `scores` has one value for each source, and a higher value is better. `None` means that the source took no part in the choice. `scores` is `()` when `HybridSelect` uses the vote.
+- `score` is the score of the output.
+- `result` is the `Result` of the vote inside `HybridSelect`, and `None` for the other classes.
+- `tokens`, `values` and `text` are the output. They read `hypothesis`, and `text` uses the `detokenizer`.
+
 ## 7. `ROVER` (`pyrover/rover.py`)
 
 ```python no-run: a signature, not a program
