@@ -616,19 +616,19 @@ def _labels(study: str, base: str):
 
 
 def label_rover():
-    rates, differences, data, size = _labels("weights", "majority")
-    assert all(v[2] < 0 for v in differences["precision_recall"]) and any(v[1] > 0 for v in differences["tag_precision"])
+    rates, differences, data, size = _labels("weights", "LabelROVER")
+    assert all(v[2] < 0 for v in differences["PrecisionRecallROVER"]) and any(v[1] > 0 for v in differences["TagPrecisionROVER"])
     return data, size, (
-        f"precision_recall has the lowest mean error rate, {rates['precision_recall']:.2f} % against {rates['majority']:.2f} % for majority, and its 95 % interval is below 0 in "
-        "every seed. The interval of tag_precision is above 0 in one seed.")
+        f"PrecisionRecallROVER has the lowest mean error rate, {rates['PrecisionRecallROVER']:.2f} % against {rates['LabelROVER']:.2f} % for LabelROVER, and its 95 % interval is below 0 in "
+        "every seed. The interval of TagPrecisionROVER is above 0 in one seed.")
 
 
 def label_stacked():
-    rates, differences, data, size = _labels("stacked", "precision_recall")
+    rates, differences, data, size = _labels("stacked", "PrecisionRecallROVER")
     assert all(v[2] < 0 for row in differences.values() for v in row)
     return data, size, (
         f"The stacked votes have the lowest mean error rates, {rates['WPDVROVER']:.2f} % for WPDVROVER and {rates['TagPairROVER']:.2f} % for TagPairROVER, against "
-        f"{rates['precision_recall']:.2f} % for precision_recall. Every 95 % interval of the difference is below 0.")
+        f"{rates['PrecisionRecallROVER']:.2f} % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.")
 
 
 def _irover(name: str, *systems: str) -> dict[str, dict]:

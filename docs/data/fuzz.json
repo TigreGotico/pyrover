@@ -7,8 +7,10 @@
   29,
   34,
   49,
+  64,
   73,
   80,
+  89,
   91,
   93,
   102,
@@ -43,7 +45,7 @@
    171
   ],
   "BayesROVER(fit)": [
-   894,
+   560,
    0
   ],
   "CharROVER": [
@@ -75,8 +77,8 @@
    132
   ],
   "IROVER(fit)": [
-   901,
-   333
+   556,
+   190
   ],
   "IterativeROVER": [
    1717,
@@ -447,7 +449,7 @@
    33
   ],
   "NaiveBayesROVER(fit)": [
-   892,
+   561,
    0
   ],
   "POAROVER": [
@@ -465,6 +467,10 @@
   "POAROVER[cost=zero_one]": [
    832,
    0
+  ],
+  "PrecisionRecallROVER(fit)": [
+   573,
+   218
   ],
   "ROVER": [
    1614,
@@ -899,12 +905,20 @@
    0
   ],
   "TagPairROVER(fit)": [
-   926,
-   350
+   548,
+   200
+  ],
+  "TagPrecisionROVER(fit)": [
+   568,
+   190
   ],
   "TimeROVER": [
    1616,
    192
+  ],
+  "TotPrecisionROVER(fit)": [
+   598,
+   217
   ],
   "TwoLevelROVER": [
    1643,
@@ -935,13 +949,13 @@
    0
   ],
   "WPDVROVER(fit)": [
-   934,
-   349
+   583,
+   235
   ]
  },
  "status": {
-  "ok": 90421,
-  "refused": 9579
+  "ok": 90203,
+  "refused": 9797
  },
  "permutation_failures": 0,
  "hash_cases": 1000,

@@ -19,7 +19,7 @@ A seeded `random.Random` makes each case.
 - Sources: all equal, one source, edits of one base text (made with `pyrover.sim`), or fully random.
 - Times: none, all, or a mix of timed and untimed sources. Times increase, and zero-length tokens occur. A few tokens have a `start` and no `end`.
 - Confidences: none, all, or a mix. Weights: all 1, or random in (0, 5).
-- Engines: every class that `pyrover.cli.accepted_classes` returns, the five classes of `pyrover.cli.fit_classes` (`BayesROVER`, `IROVER`, `NaiveBayesROVER`, `TagPairROVER`, `WPDVROVER`), each fitted on 1 to 4 generated training items with a reference and then run, `CharROVER(region="left")`, `TwoLevelROVER` with each `align` and `contested`, `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional), `POAROVER` and `ROVER(aligner=POAligner(cost))` with `ZeroOne`, `CharCost` and `TimeCost(untimed=1.0)`, and one to three of `Abstain`, `Protect`, `Blend` and `Arbitrate` with random settings on `ROVER` or `MinRiskROVER`.
+- Engines: every class that `pyrover.cli.accepted_classes` returns, the eight classes of `pyrover.cli.fit_classes` (`BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVROVER`), each fitted on 1 to 4 generated training items with a reference and then run, `CharROVER(region="left")`, `TwoLevelROVER` with each `align` and `contested`, `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional), `POAROVER` and `ROVER(aligner=POAligner(cost))` with `ZeroOne`, `CharCost` and `TimeCost(untimed=1.0)`, and one to three of `Abstain`, `Protect`, `Blend` and `Arbitrate` with random settings on `ROVER` or `MinRiskROVER`.
 
 A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts it as correct only when the message and the input fit one of these rules:
 
@@ -27,9 +27,9 @@ A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts i
 | :--- | :--- | :--- |
 | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect` | a token without `conf` | missing confidence |
 | `TimeROVER` | a token without times | no times |
-| `LabelROVER`, `TagPairROVER`, `WPDVROVER`, positional aligner | sources with unequal token counts | token count |
+| `LabelROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER`, positional aligner | sources with unequal token counts | token count |
 | `IROVER` | training items with no slot where two or more candidates exist and the reference fills the slot 1:1. The fuzz finds this with `ProgressiveAligner` and `align`, and does not call `IROVER` | no slot with disagreement |
-| `TagPairROVER`, `WPDVROVER` | a training source with another token count than its reference (the generator never makes one) | tokens, the reference has |
+| `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER` | a training source with another token count than its reference (the generator never makes one) | tokens, the reference has |
 | `Select` classes | no source | no source to choose from |
 | `Abstain` with `outcome="keep_anchor"`, `Protect` | an `anchor` that is outside `0 .. n - 1`, or a name that matches a number of sources other than 1 | the message names that anchor |
 
@@ -53,19 +53,21 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,421 cases ran and passed. 9,579 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,133, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 3,308, `CharROVER` in 3,293 and `IterativeROVER` in 1,717.
+Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,203 cases ran and passed. 9,797 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 4,133, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 3,308, `CharROVER` in 3,293 and `IterativeROVER` in 1,717.
 
-The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.38 (`TagPairROVER`), and the margin is 0.12. A class that refuses more than the ceiling no longer tests its output.
+The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.40 (`WPDVROVER`), and the margin is 0.10. A class that refuses more than the ceiling no longer tests its output.
 
-![TagPairROVER refuses the largest share of its cases, 0.38. The ceiling of the fuzz is 0.50.](img/fuzz.png)
+![WPDVROVER refuses the largest share of its cases, 0.40. The ceiling of the fuzz is 0.50.](img/fuzz.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/fuzz.json`.
 
 | Class | Refused share |
 | :--- | ---: |
-| `TagPairROVER` | 0.38 |
-| `IROVER`, `WPDVROVER` | 0.37 |
-| `LabelROVER` | 0.36 |
+| `WPDVROVER` | 0.40 |
+| `PrecisionRecallROVER` | 0.38 |
+| `LabelROVER`, `TagPairROVER`, `TotPrecisionROVER` | 0.36 |
+| `IROVER` | 0.34 |
+| `TagPrecisionROVER` | 0.33 |
 | `ConfidenceSelect` | 0.20 |
 | `MinRiskROVER` (with the policies) | 0.19 |
 | `TimeROVER` | 0.12 |

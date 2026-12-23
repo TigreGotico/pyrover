@@ -63,7 +63,10 @@ PLAIN = {
     "HybridSelect", "LVROVER", "LabelROVER", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MinRiskROVER",
     "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
 }
-FITTED = {"BayesROVER", "IROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER"}
+FITTED = {
+    "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
+    "WPDVROVER",
+}
 NOT_FUZZED = {
     "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "EmbeddingSelect", "IntervalVote",
     "LMROVER", "NBestROVER", "OracleROVER", "OracleSelect", "WeightedROVER",

@@ -277,7 +277,7 @@ Groups:
 
 A run with fewer than 2 groups is an error.
 
-Classes: the class is tuned when it is in the accepted list of `pyrover classes`, or when it builds with no argument, takes `fit(sources, references)`, and then combines two short hypotheses. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `TagPairROVER` and `WPDVROVER`. The last two need label files in which each item has the same number of labels in every system. Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
+Classes: the class is tuned when it is in the accepted list of `pyrover classes`, or when it builds with no argument, takes `fit(sources, references)`, and then combines two short hypotheses. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER` and `WPDVROVER`. The last five need label files in which each item has the same number of labels in every system. Any other class is an error that names the reason, for example `DawidSkeneROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -415,7 +415,7 @@ MajoritySelect               wang2022
 HybridSelect                 original
 ```
 
-`LabelROVER` takes the `majority` scheme there. Each system must have every item, and the items must have the same number of words in every system. `LabelROVER` takes no `--weights`.
+`LabelROVER` is the majority vote. Its weighted subclasses need a fit, so only `tune` runs them. For `LabelROVER`, each system must have every item, and the items must have the same number of words in every system. `LabelROVER` takes no `--weights`.
 
 `combine` refuses every catalogue class that is not in the lists above. For `text` and `segments`, the refused classes and their reasons are:
 
@@ -429,7 +429,7 @@ HybridSelect                 original
 | `EmbeddingSelect` | argument: `embed` |
 | `AcousticROVER` | argument: `scorer` |
 | `BayesROVER`, `AgreementROVER`, `DawidSkeneROVER` | fit or accuracies: call `fit` first, or give accuracies |
-| `IROVER`, `NaiveBayesROVER`, `TagPairROVER`, `WPDVROVER` | fit: call `fit` first |
+| `IROVER`, `NaiveBayesROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER` | fit: call `fit` first |
 | `OracleROVER`, `OracleSelect` | reference: `combine` needs the reference |
 | `NBestROVER` | input shape: the sources are N-best lists |
 | `IntervalVote`, `DOVER`, `DOVERLap` | input shape: the sources are labellings of intervals |

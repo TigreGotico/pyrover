@@ -1,0 +1,49 @@
+# TagPrecisionROVER
+
+`TagPrecisionROVER` is the `TagPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i, tag), its precision on that tag on a set that has references.
+
+## Algorithm
+
+S_i(tok) is the tag of source i for the token tok. V(tag, tok) is the vote for a tag. Figure 1 (PDF p. 4, journal p. 202) gives:
+
+V(tag, tok) = sum over i of: Prec(T_i, tag) if S_i(tok) = tag, else 0
+
+The paper says (p. 203): "each tagger is weighted by the quality in relation to the current situation, i.e., each tagger votes its precision on the tag it suggests (TagPrecision)." The voter is `TagPrecisionVoter`. The candidate with the highest V wins the slot.
+
+The class is a subclass of [LabelROVER](LabelROVER.md). That page gives the alignment, [the qualities](LabelROVER.md#the-qualities) and `fit`, [the ties](LabelROVER.md#ties) and [the parameters](LabelROVER.md#parameters). The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
+
+## Example
+
+Three taggers, two sentences of four tokens for `fit`. The tags are invented. The accuracies of the three taggers on these sentences are 0.75, 0.75 and 0.625.
+
+```python
+from pyrover import TagPrecisionROVER
+
+reference = [["N", "N", "V", "V"], ["N", "V", "V", "J"]]
+items = [
+    [["N", "N", "V", "N"], ["N", "V", "V", "V"], ["V", "N", "V", "X"]],
+    [["N", "V", "V", "V"], ["N", "N", "V", "J"], ["N", "V", "J", "J"]],
+]
+rover = TagPrecisionROVER().fit(items, reference)
+result = rover.combine([["N", "N", "J"], ["V", "J", "N"], ["V", "X", "X"]])
+print(result.values)
+print({d.key: round(d.score, 3) for d in result.decisions[1].candidates})
+```
+
+```text
+['V', 'J', 'J']
+{'J': 1.0, 'N': 0.75, 'X': 0.0}
+```
+
+In the second slot, N has Prec(T_1, N) = 3/4 and J has Prec(T_2, J) = 1. X has Prec(T_3, X) = 0, because the one X of the third tagger is wrong. In the third slot, the first tagger never proposed J in `fit`, so J takes its accuracy 0.75. N has Prec(T_2, N) = 2/3, so J wins.
+
+## Limits
+
+- A tag with few tokens in the development set has a noisy precision.
+- The limits of [LabelROVER](LabelROVER.md#limits) apply.
+
+A comparison of the four classes on simulated taggers is in [LabelROVER](LabelROVER.md#simulation).
+
+## Source
+
+Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203.

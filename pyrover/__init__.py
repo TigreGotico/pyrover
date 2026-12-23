@@ -48,7 +48,17 @@ from pyrover.io import (
     write_rttm,
 )
 from pyrover.irover import IROVER, LogisticRegression
-from pyrover.labels import LabelQualities, LabelROVER, LabelVoter
+from pyrover.labels import (
+    LabelQualities,
+    LabelROVER,
+    LabelVoter,
+    PrecisionRecallROVER,
+    PrecisionRecallVoter,
+    TagPrecisionROVER,
+    TagPrecisionVoter,
+    TotPrecisionROVER,
+    TotPrecisionVoter,
+)
 from pyrover.llm import sample_weights
 from pyrover.lm import LM, ArpaLM, LMROVER
 from pyrover.lvrover import LVROVER
@@ -145,6 +155,9 @@ def catalogue() -> dict[str, str]:
         "DawidSkeneROVER": "zhang2016",
         "IROVER": "hillard2007",
         "LabelROVER": "vanhalteren2001",
+        "TotPrecisionROVER": "vanhalteren2001",
+        "TagPrecisionROVER": "vanhalteren2001",
+        "PrecisionRecallROVER": "vanhalteren2001",
         "TagPairROVER": "vanhalteren2001",
         "WPDVROVER": "vanhalteren2001",
         "CharROVER": "wemhoener2013",
@@ -192,6 +205,12 @@ __all__ = [
     "LabelQualities",
     "LabelROVER",
     "LabelVoter",
+    "TotPrecisionROVER",
+    "TotPrecisionVoter",
+    "TagPrecisionROVER",
+    "TagPrecisionVoter",
+    "PrecisionRecallROVER",
+    "PrecisionRecallVoter",
     "LogisticRegression",
     "ReliabilityVoter",
     "Bin",

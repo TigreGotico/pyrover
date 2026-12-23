@@ -11,7 +11,6 @@ from pyrover.rover import ROVER, _refuse_voter
 from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter, _add
 
-SCHEMES = ("majority", "tot_precision", "tag_precision", "precision_recall")
 TIES = ("accuracy", "order")
 
 
@@ -45,57 +44,80 @@ class LabelQualities:
 
 
 class LabelVoter(Voter):
-    """V(tag, token) of van Halteren et al. 2001, Figure 1, summed over the sources of the slot.
+    """Majority of van Halteren et al. 2001, Figure 1, and the base of the other three voters of the figure.
 
+    V(tag, token) = sum over the sources i of (1 if S_i(token) = tag else 0).
     Needs a network of single-token cells with no null candidate, as `PositionalAligner` builds."""
 
     tie_break = ("score", "order")
+    _needs_qualities = False
 
-    def __init__(self, scheme: str = "majority", qualities: LabelQualities | None = None, tie_break=None):
+    def __init__(self, qualities: LabelQualities | None = None, tie_break=None):
         super().__init__(tie_break)
-        if scheme not in SCHEMES:
-            raise ValueError(f"unknown scheme {scheme!r}; allowed: {', '.join(SCHEMES)}")
-        self.scheme = scheme
         self.qualities = qualities
 
     def score(self, candidates: list[Candidate], slot, net: Network) -> None:
         m = len(net.sources)
         if any(len(cell) != 1 for cell in slot.cells.values()):
-            raise ValueError("LabelVoter needs one single-token cell for each source in every slot")
-        q = self.qualities
-        if self.scheme != "majority":
-            if q is None:
+            raise ValueError(f"{type(self).__name__} needs one single-token cell for each source in every slot")
+        if self._needs_qualities:
+            if self.qualities is None:
                 raise ValueError("call fit() first or give qualities")
-            if len(q.accuracy) != m:
-                raise ValueError(f"qualities for {len(q.accuracy)} sources, {m} sources given")
+            if len(self.qualities.accuracy) != m:
+                raise ValueError(f"qualities for {len(self.qualities.accuracy)} sources, {m} sources given")
         for c in candidates:
-            c.score = _add(self._term(c, i, q) for i in range(m))
+            c.score = _add(self._term(c.key, i, i in c.sources) for i in range(m))
 
-    def _term(self, c: Candidate, i: int, q: LabelQualities | None) -> float:
-        tag = c.key
-        proposed = i in c.sources
-        if self.scheme == "majority":
-            return 1.0 if proposed else 0.0
-        if self.scheme == "tot_precision":
-            return q.accuracy[i] if proposed else 0.0
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+        """What source i adds to V(tag, token); `proposed` says that S_i(token) = tag."""
+        return 1.0 if proposed else 0.0
+
+
+class TotPrecisionVoter(LabelVoter):
+    """TotPrecision of Figure 1: V(tag, token) = sum over i of (Prec(T_i) if S_i(token) = tag else 0)."""
+
+    _needs_qualities = True
+
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+        return self.qualities.accuracy[i] if proposed else 0.0
+
+
+class TagPrecisionVoter(LabelVoter):
+    """TagPrecision of Figure 1: V(tag, token) = sum over i of (Prec(T_i, tag) if S_i(token) = tag else 0)."""
+
+    _needs_qualities = True
+
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
+        return self.qualities.precision[i].get(tag, self.qualities.accuracy[i]) if proposed else 0.0
+
+
+class PrecisionRecallVoter(LabelVoter):
+    """Precision-Recall of Figure 1: V(tag, token) = sum over i of
+    (Prec(T_i, tag) if S_i(token) = tag else 1 - Rec(T_i, tag))."""
+
+    _needs_qualities = True
+
+    def _term(self, tag: Hashable, i: int, proposed: bool) -> float:
         if proposed:
-            return q.precision[i].get(tag, q.accuracy[i])
-        if self.scheme == "tag_precision":
-            return 0.0
-        return 1.0 - q.recall[i].get(tag, q.accuracy[i])
+            return self.qualities.precision[i].get(tag, self.qualities.accuracy[i])
+        return 1.0 - self.qualities.recall[i].get(tag, self.qualities.accuracy[i])
 
 
 class LabelROVER(ROVER):
-    """Weighted voting of label sequences that are already aligned (van Halteren et al. 2001, Figure 1).
+    """Majority voting of label sequences that are already aligned (van Halteren et al. 2001, Figure 1: Majority).
 
     Every source has the same number of tokens, and token j of each source is one slot. The sources are the
-    taggers, the tokens are tags. `scheme` is one of "majority", "tot_precision", "tag_precision" and
-    "precision_recall". `ties="accuracy"` gives a tie to the candidate of the source with the highest accuracy
-    (Brill and Wu 1998, p. 194), `ties="order"` to the first source in caller order."""
+    taggers, the tokens are tags, and each source has one vote (`LabelVoter`). `ties="accuracy"` gives a tie to
+    the candidate of the source with the highest accuracy (Brill and Wu 1998, p. 194), when the rover has
+    qualities; `ties="order"` gives it to the first source in caller order.
+
+    It is the base of the weighted votes of the figure: `TotPrecisionROVER`, `TagPrecisionROVER` and
+    `PrecisionRecallROVER`."""
+
+    _voter_class = LabelVoter
 
     def __init__(
         self,
-        scheme: str = "majority",
         qualities: LabelQualities | None = None,
         *,
         ties: str = "accuracy",
@@ -104,18 +126,14 @@ class LabelROVER(ROVER):
         _refuse_voter(self, rover_kwargs)
         for name in ("aligner", "order", "cost", "gaps"):
             if name in rover_kwargs:
-                raise ValueError(f"LabelROVER sets its own {name}")
+                raise ValueError(f"{type(self).__name__} sets its own {name}")
         if "weights" in rover_kwargs:
-            raise TypeError("LabelROVER takes no weights: the qualities are the weights")
+            raise TypeError(f"{type(self).__name__} takes no weights: the qualities are the weights")
         if ties not in TIES:
             raise ValueError(f"unknown ties {ties!r}; allowed: {', '.join(TIES)}")
-        super().__init__(voter=LabelVoter(scheme), aligner=PositionalAligner(), **rover_kwargs)
+        super().__init__(voter=self._voter_class(), aligner=PositionalAligner(), **rover_kwargs)
         self.ties = ties
         self.qualities = qualities
-
-    @property
-    def scheme(self) -> str:
-        return self.voter.scheme
 
     @property
     def qualities(self) -> LabelQualities | None:
@@ -130,7 +148,7 @@ class LabelROVER(ROVER):
 
     def align(self, hyps, weights=None):
         if weights is not None:
-            raise TypeError("LabelROVER takes no weights: the qualities are the weights")
+            raise TypeError(f"{type(self).__name__} takes no weights: the qualities are the weights")
         return super().align(hyps)
 
     def vote(self, network: Network):
@@ -167,6 +185,27 @@ class LabelROVER(ROVER):
             tuple({t: correct[i][t] / n for t, n in reference[i].items()} for i in range(m)),
         )
         return self
+
+
+class TotPrecisionROVER(LabelROVER):
+    """TotPrecision of van Halteren et al. 2001, Figure 1: each source votes for its tag with its overall precision
+    (`TotPrecisionVoter`). Needs qualities, from `fit` or given."""
+
+    _voter_class = TotPrecisionVoter
+
+
+class TagPrecisionROVER(LabelROVER):
+    """TagPrecision of van Halteren et al. 2001, Figure 1: each source votes for its tag with its precision on that tag
+    (`TagPrecisionVoter`). Needs qualities, from `fit` or given."""
+
+    _voter_class = TagPrecisionVoter
+
+
+class PrecisionRecallROVER(LabelROVER):
+    """Precision-Recall of van Halteren et al. 2001, Figure 1: a source also adds 1 - its recall on a tag to the vote
+    for a tag that it does not propose (`PrecisionRecallVoter`). Needs qualities, from `fit` or given."""
+
+    _voter_class = PrecisionRecallVoter
 
 
 def read_items(rover: ROVER, hyps_list, references):

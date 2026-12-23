@@ -1,0 +1,53 @@
+# PrecisionRecallROVER
+
+`PrecisionRecallROVER` is the `Precision-Recall` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. A source votes for its tag with its precision on that tag. It also adds 1 - Rec(T_i, tag) to the vote of each other candidate.
+
+## Algorithm
+
+S_i(tok) is the tag of source i for the token tok. V(tag, tok) is the vote for a tag. Figure 1 (PDF p. 4, journal p. 202) gives:
+
+V(tag, tok) = sum over i of: Prec(T_i, tag) if S_i(tok) = tag, else 1 - Rec(T_i, tag)
+
+The paper says (p. 203): "This information can be used by forcing each tagger to add to the vote for tags suggested by the opposition too, by an amount equal to 1 minus the recall on the opposing tag (Precision-Recall)." The voter is `PrecisionRecallVoter`. The candidate with the highest V wins the slot.
+
+The class is a subclass of [LabelROVER](LabelROVER.md). That page gives the alignment, [the qualities](LabelROVER.md#the-qualities) and `fit`, [the ties](LabelROVER.md#ties) and [the parameters](LabelROVER.md#parameters). The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
+
+## Example
+
+Three taggers, two sentences of four tokens for `fit`. The tags are invented. The accuracies of the three taggers on these sentences are 0.75, 0.75 and 0.625.
+
+```python
+from pyrover import PrecisionRecallROVER
+
+reference = [["N", "N", "V", "V"], ["N", "V", "V", "J"]]
+items = [
+    [["N", "N", "V", "N"], ["N", "V", "V", "V"], ["V", "N", "V", "X"]],
+    [["N", "V", "V", "V"], ["N", "N", "V", "J"], ["N", "V", "J", "J"]],
+]
+rover = PrecisionRecallROVER().fit(items, reference)
+result = rover.combine([["N", "N", "J"], ["V", "J", "N"], ["V", "X", "X"]])
+print(result.values)
+print({d.key: round(d.score, 3) for d in result.decisions[2].candidates})
+```
+
+```text
+['V', 'J', 'N']
+{'N': 1.0, 'J': 0.75, 'X': 0.5}
+```
+
+The third slot has J from the first tagger, N from the second and X from the third:
+
+- N: Prec(T_2, N) = 2/3 from its tagger, plus 1 - Rec(T_1, N) = 0 and 1 - Rec(T_3, N) = 1/3 from the two others. The sum is 1.0.
+- J: the first tagger never proposed J in `fit`, so Prec(T_1, J) is its accuracy 0.75. The other two add 1 - Rec(T_2, J) = 0 and 1 - Rec(T_3, J) = 0. The sum is 0.75.
+- X: Prec(T_3, X) = 0, plus 0.25 and 0.25. No reference has X, so Rec(T_1, X) and Rec(T_2, X) are the accuracy 0.75. The sum is 0.5.
+
+## Limits
+
+- The sum for the example of the paper on p. 203 is misprinted: see [sources](../sources.md).
+- The limits of [LabelROVER](LabelROVER.md#limits) apply.
+
+A comparison of the four classes on simulated taggers is in [LabelROVER](LabelROVER.md#simulation).
+
+## Source
+
+Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203.

@@ -10,21 +10,21 @@
      "Tagger 0": 26.212000000000003,
      "Tagger 1": 25.316,
      "Tagger 2": 32.428000000000004,
-     "majority": 12.824,
-     "tot_precision": 12.824,
-     "tag_precision": 11.832,
-     "precision_recall": 9.895999999999999
+     "LabelROVER": 12.824,
+     "TotPrecisionROVER": 12.824,
+     "TagPrecisionROVER": 11.832,
+     "PrecisionRecallROVER": 9.895999999999999
     }
    },
    "format": ".2f"
   },
   {
-   "title": "Against majority, each seed",
+   "title": "Against LabelROVER, each seed",
    "kind": "intervals",
    "x": "difference in points, 95 % interval",
    "series": {
     "mean": {
-     "tag_precision": [
+     "TagPrecisionROVER": [
       [
        -1.58,
        -2.22,
@@ -51,7 +51,7 @@
        1.76
       ]
      ],
-     "precision_recall": [
+     "PrecisionRecallROVER": [
       [
        -3.2199999999999998,
        -3.9600000000000004,

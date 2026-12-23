@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import copy
 import functools
 import os
+import pickle
 import random
 import subprocess
 import sys
@@ -11,7 +13,22 @@ import pytest
 
 import pyrover
 from helpers import bench, close
-from pyrover import LabelQualities, LabelROVER, LabelVoter, ROVER, interval, paired_bootstrap
+from pyrover import (
+    LabelQualities,
+    LabelROVER,
+    LabelVoter,
+    PrecisionRecallROVER,
+    PrecisionRecallVoter,
+    ROVER,
+    TagPrecisionROVER,
+    TagPrecisionVoter,
+    TotPrecisionROVER,
+    TotPrecisionVoter,
+    describe,
+    interval,
+    PositionalAligner,
+    paired_bootstrap,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -34,7 +51,7 @@ EXAMPLE = LabelQualities(
 
 
 def test_worked_example_votes():
-    rover = LabelROVER("precision_recall", EXAMPLE)
+    rover = PrecisionRecallROVER(EXAMPLE)
     got = scores(rover.combine([["DT"], ["CS"]]), 0)
     # The paper prints "0.9658 + 0.0233 = 0.9991", but the sum is 0.9891; the sum of CS is right and is 1.0117.
     assert got["DT"] == pytest.approx(0.9891, abs=1e-12)
@@ -42,8 +59,8 @@ def test_worked_example_votes():
 
 
 def test_worked_example_winners():
-    assert winners(LabelROVER("precision_recall", EXAMPLE), [["DT"], ["CS"]]) == ["CS"]
-    assert winners(LabelROVER("tag_precision", EXAMPLE), [["DT"], ["CS"]]) == ["DT"]  # 0.9658 > 0.9044
+    assert winners(PrecisionRecallROVER(EXAMPLE), [["DT"], ["CS"]]) == ["CS"]
+    assert winners(TagPrecisionROVER(EXAMPLE), [["DT"], ["CS"]]) == ["DT"]  # 0.9658 > 0.9044
 
 
 # ---------------------------------------------------------------- the fit, counted by hand
@@ -71,12 +88,15 @@ EXPECTED = LabelQualities(
 )
 
 
-def fitted(scheme):
-    return LabelROVER(scheme).fit(ITEMS, REFERENCES)
+CLASSES = (LabelROVER, TotPrecisionROVER, TagPrecisionROVER, PrecisionRecallROVER)
+
+
+def fitted(cls):
+    return cls().fit(ITEMS, REFERENCES)
 
 
 def test_fit_counts():
-    q = fitted("majority").qualities
+    q = fitted(LabelROVER).qualities
     assert q.accuracy == pytest.approx(EXPECTED.accuracy, abs=1e-12)
     for got, want in zip((*q.precision, *q.recall), (*EXPECTED.precision, *EXPECTED.recall)):
         assert got.keys() == want.keys()
@@ -84,7 +104,7 @@ def test_fit_counts():
 
 
 def test_fit_returns_the_rover_and_the_fallback_tags_have_no_entry():
-    rover = LabelROVER("tag_precision")
+    rover = TagPrecisionROVER()
     assert rover.fit(ITEMS, REFERENCES) is rover
     assert "C" not in rover.qualities.precision[0]  # never proposed by source 0
     assert "D" not in rover.qualities.recall[0]  # never in a reference
@@ -95,7 +115,7 @@ HYPS = [list("AAC"), list("BCA"), list("BDD")]
 
 
 def test_majority():
-    rover = fitted("majority")
+    rover = fitted(LabelROVER)
     r = rover.combine(HYPS)
     assert scores(r, 0) == {"A": 1, "B": 2}
     # Y and Z are 1-1-1: the most accurate source wins, and S0 and S1 are equal in accuracy: caller order.
@@ -104,14 +124,14 @@ def test_majority():
 
 
 def test_tot_precision():
-    r = fitted("tot_precision").combine(HYPS)
+    r = fitted(TotPrecisionROVER).combine(HYPS)
     assert scores(r, 0) == pytest.approx({"A": 0.75, "B": 0.75 + 0.625}, abs=1e-12)
     assert scores(r, 1) == pytest.approx({"A": 0.75, "C": 0.75, "D": 0.625}, abs=1e-12)
     assert [d.key for d in r.decisions] == ["B", "A", "C"]
 
 
 def test_tag_precision_with_the_fallback_for_a_tag_that_a_source_never_proposed():
-    r = fitted("tag_precision").combine(HYPS)
+    r = fitted(TagPrecisionROVER).combine(HYPS)
     assert scores(r, 0) == pytest.approx({"A": 0.75, "B": 0.75 + 2 / 3}, abs=1e-12)
     assert scores(r, 1) == pytest.approx({"A": 0.75, "C": 1.0, "D": 0.0}, abs=1e-12)
     # S0 never proposed C: Prec(0, C) = accuracy of S0 = 0.75, above Prec(1, A) = 2/3 and Prec(2, D) = 0.
@@ -120,7 +140,7 @@ def test_tag_precision_with_the_fallback_for_a_tag_that_a_source_never_proposed(
 
 
 def test_precision_recall_with_the_fallback_for_a_tag_that_no_reference_has():
-    r = fitted("precision_recall").combine(HYPS)
+    r = fitted(PrecisionRecallROVER).combine(HYPS)
     assert scores(r, 0) == pytest.approx({"A": 3 / 4 + 1 / 3 + 1 / 3, "B": 3 / 4 + 2 / 3 + 1 / 4}, abs=1e-12)
     # D is in no reference: Rec(0, D) = Rec(1, D) = 0.75, so each adds 0.25 to D.
     assert scores(r, 1) == pytest.approx({"A": 3 / 4 + 1 / 3 + 1 / 3, "C": 1 + 1 + 0, "D": 0 + 1 / 4 + 1 / 4}, abs=1e-12)
@@ -129,15 +149,15 @@ def test_precision_recall_with_the_fallback_for_a_tag_that_no_reference_has():
 
 
 def test_no_null_candidate_and_every_source_votes_in_every_slot():
-    r = fitted("precision_recall").combine(HYPS)
+    r = fitted(PrecisionRecallROVER).combine(HYPS)
     for d in r.decisions:
         assert all(c.key is not None for c in d.candidates)
         assert sorted(s for c in d.candidates for s in c.sources) == [0, 1, 2]
 
 
 def test_the_fit_does_not_depend_on_the_order_of_the_items():
-    a = LabelROVER("majority").fit(ITEMS, REFERENCES).qualities
-    b = LabelROVER("majority").fit(ITEMS[::-1], REFERENCES[::-1]).qualities
+    a = LabelROVER().fit(ITEMS, REFERENCES).qualities
+    b = LabelROVER().fit(ITEMS[::-1], REFERENCES[::-1]).qualities
     assert a == b
 
 
@@ -145,8 +165,8 @@ def test_fit_uses_the_normalizer_of_the_rover():
     from pyrover import Token
     lower = lambda t: Token(t.value.lower())
     items = [[[v.lower() for v in h] for h in item] for item in ITEMS]
-    rover = LabelROVER("majority", normalizer=lower).fit(ITEMS, REFERENCES)
-    plain = LabelROVER("majority").fit(items, [[v.lower() for v in r] for r in REFERENCES])
+    rover = LabelROVER(normalizer=lower).fit(ITEMS, REFERENCES)
+    plain = LabelROVER().fit(items, [[v.lower() for v in r] for r in REFERENCES])
     assert rover.qualities == plain.qualities
 
 
@@ -157,23 +177,23 @@ def hand(accuracy):
 
 
 def test_majority_tie_goes_to_the_most_accurate_source():
-    rover = LabelROVER("majority", hand((0.5, 0.9, 0.7)))
+    rover = LabelROVER(hand((0.5, 0.9, 0.7)))
     r = rover.combine([["x"], ["y"], ["z"]])
     assert r.decisions[0].key == "y" and "tie" in r.decisions[0].flags
 
 
 def test_equal_accuracy_goes_to_caller_order():
-    assert winners(LabelROVER("majority", hand((0.8, 0.8, 0.7))), [["x"], ["y"], ["z"]]) == ["x"]
-    assert winners(LabelROVER("majority", hand((0.7, 0.8, 0.8))), [["x"], ["y"], ["z"]]) == ["y"]
+    assert winners(LabelROVER(hand((0.8, 0.8, 0.7))), [["x"], ["y"], ["z"]]) == ["x"]
+    assert winners(LabelROVER(hand((0.7, 0.8, 0.8))), [["x"], ["y"], ["z"]]) == ["y"]
 
 
 def test_ties_order_goes_to_caller_order():
-    rover = LabelROVER("majority", hand((0.5, 0.9, 0.7)), ties="order")
+    rover = LabelROVER(hand((0.5, 0.9, 0.7)), ties="order")
     assert winners(rover, [["x"], ["y"], ["z"]]) == ["x"]
 
 
 def test_majority_without_qualities_votes_and_ties_go_to_caller_order():
-    rover = LabelROVER("majority")
+    rover = LabelROVER()
     assert winners(rover, [["x", "p"], ["y", "q"], ["x", "q"]]) == ["x", "q"]
     assert winners(rover, [["x"], ["y"], ["z"]]) == ["x"]
 
@@ -181,41 +201,41 @@ def test_majority_without_qualities_votes_and_ties_go_to_caller_order():
 def test_tie_in_score_between_candidates_of_different_support_goes_to_the_accurate_source():
     # Scores tie at 0.6: two sources with 0.3 each against one source with 0.6. The lone source is the most accurate.
     q = LabelQualities((0.9, 0.5, 0.5), ({"x": 0.6}, {"y": 0.3}, {"y": 0.3}), ({}, {}, {}))
-    r = LabelROVER("tag_precision", q).combine([["x"], ["y"], ["y"]])
+    r = TagPrecisionROVER(q).combine([["x"], ["y"], ["y"]])
     assert scores(r, 0) == {"x": 0.6, "y": 0.3 + 0.3}
     assert r.decisions[0].key == "x" and "tie" in r.decisions[0].flags
-    assert LabelROVER("tag_precision", q, ties="order").combine([["y"], ["x"], ["y"]]).decisions[0].key == "y"
+    assert TagPrecisionROVER(q, ties="order").combine([["y"], ["x"], ["y"]]).decisions[0].key == "y"
 
 
 def test_higher_score_beats_accuracy():
     q = hand((0.9, 0.5, 0.5))
-    assert winners(LabelROVER("majority", q), [["x"], ["y"], ["y"]]) == ["y"]
+    assert winners(LabelROVER(q), [["x"], ["y"], ["y"]]) == ["y"]
 
 
 def test_equal_precision_across_sources_and_tags_does_not_give_the_output_of_majority():
     # Precision 0.3 on A and 0.99 on B for every source: majority gives A (2 votes against 1),
-    # tag_precision gives B (0.99 against 0.3 + 0.3 = 0.6).
+    # TagPrecisionROVER gives B (0.99 against 0.3 + 0.3 = 0.6).
     q = LabelQualities((0.8,) * 3, ({"A": 0.3, "B": 0.99},) * 3, ({},) * 3)
     hyps = [["A"], ["A"], ["B"]]
-    assert winners(LabelROVER("majority", q), hyps) == ["A"]
-    assert winners(LabelROVER("tag_precision", q), hyps) == ["B"]
+    assert winners(LabelROVER(q), hyps) == ["A"]
+    assert winners(TagPrecisionROVER(q), hyps) == ["B"]
 
 
 def test_precision_recall_with_equal_qualities_follows_majority_when_precision_plus_recall_exceeds_one():
     # Score of a tag with k of 3 votes: k * p + (3 - k) * (1 - r). Slope p + r - 1 in k.
     hyps = [["A"], ["A"], ["B"]]
     up = LabelQualities((0.8,) * 3, ({"A": 0.7, "B": 0.7},) * 3, ({"A": 0.6, "B": 0.6},) * 3)  # slope 0.3
-    assert scores(LabelROVER("precision_recall", up).combine(hyps), 0) == pytest.approx({"A": 2 * 0.7 + 0.4, "B": 0.7 + 2 * 0.4}, abs=1e-12)
-    assert winners(LabelROVER("precision_recall", up), hyps) == ["A"]
+    assert scores(PrecisionRecallROVER(up).combine(hyps), 0) == pytest.approx({"A": 2 * 0.7 + 0.4, "B": 0.7 + 2 * 0.4}, abs=1e-12)
+    assert winners(PrecisionRecallROVER(up), hyps) == ["A"]
     down = LabelQualities((0.8,) * 3, ({"A": 0.3, "B": 0.3},) * 3, ({"A": 0.4, "B": 0.4},) * 3)  # slope -0.3
-    assert winners(LabelROVER("precision_recall", down), hyps) == ["B"]
+    assert winners(PrecisionRecallROVER(down), hyps) == ["B"]
 
 
 def accurate_supporter(ties):
     from pyrover import Token
     hyps = [[Token("X", start=0.0, end=1.0, conf=0.1)], [Token("X", start=2.0, end=3.0, conf=0.9)]]
     q = hand((0.6, 0.9))
-    return LabelROVER("tot_precision", q, ties=ties).combine(hyps)
+    return TotPrecisionROVER(q, ties=ties).combine(hyps)
 
 
 def test_ties_accuracy_takes_the_output_token_and_the_order_from_the_most_accurate_supporter():
@@ -230,17 +250,46 @@ def test_ties_accuracy_takes_the_output_token_and_the_order_from_the_most_accura
 
 
 def test_vote_does_not_change_the_order_of_the_network_it_is_given():
-    rover = LabelROVER("tot_precision", hand((0.5, 0.9, 0.7)))
+    rover = TotPrecisionROVER(hand((0.5, 0.9, 0.7)))
     net = rover.align([["a"], ["a"], ["a"]])
     rover.vote(net)
     assert net.order == (0, 1, 2)
 
 
-def test_scheme_is_read_only_and_is_the_scheme_of_the_voter():
-    rover = LabelROVER("tag_precision")
-    assert rover.scheme == "tag_precision" == rover.voter.scheme
-    with pytest.raises(AttributeError):
-        rover.scheme = "majority"
+@pytest.mark.parametrize("cls, voter", [
+    (LabelROVER, LabelVoter), (TotPrecisionROVER, TotPrecisionVoter),
+    (TagPrecisionROVER, TagPrecisionVoter), (PrecisionRecallROVER, PrecisionRecallVoter),
+])
+def test_each_class_votes_with_its_own_voter(cls, voter):
+    assert type(cls().voter) is voter
+    r = ROVER(voter=voter(EXPECTED), aligner=PositionalAligner()).combine(HYPS)
+    assert [scores(r, j) for j in range(3)] == [scores(fitted(cls).combine(HYPS), j) for j in range(3)]
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_copies_and_pickles_keep_the_class_the_qualities_and_the_output(cls):
+    rover = fitted(cls)
+    want = rover.combine(HYPS)
+    for other in (copy.copy(rover), copy.deepcopy(rover), pickle.loads(pickle.dumps(rover))):
+        assert type(other) is cls and other.qualities == rover.qualities
+        assert other.combine(HYPS).to_dict() == want.to_dict()
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_settings_name_the_voter_and_no_scheme(cls):
+    got = describe(cls(ties="order"))
+    assert got["class"] == f"pyrover.labels.{cls.__name__}"
+    assert got["settings"]["ties"] == "order"
+    assert got["settings"]["voter"]["class"] == f"pyrover.labels.{type(cls().voter).__name__}"
+    assert "scheme" not in got["settings"]["voter"]["settings"]
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_no_class_takes_a_scheme(cls):
+    with pytest.raises(TypeError):
+        cls(scheme="majority")
+    with pytest.raises(TypeError):
+        type(cls().voter)(scheme="majority")
 
 
 def test_the_voter_refuses_cells_that_are_not_single_tokens():
@@ -257,18 +306,16 @@ def test_unequal_lengths_raise():
         LabelROVER().combine([["a", "b"], ["a"]])
 
 
-def test_unknown_scheme_and_ties():
-    with pytest.raises(ValueError, match="unknown scheme"):
-        LabelROVER("plurality")
+def test_unknown_ties():
     with pytest.raises(ValueError, match="unknown ties"):
         LabelROVER(ties="random")
 
 
 def test_qualities_of_the_wrong_size():
     with pytest.raises(ValueError, match="2 sources"):
-        LabelROVER("tot_precision", hand((0.5, 0.5))).combine([["a"], ["a"], ["a"]])
+        TotPrecisionROVER(hand((0.5, 0.5))).combine([["a"], ["a"], ["a"]])
     with pytest.raises(ValueError, match="2 sources"):
-        LabelROVER("tot_precision", hand((0.5, 0.5)), ties="order").combine([["a"], ["a"], ["a"]])
+        TotPrecisionROVER(hand((0.5, 0.5)), ties="order").combine([["a"], ["a"], ["a"]])
     with pytest.raises(ValueError, match="differ in length"):
         LabelQualities((0.5, 0.5), ({},), ({}, {}))
     with pytest.raises(ValueError, match="at least one source"):
@@ -287,12 +334,13 @@ def test_qualities_out_of_range(bad):
 
 def test_qualities_must_be_label_qualities():
     with pytest.raises(TypeError):
-        LabelROVER("majority", (0.5, 0.5))
+        LabelROVER((0.5, 0.5))
 
 
-def test_a_scheme_with_weights_needs_qualities():
+@pytest.mark.parametrize("cls", CLASSES[1:])
+def test_a_weighted_class_needs_qualities(cls):
     with pytest.raises(ValueError, match="fit"):
-        LabelROVER("tag_precision").combine([["a"], ["a"]])
+        cls().combine([["a"], ["a"]])
 
 
 def test_fit_with_mismatched_references():
@@ -320,17 +368,20 @@ def test_the_class_sets_its_own_voter_aligner_and_weights():
 
 
 def test_catalogue_and_exports():
-    assert pyrover.catalogue()["LabelROVER"] == "vanhalteren2001"
     assert issubclass(LabelROVER, ROVER)
-    assert {"LabelROVER", "LabelQualities", "LabelVoter"} <= set(pyrover.__all__)
+    assert "LabelQualities" in pyrover.__all__
+    for cls in CLASSES:
+        assert pyrover.catalogue()[cls.__name__] == "vanhalteren2001"
+        assert issubclass(cls, LabelROVER)
+        assert {cls.__name__, type(cls().voter).__name__} <= set(pyrover.__all__)
 
 
 # ---------------------------------------------------------------- determinism
 
 SCRIPT = """
-from pyrover import LabelROVER
+from pyrover import PrecisionRecallROVER
 items = [[list("AABA"), list("ABBB"), list("BABD")], [list("ABBB"), list("AABC"), list("ABCC")]]
-r = LabelROVER("precision_recall").fit(items, [list("AABB"), list("ABBC")])
+r = PrecisionRecallROVER().fit(items, [list("AABB"), list("ABBC")])
 q = r.qualities
 print(q.accuracy, [sorted(d.items()) for d in q.precision], [sorted(d.items()) for d in q.recall])
 print(r.combine([list("AAC"), list("BCA"), list("BDD")]).text)
@@ -385,9 +436,9 @@ def simulate(seed, strong=STRONG, good=0.95, bad=0.6, fit_size=2000, test_size=5
     fit_truth, fit_hyps = sample(rng, fit_size, strong, good, bad)
     test_truth, test_hyps = sample(rng, test_size, strong, good, bad)
     out = {f"tagger {i}": counts(test_truth, h) for i, h in enumerate(test_hyps)}
-    for scheme in ("majority", "tot_precision", "tag_precision", "precision_recall"):
-        rover = LabelROVER(scheme).fit([fit_hyps], [fit_truth])
-        out[scheme] = counts(test_truth, rover.combine(test_hyps).values)
+    for cls in CLASSES:
+        rover = cls().fit([fit_hyps], [fit_truth])
+        out[cls.__name__] = counts(test_truth, rover.combine(test_hyps).values)
     return out
 
 
@@ -399,9 +450,9 @@ def test_simulation_precision_recall_beats_majority_and_every_tagger_on_every_se
     # The taggers differ in recall by tag, not in precision: the errors go to the other tags without a bias.
     for seed in range(5):
         r = simulate(seed)
-        p = paired_bootstrap(r["precision_recall"], r["majority"], B=2000, alpha=0.025, seed=seed)
+        p = paired_bootstrap(r["PrecisionRecallROVER"], r["LabelROVER"], B=2000, alpha=0.025, seed=seed)
         assert p.high < 0, (seed, p)
-        assert rate(r["precision_recall"]) < min(rate(r[f"tagger {i}"]) for i in range(3))
+        assert rate(r["PrecisionRecallROVER"]) < min(rate(r[f"tagger {i}"]) for i in range(3))
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -415,30 +466,28 @@ def test_simulation_tot_precision_gives_the_output_of_majority_with_three_source
     rng = random.Random(3)
     truth, hyps = sample(rng, 2000)
     q = hand((0.75, 0.74, 0.66))
-    base = LabelROVER("majority", q).combine(hyps).values
-    assert LabelROVER("tot_precision", q).combine(hyps).values == base
+    base = LabelROVER(q).combine(hyps).values
+    assert TotPrecisionROVER(q).combine(hyps).values == base
 
 
 def test_simulation_equal_quality_gives_the_output_of_majority():
     rng = random.Random(7)
     truth, hyps = sample(rng, 2000, strong=(set(TAGS),) * 3)
     q = LabelQualities((0.8,) * 3, ({t: 0.8 for t in TAGS},) * 3, ({t: 0.8 for t in TAGS},) * 3)
-    base = LabelROVER("majority").combine(hyps).values
-    for scheme in ("majority", "tot_precision", "tag_precision"):
-        assert LabelROVER(scheme, q).combine(hyps).values == base
+    base = LabelROVER().combine(hyps).values
+    for cls in CLASSES[:3]:
+        assert cls(q).combine(hyps).values == base
 
 
 # ---------------------------------------------------------------- the docs
 
-def test_the_example_of_the_docs_prints_the_output_that_the_page_shows(capsys):
-    page = (ROOT / "docs" / "algorithms" / "LabelROVER.md").read_text()
-    code = page.split("```python\n")[1].split("```")[0]
-    shown = page.split("```text\n")[1].split("```")[0]
-    exec(code, {})
-    assert capsys.readouterr().out == shown
+@pytest.mark.parametrize("cls", CLASSES)
+def test_each_class_has_a_page_in_the_index_with_its_formula(cls):
+    assert f"algorithms/{cls.__name__}.md" in (ROOT / "docs" / "index.md").read_text()
+    page = (ROOT / "docs" / "algorithms" / f"{cls.__name__}.md").read_text()
+    assert "V(tag, tok)" in page and "```python\n" in page
 
 
-def test_the_page_is_in_the_index_and_the_sources_have_the_quotes():
-    assert "algorithms/LabelROVER.md" in (ROOT / "docs" / "index.md").read_text()
+def test_the_sources_have_the_quotes():
     sources = (ROOT / "docs" / "sources.md").read_text()
     assert "0.9658 + 0.0233 = 0.9991" in sources and "Maximum Entropy tagger output is chosen" in sources

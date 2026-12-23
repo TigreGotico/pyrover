@@ -7,10 +7,13 @@
    "x": "refused share of the cases",
    "series": {
     "class": {
-     "TagPairROVER": 0.3779697624190065,
-     "WPDVROVER": 0.37366167023554603,
-     "IROVER": 0.36958934517203107,
+     "WPDVROVER": 0.40308747855917665,
+     "PrecisionRecallROVER": 0.38045375218150085,
+     "TagPairROVER": 0.36496350364963503,
+     "TotPrecisionROVER": 0.362876254180602,
      "LabelROVER": 0.3606356968215159,
+     "IROVER": 0.34172661870503596,
+     "TagPrecisionROVER": 0.3345070422535211,
      "ConfidenceSelect": 0.2044392523364486,
      "MinRiskROVER": 0.19133885438233264,
      "TimeROVER": 0.1188118811881188,

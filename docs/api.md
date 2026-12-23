@@ -56,8 +56,11 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 
 | Name | What it does |
 | :--- | :--- |
-| [`LabelROVER`](algorithms/LabelROVER.md) | Weighted voting of label sequences of equal length |
-| [`LabelQualities`](algorithms/LabelROVER.md#the-qualities) | The accuracy, precision and recall of each source, for `LabelROVER` |
+| [`LabelROVER`](algorithms/LabelROVER.md) | Majority vote of label sequences of equal length |
+| [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) | Votes weighted by the accuracy of each source |
+| [`TagPrecisionROVER`](algorithms/TagPrecisionROVER.md) | Votes weighted by the precision of each source on the tag |
+| [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) | Votes from the precision and the recall of each source on the tag |
+| [`LabelQualities`](algorithms/LabelROVER.md#the-qualities) | The accuracy, precision and recall of each source, for the four classes above |
 | [`TagPairROVER`](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag |
 | [`WPDVROVER`](algorithms/WPDVROVER.md) | Each subset of the source tags votes, weighted by its size |
 | [`StackedROVER`](contract.md#public-voters) | The base class of `TagPairROVER` and `WPDVROVER` |
@@ -161,6 +164,9 @@ Give a voter to `ROVER(voter=...)`.
 | [`AcousticVoter`](contract.md#public-voters) | The vote share mixed with an outside score |
 | [`PosteriorVoter`](contract.md#public-voters) | The weighted posterior of a word over all sources |
 | [`LabelVoter`](contract.md#public-voters) | The vote of `LabelROVER` |
+| [`TotPrecisionVoter`](contract.md#public-voters) | The vote of `TotPrecisionROVER` |
+| [`TagPrecisionVoter`](contract.md#public-voters) | The vote of `TagPrecisionROVER` |
+| [`PrecisionRecallVoter`](contract.md#public-voters) | The vote of `PrecisionRecallROVER` |
 | [`StackedVoter`](contract.md#public-voters) | The vote of `TagPairROVER` and `WPDVROVER` |
 | [`ReliabilityVoter`](algorithms/BayesROVER.md) | The posterior from one accuracy for each source |
 | [`ClassReliabilityVoter`](algorithms/ClassAwareROVER.md) | The posterior from one accuracy for each source and class of word |

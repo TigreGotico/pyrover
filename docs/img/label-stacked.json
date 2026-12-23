@@ -10,8 +10,8 @@
      "Tagger 0": 26.179999999999996,
      "Tagger 1": 25.916,
      "Tagger 2": 30.016,
-     "majority": 14.932,
-     "precision_recall": 13.079999999999997,
+     "LabelROVER": 14.932,
+     "PrecisionRecallROVER": 13.079999999999997,
      "TagPairROVER": 9.040000000000001,
      "WPDVROVER": 8.859999999999998
     }
@@ -19,7 +19,7 @@
    "format": ".2f"
   },
   {
-   "title": "Against precision_recall, each seed",
+   "title": "Against PrecisionRecallROVER, each seed",
    "kind": "intervals",
    "x": "difference in points, 95 % interval",
    "series": {

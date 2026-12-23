@@ -116,7 +116,10 @@ The rows are in reading order.
 
 | Page | What you get there |
 | :--- | :--- |
-| [LabelROVER](algorithms/LabelROVER.md) | Weighted voting of aligned label sequences, with the precision and recall of each source and tag |
+| [LabelROVER](algorithms/LabelROVER.md) | Majority vote of aligned label sequences |
+| [TotPrecisionROVER](algorithms/TotPrecisionROVER.md) | Each source votes with its accuracy |
+| [TagPrecisionROVER](algorithms/TagPrecisionROVER.md) | Each source votes with its precision on the tag that it proposes |
+| [PrecisionRecallROVER](algorithms/PrecisionRecallROVER.md) | The precision for the proposed tag, and 1 minus the recall for each other candidate |
 | [TagPairROVER](algorithms/TagPairROVER.md) | Each pair of sources votes with the probability of each tag given the two tags. A tag that no source proposed can win |
 | [WPDVROVER](algorithms/WPDVROVER.md) | The probability of each tag given each subset of the source tags, weighted by the size of the subset |
 | [CharROVER](algorithms/CharROVER.md) | ROVER on characters, for OCR text, and the region vote of the ISRI `vote` program |

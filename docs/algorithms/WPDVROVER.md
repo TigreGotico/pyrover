@@ -75,11 +75,11 @@ The four subsets of the case, with their counts in the training data:
 
 The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_stacked.py`.
 
-![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for precision_recall. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
+![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/labels.json`.
 
-| Seed | Tagger 0 | Tagger 1 | Tagger 2 | `majority` | `precision_recall` | `TagPairROVER` | `WPDVROVER` |
+| Seed | Tagger 0 | Tagger 1 | Tagger 2 | `LabelROVER` | `PrecisionRecallROVER` | `TagPairROVER` | `WPDVROVER` |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0 | 25.80 | 25.34 | 29.38 | 14.36 | 13.50 | 9.44 | 8.80 |
 | 1 | 26.30 | 26.20 | 29.00 | 15.40 | 12.80 | 9.28 | 9.26 |
@@ -88,9 +88,9 @@ The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6
 | 4 | 26.08 | 25.80 | 31.30 | 15.30 | 13.32 | 8.46 | 8.46 |
 | Mean | 26.18 | 25.92 | 30.02 | 14.93 | 13.08 | 9.04 | 8.86 |
 
-Paired bootstrap of the difference to `precision_recall` (B = 2000, alpha = 0.025, so a 95 % interval), in percentage points:
+Paired bootstrap of the difference to `PrecisionRecallROVER` (B = 2000, alpha = 0.025, so a 95 % interval), in percentage points:
 
-| Seed | `TagPairROVER` minus `precision_recall` | `WPDVROVER` minus `precision_recall` |
+| Seed | `TagPairROVER` minus `PrecisionRecallROVER` | `WPDVROVER` minus `PrecisionRecallROVER` |
 | ---: | ---: | ---: |
 | 0 | -4.06 [-4.72, -3.38] | -4.70 [-5.36, -4.08] |
 | 1 | -3.52 [-4.14, -2.90] | -3.54 [-4.14, -2.94] |

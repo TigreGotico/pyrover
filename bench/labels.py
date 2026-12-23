@@ -16,8 +16,8 @@ import test_stacked  # noqa: E402
 
 SEEDS = range(5)
 STUDIES = {  # generator, base of the differences, classes with a difference
-    "weights": (test_label_rover.simulate, "majority", ("tag_precision", "precision_recall")),
-    "stacked": (test_stacked.simulate, "precision_recall", ("TagPairROVER", "WPDVROVER")),
+    "weights": (test_label_rover.simulate, "LabelROVER", ("TagPrecisionROVER", "PrecisionRecallROVER")),
+    "stacked": (test_stacked.simulate, "PrecisionRecallROVER", ("TagPairROVER", "WPDVROVER")),
 }
 
 

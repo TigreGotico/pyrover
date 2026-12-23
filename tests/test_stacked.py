@@ -12,7 +12,7 @@ import pytest
 
 import pyrover
 from helpers import bench, close
-from pyrover import Abstain, Blend, LabelROVER, Protect, ROVER, TagPairROVER, Token, WPDVROVER, contested, paired_bootstrap
+from pyrover import Abstain, Blend, LabelROVER, PrecisionRecallROVER, Protect, ROVER, TagPairROVER, Token, WPDVROVER, contested, paired_bootstrap
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -499,8 +499,8 @@ def simulate(seed, fit_size=2000, test_size=5000):
     fit_truth, fit_hyps = sample(rng, fit_size)
     test_truth, test_hyps = sample(rng, test_size)
     out = {f"tagger {i}": counts(test_truth, h) for i, h in enumerate(test_hyps)}
-    out["majority"] = counts(test_truth, LabelROVER("majority").fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
-    out["precision_recall"] = counts(test_truth, LabelROVER("precision_recall").fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
+    out["LabelROVER"] = counts(test_truth, LabelROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
+    out["PrecisionRecallROVER"] = counts(test_truth, PrecisionRecallROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
     out["TagPairROVER"] = counts(test_truth, TagPairROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
     out["WPDVROVER"] = counts(test_truth, WPDVROVER().fit([fit_hyps], [fit_truth]).combine(test_hyps).values)
     return out
@@ -510,7 +510,7 @@ def test_simulation_stacked_voting_beats_precision_recall_on_every_seed():
     for seed in range(5):
         r = simulate(seed)
         for name in ("TagPairROVER", "WPDVROVER"):
-            p = paired_bootstrap(r[name], r["precision_recall"], B=2000, alpha=0.025, seed=seed)
+            p = paired_bootstrap(r[name], r["PrecisionRecallROVER"], B=2000, alpha=0.025, seed=seed)
             assert p.high < 0, (seed, name, p)
             assert rate(r[name]) < min(rate(r[f"tagger {i}"]) for i in range(3))
 

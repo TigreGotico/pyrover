@@ -952,7 +952,10 @@ def test_parameters_print_as_pairs():
     assert _params({"a": 0.5, "b": True, "c": None, "d": "x", "e": 3}) == "a=0.5,b=true,c=null,d=x,e=3"
 
 
-FIT_SET = {"BayesROVER", "IROVER", "NaiveBayesROVER", "TagPairROVER", "WPDVROVER"}
+FIT_SET = {
+    "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
+    "WPDVROVER",
+}
 
 
 def probe_fits(name, hyps):
@@ -968,9 +971,9 @@ def probe_fits(name, hyps):
 def test_fit_classes_follow_the_rule(fmt, hyps):
     rule = {name: source for name, source in pyrover.catalogue().items() if not probe_ok(name, hyps) and probe_fits(name, hyps)}
     assert fit_classes(fmt) == rule
-    # by hand: BayesROVER, IROVER, NaiveBayesROVER, TagPairROVER and WPDVROVER build with no argument and take fit(sources, references);
+    # by hand: BayesROVER, IROVER, NaiveBayesROVER, TagPairROVER, WPDVROVER and the three weighted label classes build with no argument and take fit(sources, references);
     # the probe hypotheses have equal token counts, so the two stacked label classes fit and combine.
-    # LabelROVER also fits, but combines with no fit, so it is an accepted class.
+    # LabelROVER also fits, but combines with no fit, so it is an accepted class. The three weighted label classes need a fit.
     # AgreementROVER and DawidSkeneROVER take no references; ClassAwareROVER needs classes.
     assert set(rule) == FIT_SET
     assert not set(rule) & set(accepted_classes(fmt))

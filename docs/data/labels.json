@@ -5,18 +5,18 @@
     "tagger 0": 0.2644,
     "tagger 1": 0.2536,
     "tagger 2": 0.3262,
-    "majority": 0.1358,
-    "tot_precision": 0.1358,
-    "tag_precision": 0.12,
-    "precision_recall": 0.1036
+    "LabelROVER": 0.1358,
+    "TotPrecisionROVER": 0.1358,
+    "TagPrecisionROVER": 0.12,
+    "PrecisionRecallROVER": 0.1036
    },
    "against": {
-    "tag_precision": {
+    "TagPrecisionROVER": {
      "delta": -0.0158,
      "low": -0.0222,
      "high": -0.0092
     },
-    "precision_recall": {
+    "PrecisionRecallROVER": {
      "delta": -0.0322,
      "low": -0.0396,
      "high": -0.0252
@@ -28,18 +28,18 @@
     "tagger 0": 0.257,
     "tagger 1": 0.2598,
     "tagger 2": 0.325,
-    "majority": 0.1284,
-    "tot_precision": 0.1284,
-    "tag_precision": 0.1134,
-    "precision_recall": 0.1006
+    "LabelROVER": 0.1284,
+    "TotPrecisionROVER": 0.1284,
+    "TagPrecisionROVER": 0.1134,
+    "PrecisionRecallROVER": 0.1006
    },
    "against": {
-    "tag_precision": {
+    "TagPrecisionROVER": {
      "delta": -0.015,
      "low": -0.0216,
      "high": -0.0084
     },
-    "precision_recall": {
+    "PrecisionRecallROVER": {
      "delta": -0.0278,
      "low": -0.035,
      "high": -0.0204
@@ -51,18 +51,18 @@
     "tagger 0": 0.2622,
     "tagger 1": 0.2562,
     "tagger 2": 0.317,
-    "majority": 0.1288,
-    "tot_precision": 0.1288,
-    "tag_precision": 0.111,
-    "precision_recall": 0.0984
+    "LabelROVER": 0.1288,
+    "TotPrecisionROVER": 0.1288,
+    "TagPrecisionROVER": 0.111,
+    "PrecisionRecallROVER": 0.0984
    },
    "against": {
-    "tag_precision": {
+    "TagPrecisionROVER": {
      "delta": -0.0178,
      "low": -0.0224,
      "high": -0.0138
     },
-    "precision_recall": {
+    "PrecisionRecallROVER": {
      "delta": -0.0304,
      "low": -0.0368,
      "high": -0.0236
@@ -74,18 +74,18 @@
     "tagger 0": 0.2614,
     "tagger 1": 0.2466,
     "tagger 2": 0.327,
-    "majority": 0.1218,
-    "tot_precision": 0.1218,
-    "tag_precision": 0.1088,
-    "precision_recall": 0.0954
+    "LabelROVER": 0.1218,
+    "TotPrecisionROVER": 0.1218,
+    "TagPrecisionROVER": 0.1088,
+    "PrecisionRecallROVER": 0.0954
    },
    "against": {
-    "tag_precision": {
+    "TagPrecisionROVER": {
      "delta": -0.013,
      "low": -0.0192,
      "high": -0.007
     },
-    "precision_recall": {
+    "PrecisionRecallROVER": {
      "delta": -0.0264,
      "low": -0.0332,
      "high": -0.0196
@@ -97,18 +97,18 @@
     "tagger 0": 0.2656,
     "tagger 1": 0.2496,
     "tagger 2": 0.3262,
-    "majority": 0.1264,
-    "tot_precision": 0.1264,
-    "tag_precision": 0.1384,
-    "precision_recall": 0.0968
+    "LabelROVER": 0.1264,
+    "TotPrecisionROVER": 0.1264,
+    "TagPrecisionROVER": 0.1384,
+    "PrecisionRecallROVER": 0.0968
    },
    "against": {
-    "tag_precision": {
+    "TagPrecisionROVER": {
      "delta": 0.012,
      "low": 0.0066,
      "high": 0.0176
     },
-    "precision_recall": {
+    "PrecisionRecallROVER": {
      "delta": -0.0296,
      "low": -0.0354,
      "high": -0.0244
@@ -122,8 +122,8 @@
     "tagger 0": 0.258,
     "tagger 1": 0.2534,
     "tagger 2": 0.2938,
-    "majority": 0.1436,
-    "precision_recall": 0.135,
+    "LabelROVER": 0.1436,
+    "PrecisionRecallROVER": 0.135,
     "TagPairROVER": 0.0944,
     "WPDVROVER": 0.088
    },
@@ -145,8 +145,8 @@
     "tagger 0": 0.263,
     "tagger 1": 0.262,
     "tagger 2": 0.29,
-    "majority": 0.154,
-    "precision_recall": 0.128,
+    "LabelROVER": 0.154,
+    "PrecisionRecallROVER": 0.128,
     "TagPairROVER": 0.0928,
     "WPDVROVER": 0.0926
    },
@@ -168,8 +168,8 @@
     "tagger 0": 0.2622,
     "tagger 1": 0.262,
     "tagger 2": 0.304,
-    "majority": 0.1468,
-    "precision_recall": 0.1324,
+    "LabelROVER": 0.1468,
+    "PrecisionRecallROVER": 0.1324,
     "TagPairROVER": 0.091,
     "WPDVROVER": 0.0888
    },
@@ -191,8 +191,8 @@
     "tagger 0": 0.265,
     "tagger 1": 0.2604,
     "tagger 2": 0.3,
-    "majority": 0.1492,
-    "precision_recall": 0.1254,
+    "LabelROVER": 0.1492,
+    "PrecisionRecallROVER": 0.1254,
     "TagPairROVER": 0.0892,
     "WPDVROVER": 0.089
    },
@@ -214,8 +214,8 @@
     "tagger 0": 0.2608,
     "tagger 1": 0.258,
     "tagger 2": 0.313,
-    "majority": 0.153,
-    "precision_recall": 0.1332,
+    "LabelROVER": 0.153,
+    "PrecisionRecallROVER": 0.1332,
     "TagPairROVER": 0.0846,
     "WPDVROVER": 0.0846
    },

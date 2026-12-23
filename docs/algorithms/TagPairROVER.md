@@ -87,11 +87,11 @@ C wins, and no tagger proposed it. In the second slot the pair (A, Y) occurs twi
 
 Three taggers over a tagset of 6 tags, A to F. When the true tag is C, tagger 0 says A in 0.55 of the cases and tagger 1 says B in 0.55. Both are right in the other cases. On every other tag, taggers 0 and 1 are right in 0.8. Tagger 2 is right in 0.7 on every tag. A wrong tag is one of the other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `tests/test_stacked.py`. `WPDVROVER` runs with its default threshold of 5. See [WPDVROVER](WPDVROVER.md).
 
-![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for precision_recall. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
+![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/labels.json`.
 
-| Seed | Tagger 0 | Tagger 1 | Tagger 2 | `majority` | `precision_recall` | `TagPairROVER` | `WPDVROVER` |
+| Seed | Tagger 0 | Tagger 1 | Tagger 2 | `LabelROVER` | `PrecisionRecallROVER` | `TagPairROVER` | `WPDVROVER` |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 0 | 25.80 | 25.34 | 29.38 | 14.36 | 13.50 | 9.44 | 8.80 |
 | 1 | 26.30 | 26.20 | 29.00 | 15.40 | 12.80 | 9.28 | 9.26 |
@@ -100,9 +100,9 @@ Three taggers over a tagset of 6 tags, A to F. When the true tag is C, tagger 0 
 | 4 | 26.08 | 25.80 | 31.30 | 15.30 | 13.32 | 8.46 | 8.46 |
 | Mean | 26.18 | 25.92 | 30.02 | 14.93 | 13.08 | 9.04 | 8.86 |
 
-Paired bootstrap of the difference to `precision_recall` (B = 2000, alpha = 0.025, so a 95 % interval), in percentage points:
+Paired bootstrap of the difference to `PrecisionRecallROVER` (B = 2000, alpha = 0.025, so a 95 % interval), in percentage points:
 
-| Seed | `TagPairROVER` minus `precision_recall` | `WPDVROVER` minus `precision_recall` |
+| Seed | `TagPairROVER` minus `PrecisionRecallROVER` | `WPDVROVER` minus `PrecisionRecallROVER` |
 | ---: | ---: | ---: |
 | 0 | -4.06 [-4.72, -3.38] | -4.70 [-5.36, -4.08] |
 | 1 | -3.52 [-4.14, -2.90] | -3.54 [-4.14, -2.94] |
@@ -110,7 +110,7 @@ Paired bootstrap of the difference to `precision_recall` (B = 2000, alpha = 0.02
 | 3 | -3.62 [-4.24, -3.02] | -3.64 [-4.30, -3.00] |
 | 4 | -4.86 [-5.54, -4.16] | -4.86 [-5.56, -4.18] |
 
-When a tagger says A and the other says B, the weighted votes of `LabelROVER` pick one of the two tags. The stacked model learns that this pair of tags most often has the reference C, and outputs C. The simulation is made for this case. It does not test taggers that err without a pattern.
+When a tagger says A and the other says B, the votes of `LabelROVER` and of its subclasses pick one of the two tags. The stacked model learns that this pair of tags most often has the reference C, and outputs C. The simulation is made for this case. It does not test taggers that err without a pattern.
 
 ## Limits
 
