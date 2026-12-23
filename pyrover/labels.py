@@ -125,6 +125,7 @@ class LabelROVER(ROVER):
     def qualities(self, value: LabelQualities | None) -> None:
         if value is not None and not isinstance(value, LabelQualities):
             raise TypeError(f"qualities must be a LabelQualities, got {type(value).__name__}")
+        self.voter = copy.copy(self.voter)  # a copy of the rover shares the voter of the original
         self.voter.qualities = value
 
     def align(self, hyps, weights=None):

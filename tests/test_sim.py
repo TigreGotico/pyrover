@@ -168,3 +168,24 @@ def test_overlap_confidence_ranges():
 def test_an_unknown_confidence_kind_is_refused():
     with pytest.raises(ValueError):
         Channel(confidence="informativ")
+
+
+@pytest.mark.parametrize("name", ["substitution", "deletion", "insertion"])
+@pytest.mark.parametrize("bad", [math.nan, math.inf, -0.1, 1.1, 2, True, "0.1", None])
+def test_a_rate_that_is_no_probability_is_refused(name, bad):
+    with pytest.raises(ValueError, match=f"{name} must be a number in 0 to 1"):
+        Channel(**{name: bad})
+
+
+def test_the_rates_are_separate_draws_and_can_all_be_1():
+    # every item is dropped, and every position gets an inserted item: "z" is the whole vocabulary
+    [(items, _)] = simulate(list("abc"), [Channel(1, 1, 1)], ["z"], seed=0)
+    assert items == ["z"] * 3
+    # no item is dropped: each is replaced, then followed by an inserted one
+    [(items, _)] = simulate(list("abc"), [Channel(1, 0, 1)], ["z"], seed=0)
+    assert items == ["z"] * 6
+
+
+def test_a_substitution_without_another_item_names_the_cause():
+    with pytest.raises(ValueError, match="needs a vocabulary with another item"):
+        simulate(["a"], [Channel(1.0, 0.0, 0.0)], ["a"], seed=0)

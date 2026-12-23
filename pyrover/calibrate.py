@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pyrover.metrics import alignment
-from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
+from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 
 FLOOR = 1e-7  # sclite clamps a confidence to [FLOOR, 1 - FLOOR]
 CEILING = 1 - FLOOR
@@ -32,7 +32,8 @@ def word_labels(reference, hypothesis, *, tokenizer: Callable[[str], list] = str
     return labels
 
 
-def _check(confidences: Sequence[float], labels: Sequence[int]) -> None:
+def _check(confidences: Sequence[float], labels: Sequence[int]) -> tuple[list[float], list[int]]:
+    """The confidences and the labels in types that add without rounding to a narrow type and without a wrap."""
     if len(confidences) != len(labels):
         raise ValueError(f"{len(confidences)} confidences for {len(labels)} labels")
     for c in confidences:
@@ -41,6 +42,7 @@ def _check(confidences: Sequence[float], labels: Sequence[int]) -> None:
     for y in labels:
         if y not in (0, 1):
             raise ValueError(f"a label must be 0 or 1, got {y!r}")
+    return [_plain(c) for c in confidences], [int(y) for y in labels]
 
 
 def _clamp(c: float) -> float:
@@ -55,7 +57,7 @@ def nce(confidences: Sequence[float], labels: Sequence[int]) -> float | None:
     The result is 1 for a perfect confidence, 0 for the constant p, below 0 for a worse one.
     Returns None when H(C) is 0 (no hit, no error or no word): sclite divides by 0 there.
     Unlike sclite, which only counts and warns, a confidence outside 0 to 1 raises ValueError."""
-    _check(confidences, labels)
+    confidences, labels = _check(confidences, labels)
     n_words = len(labels)
     hits = sum(labels)
     if hits in (0, n_words):
@@ -73,7 +75,7 @@ def ece(confidences: Sequence[float], labels: Sequence[int], bins: int = 15) -> 
 
     The bin m holds the confidences in ((m - 1) / M, m / M], with the float m / M as upper edge;
     a confidence of 0 is in the first bin. acc is the share of hits in a bin and conf the mean confidence."""
-    _check(confidences, labels)
+    confidences, labels = _check(confidences, labels)
     if isinstance(bins, bool) or not isinstance(bins, int) or bins < 1:
         raise ValueError(f"bins must be an integer of at least 1, got {bins!r}")
     if not labels:
@@ -99,7 +101,7 @@ class HistogramBinning:
         self.shares: list[float] = []
 
     def fit(self, confidences: Sequence[float], labels: Sequence[int]) -> HistogramBinning:
-        _check(confidences, labels)
+        confidences, labels = _check(confidences, labels)
         if not labels:
             raise ValueError("fit needs at least one word")
         order = sorted(range(len(labels)), key=lambda i: confidences[i])
@@ -122,7 +124,7 @@ class HistogramBinning:
         return self
 
     def __call__(self, conf: float) -> float:
-        return self.shares[min(bisect_left(self.boundaries, conf), len(self.shares) - 1)]
+        return self.shares[min(bisect_left(self.boundaries, _plain(conf)), len(self.shares) - 1)]
 
 
 def _softplus_terms(z: float, t: float) -> float:
@@ -169,7 +171,7 @@ class PlattScaling:
         return math.log(c / (1 - c))
 
     def fit(self, confidences: Sequence[float], labels: Sequence[int]) -> PlattScaling:
-        _check(confidences, labels)
+        confidences, labels = _check(confidences, labels)
         if not labels:
             raise ValueError("fit needs at least one word")
         f = [self._feature(c) for c in confidences]
@@ -216,7 +218,7 @@ class PlattScaling:
         return self
 
     def __call__(self, conf: float) -> float:
-        return _sigmoid(self.a * self._feature(conf) + self.b)[0]
+        return _sigmoid(self.a * self._feature(_plain(conf)) + self.b)[0]
 
 
 class Calibrate:

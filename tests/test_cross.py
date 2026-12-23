@@ -8,7 +8,7 @@ import pytest
 from pyrover import ROVER, MBRSelect, WeightedROVER, cross_posteriors
 
 L2, L3, L4, L6 = math.log(2), math.log(3), math.log(4), math.log(6)
-TINY = math.ulp(0.0)
+TINY = sys.float_info.min
 INF = math.inf
 
 
@@ -123,7 +123,7 @@ def test_none_beside_minus_infinity_is_minus_infinity():
     assert flat([[0, -INF, None]]) == [1.0, TINY, TINY]
 
 
-def test_an_underflow_is_the_smallest_positive_float():
+def test_an_underflow_is_the_smallest_normal_float():
     assert flat([[0.0, -10000.0]]) == [1.0, TINY]
     assert flat([[0.0, -10000.0]], pool="product") == [1.0, TINY]
 

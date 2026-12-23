@@ -12,7 +12,7 @@ from pyrover.mt import ConsensusMT
 from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.splitmerge import _unjoin
-from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
+from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 from pyrover.voting import _add
 
 TIE = 1e-12
@@ -123,7 +123,7 @@ class ConfidenceSelect(Select):
         if default_conf is not None and not _is_number(default_conf):
             raise ValueError(f"default_conf must be None or a finite number, got {default_conf!r}")
         super().__init__(**kwargs)
-        self.default_conf = default_conf
+        self.default_conf = None if default_conf is None else _plain(default_conf)
 
     def scores(self, sources):
         out = []
@@ -137,6 +137,10 @@ class ConfidenceSelect(Select):
         return out
 
 
+def _token_values(h: Hypothesis) -> tuple:
+    return tuple(t.value for t in h.tokens)
+
+
 class MajoritySelect(Select):
     """The answer with the most summed weight (wang2022). `key` maps a source to the answer.
 
@@ -146,7 +150,7 @@ class MajoritySelect(Select):
         if aggregate not in ("sum", "mean"):
             raise ValueError(f"aggregate must be 'sum' or 'mean', got {aggregate!r}")
         super().__init__(**kwargs)
-        self.key = key or (lambda h: tuple(t.value for t in h.tokens))
+        self.key = key or _token_values
         self.aggregate = aggregate
 
     def scores(self, sources):
@@ -178,6 +182,7 @@ class EmbeddingSelect(Select):
                 raise ValueError(f"embedding of source {i} has {len(v)} values, source 0 has {dim}")
             if not all(_is_number(x) for x in v):
                 raise ValueError(f"embedding of source {i} has a value that is not a finite number")
+        vectors = [[_plain(x) for x in v] for v in vectors]
         weights = [h.weight for h in sources]
         if self.method == "mean":
             total = _add(weights)

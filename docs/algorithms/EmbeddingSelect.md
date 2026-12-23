@@ -18,7 +18,7 @@ mean:  e_mean   = sum of weight(W) * e(W) over all sources / sum of all weights
 sum:   score(W) = sum of weight(W') * cos(e(W), e(W')) over the other sources W' (W' is not W)
 ```
 
-The paper has no weights. The weighted mean and the weighted sum are the choice of pyrover. With all weights 1.0 they are the mean and the sum of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller.
+The paper has no weights. The weighted mean and the weighted sum are the choice of pyrover. With all weights 1.0 they are the mean and the sum of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so with `"sum"` weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller.
 
 ## Parameters
 

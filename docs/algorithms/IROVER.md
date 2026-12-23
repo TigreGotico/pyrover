@@ -41,7 +41,7 @@ The paper builds the features from lattices (section 3.3, p. 66) and trains Boos
 5. Each candidate is one row. The label is 1 when the key of the candidate equals the key of the reference form, else 0. A slot where no candidate has the label 1 still trains, with all labels 0.
 6. `classifier.fit(rows, labels)` learns from all rows. The attribute `trained` holds `(rows, positives)`.
 
-`fit` returns the engine. A second `fit` replaces the first. Every item must have the same number of sources, else `ValueError` names the item. An empty list, another number of references than of items, or no disagreement slot in all items raises `ValueError`.
+`fit` returns the engine. A second `fit` replaces the first. After `copy.copy`, the engine and its copy share the classifier until one of them fits. That `fit` trains a deep copy of the classifier, so the other engine keeps its model. It raises `TypeError` when `copy.deepcopy` refuses the classifier. Every item must have the same number of sources, else `ValueError` names the item. An empty list, another number of references than of items, or no disagreement slot in all items raises `ValueError`.
 
 ### Features
 

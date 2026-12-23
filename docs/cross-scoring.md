@@ -66,9 +66,9 @@ The result is a list of H numbers. Its sum is 1, within rounding and the floor b
 - **`-inf`.** The model gives the hypothesis the probability 0. In the `mean` pool, the other models can still support it. In the `product` pool, one such model is enough to give it the probability 0. A `None` in a row with `-inf` also becomes `-inf`. So in the `product` pool it can remove a hypothesis that another model scored high.
 - **A model that scores nothing.** A row with only `None` and `-inf` takes no part. Its model weight does not count.
 - **A model with one score.** A row with one finite score and `None` elsewhere gives every hypothesis the same value. It adds no preference. Its model weight still moves the result toward equal posteriors, in both pools.
-- **Floor.** A posterior is never below the smallest positive float, because a source weight must be greater than 0.
+- **Floor.** A posterior is never below the smallest normal float (about 2.2e-308). A source weight must be greater than 0, and a product with a smaller float loses its digits.
 - **One hypothesis.** The result is `[1.0]`, if a model gives it a finite score.
-- **Ties.** Hypotheses with the same calibrated scores in every model get the same posterior. `MBRSelect` and the vote then use their own tie rules.
+- **Ties.** Hypotheses with the same calibrated scores in every model get the same posterior. So do hypotheses that are all raised to the floor above. `MBRSelect` and the vote then use their own tie rules.
 - **Errors.** `ValueError` for no model, no hypothesis, a row of the wrong length, NaN or `+inf`, a parameter out of range, a length or `length_power` too large for a float, scores too large for the `product` pool, no model with a finite score, and a `product` pool in which every hypothesis has the probability 0.
 
 With `length_power=0`, a constant that is added to one row changes nothing. With another value, the invariant constant is for each unit: add `c * max(n[h], 1) ** length_power` to each score of the row.

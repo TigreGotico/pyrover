@@ -160,10 +160,10 @@ def test_sample_weights_feed_hypothesis_weights():
 
 
 @pytest.mark.parametrize("aggregate", ["sum", "mean"])
-def test_a_very_improbable_sample_gets_the_smallest_positive_weight(aggregate):
-    # exp(-9999 + 0.1) is 0.0: the weight is the floor, and the vote runs. The answer "b" has weight 1.0 against 5e-324.
+def test_a_very_improbable_sample_gets_the_floor(aggregate):
+    # exp(-9999 + 0.1) is 0.0: the weight is the floor, and the vote runs. The answer "b" has weight 1.0 against 2.2e-308.
     w = sample_weights([[-9999.0], [-0.1]])
-    assert w == [math.ulp(0.0), 1.0] and math.ulp(0.0) == 5e-324
+    assert w == [sys.float_info.min, 1.0]
     assert MajoritySelect(aggregate=aggregate).combine(["a", "b"], weights=w).text == "b"
 
 
@@ -172,7 +172,7 @@ def test_a_long_unnormalized_sample_gets_the_floor_and_the_vote_runs(aggregate):
     # Sums -150, -900, -180: exp(-750) is 0.0. The answers a, b, a: "a" has the weight 1 + exp(-30), "b" the floor.
     lp = [[-0.3] * 500, [-0.3] * 3000, [-0.3] * 600]
     w = sample_weights(lp, normalize=False)
-    assert w[0] == 1.0 and w[1] == math.ulp(0.0) and w[2] == pytest.approx(math.exp(-30.0))
+    assert w[0] == 1.0 and w[1] == sys.float_info.min and w[2] == pytest.approx(math.exp(-30.0))
     assert MajoritySelect(aggregate=aggregate).combine(["a", "b", "a"], weights=w).text == "a"
 
 

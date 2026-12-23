@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass, field
 from fractions import Fraction
-from numbers import Real
+from numbers import Integral, Real
 from typing import Any
 
 
@@ -19,6 +19,17 @@ def _is_number(x) -> bool:
         return math.isfinite(x)
     except OverflowError:  # an int too large for a float
         return False
+
+
+def _plain(x):
+    """An int, a float or a Fraction as it is, another integer as an int, another number as a float.
+
+    A narrow type, such as numpy.float32 or numpy.uint8, would round, wrap or overflow in a sum."""
+    if type(x) in (float, int, Fraction):
+        return x
+    if isinstance(x, (str, bytes)):  # float() would read it
+        raise TypeError(f"expected a number, got {x!r}")
+    return int(x) if isinstance(x, Integral) else float(x)
 
 
 def _source_list(hyps, what: str = "sources") -> list:
@@ -46,8 +57,12 @@ class Token:
             raise ValueError("Token.value must not be None")
         for name in ("start", "end", "conf"):
             x = getattr(self, name)
-            if x is not None and not _is_number(x):
+            if x is None or (type(x) is float and x - x == 0.0):  # the common cases, without a call
+                continue
+            if not _is_number(x):
                 raise ValueError(f"Token.{name} must be a finite number or None, got {x!r}")
+            if type(x) is not int:
+                object.__setattr__(self, name, _plain(x))
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,9 +75,7 @@ class Hypothesis:
     def __post_init__(self):
         if not (_is_number(self.weight) and self.weight > 0):
             raise ValueError(f"weight must be finite and greater than 0, got {self.weight!r}")
-        if not isinstance(self.weight, (int, Fraction)):
-            # a narrow float type, such as numpy.float32, would overflow in the sums of the vote
-            object.__setattr__(self, "weight", float(self.weight))
+        object.__setattr__(self, "weight", _plain(self.weight))
 
     @classmethod
     def of(

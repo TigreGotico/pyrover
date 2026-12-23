@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass, field, replace
+from fractions import Fraction
 from typing import Any
 
 from pyrover.network import Network
@@ -58,11 +59,11 @@ class Result:
         return {
             "text": self.text,
             "sources": [
-                {"index": i, "name": h.source, "weight": h.weight} for i, h in enumerate(self.network.sources)
+                {"index": i, "name": h.source, "weight": _record_number(h.weight)} for i, h in enumerate(self.network.sources)
             ],
             "decisions": [_decision_record(d, self.network, total) for d in self.decisions],
             "gaps": [list(g) for g in self.gaps],
-            "span": None if self.span is None else list(self.span),
+            "span": None if self.span is None else [_record_number(x) for x in self.span],
             "dropped": [h.source for h in self.dropped],
         }
 
@@ -206,22 +207,34 @@ def _time_kind(d: Decision) -> str | None:
     return "own" if d.time_source is not None else "span"
 
 
+def _record_number(x):
+    """`json.dumps` takes no Fraction."""
+    return float(x) if isinstance(x, Fraction) else x
+
+
 def _decision_record(d: Decision, network: Network, total: float) -> dict:
     winner = {c.key: c for c in d.candidates}.get(d.key)  # by hash: NaN is not equal to itself
     return {
         "index": d.index,
         "form": _form(d.key),
-        "tokens": [{"value": t.value, "start": t.start, "end": t.end, "conf": t.conf} for t in d.tokens],
+        "tokens": [
+            {"value": t.value, **{name: _record_number(getattr(t, name)) for name in ("start", "end", "conf")}}
+            for t in d.tokens
+        ],
         "time_source": d.time_source,
         "time_kind": _time_kind(d),
-        "score": d.score,
-        "margin": d.margin,
-        "agreement": d.agreement,
-        "weight": d.weight,
+        "score": _record_number(d.score),
+        "margin": _record_number(d.margin),
+        "agreement": _record_number(d.agreement),
+        "weight": _record_number(d.weight),
         "flags": sorted(d.flags),
-        "supporters": [] if winner is None else [{"source": s, "share": network.weight(s) / total} for s in winner.sources],
+        "supporters": [] if winner is None else [{"source": s, "share": _record_number(network.weight(s) / total)} for s in winner.sources],
         "candidates": [
-            {"form": _form(c.key), "weight": c.weight, "vote_weight": c.vote_weight, "score": c.score, "sources": list(c.sources)}
+            {
+                "form": _form(c.key),
+                **{name: _record_number(getattr(c, name)) for name in ("weight", "vote_weight", "score")},
+                "sources": list(c.sources),
+            }
             for c in d.candidates
         ],
     }

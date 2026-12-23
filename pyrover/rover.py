@@ -23,6 +23,17 @@ from pyrover.voting import (
 )
 
 
+def _shallow_copy(obj):
+    """What `copy.copy` gives without the `__copy__` of the class: `__copy__` calls it."""
+    state = object.__getstate__(obj)
+    fields, slots = state if isinstance(state, tuple) else (state, {})
+    other = object.__new__(type(obj))
+    other.__dict__.update(fields)
+    for name, value in slots.items():
+        setattr(other, name, value)
+    return other
+
+
 class ROVER:
     """Align the sources into a network, vote slot by slot, then run the policies."""
 

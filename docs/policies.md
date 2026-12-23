@@ -69,6 +69,19 @@ The values of a candidate are:
 - the values of its key. With the same key, the class `{"not"}` protects a candidate that all supporters wrote as `NOT`. A predicate gets the values of the key too.
 - under `SplitMergeROVER`, the words that a source wrote before a join. The class `{"not"}` protects the candidate `cannot` that a source wrote as `can not`. A token that the `convention` table changed has two sets of words: those that the source wrote, and those of the canonical form.
 
+The joined word of `SplitMergeROVER` is a key. Here no source wrote `cannot`: the table joins `can not` to it, so the class `{"cannot"}` protects the candidate. Under `ROVER`, the same text gives two slots with the keys `can` and `not`, and this class protects neither.
+
+```python
+from pyrover import Protect, ROVER, SplitMergeROVER
+
+sources = ["we can not go", "we can not go", "we may go"]
+protect = Protect({"negation": {"cannot"}})
+result = SplitMergeROVER(convention={"can not": "cannot"}, policies=[protect]).combine(sources)
+print(result.text)  # we cannot go
+print(result.decisions[1].key, sorted(result.decisions[1].flags))  # cannot ['convention', 'critical_disagreement', 'joined']
+print([sorted(d.flags) for d in ROVER(policies=[protect]).combine(sources).decisions])  # [[], [], [], []]
+```
+
 ### Rules
 
 The rule is: a protected word is in dispute. The flag does not say that the output lost the word.

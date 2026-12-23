@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from pyrover.network import Network, Slot, Span
-from pyrover.tokens import _is_number
+from pyrover.tokens import _is_number, _plain
 
 
 @dataclass(slots=True)
@@ -125,6 +127,9 @@ def cell_conf(
     return _add(confs) / len(confs)
 
 
+TINY_WEIGHT = sys.float_info.min / sys.float_info.epsilon  # below it, a float product with a confidence can lose digits
+
+
 class ConfidenceVoter(Voter):
     """Fiscus 1997: Score(w) = alpha * N(w) / Ns + (1 - alpha) * C(w).
 
@@ -153,9 +158,9 @@ class ConfidenceVoter(Voter):
             raise ValueError(f"default_conf must be None or a finite number, got {default_conf!r}")
         self.mode = mode
         self.alpha = alpha
-        self.null_conf = null_conf
+        self.null_conf = _plain(null_conf)
         self.null_conf_mode = null_conf_mode
-        self.default_conf = default_conf
+        self.default_conf = None if default_conf is None else _plain(default_conf)
 
     def score(self, candidates, slot, net):
         total = total_weight(net)
@@ -163,6 +168,8 @@ class ConfidenceVoter(Voter):
         if self.mode == "share":
             slot_conf = _add(confs)
             confs = [x / slot_conf if slot_conf > 0 else 0.0 for x in confs]
+            if not all(_is_number(x) for x in confs):
+                raise ValueError("the positive and negative confidences of a slot cancel: a share is too large for a float")
         for c, conf in zip(candidates, confs):
             c.score = self.alpha * (c.weight / total) + (1 - self.alpha) * conf
 
@@ -170,12 +177,20 @@ class ConfidenceVoter(Voter):
         """The mean or the largest confidence of the candidate; its weighted sum in the mode "share"."""
         if c.key is None and self.null_conf_mode == "fraction":
             fraction = c.weight / total
-            return c.weight * fraction if self.mode == "share" else fraction
-        confs = [cell_conf(net, slot, s, self.null_conf, self.default_conf) for s in c.sources]
+            if self.mode != "share":
+                return fraction
+            weights, confs = [c.weight], [fraction]
+        else:
+            weights = [net.weight(s) for s in c.sources]
+            confs = [cell_conf(net, slot, s, self.null_conf, self.default_conf) for s in c.sources]
         if self.mode == "max":
             return max(confs)
-        weighted = _add(net.weight(s) * x for s, x in zip(c.sources, confs))
-        return weighted if self.mode == "share" else weighted / c.weight
+        weight = c.weight
+        if any(net.weight(s) < TINY_WEIGHT for s in net.order):
+            weights, confs = [Fraction(w) for w in weights], [Fraction(x) for x in confs]
+            weight = sum(weights)
+        weighted = _add(w * x for w, x in zip(weights, confs))
+        return weighted if self.mode == "share" else weighted / weight
 
 
 def edit_distance(a: str, b: str) -> int:
@@ -314,6 +329,10 @@ class AcousticVoter(Voter):
         word_class = self.alpha * share_word + (1 - self.alpha) * p_word
         candidates[null].score = self.alpha * shares[null] + (1 - self.alpha) * (1 - p_word)
         within = softmax([outside[i] for i in words], self.temperature)
+        if share_word < sys.float_info.min:  # the shares have lost digits, or are all 0
+            exact = [sum(Fraction(net.weight(s)) for s in c.sources) for c in candidates]
+            total = sum(exact[i] for i in words)
+            shares, share_word = [float(w / total) if i in words else 0.0 for i, w in enumerate(exact)], 1.0
         mixed = [self.alpha * shares[i] / share_word + (1 - self.alpha) * p for i, p in zip(words, within)]
         top_mixed = max(mixed)
         for i, m in zip(words, mixed):

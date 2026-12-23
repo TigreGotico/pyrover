@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from pyrover.tokens import _is_number
+
 
 @dataclass(frozen=True, slots=True)
 class Channel:
@@ -22,6 +24,11 @@ class Channel:
     def __post_init__(self):
         if self.confidence not in _RANGES:
             raise ValueError(f"confidence must be one of {sorted(_RANGES)}, got {self.confidence!r}")
+        # each rate is the probability of its own draw (see `_position`), so any three rates go together
+        for name in ("substitution", "deletion", "insertion"):
+            rate = getattr(self, name)
+            if not (_is_number(rate) and 0 <= rate <= 1):
+                raise ValueError(f"{name} must be a number in 0 to 1, got {rate!r}")
 
 
 _RANGES = {
@@ -46,6 +53,8 @@ def _position(
     if rng.random() >= channel.deletion:
         if rng.random() < channel.substitution:
             wrong = [v for v in vocabulary if v != item]
+            if not wrong:
+                raise ValueError(f"a substitution of {item!r} needs a vocabulary with another item")
             value = wrong[rng.randrange(len(wrong))]
             out.append((value, _confidence(channel.confidence, False, rng)))
         else:

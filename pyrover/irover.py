@@ -1,6 +1,7 @@
 """IROVER: a classifier chooses the candidate of each slot (Hillard et al. 2007)."""
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Callable, Sequence
 from typing import NamedTuple
@@ -8,8 +9,8 @@ from typing import NamedTuple
 from pyrover.align import ProgressiveAligner, align
 from pyrover.costs import UntimedSource, UntimedToken, ZeroOne
 from pyrover.network import Network
-from pyrover.rover import ROVER, _refuse_voter
-from pyrover.tokens import _is_number, _source_list
+from pyrover.rover import ROVER, _refuse_voter, _shallow_copy
+from pyrover.tokens import _is_number, _plain, _source_list
 from pyrover.voting import Candidate, _add, total_weight
 
 
@@ -67,6 +68,8 @@ class LogisticRegression:
         d = len(rows[0])
         if any(len(r) != d for r in rows):
             raise ValueError("the rows have different lengths")
+        rows = [[_plain(v) for v in r] for r in rows]
+        labels = [_plain(y) for y in labels]
         self.mean = [_add(r[k] for r in rows) / n for k in range(d)]
         self.scale = [
             # min == max: the rounding error of the mean would give a constant a deviation above 0
@@ -105,7 +108,7 @@ class LogisticRegression:
         return [_sigmoid(self.intercept + _add(w * v for w, v in zip(self.weights, self._standardise(r)))) for r in rows]
 
     def _standardise(self, row: Sequence[float]) -> list[float]:
-        return [(v - m) / s if s > 0 else 0.0 for v, m, s in zip(row, self.mean, self.scale)]
+        return [(v - m) / s if s > 0 else 0.0 for v, m, s in zip(map(_plain, row), self.mean, self.scale)]
 
 
 class Trained(NamedTuple):
@@ -138,11 +141,28 @@ class IROVER(ROVER):
         self.features = features
         self.l2 = l2
         self.null_threshold = null_threshold
+        self._shared = None  # the classifier that a copy of this engine can also hold
         self.trained: Trained | None = None
         self._sources_fitted = 0
         self._width = 0
         self._collecting = False
         self._seen: list[list[Candidate]] = []
+
+    def __copy__(self) -> IROVER:
+        """The two share the classifier until a `fit`: see `_own_classifier`."""
+        self._shared = self.classifier
+        return _shallow_copy(self)
+
+    def _own_classifier(self):
+        """The classifier to train. One that a copy also votes with stays as it is, and a deep copy of it learns."""
+        if self.classifier is not self._shared:
+            return self.classifier
+        try:
+            return copy.deepcopy(self.classifier)
+        except Exception as error:
+            raise TypeError(
+                "a copy of this IROVER shares the classifier, and copy.deepcopy refuses it: set another `classifier` before fit"
+            ) from error
 
     def fit(self, hyps_list, references) -> IROVER:
         """Train the classifier on items with a reference: `hyps_list[j]` holds the sources of item j."""
@@ -170,7 +190,10 @@ class IROVER(ROVER):
             raise ValueError("no slot with disagreement and a reference word or a null")
         if any(len(r) != len(rows[0]) for r in rows):
             raise ValueError("features must return the same number of values for every candidate")
-        self.classifier.fit(rows, labels)
+        classifier = self._own_classifier()
+        classifier.fit(rows, labels)
+        self.classifier = classifier
+        self._shared = None
         self.trained = Trained(len(rows), sum(labels))
         self._sources_fitted = len(items[0])
         self._width = len(rows[0])

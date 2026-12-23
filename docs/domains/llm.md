@@ -52,7 +52,7 @@ The mean log probabilities are -0.3, -0.3 and -0.1. The weights are exp(-0.2) = 
 
 `MajoritySelect(aggregate="mean")` is the weighted average of the paper: "each a gets a score of its weighted sum divided by sum_{i=1}^{m} 1(a_i = a)" (p. 3). The paper reports that it "results in a much worse performance". The default `aggregate="sum"` is the weighted sum.
 
-A weight that would underflow to 0.0 is the smallest positive float, `math.ulp(0.0)`, because `Hypothesis` refuses a weight of 0.0. Such a sample takes part with almost no weight. This happens when the score of a sample is about 745 or more below the best score: with `normalize=False` and long outputs, or with a normalized sample of one token with a very low log probability.
+A weight below the smallest normal float, `sys.float_info.min` (about 2.2e-308), is raised to it. `Hypothesis` refuses a weight of 0.0, and a product with a smaller float loses its digits. Such a sample takes part with almost no weight. This happens when the score of a sample is about 708 or more below the best score: with `normalize=False` and long outputs, or with a normalized sample of one token with a very low log probability.
 
 ## Free-form output
 

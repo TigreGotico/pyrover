@@ -23,7 +23,8 @@ def cross_posteriors(
     `scores[m][h]` is the log score of hypothesis `h` under model `m` (higher is better), -inf for probability 0,
     or None when the model did not score it: it then gets the lowest score of that model.
     A score is divided by `max(length, 1) ** length_power`. `pool` is "mean" or "product" of the model posteriors.
-    A posterior is never below the smallest positive float, because a source weight must be greater than 0."""
+    A posterior is never below the smallest normal float: a source weight must be greater than 0, and a product with a
+    smaller float loses its digits."""
     lengths = list(lengths)
     rows = [list(row) for row in scores]
     if not rows:

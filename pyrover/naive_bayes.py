@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import copy
 import math
 from collections import Counter
 from collections.abc import Hashable
 
+from pyrover.align import ProgressiveAligner
 from pyrover.reliability import _Fitted
-from pyrover.rover import ROVER, _refuse_voter
+from pyrover.rover import ROVER, _refuse_voter, _shallow_copy
 from pyrover.tokens import _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
@@ -65,6 +67,14 @@ class NaiveBayesROVER(_Fitted, ROVER):
         self.accuracies: tuple[float, ...] | None = None
         self.voter = None
         self._fitting = False
+
+    def __copy__(self) -> NaiveBayesROVER:
+        """A copy merges by its own accuracies, so that a fit of one of the two leaves the other as it is."""
+        other = _shallow_copy(self)
+        if isinstance(self.aligner, ProgressiveAligner) and self.aligner.order == self._by_accuracy:
+            other.aligner = copy.copy(self.aligner)
+            other.aligner.order = other._by_accuracy
+        return other
 
     def _by_accuracy(self, hyps) -> list[int]:
         """Merge order: the best training accuracy first, a tie in caller order. Caller order before a fit and in a fit."""

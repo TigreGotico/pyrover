@@ -6,10 +6,9 @@ import itertools
 import math
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import dataclass
-from fractions import Fraction
 from typing import Any, NamedTuple
 
-from pyrover.tokens import _is_number, _source_list
+from pyrover.tokens import _is_number, _plain, _source_list
 
 SPEECH_RULES = ("total", "winner")
 RANK_EXPONENT = 0.1
@@ -23,8 +22,10 @@ class Interval:
 
     def __post_init__(self):
         for name in ("start", "end"):
-            if not _is_number(getattr(self, name)):
-                raise ValueError(f"Interval.{name} must be a finite number, got {getattr(self, name)!r}")
+            x = getattr(self, name)
+            if not _is_number(x):
+                raise ValueError(f"Interval.{name} must be a finite number, got {x!r}")
+            object.__setattr__(self, name, _plain(x))
         if not self.start < self.end:
             raise ValueError(f"Interval needs start < end, got {self.start!r} and {self.end!r}")
         if self.label is None:
@@ -274,6 +275,7 @@ def interval_error(reference, hypothesis, *, collar: float = 0.0) -> IntervalErr
     """
     if not _is_number(collar) or collar < 0:
         raise ValueError(f"collar must be a finite number of 0 or more, got {collar!r}")
+    collar = _plain(collar)
     if isinstance(reference, Labelling):
         given = reference.intervals
     else:
@@ -390,17 +392,12 @@ def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelli
 def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | None) -> list[float]:
     """The weight of each labelling times the weight the caller gives it."""
     if weights is None:
-        return [s.weight for s in sources]
+        return [_plain(s.weight) for s in sources]
     if len(weights) != len(sources):
         raise ValueError(f"{len(weights)} weights for {len(sources)} sources")
     for w in weights:
         _check_weight(w, "a weight")
-    # A product of int, float and Fraction is safe. Of two narrow types, such as numpy.uint8, it would wrap.
-    safe = {int, float, Fraction}
-    return [
-        s.weight * w if {type(s.weight), type(w)} <= safe else float(s.weight) * float(w)
-        for s, w in zip(sources, weights)
-    ]
+    return [_plain(s.weight) * _plain(w) for s, w in zip(sources, weights)]
 
 
 class IntervalVote:

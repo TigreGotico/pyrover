@@ -2,18 +2,19 @@
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Iterable
 
 from pyrover.tokens import _is_number
 
-FLOOR = math.ulp(0.0)  # the smallest positive float: `Hypothesis` refuses a weight of 0.0
+FLOOR = sys.float_info.min  # the smallest normal float: `Hypothesis` refuses 0.0, and a product with a smaller float loses its digits
 
 
 def sample_weights(logprobs: Iterable[Iterable[float]], normalize: bool = True) -> list[float]:
     """One weight for each sample: exp(score - best score), so the best sample has weight 1.0.
 
     The score of a sample is the mean of its token log probabilities (`normalize=True`, Eq. 1) or their sum.
-    A weight that would underflow to 0.0 is the smallest positive float: the sample takes part with almost no weight.
+    A weight below the smallest normal float (about 2.2e-308) is raised to it: the sample takes part with almost no weight.
     The shift by the best score only raises weights. It changes no vote with `aggregate="sum"`. With
     `aggregate="mean"` it changes none while the weights are not below about 1e-12, the absolute tolerance of a tie."""
     if not isinstance(normalize, bool):

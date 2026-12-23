@@ -8,7 +8,7 @@
 score(W) = (sum of conf(t) over the tokens t of W / number of tokens of W) * weight(W)
 ```
 
-A token without `conf` takes `default_conf`. A source with no tokens has the score 0.0. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller.
+A token without `conf` takes `default_conf`. A source with no tokens has the score 0.0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller.
 
 ## Parameters
 
