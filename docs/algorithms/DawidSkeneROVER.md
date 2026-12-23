@@ -123,7 +123,7 @@ print(ROVER()(message), OneCoinROVER().fit(items)(message), rover(message))  # h
 - "For a model as highly parameterized as this, having (J- 1)(JK+ 1) parameters, it would be naive to expect any of the theoretical large sample optimality properties to hold." (p. 25). Each key needs many slots, for each source.
 - The names of the keys come from the votes. When most sources are wrong about a key in the same way, the tables learn the wrong name.
 - The policies `Abstain`, `Protect` and `Blend` count the sources. They do not read the probability.
-- No measurement of this class exists on the public sets of the [benchmark](../benchmark.md).
+- No measurement of this class exists.
 
 The test suite runs the data of Table 1 (p. 25) through the EM. The printed data gives the probabilities of Table 4 (p. 27) to 0.005. With one more response "2" of observer 2, for a patient of class 1, it gives all of them to the three printed decimals. The rate 0.22 in Table 2 also needs this response: it is 4 of 18, and Table 1 holds 3. So Table 1 probably has a misprint. The paper does not say so.
 

@@ -19,15 +19,24 @@ On all six sets, `ROVER()` has a lower word error rate (WER) than the best singl
 
 WER in percent, differences in points, on the test part of each set. "Sources" is the number of systems that vote.
 
-**The main comparison is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. All other numbers on this page are exploratory.
+**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. [Planned comparisons](#planned-comparisons) has two more main comparisons, and [Accuracies learned for each source](#accuracies-learned-for-each-source) has one. All other numbers on this page are exploratory.
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks. The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
+
+## Planned comparisons
+
+`MBRDecoding` against `ROVER()`, and `WeightedWordVote` against `MajoritySelect`, on Common Voice 17 are two of the 18 main comparisons of the planned runs. Those comparisons get one correction together, and the decision waits for the other runs.
+
+| Class | Against | Difference in WER points, 95 % interval |
+| :--- | :--- | ---: |
+| `MBRDecoding` | `ROVER()` | -0.01 [-0.04, +0.02] |
+| `WeightedWordVote` | `MajoritySelect` | +0.08 [+0.03, +0.14] |
 
 ## Method
 
 1. The speakers of each set, or the units below, are put in the order of the SHA-256 of their name. The first half is the development part, and the rest is the test part. Common Voice and MLS name the speakers, so no speaker name is in both parts. The other sets give no speaker names here. Their unit is a session (VoxPopuli), a talk (mTEDx), a call (MINDS-14) or an utterance (FLEURS), and a speaker can be in both parts.
 2. The systems are ranked by their WER on the development part. "Best single system" is the first of that rank.
-3. Each class combines the first 3, 5, 7, 9, 11 or 13 systems of the rank, best first. The development part chooses the number. No other setting is tuned.
+3. Each class combines the first 3, 5, 7, 9, 11 or 13 systems of the rank, best first. The development part chooses the number. For `WeightedWordVote` the number starts at 5, because with 3 sources it gives the text of the best one. `WeightedWordVote` and `WeightedCharVote` also learn their ranking on the development part. No other setting is tuned.
 4. The test part gives the numbers of this page, except where a table says "development part".
 5. The intervals come from 10,000 bootstrap samples of speakers, sessions, talks, calls or utterances. See [confidence intervals](evaluation.md).
 
@@ -66,7 +75,7 @@ The Vosk model is on the model page of alphacephei.com. All other models are on 
 
 Difference to the best single system, in WER points. Below 0 is better than the best single system.
 
-![Difference to the best single system. 7 of 14 classes have a 95 % interval below 0 on all six sets. No interval is above 0. On MINDS-14 and VoxPopuli the estimate of LVROVER is above 0, and both intervals hold 0.](img/benchmark-best.png)
+![Difference to the best single system. 9 of 18 classes have a 95 % interval below 0 on all six sets. Only CharVote has an interval above 0. On MINDS-14 and VoxPopuli the estimate of LVROVER is above 0, and both intervals hold 0.](img/benchmark-best.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
 
@@ -86,11 +95,19 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 | `ROVER` | -0.82 | -0.59 | -0.91 | -1.29 | -0.33 | -0.87 |
 | `SplitMergeROVER` | -0.71 | -0.62 | -0.98 | -1.28 | -0.50 | -0.52 |
 | `WeightedROVER` | -0.81 | -0.57 | -0.91 | -1.27 | -0.33 | -0.87 |
+| `MBRDecoding` | -0.83 | -0.59 | -0.91 | -1.30 | -0.61 | -1.16 |
+| `CharVote` | +0.23 | +0.69 | +6.18 | +3.39 | +2.24 | +11.61 |
+| `WeightedWordVote` | -0.65 | -0.47 | -0.42 | -0.22 | -0.41 | -0.28 |
+| `WeightedCharVote` | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 | +0.00 |
 
 - `HybridSelect` is almost the same test as `ROVER`. It gives the vote when the mean agreement is at least 0.5. Its difference to `ROVER()` is +0.00 on all six sets.
 - `ConfusionNetworkCombination` gets no posteriors here, so it is also close to `ROVER`. Its difference to `ROVER()` is at most 0.01 point.
 - On MINDS-14 and VoxPopuli, `LVROVER` is not better than the best single system. It ran without a lexicon, and it uses only the sources that have the most common length.
 - On MINDS-14, MLS and VoxPopuli, `MajoritySelect` gains less than `ROVER`. It needs two equal whole texts.
+- `MBRDecoding` has a 95 % interval below 0 on all six sets.
+- `CharVote` has more errors than the best single system on all six sets, with every interval above 0.
+- `WeightedCharVote` chose 3 sources on every set. It gives the text of the best system there, so its difference is 0.
+- `WeightedWordVote` has a 95 % interval below 0 on all six sets, and gains less than `ROVER` on all sets except mTEDx.
 - The outputs have no confidences, so the confidence classes are not here.
 
 The intervals of each class are in `docs/data/public.json`.
@@ -99,7 +116,7 @@ The intervals of each class are in `docs/data/public.json`.
 
 Difference to `ROVER()`, in WER points, on the test part. Each class has the number of sources that the development part chose for it. Below 0 is better than `ROVER()`. Bold: the 95 % interval does not contain 0.
 
-![Difference to ROVER. No class has a 95 % interval below 0 on all six sets, and none has one on Common Voice 17, the largest set. The largest loss there is +0.11 points.](img/benchmark-rover.png)
+![Difference to ROVER. No class has a 95 % interval below 0 on all six sets, and none has one on Common Voice 17, the largest set. The largest loss in the figure for that set is +0.82 points, of WeightedCharVote.](img/benchmark-rover.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/public.json`.
 
@@ -118,11 +135,17 @@ Difference to `ROVER()`, in WER points, on the test part. Each class has the num
 | `MinRiskROVER` | **+0.11** | -0.01 | -0.05 | **+0.03** | +0.04 | +0.22 |
 | `SplitMergeROVER` | **+0.11** | -0.03 | -0.08 | +0.01 | **-0.17** | **+0.35** |
 | `WeightedROVER` | +0.01 | +0.02 | +0.00 | +0.02 | +0.00 | +0.00 |
+| `MBRDecoding` | -0.01 | +0.00 | +0.00 | -0.01 | **-0.28** | **-0.30** |
+| `CharVote` | **+1.05** | **+1.28** | **+7.09** | **+4.68** | **+2.57** | **+12.48** |
+| `WeightedWordVote` | **+0.18** | +0.12 | **+0.48** | **+1.06** | **-0.08** | +0.59 |
+| `WeightedCharVote` | **+0.82** | **+0.59** | **+0.91** | **+1.29** | **+0.33** | **+0.87** |
 
-These comparisons are exploratory. The table has 78 cells, so some cells can be bold by chance.
+These comparisons are exploratory. The table has 102 cells, so some cells can be bold by chance.
 
 - No class is better than `ROVER()` on all sets. On Common Voice, the largest set, no class has a bold value below 0.
-- `ClassAwareROVER`, `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER` and `MBRSelect` have a bold value below 0 on one or two sets and a bold value above 0 on two or more others.
+- `ClassAwareROVER`, `CrowdKitROVER`, `SplitMergeROVER`, `LVROVER`, `MBRSelect` and `WeightedWordVote` have a bold value below 0 on one or two sets and a bold value above 0 on two or more others.
+- `MBRDecoding` has a bold value below 0 on mTEDx and VoxPopuli, and none above 0.
+- `CharVote` and `WeightedCharVote` have a bold value above 0 on all six sets.
 
 ## Accuracies learned for each source
 
@@ -249,7 +272,7 @@ These choices look at the reference, so no real system can make them. They show 
 
 ## Reproduce
 
-`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
+`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, `bench/report_classes.py` prints those of the class pages, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
 
 Install pyrover and the version of `text2spoken` that the record names:
 

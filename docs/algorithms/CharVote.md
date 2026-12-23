@@ -53,12 +53,35 @@ th road
 
 In the second line, no source has the output. In the third line, a missing character moves all the later ones to another position.
 
+## Measurement
+
+On the six Italian speech sets of the [benchmark](../benchmark.md), the development part chooses the number of sources. WER in percent on the test part, differences in points.
+
+| Set | Sources | WER | Sources of `ROVER()` | `ROVER()` WER | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 3 | 4.23 | 13 | 3.19 | +1.05 [+0.91, +1.19] |
+| FLEURS | 3 | 2.81 | 5 | 1.53 | +1.28 [+0.77, +1.84] |
+| MINDS-14 | 3 | 17.24 | 3 | 10.15 | +7.09 [+5.46, +8.76] |
+| MLS | 3 | 13.65 | 9 | 8.97 | +4.68 [+2.60, +7.10] |
+| mTEDx | 3 | 11.62 | 3 | 9.05 | +2.57 [+0.94, +3.83] |
+| VoxPopuli | 3 | 27.91 | 3 | 15.43 | +12.48 [+10.39, +14.73] |
+
+The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
+
+On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes).
+
+| Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ROVER` | comparator | default | 6.65 | 12.26 | 9.45 [8.45, 10.53] | - |
+| `CharVote` | exploratory | default | 42.35 | 51.85 | 47.09 [44.73, 49.40] | +37.64 [+35.97, +39.25] |
+
+The class has more errors than `ROVER()` on every set, with every interval above 0: from +1.05 points on Common Voice to +12.48 on VoxPopuli, and +37.64 on crowd transcripts. These comparisons are exploratory. Do not use it for sentences.
+
 ## Limits
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".
 - One missing or added character moves the rest of a text. [CharROVER](CharROVER.md) aligns the characters first, and gives "the road" in the last line of the example.
 - A letter with a combining mark can be one code point (NFC) or two (NFD). Texts in the two forms do not have the same positions. Bring all texts to one form first, for example with `unicodedata.normalize("NFC", text)`. A `normalizer` cannot do it, because it gets one character at a time.
-- pyrover has no measurement of this class.
 
 ## Source
 

@@ -79,6 +79,7 @@ Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, whi
 - The sources must not overlap inside one source. A source that marks two labels at one point is not supported.
 - A tie goes to the earliest source. The order of the caller decides it.
 - The labels must be in one space. Use [DOVER](DOVER.md) for anonymous labels.
+- No measurement of this class exists.
 
 ## Source
 

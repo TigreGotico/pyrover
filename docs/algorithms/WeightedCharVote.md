@@ -38,6 +38,23 @@ print(WeightedCharVote([1, 0, 2, 3])(texts))    # by
 
 With the first ranking, position 1 has 4 + 1 = 5 points for `a` and 3 + 2 = 5 for `b`. The tie goes to the best source, which has `a`. In position 2, `y` has 6 points and `x` has 4. With the second ranking, `b` has 4 + 2 = 6 points.
 
+## Measurement
+
+On the six Italian speech sets of the [benchmark](../benchmark.md), the development part chooses the number of sources. WER in percent on the test part, differences in points. The development part also makes the ranking.
+
+| Set | Sources | WER | Difference to the best single system, 95 % interval | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 3 | 4.01 | +0.00 [+0.00, +0.00] | +0.82 [+0.70, +0.94] |
+| FLEURS | 3 | 2.12 | +0.00 [+0.00, +0.00] | +0.59 [+0.34, +0.85] |
+| MINDS-14 | 3 | 11.06 | +0.00 [+0.00, +0.00] | +0.91 [+0.52, +1.31] |
+| MLS | 3 | 10.26 | +0.00 [+0.00, +0.00] | +1.29 [+0.75, +1.95] |
+| mTEDx | 3 | 9.39 | +0.00 [+0.00, +0.00] | +0.33 [+0.11, +0.48] |
+| VoxPopuli | 3 | 16.30 | +0.00 [+0.00, +0.00] | +0.87 [+0.24, +1.51] |
+
+The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
+
+The development part chose 3 sources on every set. With 3 sources the class gives the text of the best one, so the vote gains nothing. Its error against `ROVER()` is higher on every set. These comparisons are exploratory.
+
 ## Limits
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".

@@ -35,6 +35,7 @@ print(selection.text, selection.index, selection.scores)
 
 - A short source with one sure word beats a long source with some doubtful words. The score does not use the length.
 - The confidences of different recognizers can have different scales. Use the weights to correct for it.
+- No measurement of this class exists.
 
 ## Source
 

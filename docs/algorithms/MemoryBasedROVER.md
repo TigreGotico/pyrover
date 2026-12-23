@@ -69,7 +69,7 @@ The stored cases, with their reference tags:
 - One stored token with the same tags wins against many tokens that differ in one tag. The class has no threshold as `WPDVROVER` has.
 - Each tag of a case counts the same. The accuracy of a source is used in the ranking of ties only.
 - The sources must be aligned, and the training data must be like the data to combine. See the limits of [TagPairROVER](TagPairROVER.md#limits).
-- pyrover has no measurement that compares this class with the other stacked classes.
+- No measurement of this class exists.
 
 ## Source
 

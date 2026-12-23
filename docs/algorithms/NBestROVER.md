@@ -70,6 +70,7 @@ In slot 1, "y" has (0.45 + 0.45) / 2 = 0.45, and "x" and "z" have 0.275 each. Th
 - No reader for an N-best file format exists. The caller builds each `NBestList`.
 - The scores must be log scores. Probabilities give wrong posteriors.
 - The alignment of many hypotheses is slower than the alignment of the 1-best texts: the cost grows with the total number of hypotheses ([performance](../performance.md)).
+- No measurement of this class exists.
 
 ## Source
 

@@ -141,27 +141,54 @@ def _classes(key):
     return out
 
 
+def _without_char_vote(panels) -> str:
+    """Take `CharVote` out of the panels, where it would press the other classes together. Returns the note that says so."""
+    values = [p["series"]["class"].pop("CharVote") for p in panels]
+    assert all(low > 0 for _, low, _ in values)
+    return (f"CharVote is not shown: its difference is {min(v[0] for v in values):+.2f} to {max(v[0] for v in values):+.2f} "
+            "points, with every interval above 0.")
+
+
 def benchmark_best():
     panels = _classes(lambda x: x)
+    classes = len(panels[0]["series"]["class"])
+    left_out = _without_char_vote(panels)
     better = [c for c in panels[0]["series"]["class"] if all(p["series"]["class"][c][2] < 0 for p in panels)]
     higher = {p["title"]: (c, v) for p in panels for c, v in p["series"]["class"].items() if v[0] > 0}
     assert {c for c, _ in higher.values()} == {"LVROVER"} and all(v[1] <= 0 for _, v in higher.values())
-    return {"columns": 3, "sharey": True, "panels": panels, "note": OWN_X}, (10, 6.6), (
-        f"Difference to the best single system. {len(better)} of {len(panels[0]['series']['class'])} classes have a 95 % interval below 0 on all six sets. "
-        f"No interval is above 0. On {' and '.join(higher)} the estimate of LVROVER is above 0, and both intervals hold 0.")
+    return {"columns": 3, "sharey": True, "panels": panels, "note": f"{OWN_X}\n{left_out}"}, (10, 8), (
+        f"Difference to the best single system. {len(better)} of {classes} classes have a 95 % interval below 0 on all six sets. "
+        f"Only CharVote has an interval above 0. On {' and '.join(higher)} the estimate of LVROVER is above 0, and both intervals hold 0.")
 
 
 def benchmark_rover():
     panels = _classes(lambda x: x["against_rover"] if "against_rover" in x else None)
     for p in panels:
         p["series"]["class"].pop("ROVER", None)
+    left_out = _without_char_vote(panels)
     names = panels[0]["series"]["class"]
     assert not any(all(p["series"]["class"][c][2] < 0 for p in panels) for c in names)
     common = panels[0]["series"]["class"]
     assert not any(v[2] < 0 for v in common.values())
-    return {"columns": 3, "sharey": True, "panels": panels, "note": OWN_X}, (10, 6.4), (
+    worst = max(common, key=lambda c: common[c][0])
+    return {"columns": 3, "sharey": True, "panels": panels, "note": f"{OWN_X}\n{left_out}"}, (10, 7.8), (
         "Difference to ROVER. No class has a 95 % interval below 0 on all six sets, and none has one on Common Voice 17, the largest set. "
-        f"The largest loss there is {max(v[0] for v in common.values()):+.2f} points.")
+        f"The largest loss in the figure for that set is {common[worst][0]:+.2f} points, of {worst}.")
+
+
+def crowd_lm():
+    classes = load("crowd-lm")["classes"]
+    rows = {n: points(x["against_rover"]) for n, x in classes.items() if n not in ("ROVER", "LMNetworkROVER", "CharVote")}
+    rows = dict(sorted(rows.items(), key=lambda item: item[1][0]))
+    below = [n for n, v in rows.items() if v[2] < 0]
+    above = [n for n, v in rows.items() if v[1] > 0]
+    holds = [n for n in rows if n not in below + above]
+    assert above == ["MBRDecoding"] and holds == ["MBRSelect"]
+    left_out = " and ".join(f"{n} ({classes[n]['against_rover']['delta']:+.1f} points)" for n in ("LMNetworkROVER", "CharVote"))
+    return {"columns": 1, "panels": [panel("Against ROVER, crowd transcripts", "intervals", WER_POINTS, {"class": rows})],
+            "note": f"Not shown: {left_out}."}, (7.5, 3.6), (
+        f"Difference to ROVER in pooled WER on test-clean and test-other. {_and(below)} have fewer errors, with intervals below 0. "
+        f"MBRDecoding has more, at {rows['MBRDecoding'][0]:+.2f} points. The interval of MBRSelect holds 0.")
 
 
 def benchmark_sources():
@@ -826,7 +853,7 @@ FIGURES = {f.__name__.replace("_", "-"): f for f in (
     consensus_mt_moderate, consensus_mt_hard, label_rover, label_stacked,
     irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
     agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits,
-    system_weights)}
+    system_weights, crowd_lm)}
 
 
 if __name__ == "__main__":

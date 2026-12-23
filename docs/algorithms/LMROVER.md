@@ -113,6 +113,19 @@ A malformed line, also one with a number that is not finite, raises `ValueError`
 
 Keys: `srilm_ngram_format` for the format, `srilm_ngram_discount` for the back-off rule and `srilm_ngram` for the unknown word. See [sources](../sources.md).
 
+## Measurement
+
+On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. The decision waits for the other runs.
+
+| Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ROVER` | comparator | default | 6.65 | 12.26 | 9.45 [8.45, 10.53] | - |
+| `LMROVER` | main | `null_penalty` 4 | 6.50 | 11.90 | 9.19 [8.23, 10.26] | -0.26 [-0.34, -0.18] |
+
+The class has 0.26 points fewer errors than `ROVER()`. The development part chose `null_penalty` 4, the highest value of the grid. A higher value can be better. It was not tried.
+
+`OneCoinROVER` (8.56 %) and `CrowdKitROVER` (8.94 %) have a lower error than each language-model class, with no model. This compares point values: no interval of these differences exists.
+
 ## Limits
 
 - An ARPA model is read into memory. A large model needs a lot of memory.

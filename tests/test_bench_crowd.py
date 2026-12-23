@@ -145,7 +145,7 @@ def test_the_tables_of_the_worker_keyed_classes_are_the_stored_values():
 
 def test_the_tables_of_the_embedding_classes_are_the_stored_values():
     splits = json.loads((ROOT / "docs" / "data" / "crowd.json").read_text())["splits"]
-    tables = page_tables()[9:]
+    tables = page_tables()[9:13]  # the table of docs/data/crowd-lm.json follows them
     assert [t[0] for t in tables] == [["Embedding class", *crowd.SPLITS]] * 3 + [["RASA", *crowd.SPLITS]]
     stored = [splits[n]["embedding_classes"] for n in crowd.SPLITS]
     results, vs_rover, vs_mean = (t[1] for t in tables[:3])

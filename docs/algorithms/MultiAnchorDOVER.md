@@ -83,7 +83,7 @@ Between 41 and 50, the three sources have three different labels in runs a and b
 - The intervals of one source must not overlap, as in `DOVER`. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The result has no mapping from the labels of a source to the common labels. A label of a source can have another partner in each run.
 - The time is that of N + 1 runs of `DOVER` with `order="given"`.
-- pyrover has no measurement that compares this class with `DOVER`.
+- No measurement of this class exists.
 
 ## Source
 

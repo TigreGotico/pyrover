@@ -154,3 +154,12 @@ def test_the_wer_table_of_costs():
             f"| {labels[variant]} | {rate * 100:.0f} % | {zero:.4f} | {char:.4f} | {char_better} | {zero_better} "
             f"| {interval.delta:+.4f} [{interval.low:+.4f}, {interval.high:+.4f}] |"
         ) in page
+
+
+def test_each_class_with_no_measurement_says_so_in_one_form():
+    names = ("SCTKROVER", "AcousticROVER", "MaxPosteriorCombination", "NBestROVER", "DawidSkeneROVER", "WPDVWordROVER",
+             "WPDVContextROVER", "MemoryBasedROVER", "ConfidenceSelect", "IntervalVote", "MultiAnchorDOVER",
+             "GlobalMappingDOVER")
+    for name in names:
+        page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text(encoding="utf-8")
+        assert "No measurement of this class exists." in page, name

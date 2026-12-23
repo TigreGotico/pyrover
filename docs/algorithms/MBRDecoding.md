@@ -11,6 +11,8 @@
 
 Use `MBRSelect` when the output must be a sentence that one system wrote.
 
+On crowd transcripts, the class has more errors than `ROVER()`: see [Measurement](#measurement).
+
 ## Algorithm
 
 The risk of a word sequence W is its expected edit distance to the sources (Eq. 14, p. 16). λ_i is the weight of system i, and the weights have the sum 1. P_i is the probability that system i gives to W':
@@ -76,6 +78,33 @@ print(result.network.pretty())
 print(ROVER()(texts))          # we met noon today
 ```
 
+## Measurement
+
+On the six Italian speech sets of the [benchmark](../benchmark.md), the development part chooses the number of sources. WER in percent on the test part, differences in points.
+
+| Set | Sources | WER | Sources of `ROVER()` | `ROVER()` WER | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 13 | 3.18 | 13 | 3.19 | -0.01 [-0.04, +0.02] |
+| FLEURS | 5 | 1.53 | 5 | 1.53 | +0.00 [-0.03, +0.03] |
+| MINDS-14 | 3 | 10.15 | 3 | 10.15 | +0.00 [-0.14, +0.14] |
+| MLS | 9 | 8.96 | 9 | 8.97 | -0.01 [-0.10, +0.08] |
+| mTEDx | 7 | 8.77 | 3 | 9.05 | -0.28 [-0.39, -0.17] |
+| VoxPopuli | 5 | 15.13 | 3 | 15.43 | -0.30 [-0.62, -0.01] |
+
+- Common Voice, the largest set, shows no difference from `ROVER()`: -0.01 points [-0.04, +0.02]. This is a main comparison of the planned runs. The decision waits for the other runs.
+- The other sets are exploratory. The interval is below 0 on mTEDx and VoxPopuli, and holds 0 on the other three.
+
+The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
+
+On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes).
+
+| Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ROVER` | comparator | default | 6.65 | 12.26 | 9.45 [8.45, 10.53] | - |
+| `MBRDecoding` | exploratory | default | 7.39 | 13.27 | 10.32 [9.22, 11.48] | +0.87 [+0.67, +1.08] |
+
+On crowd transcripts, the class has 0.87 points more errors than `ROVER()`. This comparison is exploratory.
+
 ## Limits
 
 - The output depends on the start. Another order or other weights can give another output with another risk.
@@ -84,7 +113,6 @@ print(ROVER()(texts))          # we met noon today
 - A null position takes one word in each round. Two words that R lacks in one gap need two rounds.
 - The class counts all words alike and reads no confidence of a word.
 - The cost of a round is the number of sources times the length of a source times the length of R.
-- No measurement of this class exists on the public sets of the [benchmark](../benchmark.md).
 
 ## Source
 

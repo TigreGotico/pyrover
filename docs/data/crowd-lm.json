@@ -1,0 +1,419 @@
+{
+ "B": 10000,
+ "alpha": 0.025,
+ "seed": 0,
+ "model_md5": "8f67ec741827742eee05799ab7605b50",
+ "model_has_unk": true,
+ "group_unit": "block of 100 consecutive recording numbers inside one test set",
+ "group_size": 100,
+ "groups": 57,
+ "recordings": {
+  "dev": 5567,
+  "test": 5559
+ },
+ "words": {
+  "dev": 105350,
+  "test": 104919
+ },
+ "rover_dev_wer": 9.348837209302326,
+ "mean_answer_test_wer": 22.2515872788941,
+ "dev_wer_by_setting": [
+  {
+   "class": "LMROVER",
+   "null_penalty": 0,
+   "wer": 9.49406739439962
+  },
+  {
+   "class": "LMROVER",
+   "null_penalty": 0.5,
+   "wer": 9.466540104413859
+  },
+  {
+   "class": "LMROVER",
+   "null_penalty": 1,
+   "wer": 9.412434741338396
+  },
+  {
+   "class": "LMROVER",
+   "null_penalty": 2,
+   "wer": 9.284290460370194
+  },
+  {
+   "class": "LMROVER",
+   "null_penalty": 4,
+   "wer": 9.08875177978168
+  },
+  {
+   "class": "LMNetworkROVER",
+   "null_penalty": 0,
+   "wer": 40.38063597532036
+  },
+  {
+   "class": "LMNetworkROVER",
+   "null_penalty": 0.5,
+   "wer": 39.66018035121025
+  },
+  {
+   "class": "LMNetworkROVER",
+   "null_penalty": 1,
+   "wer": 38.667299477930705
+  },
+  {
+   "class": "LMNetworkROVER",
+   "null_penalty": 2,
+   "wer": 32.841006169909825
+  },
+  {
+   "class": "LMNetworkROVER",
+   "null_penalty": 4,
+   "wer": 27.485524442335073
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0,
+   "lm_weight": 0.05,
+   "wer": 9.96392975794969
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0,
+   "lm_weight": 0.1,
+   "wer": 11.417180825818699
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0,
+   "lm_weight": 0.2,
+   "wer": 16.41480778357855
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0,
+   "lm_weight": 0.4,
+   "wer": 27.11343141907926
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0,
+   "lm_weight": 0.8,
+   "wer": 33.89938300901756
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0,
+   "lm_weight": 1.6,
+   "wer": 36.881822496440435
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0.5,
+   "lm_weight": 0.05,
+   "wer": 9.774086378737541
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0.5,
+   "lm_weight": 0.1,
+   "wer": 10.89795918367347
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0.5,
+   "lm_weight": 0.2,
+   "wer": 14.838158519221642
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0.5,
+   "lm_weight": 0.4,
+   "wer": 23.61841480778358
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0.5,
+   "lm_weight": 0.8,
+   "wer": 31.900332225913623
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 0.5,
+   "lm_weight": 1.6,
+   "wer": 35.7218794494542
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 1,
+   "lm_weight": 0.05,
+   "wer": 9.580446131941148
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 1,
+   "lm_weight": 0.1,
+   "wer": 10.42999525391552
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 1,
+   "lm_weight": 0.2,
+   "wer": 13.320360702420503
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 1,
+   "lm_weight": 0.4,
+   "wer": 20.24205030849549
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 1,
+   "lm_weight": 0.8,
+   "wer": 28.46796392975795
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 1,
+   "lm_weight": 1.6,
+   "wer": 33.52728998576175
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 2,
+   "lm_weight": 0.05,
+   "wer": 9.30232558139535
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 2,
+   "lm_weight": 0.1,
+   "wer": 9.706691979117227
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 2,
+   "lm_weight": 0.2,
+   "wer": 11.358329378262933
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 2,
+   "lm_weight": 0.4,
+   "wer": 15.845277645942097
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 2,
+   "lm_weight": 0.8,
+   "wer": 21.77218794494542
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 2,
+   "lm_weight": 1.6,
+   "wer": 26.386331276696726
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 4,
+   "lm_weight": 0.05,
+   "wer": 8.92548647365923
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 4,
+   "lm_weight": 0.1,
+   "wer": 8.993830090175605
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 4,
+   "lm_weight": 0.2,
+   "wer": 10.215472235405791
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 4,
+   "lm_weight": 0.4,
+   "wer": 14.956810631229235
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 4,
+   "lm_weight": 0.8,
+   "wer": 20.067394399620312
+  },
+  {
+   "class": "LMSearchROVER",
+   "null_penalty": 4,
+   "lm_weight": 1.6,
+   "wer": 23.375415282392026
+  }
+ ],
+ "classes": {
+  "ROVER": {
+   "test_wer": 9.4520534888819,
+   "test_low": 8.446976235686748,
+   "test_high": 10.53360235248664,
+   "test_wer_by_split": {
+    "test-clean": 6.653225806451613,
+    "test-other": 12.263339892631297
+   },
+   "against_rover": {
+    "delta": 0.0,
+    "low": 0.0,
+    "high": 0.0
+   }
+  },
+  "LMROVER": {
+   "test_wer": 9.194712111247725,
+   "test_low": 8.225759663499892,
+   "test_high": 10.260210803689064,
+   "test_wer_by_split": {
+    "test-clean": 6.497261107729763,
+    "test-other": 11.904170567220067
+   },
+   "against_rover": {
+    "delta": -0.2573413776341749,
+    "low": -0.33637488400866067,
+    "high": -0.1822543750348701
+   },
+   "setting": {
+    "null_penalty": 4
+   },
+   "dev_wer": 9.08875177978168
+  },
+  "LMNetworkROVER": {
+   "test_wer": 28.359972931499538,
+   "test_low": 27.029832157048812,
+   "test_high": 29.74486093177127,
+   "test_wer_by_split": {
+    "test-clean": 24.914409616555083,
+    "test-other": 31.820873851326827
+   },
+   "against_rover": {
+    "delta": 18.907919442617636,
+    "low": 18.369194820368026,
+    "high": 19.44829697079838
+   },
+   "setting": {
+    "null_penalty": 4
+   },
+   "dev_wer": 27.485524442335073
+  },
+  "LMSearchROVER": {
+   "test_wer": 9.02315119282494,
+   "test_low": 8.064501639491533,
+   "test_high": 10.071747538349433,
+   "test_wer_by_split": {
+    "test-clean": 6.369826536822885,
+    "test-other": 11.688286876946297
+   },
+   "against_rover": {
+    "delta": -0.42890229605695823,
+    "low": -0.5255420801176038,
+    "high": -0.334641017157442
+   },
+   "setting": {
+    "null_penalty": 4,
+    "lm_weight": 0.05
+   },
+   "dev_wer": 8.92548647365923
+  },
+  "MBRDecoding": {
+   "test_wer": 10.323201707984255,
+   "test_low": 9.21720363205071,
+   "test_high": 11.480834803594446,
+   "test_wer_by_split": {
+    "test-clean": 7.393107121119902,
+    "test-other": 13.266339338593507
+   },
+   "against_rover": {
+    "delta": 0.8711482191023551,
+    "low": 0.6744304591616673,
+    "high": 1.077878919231325
+   }
+  },
+  "CharVote": {
+   "test_wer": 47.087753409773256,
+   "test_low": 44.73019941360362,
+   "test_high": 49.400977995110026,
+   "test_wer_by_split": {
+    "test-clean": 42.348219720024346,
+    "test-other": 51.84838469327322
+   },
+   "against_rover": {
+    "delta": 37.635699920891355,
+    "low": 35.97170971709717,
+    "high": 39.245469251226936
+   }
+  },
+  "CrowdKitROVER": {
+   "test_wer": 8.93927696604047,
+   "test_low": 7.983862605925214,
+   "test_high": 9.979581935066511,
+   "test_wer_by_split": {
+    "test-clean": 6.29184418746196,
+    "test-other": 11.59849454559349
+   },
+   "against_rover": {
+    "delta": -0.51277652284143,
+    "low": -0.5911958191249915,
+    "high": -0.43491425582867677
+   }
+  },
+  "MBRSelect": {
+   "test_wer": 9.310039173076373,
+   "test_low": 8.297761775732155,
+   "test_high": 10.401582515508267,
+   "test_wer_by_split": {
+    "test-clean": 6.579047474132684,
+    "test-other": 12.053187627763025
+   },
+   "against_rover": {
+    "delta": -0.14201431580552615,
+    "low": -0.2918990780613277,
+    "high": 0.0037644932992019274
+   }
+  },
+  "OneCoinROVER": {
+   "test_wer": 8.564702294150726,
+   "test_low": 7.632648746311976,
+   "test_high": 9.583421676084772,
+   "test_wer_by_split": {
+    "test-clean": 5.998934875228241,
+    "test-other": 11.141890988288788
+   },
+   "against_rover": {
+    "delta": -0.8873511947311735,
+    "low": -1.0089686098654709,
+    "high": -0.7683895202320384
+   }
+  }
+ },
+ "main_comparisons": {
+  "LMROVER": {
+   "against": "ROVER()",
+   "groups": 57,
+   "delta": -0.2573413776341749,
+   "low": -0.33637488400866067,
+   "high": -0.1822543750348701,
+   "p": 9.99990000099999e-06
+  },
+  "LMNetworkROVER": {
+   "against": "ROVER()",
+   "groups": 57,
+   "delta": 18.907919442617636,
+   "low": 18.369194820368026,
+   "high": 19.44829697079838,
+   "p": 9.99990000099999e-06
+  },
+  "LMSearchROVER": {
+   "against": "ROVER()",
+   "groups": 57,
+   "delta": -0.42890229605695823,
+   "low": -0.5255420801176038,
+   "high": -0.334641017157442,
+   "p": 9.99990000099999e-06
+  }
+ }
+}

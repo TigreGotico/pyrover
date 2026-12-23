@@ -63,7 +63,7 @@ The tuple (B, Q, Z) has the lowest cost: B and Q share 10 of 10 + 14, B and Z 5 
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The cost tensor has one entry for each tuple of labels, one from each source. Its size is the product of the label counts, and `max_tuples` limits it.
 - The matching is greedy. It does not find the best mapping, which is NP-hard for K > 2 (p. 3).
-- pyrover has no measurement that compares this class with `DOVER`. The numbers of Table 1 are for recordings with overlapping speech, and the class refuses sources with overlap, so it cannot repeat them.
+- No measurement of this class exists. The numbers of Table 1 are for recordings with overlapping speech, and the class refuses sources with overlap, so it cannot repeat them.
 
 ## Source
 

@@ -45,6 +45,19 @@ a dog
 a cat
 ```
 
+## Measurement
+
+On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. The decision waits for the other runs.
+
+| Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ROVER` | comparator | default | 6.65 | 12.26 | 9.45 [8.45, 10.53] | - |
+| `LMNetworkROVER` | main | `null_penalty` 4 | 24.91 | 31.82 | 28.36 [27.03, 29.74] | +18.91 [+18.37, +19.45] |
+
+The class has 18.91 points more errors than `ROVER()`. Do not use it on transcripts like these. The development part chose `null_penalty` 4, the highest value of the grid. A higher value can be better. It was not tried.
+
+`OneCoinROVER` (8.56 %) and `CrowdKitROVER` (8.94 %) have a lower error than each language-model class, with no model. This compares point values: no interval of these differences exists.
+
 ## Limits
 
 - A word that one source has can win against a word that all other sources have.

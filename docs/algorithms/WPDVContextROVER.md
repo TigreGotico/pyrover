@@ -48,7 +48,7 @@ The first token has the features "tag a", "no previous token" and "next tag a". 
 
 - The cost is 2^(m + 2) subsets for each token, for m sources.
 - An item must be one sequence. Two sentences in one item make neighbours of the last token of one and the first token of the other.
-- pyrover has no measurement that compares this class with `WPDVROVER`.
+- No measurement of this class exists.
 - The limits of [WPDVROVER](WPDVROVER.md#limits) apply.
 
 ## Source

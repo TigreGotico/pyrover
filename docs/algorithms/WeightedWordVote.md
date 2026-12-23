@@ -62,11 +62,30 @@ print(vote(["118", "116", "118"]))      # 116
 
 Reader 1 is right in three cells, and readers 0 and 2 in two. Reader 0 stands before reader 2, because it is first in the list. In the last line, "116" has 3 points and "118" has 2 + 1 = 3, so the tie goes to reader 1.
 
+## Measurement
+
+On the six Italian speech sets of the [benchmark](../benchmark.md), the development part chooses the number of sources. WER in percent on the test part, differences in points. The development part also makes the ranking. The number of sources starts at 5.
+
+| Set | Sources | WER | Difference to `ROVER()`, 95 % interval | Difference to `MajoritySelect` |
+| :--- | ---: | ---: | ---: | ---: |
+| Common Voice 17 | 13 | 3.36 | +0.18 [+0.10, +0.25] | +0.08 |
+| FLEURS | 9 | 1.65 | +0.12 [-0.01, +0.26] | +0.03 |
+| MINDS-14 | 5 | 10.64 | +0.48 [+0.11, +0.88] | -0.06 |
+| MLS | 9 | 10.04 | +1.06 [+0.53, +1.69] | -0.12 |
+| mTEDx | 7 | 8.97 | -0.08 [-0.12, -0.02] | -0.08 |
+| VoxPopuli | 5 | 16.02 | +0.59 [-0.09, +1.27] | -0.16 |
+
+The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
+
+- On Common Voice, the class has 0.08 points more errors than `MajoritySelect` [+0.03, +0.14]. This is a main comparison of the planned runs. The decision waits for the other runs. The other differences to `MajoritySelect` have no interval.
+- Against `ROVER()`, the interval is above 0 on Common Voice, MINDS-14 and MLS, below 0 on mTEDx, and holds 0 on FLEURS and VoxPopuli. These comparisons are exploratory.
+
+Most texts of these sets are sentences. This run does not measure short texts, such as one word or one number, on their own.
+
 ## Limits
 
 - With three sources, the output is always the prediction of the best source. When the other two agree, they have 2 + 1 = 3 points, which is a tie with the 3 points of the best source. Use at least four sources.
 - The points depend on the places only. A source that is much better than the next one gives one point more.
-- The class is not measured on real data. The simulation of [OCR](../domains/ocr.md) does not have it.
 - The vote is on whole predictions. [WeightedCharVote](WeightedCharVote.md) gives the same points to each character.
 
 ## Source

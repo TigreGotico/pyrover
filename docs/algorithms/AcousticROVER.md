@@ -51,6 +51,10 @@ print(AcousticROVER(scorer, alpha=0.5).combine(["a b c", "a x c", "a x c"]).text
 
 In the middle slot, `b` scores 0.5 x 1/3 + 0.5 x 0.881 = 0.607 and `x` scores 0.5 x 2/3 + 0.5 x 0.119 = 0.393, so the audio overrides the majority.
 
+## Limits
+
+- No measurement of this class exists. The class needs a scorer that reads the audio, and no benchmark of pyrover has one.
+
 ## Source
 
 Original to pyrover. The design follows `hoffmeister2008` and `zhang2006`. See [sources](../sources.md).

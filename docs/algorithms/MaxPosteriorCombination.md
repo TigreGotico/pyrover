@@ -35,7 +35,8 @@ The sums are .6 for `a`, 1.4 for `b` and 1.0 for `c`. The largest posteriors are
 
 - The scores of the words of a bin do not add to 1, and the score is the confidence of the output token.
 - With texts as sources, every posterior is 1. All words of a bin then tie when the source weights are equal, and the summed weight decides: the output is that of `ConfusionNetworkCombination`.
-- The [limits](ConfusionNetworkCombination.md#limits) of `ConfusionNetworkCombination` apply. pyrover has no measurement of this vote.
+- The [limits](ConfusionNetworkCombination.md#limits) of `ConfusionNetworkCombination` apply.
+- No measurement of this class exists.
 
 ## Source
 

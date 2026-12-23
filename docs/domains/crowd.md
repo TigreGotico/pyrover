@@ -29,6 +29,7 @@ The seven workers of one recording are not the seven workers of the next recordi
 | :--- | :--- | :--- |
 | Yes | `ROVER`, `CrowdKitROVER`, `CharROVER`, `CharVote`, `TwoLevelROVER` | The vote uses no source identity. |
 | Yes | `MBRDecoding` | The loop uses the answers of one item only. |
+| Yes | `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` | They need a language model. The vote uses no source identity. |
 | Yes | `MBRSelect`, `MajoritySelect`, `HybridSelect` | The choice uses the answers of one item only. |
 | Yes, as a bound | `OracleSelect` | It needs the reference. |
 | Yes, with `by="source"` | `BayesROVER`, `OneCoinROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
@@ -40,6 +41,8 @@ The seven workers of one recording are not the seven workers of the next recordi
 By default, `accuracies[i]` of `BayesROVER`, `OneCoinROVER` and `AgreementROVER` belongs to the source at index i of the caller. Index i is a position in the list, and in CrowdSpeech position i is a different worker on each item. With `by="source"`, the key of a source is `Hypothesis.source`, which `read_crowd` sets to the worker. The accuracy of a worker is counted over all items of that worker, and the items may have different numbers of workers. Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. A worker name is therefore the key of the models, and the index is the case where the observers are fixed systems.
 
 Many workers answer few items. A worker with `n` answers moves toward the pooled accuracy with the weight `prior` (k): the accuracy of a worker is (hits + k p) / (n + k), with p the pooled accuracy. The prior is a choice of pyrover. See [BayesROVER](../algorithms/BayesROVER.md#worker-key).
+
+A class that applies can still do badly. See [Language model and other classes](#language-model-and-other-classes) for `CharVote`, `MBRDecoding` and the language-model classes.
 
 ## Evaluation rule
 
@@ -252,6 +255,35 @@ Reading of the tables:
 - The workers at the floor gave 3.7 to 6.9 answers each on average. They decide 12 to 19 percent of the recordings.
 - `RASA` takes 89 to 129 seconds for the embedding, the fit and the choice on one split. The two other classes take 27 to 42 seconds. The machine was under load.
 
+## Language model and other classes
+
+This comparison uses the pooled word error rate (errors over all reference words) of test-clean and test-other together, 5,559 recordings. All numbers are in `docs/data/crowd-lm.json`. `LMROVER`, `LMNetworkROVER` and `LMSearchROVER` use the pruned LibriSpeech 3-gram model of OpenSLR 11, and dev-clean and dev-other choose their settings. The other classes use their default settings. `OneCoinROVER` runs with `by="source"` and fits on the answers of each split, with no reference.
+
+| Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ROVER` | comparator | default | 6.65 | 12.26 | 9.45 [8.45, 10.53] | - |
+| `LMROVER` | main | `null_penalty` 4 | 6.50 | 11.90 | 9.19 [8.23, 10.26] | -0.26 [-0.34, -0.18] |
+| `LMNetworkROVER` | main | `null_penalty` 4 | 24.91 | 31.82 | 28.36 [27.03, 29.74] | +18.91 [+18.37, +19.45] |
+| `LMSearchROVER` | main | `null_penalty` 4, `lm_weight` 0.05 | 6.37 | 11.69 | 9.02 [8.06, 10.07] | -0.43 [-0.53, -0.33] |
+| `MBRDecoding` | exploratory | default | 7.39 | 13.27 | 10.32 [9.22, 11.48] | +0.87 [+0.67, +1.08] |
+| `CharVote` | exploratory | default | 42.35 | 51.85 | 47.09 [44.73, 49.40] | +37.64 [+35.97, +39.25] |
+| `CrowdKitROVER` | exploratory | default | 6.29 | 11.60 | 8.94 [7.98, 9.98] | -0.51 [-0.59, -0.43] |
+| `MBRSelect` | exploratory | default | 6.58 | 12.05 | 9.31 [8.30, 10.40] | -0.14 [-0.29, +0.00] |
+| `OneCoinROVER` | exploratory | default | 6.00 | 11.14 | 8.56 [7.63, 9.58] | -0.89 [-1.01, -0.77] |
+
+The interval and the difference come from 10,000 bootstrap samples of 57 groups. A group is a block of 100 consecutive recording numbers in one test set, not a speaker, because the files name no speaker. A speaker at a block border is in two groups.
+
+![Difference to ROVER in pooled WER on test-clean and test-other. OneCoinROVER, CrowdKitROVER, LMSearchROVER and LMROVER have fewer errors, with intervals below 0. MBRDecoding has more, at +0.87 points. The interval of MBRSelect holds 0.](../img/crowd-lm.png)
+
+`docs/img/plot_results.py` makes this figure from `docs/data/crowd-lm.json`.
+
+- The three rows marked "main" are main comparisons of the planned runs. The decision waits for the other runs. All other rows are exploratory.
+- The development part chose `null_penalty` 4 for the three language-model classes, and `lm_weight` 0.05 for `LMSearchROVER`. Both are at the edge of the grid (`null_penalty` 0, 0.5, 1, 2 and 4, `lm_weight` 0.05 to 1.6). A setting outside the grid can be better. It was not tried.
+- `OneCoinROVER` (8.56 %) and `CrowdKitROVER` (8.94 %) have a lower error than each language-model class, with no model. This compares point values: no interval of these differences exists.
+- `LMNetworkROVER` has about three times the error of `ROVER()`. The paper of the method also reports a loss (see [LMNetworkROVER](../algorithms/LMNetworkROVER.md)).
+- `CharVote` has 47.09 % of errors. Do not use it for transcripts.
+- `MBRDecoding` has 0.87 points more errors than `ROVER()`. On the [Italian speech benchmark](../benchmark.md) the largest set shows no difference from `ROVER()`.
+
 ## Reproduce
 
 Use the Zenodo files. The Hugging Face copy of the set reads the dev-clean file for dev-other. Download the eight files of the Zenodo record 5574585 (`crowdspeech-<split>-crowd.tsv` and `crowdspeech-<split>-gt.txt` for the four splits) into one folder, then run:
@@ -264,7 +296,7 @@ The command prints the counts of recordings and answers, then the table, and wri
 
 The bootstrap seed is 0. After normalisation, 11 answers in dev-clean, 10 in dev-other, 1 in test-clean and 4 in test-other are empty. They enter the vote as empty hypotheses.
 
-`bench/crowd_lm.py` compares `LMROVER`, `LMNetworkROVER` and `LMSearchROVER` with `ROVER()`. It uses the model `3-gram.pruned.3e-7.arpa.gz` of OpenSLR 11. `bench/crowd_lm_data.py` gets the model and the eight CrowdSpeech files (29 MB) and checks their MD5 sums. dev-clean and dev-other choose the settings, and test-clean and test-other give the numbers. `--dry` runs both scripts on invented data.
+`bench/crowd_lm.py` compares `LMROVER`, `LMNetworkROVER` and `LMSearchROVER` with `ROVER()`. It uses the model `3-gram.pruned.3e-7.arpa.gz` of OpenSLR 11. `bench/crowd_lm_data.py` gets the model and the eight CrowdSpeech files (29 MB) and checks their MD5 sums. dev-clean and dev-other choose the settings, and test-clean and test-other give the numbers. The script also measures `MBRDecoding`, `CharVote`, `CrowdKitROVER`, `MBRSelect` and `OneCoinROVER` on the test splits, and writes `docs/data/crowd-lm.json`. `bench/report_classes.py` prints the tables of the class pages. `--dry` runs the first two scripts on invented data.
 
 ```bash
 uv pip install -e .

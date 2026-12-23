@@ -47,7 +47,7 @@ print(TwoLevelROVER()(["the 1ong road", "the long r0ad", "the long road"]))   # 
 
 Preiß (2022) ranks the engines on a validation set. The best of k engines gives k points, the second k - 1 and the last 1 (section 4.3.3, printed pp. 15 and 16). The thesis has two votes with these points, and a third vote with no points.
 
-**Whole predictions.** `WeightedWordVote` adds the points of all equal predictions, and the prediction with the most points wins. The output is always the text of one engine. Use it for short texts, such as one word or one number. See [WeightedWordVote](../algorithms/WeightedWordVote.md).
+**Whole predictions.** `WeightedWordVote` adds the points of all equal predictions, and the prediction with the most points wins. The output is always the text of one engine. Use it for short texts, such as one word or one number. On sentences of speech it has more errors than `ROVER()`, with an interval above 0, on three of six sets. See [WeightedWordVote](../algorithms/WeightedWordVote.md#measurement).
 
 ```python
 from pyrover import WeightedWordVote
