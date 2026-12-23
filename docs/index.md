@@ -17,11 +17,14 @@ On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for 
 
 ## Quickstart
 
-pyrover needs Python 3.11 or later and has no dependencies. It is not on PyPI, so install it from a clone, into an active virtual environment:
+pyrover needs Python 3.11 or later and has no dependencies. It is not on PyPI, so install it from a checkout:
 
 ```bash
 git clone https://github.com/TigreGotico/pyrover
-uv pip install ./pyrover
+cd pyrover
+uv venv --python 3.11
+source .venv/bin/activate
+uv pip install -e .
 ```
 
 Give `ROVER` the outputs as strings:
@@ -29,54 +32,35 @@ Give `ROVER` the outputs as strings:
 ```python
 from pyrover import ROVER
 
-result = ROVER().combine(["turn on the light please", "turn on a light", "turn the light"])
-print(result.text)
-print(result.network.pretty())
+print(ROVER()(["turn on the light please", "turn on a light", "turn the light"]))  # turn on the light
 ```
 
-```text
-turn on the light
-turn on the light please
-turn on a   light *
-turn *  the light *
-```
-
-The first line is the output. The other lines are the aligned sources: one row for each source, one column for each slot, and `*` where a source has no word. In each slot, the word or the gap with the most votes wins.
-
-`ROVER()(sources)` gives the text alone.
-
-- For files, with no Python code: [Command line](cli.md).
-- To read and write CTM and other files in Python: [Readers and joins](io.md).
-- For a word that you do not know: the [glossary](concepts.md#glossary).
-- For a name of the package: the [API reference](api.md).
-
-## Which class to start with
-
-For the outputs of speech recognisers. A development set is a set of utterances with correct transcripts (references) that you use to choose settings. Keep it apart from the utterances that measure the final result.
-
-| What you have | Start with | Reason |
-| :--- | :--- | :--- |
-| Three or more outputs, and no confidences or no development set | [`ROVER`](algorithms/ROVER.md) | It needs no setting. In the [benchmark](benchmark.md), no other class is better than `ROVER()` on all six sets |
-| Three or more outputs, confidences that are close to probabilities, and a development set | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md), with `alpha` and `null_conf` chosen by [`tune.select`](tune.md) | It reads the confidences. With informative confidences, and with `alpha` and `null_conf` chosen on a development set, its WER is below that of `ROVER` in all 15 [simulated cases](shared-errors.md#all-classes), and each 95 % interval excludes 0. These cases do not test the default values, and no public set tests the class, so measure it on your data |
-| Confidences on another scale, and a development set | [`Calibrate`](calibration.md), then `MaxConfidenceROVER` | The class reads a confidence as a probability |
-| A development set, no confidences | [`tune.select`](tune.md) | It chooses the sources, their number and the parameters |
-| Two outputs, no confidences | A third output | With two sources of equal weight, each difference is a tie, and `ROVER` returns the first source |
+The [quickstart](quickstart.md) does the same with files. For a word that you do not know, see the [glossary](concepts.md#glossary). For a name of the package, see the [API reference](api.md).
 
 ## Pages
 
 The rows are in reading order.
 
-### Start here
+### Reading path
 
 | Page | What you get there |
 | :--- | :--- |
-| [Concepts](concepts.md) | The words that all pages use, with one example from the sources to the output |
+| [1. Quickstart](quickstart.md) | Install, and a first combined result from files and from Python |
+| [2. Concepts](concepts.md) | Sources, alignment, vote, policies and the result, with one example |
+| [3. Choose a class](choose.md) | The class to start with for each kind of input |
+| [4. Tune](tune.md) | `tune.select` fits the sources, their number and the parameters to your data |
+| [5. Measure](measure.md) | Whether the combination is better than your best source |
+
+### Files
+
+| Page | What you get there |
+| :--- | :--- |
 | [Command line](cli.md) | `pyrover combine`, `score`, `inspect`, `diagnose` and `tune` on files |
 | [Readers and joins](io.md) | Segment files, Vosk JSON, word lists, CTM and RTTM files, hOCR and ALTO text, and `union_segments`, `join_segments` and `cut` |
 
 ### Classes by family
 
-**Start with `ROVER`, the first row.** The table [above](#which-class-to-start-with) tells when another class is better. `pyrover.catalogue()` holds the same groups, and `pyrover classes` prints them.
+**Start with `ROVER`, the first row.** [Choose a class](choose.md) tells when another class fits your input. `pyrover.catalogue()` holds the same groups, and `pyrover classes` prints them.
 
 "Needs" names what the class cannot work without. A class with no needs takes plain strings. Some classes also take what a fit learns as an argument, for example the `accuracies` of `BayesROVER`.
 
@@ -235,11 +219,10 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [Policies](policies.md) | `Abstain`, `Protect`, `Arbitrate` and `Blend` change decisions after the vote |
 | [Chunks](chunks.md) | `Result.chunks` cuts a result into independent results where the sources agree |
 
-### Set the weights and the parameters
+### Set the weights
 
 | Page | What you get there |
 | :--- | :--- |
-| [Tune](tune.md) | `tune.select` chooses the sources, their number and the parameters by cross-validation |
 | [Calibration](calibration.md) | `Calibrate` maps the confidences of each source to probabilities. `nce` and `ece` measure them |
 | [Cross-scoring](cross-scoring.md) | `cross_posteriors` changes a matrix of model scores into source weights |
 
@@ -266,5 +249,6 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | Page | What you get there |
 | :--- | :--- |
 | [API reference](api.md) | Each public name, with one line and a link to its page |
+| [Design and promises](design.md) | What you can rely on: values, order, ties, text comparison and errors |
 | [Architecture contract](contract.md) | The data model, the stage protocols and the fixed rules |
 | [Sources](sources.md) | The papers and programs that the algorithm pages cite |

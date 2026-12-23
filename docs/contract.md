@@ -2,6 +2,8 @@
 
 This page defines the data model, the stage protocols and the fixed rules of pyrover. Every module implements this page. A change to this page needs the maintainer's approval.
 
+This page is the reference. The [design page](design.md) has the short list of promises that a user relies on.
+
 ## 1. Pipeline
 
 A combination has four stages:
@@ -34,7 +36,7 @@ class Token:
 - A value must be equal to itself: `value == value` is true. NaN breaks this rule. The engine does not check the rule. A vote puts one NaN object in one candidate, but two NaN objects are two candidates. The edit counts and each `fit` compare with `==`, so they count a NaN as wrong against the same NaN. Give a missing value another marker, for example the string `"nan"`.
 - `conf` is `None` or a finite real number, by the same rule as a time (section 2.2). Another `conf` raises `ValueError`.
 - `start`, `end` and `conf` keep an `int`, a `float` and a `Fraction` as they are. Another integer (`numbers.Integral`, for example `numpy.int64`) becomes an `int`, and another number, for example `numpy.float32`, a `float`. So no later sum rounds or wraps in a narrow type, and an integer time stays an index. A weight, and the `start` and `end` of an `Interval`, follow the same rule.
-- The engine never changes `value`.
+- The engine never changes `value`. It compares values with `==` and applies no Unicode normalisation ([text is compared as given](design.md#text-is-compared-as-given)).
 
 ### 2.2 `Hypothesis` (`pyrover/tokens.py`)
 

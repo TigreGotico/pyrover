@@ -7,7 +7,7 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py tests/test_readme_l
 see: docs/index.md
 -->
 
-pyrover combines several outputs for the same input into one. It aligns the outputs into slots, then votes slot by slot.
+pyrover combines several outputs for the same input into one. It aligns the outputs into slots, then votes slot by slot. A slot is one position: it holds the word, or the gap, of each output.
 
 Use it when several speech recognisers, OCR engines, translators, taggers or people wrote the same content and their errors differ. pyrover implements ROVER (Fiscus 1997) and the methods that came from it. A token can be any hashable value except `None`, so one engine serves all of these fields. For speaker diarization, `DOVER` votes on labelled time intervals. The package has no dependencies.
 
@@ -15,14 +15,15 @@ On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for 
 
 ## Install
 
-pyrover needs Python 3.11 or later. It is not on PyPI, and the name "pyrover" is provisional, so `pip install pyrover` does not install this package. Install it from a clone, into an active virtual environment:
+pyrover needs Python 3.11 or later. It is not on PyPI, and the name "pyrover" is provisional, so `pip install pyrover` does not install this package. Install it from a checkout:
 
 ```bash
 git clone https://github.com/TigreGotico/pyrover
-uv pip install ./pyrover
+cd pyrover
+uv venv --python 3.11
+source .venv/bin/activate
+uv pip install -e .
 ```
-
-Without uv, `pip install ./pyrover` does the same.
 
 ## Quickstart
 
@@ -41,53 +42,22 @@ turn on a   light *
 turn *  the light *
 ```
 
-The first line is the output. The other lines are the aligned sources, one row for each source and one column for each slot. `*` marks a slot where a source has no word. Each source has one error, and the vote removes all three.
-
-## Files, with no Python code
-
-A text file holds the output of one system, with one utterance per line. Line 1 of each file is the same utterance. These commands write three small files and combine them:
-
-```bash
-printf 'turn on the light please\nopen the door\n' > a.txt
-printf 'turn on a light\nopen the door\n' > b.txt
-printf 'turn the light\nopen a door\n' > c.txt
-pyrover combine a.txt b.txt c.txt
-```
-
-```text
-turn on the light
-open the door
-```
-
-With a reference, `pyrover score` gives the word error rate:
-
-```bash
-printf 'turn on the light\nopen the door\n' > ref.txt
-pyrover score ref.txt a.txt
-```
-
-```text
-hits                 7
-substitutions        0
-deletions            0
-insertions           1
-reference words      7
-WER (%)          14.29
-```
-
-For CTM files, which have a time and an optional confidence for each word, add `--format ctm`: `pyrover combine a.ctm b.ctm c.ctm --format ctm`. Words are compared as they are written, so `Cat,` and `cat` differ. Give all files the same case and punctuation first.
+The first line is the output. Each other line is a source, and `*` marks a position where it has no word. Words are compared as they are written, so give all sources, and the reference that you score against, the same case, punctuation and Unicode form. No warning tells you when they differ: the reference `Turn on the light.` against `turn on the light` gives a word error rate of 50 %. `pyrover score --lower` removes the case difference and leaves the punctuation, so the rate is then 25 %.
 
 ## Documentation
 
 | Page | What you get there |
 | :--- | :--- |
-| [Documentation index](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md) | All pages in reading order, and the class for each kind of input |
-| [Concepts](https://github.com/TigreGotico/pyrover/blob/dev/docs/concepts.md) | The words of the docs, with one example from the sources to the output |
-| [Command line](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) | Each command and each file format: text, segments and CTM |
-| [Readers and joins](https://github.com/TigreGotico/pyrover/blob/dev/docs/io.md) | Read CTM, segments, Vosk JSON, RTTM and OCR files in Python, combine them and write a CTM |
+| [Quickstart](https://github.com/TigreGotico/pyrover/blob/dev/docs/quickstart.md) | Install, and a first result from text files and from Python |
+| [Concepts](https://github.com/TigreGotico/pyrover/blob/dev/docs/concepts.md) | Sources, alignment, vote, policies and the result |
+| [Choose a class](https://github.com/TigreGotico/pyrover/blob/dev/docs/choose.md) | The class to start with for your kind of input |
+| [Tune](https://github.com/TigreGotico/pyrover/blob/dev/docs/tune.md) | Fit the sources and the parameters to your data |
+| [Measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) | Whether the combination beats your best source |
+| [Documentation index](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md) | All pages, and every class |
+| [Command line](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) | Each command and file format: text, segments and CTM |
 | [API reference](https://github.com/TigreGotico/pyrover/blob/dev/docs/api.md) | Each public name, with one line and a link |
 | [Benchmark](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) | The classes against the best single recogniser on six public speech sets |
-| [Shared errors](https://github.com/TigreGotico/pyrover/blob/dev/docs/shared-errors.md) | When a vote loses to the best single source |
+| [Design and promises](https://github.com/TigreGotico/pyrover/blob/dev/docs/design.md) | What you can rely on: values, order, ties and text comparison |
 | [Architecture contract](https://github.com/TigreGotico/pyrover/blob/dev/docs/contract.md) | The exact rules of the data model, the alignment and the vote |
 
 ## Licence

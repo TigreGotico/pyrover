@@ -2,6 +2,30 @@
 
 An alignment cost sets what each move costs when a source joins the network. The contract is in [the architecture contract](contract.md). `ZeroOne` is the default cost. `CharCost`, `DistanceCost` and `TimeCost` are options. `DistanceCost` takes a distance from the caller, and `CharCost` is `DistanceCost` with the spelling distance. See [DistanceCost](algorithms/DistanceCost.md).
 
+## ZeroOne, step by step
+
+The sources are "turn on the light please", "turn on a light" and "turn the light". The third source joins the network of the first two:
+
+1. "turn" goes to slot 0, which has "turn": cost 0.
+2. The source skips slot 1, "on", which has no null cell: cost 1.
+3. "the" goes to slot 2, which has "the": cost 0.
+4. "light" goes to slot 3, which has "light": cost 0.
+5. The source skips slot 4, which has the null cell of the second source: cost 0.
+
+The sum is 1:
+
+```python
+from pyrover import ROVER
+
+print(ROVER().align(["turn on the light please", "turn on a light", "turn the light"]).pretty())
+```
+
+```text
+turn on the light please
+turn on a   light *
+turn *  the light *
+```
+
 ## CharCost
 
 ```python

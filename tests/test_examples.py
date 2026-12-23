@@ -12,6 +12,8 @@ import ast
 import contextlib
 import io
 import re
+import subprocess
+import sys
 import tokenize
 from pathlib import Path
 
@@ -167,8 +169,22 @@ def test_the_blocks_that_do_not_run_are_listed():
     assert marked == NOT_RUN
 
 
+# Pages whose Python examples read the files that their shell commands write.
+READS_FILES = ("docs/quickstart.md", "docs/measure.md")
+
+
+def _write_files(page: str, folder: Path):
+    for commands in re.findall(r"^```bash\n(.*?)^```", (ROOT / page).read_text(), re.M | re.S):
+        if commands.startswith("printf "):
+            script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\n{commands}'
+            subprocess.run(["bash", "-ec", script], cwd=folder, check=True, capture_output=True)
+
+
 @pytest.mark.parametrize("page", PAGES)
-def test_docs_examples(page):
+def test_docs_examples(page, tmp_path, monkeypatch):
+    if page in READS_FILES:
+        _write_files(page, tmp_path)
+        monkeypatch.chdir(tmp_path)
     namespace = {}
     for start, marker, code, fence in PAGES[page]:
         if not marker:

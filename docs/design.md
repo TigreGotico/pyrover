@@ -1,0 +1,82 @@
+# Design and promises
+<!-- agent-hint
+covers: what a user can rely on when pyrover combines sources
+source: pyrover/rover.py:ROVER, pyrover/tokens.py:Hypothesis, pyrover/voting.py:FrequencyVoter
+generated: no
+verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[docs/design.md]" -q
+see: contract.md
+-->
+
+This page lists the promises that you can rely on. The [contract](contract.md) has the full rules.
+
+## The pipeline
+
+`ROVER` is a preset of four stages: input, alignment, vote and policies. You can replace the `voter`, the `aligner` and the `policies`. Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes. A class raises `TypeError` or `ValueError` for a stage that it does not take. `describe(engine)` returns the settings of an object, with its voter and aligner when it has them. See [concepts](concepts.md).
+
+## What does not change
+
+- **Your values.** A token value can be any hashable value except `None`. The engine never changes it. A `normalizer` or a custom key, when you give one, is your code.
+- **Words come from sources.** With `ROVER`, no policy and no `normalizer`, each output word is a word that a source wrote at that position. A policy can change this: `Abstain` writes the mask `<?>` in a contested position. A `normalizer` changes the words before the vote, so the output holds the normalised words. Some other classes can build a word or an output that no source wrote. Their pages say so.
+- **No dependencies.** The package imports only the standard library. It needs Python 3.11 or later.
+- **Same input, same output.** The result does not depend on `PYTHONHASHSEED` or on the iteration order of a set.
+- **Nothing on by default.** By default each source has the weight 1, and `ROVER` has no normalisation and no policy.
+
+## Order decides ties
+
+With `ROVER`, when two candidates have the same score and weight, the source that comes first decides. Give your best source first. With two sources of equal weight, each difference is a tie.
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["cat", "hat"]), ROVER()(["hat", "cat"]))  # cat hat
+```
+
+`order="canonical"` makes the output independent of the order of the caller. See [source order](order.md).
+
+## Text is compared as given
+
+A string is split at white space, and each part is compared exactly. There is no case folding, no removal of punctuation and no Unicode normalisation.
+
+Unicode can write one letter in two forms. `é` is one code point in the composed form (NFC). In the decomposed form (NFD), it is `e` with a combining accent. The two look the same and are different words:
+
+```python
+import unicodedata
+
+from pyrover import wer
+
+composed = unicodedata.normalize("NFC", "café")
+decomposed = unicodedata.normalize("NFD", "café")
+print(composed == decomposed, wer([composed], [decomposed]))  # False 1.0
+```
+
+Change all sources and all references to one form before you combine or score them. The `pyrover` command does not normalise either, so convert the files first. In Python, a `normalizer` does it for a combination. It runs on each token, and the output holds the normalised words:
+
+```python
+from dataclasses import replace
+
+
+def nfc(token):
+    return replace(token, value=unicodedata.normalize("NFC", token.value))
+
+
+out = ROVER(normalizer=nfc)([decomposed, "cafe", composed])
+print(out == composed)  # True
+```
+
+An empty line is a source with no words, and it votes for no word. See [member gaps](gaps.md).
+
+`pyrover score --lower` and `lower=True` in [metrics](metrics.md) lowercase both sides for scoring only.
+
+## What raises an error
+
+- A string where a list of sources belongs raises `TypeError`, because each character would be one source.
+- A token value `None` raises `ValueError`.
+- A class that needs confidences raises `ValueError` for a token without one, when `default_conf` is `None`. These are `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER` and `ConfidenceSelect`. `SCTKROVER` with `alpha` below 1 does the same. `IROVER` reads confidences as a feature and does not need them.
+
+## What is not promised
+
+- Word times in the output can go backwards when sources have different clocks. See [output times](contract.md#output-times).
+- A vote can be worse than the best source, when most sources share an error. See [shared errors](shared-errors.md).
+
+---
+[Home](index.md)

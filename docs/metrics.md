@@ -23,6 +23,17 @@ print(wer(["a b"], [result.tokens]), wer(["a b"], [result.text]))  # 0.0 0.0
 
 Tie rule: none is needed. The counts of all best alignments are equal.
 
+### Ties against jiwer
+
+Several alignments can have the lowest cost. pyrover takes one with the most hits. jiwer can take another, so its `hits`, `substitutions`, `deletions` and `insertions` can differ. The number of errors is the same, so the WER is the same.
+
+```python
+c = edit_counts("a b", "b c")
+print(c.hits, c.substitutions, c.deletions, c.insertions, c.errors)  # 1 0 1 1 2
+```
+
+For this pair, jiwer 4.0.0 gives 0 hits and 2 substitutions.
+
 ## alignment
 
 `alignment(reference, hypothesis)` returns an optimal alignment as `(reference index, hypothesis index)` pairs in order. `(i, j)` is a hit or a substitution. `(i, None)` is a deletion. `(None, j)` is an insertion.

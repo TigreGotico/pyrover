@@ -28,6 +28,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/sim.py` | Synthetic sources for tests and measurements |
 | `bench/`, `docs/data/`, `docs/img/plot_results.py` | Measurement scripts, their result files, and the figures made from them. `tests/test_results.py` compares the docs with the files |
 | `docs/index.md` | All docs pages in reading order |
+| `docs/design.md` | The short list of promises to a user |
 | `docs/contract.md` | The architecture contract. Read it before you change any module |
 | `docs/sources.md` | Every source that a docs page cites |
 

@@ -98,7 +98,8 @@ def test_the_index_table_lists_each_page_once():
     assert sorted(links) == sorted(pages)
 
 
-@pytest.mark.parametrize("name", ["index.md", "concepts.md", "api.md", "io.md", "diagnostics.md", "evaluation.md"])
+@pytest.mark.parametrize("name", ["index.md", "concepts.md", "api.md", "io.md", "diagnostics.md", "evaluation.md",
+                                  "quickstart.md", "choose.md", "measure.md", "tune.md", "metrics.md", "design.md", "contract.md"])
 def test_the_links_and_anchors_resolve(name):
     for link in re.findall(r"\]\((?!https?://)([^)\s]+)\)", (DOCS / name).read_text()):
         path, _, anchor = link.partition("#")
@@ -139,7 +140,7 @@ def test_the_numbers_of_the_figure_text_come_from_the_result_file():
 
 
 def test_the_claims_of_the_start_table_hold_in_the_result_files():
-    rows = {row[1]: row[0] for row in re.finditer(r"^\| .+? \| \[`(\w+)`\].*$", (DOCS / "index.md").read_text(), re.M)}
+    rows = {row[1]: row[0] for row in re.finditer(r"^\| .+? \| \[`(\w+)`\].*$", (DOCS / "choose.md").read_text(), re.M)}
     sets = result("public")["sets"]
     assert "all six sets" in rows["ROVER"] and len(sets) == 6
     for name in sets["commonvoice"]["classes"].keys() - {"ROVER"}:
@@ -149,8 +150,9 @@ def test_the_claims_of_the_start_table_hold_in_the_result_files():
     assert all(cell["classes"]["MaxConfidenceROVER"]["vs_rover"]["high"] < 0 for cell in cells)
 
 
-def test_the_commands_of_the_readme_run_as_written(tmp_path):
-    fences = re.findall(r"^```(\w+)\n(.*?)^```", (ROOT / "README.md").read_text(), re.M | re.S)
+@pytest.mark.parametrize("page", ["docs/quickstart.md", "docs/measure.md", "docs/tune.md"])
+def test_the_commands_of_a_page_run_as_written(page, tmp_path):
+    fences = re.findall(r"^```(\w+)\n(.*?)^```", (ROOT / page).read_text(), re.M | re.S)
     examples = [
         (code, after) for (language, code), after in zip(fences, [*fences[1:], ("", "")])
         if language == "bash" and re.search(r"^pyrover ", code, re.M)

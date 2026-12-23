@@ -1,6 +1,82 @@
-# Choose sources by cross-validation
+# Tune: choose sources by cross-validation
+<!-- agent-hint
+covers: how to fit a vote to your data: the sources, their number and the parameters
+source: pyrover/tune.py:select
+generated: no
+verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands_of_a_page_run_as_written" "tests/test_examples.py::test_docs_examples[docs/tune.md]" -q
+see: measure.md
+-->
 
-`pyrover.tune` chooses which sources vote, how many of them vote and the parameters of the vote. It scores each choice on groups of items that the choice did not see. The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is.
+`tune.select` fits a vote to your data when you have references for some items. It chooses which sources vote, how many of them vote and the parameters of the vote. It scores each choice on groups of items that the choice did not see. The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is. The score counts word errors, and the tables give the word error rate (WER).
+
+The groups are split into parts, the folds. Each fold in turn is held out: its items do not take part in the choice, and they score it. An in-sample score uses the same items for the choice and for the score.
+
+With files, `pyrover tune --ref ref.txt a.txt b.txt c.txt` does the same and prints the `pyrover combine` command of the choice. See [command line](cli.md#tune). `pyrover tune` has no `--param`: [from files](#from-files) shows how to fix a parameter.
+
+## Example
+
+```python
+from pyrover import ROVER, tune
+
+words = ["a b c d", "e f g h", "i j k l", "m n o p", "q r s t", "u v w x"]
+wrong = {0: {1: "X"}, 1: {1: "X", 2: "Y"}, 2: {2: "Y"}, 3: {3: "Z"}, 4: {1: "X", 2: "Y", 3: "Z"}}
+items = []
+for reference, group in zip(words, "AABBCC"):
+    sources = []
+    for source in range(5):
+        tokens = reference.split()
+        for position, token in wrong[source].items():
+            tokens[position] = token
+        sources.append(" ".join(tokens))
+    items.append(tune.Item(sources, reference, group))
+
+result = tune.select(lambda: ROVER(), items, ks=(3, 5), subsets="all")
+print(sorted(result.final.sources), result.held_out_wer, result.best_single_held_out_wer)  # [0, 2, 3] 0.0 0.25
+assert sorted(result.final.sources) == [0, 2, 3]  # the vote of sources 0, 2 and 3 is exact
+assert result.held_out_wer == 0.0
+assert result.best_single_held_out_wer == 0.25  # the best single source has 1 error in 4 words
+```
+
+## Use the choice
+
+`final.sources` holds the indices of the sources, best first, and `final.params` the parameters. Give the sources of each item to the class in that order, because the order decides ties:
+
+```python
+engine = ROVER(**result.final.params)
+item = items[0]
+print(engine.combine([item.sources[i] for i in result.final.sources]).text)  # a b c d
+```
+
+On the [command line](cli.md#tune), `pyrover tune` prints the `pyrover combine` command of the choice.
+
+## From files
+
+`pyrover tune` has no `--param`. To fix a parameter of a class, give a `--grid` with one value. Here three systems heard three recordings, in [CTM files](quickstart.md#files-with-times-and-confidences). The third system gives no confidence, so `MaxConfidenceROVER` needs `default_conf`:
+
+```bash
+printf 'r1 1 0.00 0.40 light 0.30\nr2 1 0.00 0.40 door 0.90\nr3 1 0.00 0.40 cold 0.80\n' > a.ctm
+printf 'r1 1 0.00 0.40 night 0.95\nr2 1 0.00 0.40 floor 0.40\nr3 1 0.00 0.40 cold 0.70\n' > b.ctm
+printf 'r1 1 0.00 0.40 night\nr2 1 0.00 0.40 door\nr3 1 0.00 0.40 gold\n' > c.ctm
+printf 'r1 1 0.00 0.40 night\nr2 1 0.00 0.40 door\nr3 1 0.00 0.40 cold\n' > ref.ctm
+pyrover tune --format ctm --ref ref.ctm a.ctm b.ctm c.ctm --class MaxConfidenceROVER --grid default_conf=0.8
+```
+
+```text
+held-out groups  sources        parameters  train WER (%)  held-out WER (%)
+r3                 c,a,b  default_conf=0.8           0.00              0.00
+r1                 a,b,c  default_conf=0.8           0.00              0.00
+r2                 b,a,c  default_conf=0.8           0.00              0.00
+
+held-out WER (%)                           0.00
+in-sample WER (%)                          0.00
+best single, held-out WER (%)            100.00
+final sources                             a,b,c
+final parameters               default_conf=0.8
+
+pyrover combine --class MaxConfidenceROVER --param default_conf=0.8 --format ctm -- a.ctm b.ctm c.ctm
+```
+
+The last line is the `pyrover combine` command of the choice. It keeps `default_conf=0.8`.
 
 ## Procedure
 
@@ -47,42 +123,6 @@ The fold of a group comes from `repr(group)`. Use groups whose `repr` is the sam
 
 The difference between `in_sample_wer` and `held_out_wer` is the optimism of the choice. `best_single_held_out_wer` is the baseline that the vote must beat.
 
-## Example
-
-```python
-from pyrover import ROVER, tune
-
-words = ["a b c d", "e f g h", "i j k l", "m n o p", "q r s t", "u v w x"]
-wrong = {0: {1: "X"}, 1: {1: "X", 2: "Y"}, 2: {2: "Y"}, 3: {3: "Z"}, 4: {1: "X", 2: "Y", 3: "Z"}}
-items = []
-for reference, group in zip(words, "AABBCC"):
-    sources = []
-    for source in range(5):
-        tokens = reference.split()
-        for position, token in wrong[source].items():
-            tokens[position] = token
-        sources.append(" ".join(tokens))
-    items.append(tune.Item(sources, reference, group))
-
-result = tune.select(lambda: ROVER(), items, ks=(3, 5), subsets="all")
-print(sorted(result.final.sources), result.held_out_wer, result.best_single_held_out_wer)  # [0, 2, 3] 0.0 0.25
-assert sorted(result.final.sources) == [0, 2, 3]  # the vote of sources 0, 2 and 3 is exact
-assert result.held_out_wer == 0.0
-assert result.best_single_held_out_wer == 0.25  # the best single source has 1 error in 4 words
-```
-
-## Use the choice
-
-`final.sources` holds the indices of the sources, best first, and `final.params` the parameters. Give the sources of each item to the class in that order, because the order decides ties:
-
-```python
-engine = ROVER(**result.final.params)
-item = items[0]
-print(engine.combine([item.sources[i] for i in result.final.sources]).text)  # a b c d
-```
-
-On the [command line](cli.md#tune), `pyrover tune` prints the `pyrover combine` command of the choice.
-
 ## A fit without references
 
 `OneCoinROVER.fit` takes only the sources. Give `select` a subclass that drops the references:
@@ -108,3 +148,6 @@ With `fit=True` the engine is built and fitted again for each candidate and fold
 ## Why the best source votes first
 
 The merge order decides ties (see [Source order](order.md)). The sources with the fewest training errors come first, so a tie goes to the source that is most likely right. The same order holds for every item.
+
+---
+[← Choose a class](choose.md) · [Home](index.md) · [Measure →](measure.md)

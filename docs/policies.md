@@ -53,6 +53,15 @@ A slot where the anchor is silent (a member gap, see [Member gaps](gaps.md)) kee
 
 The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `lm_choice`, `classifier_choice`, `poa_choice`, `unproposed` and `char_vote` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
 
+With `outcome="keep_anchor"`, `Abstain` puts the words of the anchor in each contested slot. The anchor here is the second source, which has the index 1. It has "a" in slot 2 and nothing in slot 4:
+
+```python
+from pyrover import ROVER, Abstain
+
+keep = Abstain(outcome="keep_anchor", anchor=1)
+print(ROVER(policies=[keep]).combine(["turn on the light please", "turn on a light"]).text)  # turn on a light
+```
+
 ## Protect
 
 `pyrover.Protect` guards the words of protected classes, such as negations, sides and numbers. The code is in `pyrover/policies.py`.

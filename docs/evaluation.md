@@ -24,21 +24,7 @@ print(paired_bootstrap(a, b, B=2000, seed=1))
 
 The first line is the WER of system A with its interval. The second line compares A with B: `delta` is the WER of A minus the WER of B, and `low` and `high` are its interval. The interval contains 0, so these four sentences do not show which system is better.
 
-A combined result is one more list of hypotheses. Combine each item, then compare the texts with those of one system:
-
-```python
-from pyrover import ROVER
-
-hyps_c = ["a cat sat on the mat", "a dog ran", "it is late here", "we eat at one"]
-combined = [ROVER()(item) for item in zip(hyps_a, hyps_b, hyps_c)]
-print(combined)
-# ['the cat sat on a mat', 'a dog ran', 'it is late here', 'we eat at noon']
-difference = paired_bootstrap(segment_counts(refs, combined), a, B=2000, seed=1)
-print(round(difference.delta, 4), round(difference.low, 4), round(difference.high, 4))
-# -0.0588 -0.1875 0.0
-```
-
-A delta below 0 means that the combined output has fewer errors. Here the interval reaches 0, so four sentences are too few to show an improvement.
+[Measure the result](measure.md) shows the same comparison for a combined output, from files and from Python.
 
 ## Functions
 

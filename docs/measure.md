@@ -1,0 +1,121 @@
+# Measure the result
+<!-- agent-hint
+covers: how to tell whether a combination is better than one source, from files and from Python
+source: pyrover/cli.py:_score, pyrover/metrics.py:wer, pyrover/bootstrap.py:paired_bootstrap
+generated: no
+verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands_of_a_page_run_as_written" "tests/test_examples.py::test_docs_examples[docs/measure.md]" -q
+see: metrics.md
+-->
+
+Compare the combined output with your best single source, on items that did not choose any setting. Give the difference with an interval, because a small test set can favour either one by chance.
+
+## The reference
+
+Give the reference the same case, punctuation and [Unicode form](design.md#text-is-compared-as-given) as the sources. No warning tells you when they differ, and the word error rate (WER) is then too high:
+
+```python
+from pyrover import wer
+
+print(wer(["Turn on the light."], ["turn on the light"]))  # 0.5
+print(wer(["Turn on the light."], ["turn on the light"], lower=True))  # 0.25
+```
+
+`lower=True`, and `pyrover score --lower`, remove the case difference only. The punctuation stays.
+
+## With files
+
+The comparison of two systems with one interval is in [Python only](#from-python). The `pyrover` command gives the WER of one file, and an interval of that WER.
+
+```bash
+printf 'the cat sat on the mat\na dog ran\nit is late here\nwe eat at noon\n' > ref.txt
+printf 'the cat sat on a mat\na dog ran\nit is late\nwe eat at noon\n' > a.txt
+printf 'the cat sat on a mat\na log ran\nit is late here\nwe eat noon\n' > b.txt
+printf 'a cat sat on the mat\na dog ran\nit is late here\nwe eat at one\n' > c.txt
+pyrover combine a.txt b.txt c.txt --output out.txt
+pyrover score ref.txt a.txt
+pyrover score ref.txt out.txt --interval
+```
+
+```text
+hits                15
+substitutions        1
+deletions            1
+insertions           0
+reference words     17
+WER (%)          11.76
+hits               16
+substitutions       1
+deletions           0
+insertions          0
+reference words    17
+WER (%)          5.88
+
+95 % interval, low (%)    0.00
+95 % interval, high (%)  13.64
+groups                       4
+```
+
+`a.txt` is one of the two best single sources of this example, with a WER of 11.76 %. `c.txt` has the same WER. The combined output has 5.88 %. `--interval` adds an interval for one WER, from the [bootstrap](#from-python). `--groups` gives one group for each speaker or recording. `pyrover score` prints a percentage, and the Python function `wer` returns a fraction: 0.1176 for 11.76 %.
+
+## Files with times
+
+`pyrover score` reads the reference and the output in one format. With `--format ctm`, a reference in [CTM form](quickstart.md#files-with-times-and-confidences) (one timed word on each line) works. A CTM output cannot be scored against a text reference from the command line. In Python, `read_ctm` gives the words of each recording and channel, and `wer` takes them:
+
+```bash
+printf 'rec 1 0.00 0.40 light 0.30\n' > a.ctm
+printf 'rec 1 0.02 0.40 light 0.35\n' > b.ctm
+printf 'rec 1 0.01 0.40 night 0.95\n' > c.ctm
+pyrover combine a.ctm b.ctm c.ctm --format ctm --output out.ctm
+pyrover score a.ctm out.ctm --format ctm
+```
+
+```text
+hits                1
+substitutions       0
+deletions           0
+insertions          0
+reference words     1
+WER (%)          0.00
+```
+
+```python
+from pyrover import wer
+from pyrover.io import read_ctm
+
+combined = read_ctm("out.ctm")
+print(wer(["light"], [combined[("rec", "1")]]))  # 0.0
+```
+
+Do not score a CTM output without `--format ctm`: the command reads the CTM lines as text and prints a wrong number with no error, for example a WER of 500.00 for the text reference `light` against the one line of `out.ctm`. Here `a.ctm` stands in for a reference in CTM form. In Python, give one reference text for each recording, in the same order as the outputs.
+
+## From Python
+
+One interval for each WER does not compare two systems. Their errors on one item correlate. The bootstrap draws the items again many times, with repeats, and reads the spread of the result from these draws. `paired_bootstrap` draws the same items for both systems, and gives the interval of the difference. `B` is the number of draws, and `seed` makes them the same on each run. Run this in the folder of the files:
+
+```python
+from pathlib import Path
+
+from pyrover import wer
+from pyrover.bootstrap import paired_bootstrap, segment_counts
+
+refs, a, combined = (Path(name).read_text(encoding="utf-8").splitlines() for name in ("ref.txt", "a.txt", "out.txt"))
+print(round(wer(refs, a), 4), round(wer(refs, combined), 4))  # 0.1176 0.0588
+difference = paired_bootstrap(segment_counts(refs, combined), segment_counts(refs, a), B=2000, seed=1)
+print(round(difference.delta, 4), round(difference.low, 4), round(difference.high, 4))
+# -0.0588 -0.1875 0.0
+```
+
+`delta` is the WER of the combined output minus the WER of `a.txt`. A value below 0 means that the combined output has fewer errors. The interval reaches 0, so four sentences are too few to show an improvement.
+
+## Go further
+
+| Page | What you get there |
+| :--- | :--- |
+| [Metrics](metrics.md) | The functions: edit counts, alignment, errors by class of word and the oracle |
+| [Confidence intervals](evaluation.md) | The bootstrap method, the groups of items and the functions |
+| [Translation edit rate](ter.md) | An error rate that counts a moved block of words as one edit |
+| [Diagnostics](diagnostics.md) | Why a combination helps or does not: agreement and shared errors |
+| [Shared errors](shared-errors.md) | When a vote loses to the best single source |
+
+---
+[← Tune](tune.md) · [Home](index.md)
