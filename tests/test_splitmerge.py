@@ -357,3 +357,67 @@ def test_parts_whose_text_is_not_the_spelling_do_not_replace_it():
 def test_an_anchor_word_of_the_table_is_written_as_the_text_of_the_canonical_form():
     rover = SplitMergeROVER(convention={"gelato": Word.BOTH}, policies=[Abstain(1.0, outcome="keep_anchor")])
     assert rover.combine(["gelato", "x"]).text == "Word.BOTH"
+
+
+def test_a_run_that_spells_the_canonical_form_is_written_as_the_source_wrote_it():
+    rover = SplitMergeROVER(convention={"gelato": Word.BOTH}, policies=[Abstain(1.0, outcome="keep_anchor")])
+    assert rover.combine(["ice cream", "x"]).text == "ice cream"
+
+
+# --- a key: the vote groups the forms, the output holds the words of the sources or of the table ---
+
+
+def lower(values):
+    return " ".join(values).lower() or None
+
+
+def lower_tuple(values):
+    return tuple(v.lower() for v in values) or None
+
+
+def squash(values):
+    return "".join(values).lower() or None
+
+
+@pytest.mark.parametrize("key", [lower, lower_tuple])
+@pytest.mark.parametrize("table, texts, text", [
+    ({"nyc": "New York"}, ["in nyc", "in nyc"], "in New York"),
+    # the key puts "Color" (weight 1) and "color" (weight 2) in one candidate; the table wins whatever the weights
+    ({"colour": "Color"}, ["a colour", "a color", "a color"], "a Color"),
+    ({"nyc": "New York"}, ["in nyc", "in NYC", "in NYC"], "in NYC"),  # no source of the winner wrote a word of the table
+    # "Ice Cream" weighs 2 and "IceCream" weighs 1
+    (None, ["Ice Cream", "Ice Cream", "IceCream"], "Ice Cream"),
+])
+def test_with_a_key_the_output_holds_written_words(key, table, texts, text):
+    assert SplitMergeROVER(convention=table, key=key)(texts) == text
+
+
+def test_the_spelling_vote_counts_the_exact_value_and_not_the_key():
+    # The form "IceCream" has weight 2 + 1 and wins over "icecream" with 2.5. For its spelling, "Ice Cream" has 2 and
+    # "IceCream" has 1. By key, the 2.5 of "icecream" would win.
+    rover = SplitMergeROVER(weights=[2, 1, 2.5], key=lower)
+    result = rover.combine(["Ice Cream", "IceCream", "icecream"])
+    assert result.text == "Ice Cream"
+    assert [d.key for d in result.decisions] == ["icecream"]
+    assert result.decisions[0].flags == {"joined", "split_merge"}
+
+
+def test_the_canonical_form_keeps_the_times_of_the_words_in_front():
+    # "porta bagagli" of the two heavier sources is the form in front, in one cell of two tokens
+    table = {"valigia": "PortaBagagli"}
+    two = Hypothesis((Token("porta", 1, 2), Token("bagagli", 2, 4)))
+    result = SplitMergeROVER(convention=table, align21=True, key=squash).combine([Hypothesis((Token("valigia", 0, 9),)), two, two])
+    assert [(t.value, t.start, t.end) for t in result.tokens] == [("PortaBagagli", 1, 4)]
+    assert result.decisions[0].flags == {"joined", "convention"}
+
+
+@pytest.mark.parametrize("key, slots", [(None, 3), (lower, 2), (squash, 2)])
+def test_the_two_to_one_move_compares_the_keys(key, slots):
+    # "PORTABAGAGLI" and "portabagagli" differ in all 12 characters, and their keys in none
+    network = SplitMergeROVER(align21=True, key=key).align(["il portabagagli", "il PORTA BAGAGLI"])
+    assert len(network.slots) == slots
+
+
+def test_a_word_with_no_key_is_no_word_for_the_table():
+    rover = SplitMergeROVER(convention={"um": "uh"}, key=lambda values: " ".join(v for v in values if v != "uh") or None)
+    assert rover(["a um", "a um"]) == "a"

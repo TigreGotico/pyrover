@@ -43,6 +43,7 @@ By hand, with the weight `w`: "do" scores `-3.4 w + log10(2/3)` and "to" scores 
 ## Limits
 
 - The weight has no tested value. Choose it on a set with references.
+- The model scores the key of a word. With a key that lowers case, use a model in lower case.
 - The limits of [LMROVER](LMROVER.md#limits) apply.
 
 ## Source

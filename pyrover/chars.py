@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 
 from pyrover.align import ProgressiveAligner
-from pyrover.network import Network, Slot
+from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import _switch
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse_voter
@@ -122,9 +122,9 @@ class ISRIVote(_CharacterEngine):
         voting: dict = {}
         rejected: dict = {}
         for s in network.order:
-            key = network.key(network.values_of(s, slot.cells[s]))
-            group = rejected if self.reject is not None and key == self.reject else voting
-            group.setdefault(key, []).append(s)
+            values = network.values_of(s, slot.cells[s])
+            group = rejected if values == (self.reject,) else voting
+            group.setdefault(network.key(values), []).append(s)
         if not voting:  # every source gave the reject character
             voting = rejected
         return [Candidate(key, _add(network.weight(s) for s in sources), tuple(sources)) for key, sources in voting.items()]
@@ -166,6 +166,9 @@ class TwoLevelROVER(ROVER):
         text = "".join(ch for ch in (self._winner(column, weights) for column in self._columns(forms, weights)) if ch)
         candidate = next((c for c in d.candidates if form(c.key) == text), None)
         if candidate is None:
+            odd = [c.key for c in d.candidates if c.key is not None and not isinstance(c.key, (str, Span))]
+            if odd and network.key is not default_key:
+                raise TypeError(f"{type(self).__name__} writes a word from the text of the keys, and the key {odd[0]!r} is not a str")
             candidate = Candidate(text or None, 0.0, ())
             d.candidates.append(candidate)
         _switch(d, candidate, network)

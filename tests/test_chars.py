@@ -870,3 +870,33 @@ def test_cli_tune_scores_char_rover_in_words(tmp_path, capsys):
 def test_explode_takes_the_characters_of_a_word_value_that_is_not_a_string():
     (source,) = CharROVER().align([Hypothesis((Token(12), Token("a")))]).sources
     assert [t.value for t in source.tokens] == ["1", "2", " ", "a"]
+
+
+@pytest.mark.parametrize("key", [lambda values: tuple(values) or None, lambda values: "".join(values).lower() or None])
+def test_the_reject_character_gives_no_vote_with_any_key(key):
+    # "E" has two votes and "a" one, and a reject character gives none
+    engine = ISRIVote(reject="E", aligner=ProgressiveAligner(key=key))
+    assert engine.combine(["E", "E", "a"]).text == "a"
+
+
+def lower(values):
+    return "".join(values).lower() or None
+
+
+@pytest.mark.parametrize("words", [["CAT", "COB", "BOT"], ["Cat", "cob", "BOT"]])
+def test_the_characters_of_the_keys_vote_and_a_new_word_is_the_text_of_the_key(words):
+    # by position: c, c, b gives c; a, o, o gives o; t, b, t gives t
+    result = TwoLevelROVER(align="right", aligner=ProgressiveAligner(key=lower)).combine(words)
+    assert result.text == "cot"
+    assert "unproposed" in result.decisions[0].flags
+
+
+def test_a_new_word_needs_a_key_that_is_text():
+    engine = TwoLevelROVER(align="right", aligner=ProgressiveAligner(key=lambda values: tuple(values) or None))
+    with pytest.raises(TypeError, match=r"TwoLevelROVER .* the key \('CAT',\) is not a str"):
+        engine.combine(["CAT", "COB", "BOT"])
+
+
+def test_the_default_key_writes_a_new_word_from_values_that_are_not_text():
+    # by position: 1, 1, 5 gives 1; 2, 4, 4 gives 4; 3, 5, 3 gives 3
+    assert TwoLevelROVER(align="right").combine([[123], [145], [543]]).text == "143"

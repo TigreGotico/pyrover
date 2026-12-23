@@ -48,6 +48,7 @@ a cat
 ## Limits
 
 - A word that one source has can win against a word that all other sources have.
+- The model scores the key of a word. With a key that lowers case, use a model in lower case.
 - The limits of [LMROVER](LMROVER.md#limits) apply.
 
 ## Source

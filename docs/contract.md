@@ -87,7 +87,7 @@ This keeps a token whose value is a tuple apart from two tokens.
 | one value `v` | `v` |
 | two or more values | `Span(values)` |
 
-A caller can give another key function, for example one that joins a split form so that `"a b"` and `"ab"` are one candidate. A key function must return `None` for the empty cell `()`: `Network` raises `ValueError` otherwise.
+A caller can give another key function, for example one that joins a split form so that `"a b"` and `"ab"` are one candidate. A key function must return `None` for the empty cell `()`: `Network` raises `ValueError` otherwise. `CrowdKitROVER`, `SplitMergeROVER` and `POAROVER` take `key` and give it to their aligner. A class that takes `aligner` takes the key there: `ROVER(aligner=ProgressiveAligner(key=key))`. A class that sets its own aligner, or that aligns nothing, raises `TypeError` or `ValueError` for `aligner`.
 
 With a custom key, the supporters of one candidate can have cells with different values. Each distinct tuple of values is one form of the candidate. The output tokens are the tokens of one form (section 6, output times). With the default key, all supporters of a candidate have the same values, so the candidate has one form.
 

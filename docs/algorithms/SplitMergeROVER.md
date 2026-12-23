@@ -60,6 +60,25 @@ print(SplitMergeROVER(convention=table).combine(texts).text)  # mi piace sopratt
 
 Without the table, the forms "sopra tutto" and "soprattutto" share one slot, and "sopra tutto" has the most weight. With the table, the three forms are one key, and the table decides the spelling.
 
+## With a key
+
+`key` groups the words of a slot for the vote, for example a function that folds case. The output holds words that a source wrote, or the canonical form of the table. It never holds the key.
+
+- Part 1 compares the written values, not the keys. "Ice Cream" joins to "IceCream" and not to "icecream". The spelling vote also counts the written values: a source that wrote "icecream" has no part in the spelling of "IceCream".
+- Part 2 compares the keys: the distance uses the text of the key. Give a key that returns a `str`. With a key that returns another type, such as a tuple, no 2:1 move is made.
+- Part 3 looks up the written values in the table. One supporter of the winning key with a token of the table is enough for the canonical form. The other supporters can write the word in another way. When the supporters have two canonical forms, a form that the vote put in front stays. Otherwise the first in merge order is written. A winner of two tokens is written with the canonical form too, when another supporter has a token of the table.
+
+```python
+from pyrover import SplitMergeROVER
+
+def lower(values):
+    return " ".join(values).lower() or None
+
+table = {"nyc": "New York"}
+print(SplitMergeROVER(convention=table, key=lower)(["in nyc", "In nyc"]))             # in New York
+print(SplitMergeROVER(key=lower)(["Ice Cream", "Ice Cream", "IceCream"]))             # Ice Cream
+```
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -70,6 +89,7 @@ Without the table, the forms "sopra tutto" and "soprattutto" share one slot, and
 | `align21` | `False` | Use the cost of Part 2. The split/merge aligner has its own cost, so `align21=True` with a `cost` argument raises `ValueError`. With `align21=False`, `cost` goes to `CrowdKitROVER`. |
 | `max21` | 0.25 | The largest `c` of a 2:1 move. |
 | `convention` | `None` | A mapping from a form to its canonical form (Part 3). |
+| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. See [With a key](#with-a-key). |
 
 Other keyword arguments go to `CrowdKitROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build, and a non-default `mbr` or `null_penalty` with it raises `ValueError` (see [the contract](../contract.md), section 5.5). The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `pyrover.splitmerge.SplitMergeCost(max21)` is the cost of Part 2.
 

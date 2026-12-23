@@ -20,6 +20,7 @@ class CrowdKitROVER(ROVER):
         order="given",
         cost=None,
         voter: Voter | None = None,
+        key=None,
         **rover_kwargs,
     ):
         if not 0 <= mbr <= 1:
@@ -33,7 +34,7 @@ class CrowdKitROVER(ROVER):
             voter = FrequencyVoter(null_penalty, tie_break=("score", "length", "text_desc"))
         super().__init__(
             voter=voter,
-            aligner=ProgressiveAligner(cost=cost, order=order, boundary="unit"),
+            aligner=ProgressiveAligner(cost=cost, order=order, key=key, boundary="unit"),
             weights=weights,
             **rover_kwargs,
         )

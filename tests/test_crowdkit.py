@@ -168,3 +168,13 @@ def test_negative_mbr_raises():
 def test_nan_mbr_raises():
     with pytest.raises(ValueError, match="mbr"):
         CrowdKitROVER(mbr=float("nan"))
+
+
+def test_a_key_puts_the_forms_of_one_word_in_one_candidate():
+    texts = ["Not x", "not x", "no x"]
+    # no key: a tie of three, then the longer word, then the last in code point order
+    assert CrowdKitROVER()(texts) == "not x"
+    # "Not" and "not" weigh 2 together; each form weighs 1, and the form of the first source wins
+    result = CrowdKitROVER(key=lambda values: " ".join(values).lower() or None).combine(texts)
+    assert result.text == "Not x"
+    assert (result.decisions[0].key, result.decisions[0].candidates[0].weight) == ("not", 2.0)

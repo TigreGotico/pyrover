@@ -82,6 +82,25 @@ pq
 rq
 ```
 
+With a custom key, the characters of the keys vote, so the forms that a key joins vote together. A word that no source proposed has no written form, and the output is the text of the key:
+
+```python
+from pyrover import ProgressiveAligner
+
+def lower(values):
+    return " ".join(values).lower() or None
+
+print(TwoLevelROVER(align="right")(["CAT", "COB", "BOT"]))
+print(TwoLevelROVER(align="right", aligner=ProgressiveAligner(key=lower))(["CAT", "COB", "BOT"]))
+```
+
+```text
+COT
+cot
+```
+
+Give a key that returns a `str`. With a key of another type, such as a tuple, a word that no source proposed cannot be written, and `combine` raises `TypeError`.
+
 ## When it helps
 
 It helps when the sources fail in different positions of a word and the word vote has no winner, as with numbers. The words that the word vote decides stay as they are. `CharROVER` votes on every character, and a character that sources share can win slots that the word vote would keep right.

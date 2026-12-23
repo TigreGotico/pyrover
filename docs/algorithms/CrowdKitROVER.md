@@ -33,6 +33,7 @@ Crowd-Kit drops the empty winners before it joins the words. With `keep_empty=Fa
 | `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
 | `keep_empty` | `False` | Keep the empty winners in the text. |
 | `cost` | `None` (`ZeroOne`) | The alignment cost, for example `CharCost()`. See [costs](../costs.md). |
+| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. Words with one key are one candidate, and the output is a word that a source wrote. See [the contract](../contract.md), section 2.4. |
 
 Other keyword arguments go to `ROVER`, except `aligner`, which `CrowdKitROVER` sets. `voter` replaces the voter that `mbr` and `null_penalty` build; with a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5). An `mbr` outside 0 to 1 raises `ValueError`.
 
@@ -47,10 +48,24 @@ print(CrowdKitROVER()(["ab", "c"]))                          # ab
 print(CrowdKitROVER()(["a", "b"]))                           # b
 ```
 
+A key that folds case puts "Not" and "not" in one candidate:
+
+```python
+from pyrover import CrowdKitROVER
+
+def lower(values):
+    return " ".join(values).lower() or None
+
+print(CrowdKitROVER()(["Not x", "not x", "no x"]))           # not x
+print(CrowdKitROVER(key=lower)(["Not x", "not x", "no x"]))  # Not x
+```
+
+The two forms have the same weight, so the output has the form of the first source.
+
 ## Source
 
 Key `pavlichenko2021`. See [sources](../sources.md).
 
-`weights`, `mbr` and `null_penalty` are additions of pyrover: Crowd-Kit does not have them. With `mbr` above 0, the vote is that of [MinRiskROVER](MinRiskROVER.md).
+`weights`, `mbr`, `null_penalty` and `key` are additions of pyrover: Crowd-Kit does not have them. With no `key`, each word is its own candidate, as in Crowd-Kit. With `mbr` above 0, the vote is that of [MinRiskROVER](MinRiskROVER.md).
 
 Behaviour of the ROVER class of Crowd-Kit (Apache-2.0, Copyright 2020 Crowd-Kit team authors); pyrover's code is its own.

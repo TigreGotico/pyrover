@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import dataclasses
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from pyrover.align import ProgressiveAligner
 from pyrover.crowdkit import CrowdKitROVER
@@ -59,7 +59,7 @@ class JoinSplits:
                 )
             if canonical in self.convention and self.convention[canonical] != canonical:
                 raise ValueError(f"convention must not chain: {form!r} -> {canonical!r} is a key")
-        self._runs = {canonical: canonical for canonical in self.convention.values()} | self.convention
+        self._runs = {*self.convention, *self.convention.values()}
 
     def join(self, hypotheses: Sequence[Hypothesis]) -> list[Hypothesis]:
         """The hypotheses with the joins applied. A joined token is a `JoinedToken`."""
@@ -98,7 +98,7 @@ class JoinSplits:
                     continue
                 form = " ".join(t.value for t in run)
                 if form in self._runs:
-                    out.append(_join_tokens(self._runs[form], run, tabled=True))
+                    out.append(_join_tokens(self.convention.get(form, form), run, tabled=True))
                 elif (value := "".join(t.value for t in run)) in others:
                     out.append(_join_tokens(self.convention.get(value, value), run, tabled=value in self.convention))
                 else:
@@ -111,7 +111,7 @@ class JoinSplits:
                     token = _join_tokens(self.convention[token.value], (token,), tabled=True)
                 out.append(token)
                 k += 1
-        return dataclasses.replace(hyp, tokens=tuple(out))
+        return replace(hyp, tokens=tuple(out))
 
 
 def _join_tokens(value: str, run: Sequence[Token], tabled: bool) -> JoinedToken:
@@ -138,13 +138,13 @@ class SplitMergeCost(Cost):
 
     def match(self, tokens, slot: Slot, net: Network):
         if len(tokens) == 1:
-            if net.key((tokens[0].value,)) in slot.weights:
-                return 0.0
-            return self._nearest(str(tokens[0].value), slot.weights)
+            key = net.key((tokens[0].value,))
+            return 0.0 if key in slot.weights else self._nearest(_word(key), slot.weights)
         if not all(isinstance(t.value, str) for t in tokens):
             return None
         keys = [k for k in slot.weights if all(isinstance(v, str) for v in (k if isinstance(k, Span) else (k,)))]
-        form = " ".join(t.value for t in tokens)
+        key = net.key(tuple(t.value for t in tokens))
+        form = " ".join(key) if isinstance(key, Span) else _word(key)
         if any(_word(k) == form for k in keys):
             c = 0.0
         else:
@@ -185,7 +185,9 @@ class SplitMergeROVER(CrowdKitROVER):
         if align21:
             if mbr > 0:
                 self.voter = MinRiskVoter(mbr, null_penalty, tie_break=self.voter.tie_break, join="")
-            self.aligner = ProgressiveAligner(cost=SplitMergeCost(max21), boundary="unit", order=self.aligner.order)
+            self.aligner = ProgressiveAligner(
+                cost=SplitMergeCost(max21), order=self.aligner.order, key=self.aligner.key, boundary="unit"
+            )
 
     def prepare(self, sources):
         return self.joiner.join(sources)
@@ -199,14 +201,18 @@ class SplitMergeROVER(CrowdKitROVER):
             # a cell has two tokens after a 2:1 move of `SplitMergeCost`
             if any(len(cell) > 1 or any(len(t.parts) > 1 for t in cell) for cell in cells):
                 d.flags.add("joined")
+            canonical = [cell[0].value for cell in cells if len(cell) == 1 and cell[0].tabled]
             single = len(d.tokens) == 1
-            spelling = spellings.get(d.key) if single else None
-            if single and any(t.tabled for cell in cells for t in cell):
-                # The value is the canonical form, whatever the weights; it can hold spaces.
-                words = d.key.split(" ")
-                d.tokens = spell(d.tokens[0], words) if len(words) > 1 else (without_parts(d.tokens[0]),)
+            spelling = spellings.get(d.tokens[0].value) if single else None
+            if canonical and d.tokens:
+                # The canonical form wins whatever the weights; it can hold spaces.
+                token = d.tokens[0] if single else _join_tokens(canonical[0], d.tokens, tabled=True)
+                if token.value not in canonical:  # a key can put another form in front
+                    token = replace(token, value=canonical[0])
+                words = token.value.split(" ")
+                d.tokens = spell(token, words) if len(words) > 1 else (without_parts(token),)
                 d.flags.add("convention")
-            elif spelling is not None and spelling != d.key:
+            elif spelling is not None and spelling != d.tokens[0].value:
                 d.tokens = spell(d.tokens[0], spelling.split(" "))
                 d.flags.add("split_merge")
             else:

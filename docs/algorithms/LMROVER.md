@@ -116,7 +116,7 @@ Keys: `srilm_ngram_format` for the format, `srilm_ngram_discount` for the back-o
 ## Limits
 
 - An ARPA model is read into memory. A large model needs a lot of memory.
-- The values of the sources are compared with the words of the model as they are. There is no case folding. A word in another case counts as unknown.
+- The values of the sources are compared with the words of the model as they are. There is no case folding. A word in another case counts as unknown. With a key that lowers case, use a model in lower case.
 - The model must use the same tokens as the sources. With a tokenizer that splits words differently from the model, every word can be unknown.
 - The search runs once for each slot and each state. A state count of `V ** (order - 1)` is the worst case: use `beam` for a large model and a large network.
 
