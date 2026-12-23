@@ -17,7 +17,7 @@
     },
     "shared": {
      "best source": 25.653333333333332,
-     "ROVER": 23.360000000000003,
+     "ROVER": 23.359999999999996,
      "CharROVER": 24.506666666666668,
      "ISRIVote": 24.4,
      "TwoLevelROVER, \"tie\"": 22.000000000000004,
@@ -32,7 +32,7 @@
    "x": "character error rate, %",
    "series": {
     "independent": {
-     "best source": 7.596248863374901,
+     "best source": 7.5962488633749,
      "ROVER": 1.8024155465474347,
      "CharROVER": 0.166178427011915,
      "ISRIVote": 0.2591092062971417,
@@ -41,8 +41,8 @@
     },
     "shared": {
      "best source": 4.154041879967428,
-     "ROVER": 3.5622084279271347,
-     "CharROVER": 3.554431309451385,
+     "ROVER": 3.562208427927134,
+     "CharROVER": 3.554431309451384,
      "ISRIVote": 3.550531470040895,
      "TwoLevelROVER, \"tie\"": 3.190795037268913,
      "TwoLevelROVER, \"no_majority\"": 3.550552333501035

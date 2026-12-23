@@ -11,9 +11,9 @@
      "Tagger 1": 25.916,
      "Tagger 2": 30.016,
      "LabelROVER": 14.932,
-     "PrecisionRecallROVER": 13.079999999999997,
-     "TagPairROVER": 9.040000000000001,
-     "WPDVROVER": 8.859999999999998
+     "PrecisionRecallROVER": 13.08,
+     "TagPairROVER": 9.04,
+     "WPDVROVER": 8.86
     }
    },
    "format": ".2f"

@@ -444,5 +444,9 @@ def test_the_figure_shows_the_file_and_its_alt_text_is_on_the_page(name, images)
     assert images[name] == {alt}
 
 
+def test_the_mean_of_the_result_files_is_the_same_on_every_python():
+    assert results.mean([0.1] * 10) == 0.1  # `sum` gives 0.09999999999999999 before Python 3.12
+
+
 def test_every_image_has_a_script(images):
     assert set(images) == {*FIGURES, "alignment-compared", "alignment-public"} == {p.stem for p in (DOCS / "img").glob("*.png")}

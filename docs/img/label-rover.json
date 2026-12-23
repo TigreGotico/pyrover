@@ -13,7 +13,7 @@
      "LabelROVER": 12.824,
      "TotPrecisionROVER": 12.824,
      "TagPrecisionROVER": 11.832,
-     "PrecisionRecallROVER": 9.895999999999999
+     "PrecisionRecallROVER": 9.896
     }
    },
    "format": ".2f"

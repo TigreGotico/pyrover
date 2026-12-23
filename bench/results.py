@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
@@ -93,8 +94,9 @@ def difference(d: dict, digits: int = 2, scale: float = 100) -> str:
 
 
 def mean(values) -> float:
+    """The same float on every Python version, which `sum` of floats does not give."""
     values = list(values)
-    return sum(values) / len(values)
+    return math.fsum(values) / len(values)
 
 
 def table(header: list[str], align: str, rows) -> str:
