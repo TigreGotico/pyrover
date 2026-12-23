@@ -320,3 +320,24 @@ def test_tune_takes_a_parameter_that_counts_no_system(tmp_path, capsys, monkeypa
     code, out, err = run(capsys, "tune", "a", "b", "c", "--ref", "r", "--class", cls, "--param", param)
     assert (code, err) == (0, "")
     assert f"--param {param} " in out.splitlines()[-1]
+
+
+NOTHING_TO_SET = [name for name in CLI_CLASSES if not _accepted(catalogue()[name].cls)[1]]
+
+
+def test_the_classes_with_nothing_to_set():
+    assert NOTHING_TO_SET == ["CharVote", "MajoritySelect"]
+
+
+@pytest.mark.parametrize("command", [
+    ("combine", "a", "b", "c", "--param", "ordr=1"),
+    ("tune", "a", "b", "c", "--ref", "r", "--param", "ordr=1"),
+    ("tune", "a", "b", "c", "--ref", "r", "--grid", "ordr=1,2"),
+])
+@pytest.mark.parametrize("name", NOTHING_TO_SET)
+def test_a_class_with_nothing_to_set_says_so(tmp_path, capsys, monkeypatch, name, command):
+    files(tmp_path, monkeypatch, a="a\na\n", b="a\na\n", c="a\na\n", r="a\na\n")
+    code, _, err = run(capsys, *command, "--class", name)
+    assert (code, err) == (
+        2, f"pyrover: error: class {name} has no parameter ordr; it has no parameter that --param or --grid can set\n"
+    )

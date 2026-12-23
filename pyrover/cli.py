@@ -139,7 +139,8 @@ def _build(name: str, params: dict, given: str):
             if wrong := [p for p in params if p not in names]:
                 close = [m for p in wrong for m in difflib.get_close_matches(p, settable, 1)]
                 hint = f" (did you mean {', '.join(close)}?)" if close else ""
-                raise CliError(f"class {name} has no parameter {', '.join(wrong)}{hint}; it has: {', '.join(settable)}") from None
+                has = f"it has: {', '.join(settable)}" if settable else "it has no parameter that --param or --grid can set"
+                raise CliError(f"class {name} has no parameter {', '.join(wrong)}{hint}; {has}") from None
             raise CliError(f"class {name} does not take the parameters {', '.join(params)} ({e})") from None
         raise CliError(f"class {name} refused {given}: {e}") from None
 
