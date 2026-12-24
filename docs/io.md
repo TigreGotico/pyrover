@@ -249,6 +249,36 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 
 `items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference. A name with ASCII white space, or an interval that rounds to no duration, raises `ValueError`.
 
+The result of a diarization vote is not such an iterable: give `result.intervals`. The next example reads three RTTM files, combines them and writes one RTTM file.
+
+```python
+import tempfile
+from pathlib import Path
+
+from pyrover import DOVER, Labelling
+from pyrover.io import read_rttm, write_rttm
+
+def rttm(*turns):
+    return "".join(f"SPEAKER meeting1 1 {start} {length} <NA> <NA> {name} <NA> <NA>\n" for start, length, name in turns)
+
+folder = Path(tempfile.mkdtemp())
+files = [rttm((0, 4, "A"), (4, 3, "B")), rttm((0, 4, "x"), (4, 3, "y")), rttm((0, 5, "s1"), (5, 2, "s2"))]
+for i, text in enumerate(files):
+    (folder / f"system{i}.rttm").write_text(text)
+
+sources = [Labelling.of(read_rttm(folder / f"system{i}.rttm")["meeting1"], source=f"system{i}") for i in range(3)]
+result = DOVER().combine(sources)
+write_rttm(folder / "combined.rttm", {"meeting1": result.intervals})
+print((folder / "combined.rttm").read_text())
+```
+
+Output:
+
+```text
+SPEAKER meeting1 1 0.000 4.000 <NA> <NA> 0:A <NA> <NA>
+SPEAKER meeting1 1 4.000 3.000 <NA> <NA> 0:B <NA> <NA>
+```
+
 ## hOCR and ALTO
 
 `read_hocr` and `read_alto` read the text of an OCR file, not a path. They give one `Hypothesis` for each line or for each page. A token is a word. The token `value` is the word and `conf` is the confidence of the engine, scaled to 0 to 1, or `None` when the file has none. The `meta` of a token is a dict with `bbox` and the indexes `page` and `line`, both from 0. The `meta` of a `Hypothesis` is `{"page": p, "line": n}` for a line and `{"page": p}` for a page. The `source` is empty: give it with `Hypothesis.of(h, source="engine A")`.

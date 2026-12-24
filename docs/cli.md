@@ -184,7 +184,7 @@ m1 1 0.300 0.300 cat 0.9
 
 ## score
 
-`pyrover score REF HYP` counts the edits of HYP against REF, summed over the items. Words are the parts of a text between spaces.
+`pyrover score REF HYP` counts the edits of HYP against REF, summed over the items. A word is as `combine` defines it for the format: in `text`, a no-break space also separates words.
 
 - `--lower` compares in lower case.
 - `--per-item` prints one row for each item, and a last row with the total.

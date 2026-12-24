@@ -1,6 +1,6 @@
 # Aligners
 
-An aligner puts the sources into one network of slots. Six aligners decide the slots in different ways, and the vote on the network gives a different text when the slots differ.
+An aligner puts the sources into one network of slots. Six aligner classes decide the slots in different ways, and the vote on the network gives a different text when the slots differ.
 
 | Aligner | How it builds the network |
 | :--- | :--- |
@@ -10,6 +10,7 @@ An aligner puts the sources into one network of slots. Six aligners decide the s
 | `IterativeAligner(base)` | Builds the network of `base`, then realigns each source with the others, for 2 rounds by default. See [IterativeROVER](algorithms/IterativeROVER.md). |
 | `POAligner()` | Aligns the sources one by one to a partial order graph. Each group of aligned nodes becomes a slot. See [POAROVER](algorithms/POAROVER.md) and [Alignment compared](algorithms/alignment-compared.md). The tables of this page do not include it. |
 | `PositionalAligner()` | Slot `j` holds token `j` of every source. The sources must have equal length. |
+| `MBRAligner()` | Aligns every source with the word sequence that the loop of [MBRDecoding](algorithms/MBRDecoding.md) ends with. The tables of this page do not include it. |
 
 The rows of the iterative aligners in the tables are:
 

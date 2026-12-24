@@ -6,6 +6,8 @@
 
 [DOVER](DOVER.md) keeps one label in each region. DOVERLap keeps as many labels as the sources have on average. It also maps the labels of all sources to one common space at once, and not one source after the other.
 
+To read and write the labellings as files, see [RTTM files](../io.md#rttm-files).
+
 ## Algorithm
 
 The paper is Raj et al. (2021), key `raj2021`. Page numbers are PDF pages. The reference code (MIT licence, commit 0166e2d) is key `doverlap_code`. The page says where pyrover follows the code and not the paper.
@@ -24,7 +26,7 @@ The paper is Raj et al. (2021), key `raj2021`. Page numbers are PDF pages. The r
 
 ## How pyrover follows the paper and the code
 
-Where the paper and the code differ, the default is the paper. The option for the code is in the last column. Line numbers are lines of the saved file of the code.
+Where the paper and the code differ, the default is the paper. The option for the code is in the last column. Line numbers are lines of the code file.
 
 | Point | Paper (default) | Code | Option |
 | :--- | :--- | :--- | :--- |

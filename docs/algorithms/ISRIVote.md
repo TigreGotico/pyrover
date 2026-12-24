@@ -1,6 +1,6 @@
 # ISRIVote
 
-**Label: alternative.** No difference shown: In a simulation with independent errors, `ISRIVote` had a higher mean word error rate than `CharROVER` in all five seeds, and with shared errors a lower one (no interval) ([when it helps](../algorithms/CharROVER.md#when-it-helps)). [The three labels](../labels.md).
+**Label: alternative.** Higher error (simulation): In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines; with shared errors no difference is shown. The comparator of that run is `ROVER` with a character tokenizer, which gives the output of `CharROVER` for text strings ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data)). A second simulation gave a higher mean word error rate than `CharROVER` in all five seeds with independent errors and a lower one with shared errors, with no interval between them ([when it helps](../algorithms/CharROVER.md#when-it-helps)). [The three labels](../labels.md).
 
 `ISRIVote` is the region vote of the ISRI `vote` program, for OCR text. The tokens are the characters of the sources, the space included. The sources are aligned, and inside each region of disagreement they vote round by round from the left.
 
@@ -12,7 +12,7 @@ The sources become characters as in [CharROVER](CharROVER.md#characters). With `
 
 ## Regions
 
-The ISRI tool finds its synchronisation regions with its own `synchronize` step. That step is not in the saved source file. The regions of pyrover are a choice of pyrover. They come from the aligned network:
+The ISRI tool finds its synchronisation regions with its own `synchronize` step. That step is not in the source file that was read. The regions of pyrover are a choice of pyrover. They come from the aligned network:
 
 - An agreement slot is a slot where every source has the same non-null token. Its token is the output.
 - A disagreement region is the run of slots between two agreement slots (or the ends of the text).

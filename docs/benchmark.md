@@ -94,6 +94,8 @@ What a reader may conclude:
 
 References and outputs get the same cleaning. The library text2spoken writes numbers and dates as words. Then the text is in lower case and without punctuation, and number words such as "venti tre" are joined.
 
+The licences of all data are in [Data licences](#data-licences).
+
 The 13 systems come from 12 public models. The two `fastconformer` systems are the two decoders (CTC and RNN-T) of one model.
 
 | System | Model | Licence |
@@ -112,7 +114,7 @@ The 13 systems come from 12 public models. The two `fastconformer` systems are t
 | `whisper-large-v3` | `openai/whisper-large-v3` | Apache 2.0 |
 | `whisper-large-v3-turbo` | `openai/whisper-large-v3-turbo` | MIT |
 
-The Vosk model is on the model page of alphacephei.com. All other models are on Hugging Face, and the licence is the one of the model card. Other systems had outputs too. They are left out because their origin or licence was not checked, because one repeats text without end, or because one is not public.
+The Vosk model is on the model page of alphacephei.com. All other models are on Hugging Face, and the licence is the one of the model card. Other systems had outputs too. They are left out because their origin or licence was not checked, or because one repeats text without end. The outputs of one other system are not published.
 
 ## All classes
 
@@ -322,6 +324,28 @@ The label classes and the speaker classes have a measurement on public data that
 **Speakers.** The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set. [Run on AMI](algorithms/DOVER.md#run-on-ami) has all classes.
 
 The five main comparisons of these two runs are in [Planned comparisons](#planned-comparisons). No class of the five has fewer errors than its comparator. This is not proof of equality. All other rows of the two runs are exploratory.
+
+## Data licences
+
+pyrover publishes error counts and error rates that were measured on these data. It publishes no audio, transcript, label or system output of them. The examples in the documentation and the tests use invented data or worked examples of the cited papers.
+
+| Data | Part used | Licence | Publisher |
+| :--- | :--- | :--- | :--- |
+| Common Voice 17, Italian | test | CC0 1.0 (the Common Voice terms; no page for version 17 was read) | [Mozilla terms](https://raw.githubusercontent.com/mozilla/legal-docs/prod/en/common_voice_terms.md) |
+| FLEURS | test | CC BY 4.0 | [google/fleurs](https://huggingface.co/datasets/google/fleurs) |
+| MINDS-14 | the only split | CC BY 4.0 | [PolyAI/minds14](https://huggingface.co/datasets/PolyAI/minds14) |
+| MLS | test | CC BY 4.0 | [OpenSLR 94](https://www.openslr.org/94/) |
+| mTEDx | test | CC BY-NC-ND 4.0 | [OpenSLR 100](https://www.openslr.org/100/) |
+| VoxPopuli, transcribed data | test | CC0 | [facebookresearch/voxpopuli](https://github.com/facebookresearch/voxpopuli) |
+| CrowdSpeech | dev-clean, dev-other, test-clean, test-other | data CC BY 4.0, code Apache-2.0 | [Zenodo 5574585](https://zenodo.org/records/5574585) |
+| LibriSpeech, the source of CrowdSpeech | the recordings and transcriptions of CrowdSpeech | CC BY 4.0 | [OpenSLR 12](https://www.openslr.org/12) |
+| LibriSpeech language model | `3-gram.pruned.3e-7` | public domain | [OpenSLR 11](https://www.openslr.org/11/) |
+| NetEaseCrowd | part 1 | CC BY-SA 4.0 | [fuxiAIlab/NetEaseCrowd-Dataset](https://github.com/fuxiAIlab/NetEaseCrowd-Dataset) |
+| CoNLL 2018 system outputs | English-EWT, five taggers | Licence Universal Dependencies v2.2 | [hdl 11234/1-2885](https://hdl.handle.net/11234/1-2885) |
+| UD English-EWT 2.2 | the reference | CC BY-SA 4.0 (annotations and database rights) | [UD_English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) |
+| AMI meeting corpus, credit: the AMI project | the 16 meetings of the test set | CC BY 4.0 by the AMI site (the OpenSLR 16 mirror states a non-commercial licence) | [AMI corpus](https://groups.inf.ed.ac.uk/ami/corpus/) |
+| dover-lap example outputs | VB, SC, RPN and the reference | MIT for the repository | [desh2608/dover-lap](https://github.com/desh2608/dover-lap) |
+| HyPoradise v0 | the WSJ lists | MIT by the data card; the terms of the WSJ text under it are not stated there | [PeacefulData/HyPoradise-v0](https://huggingface.co/datasets/PeacefulData/HyPoradise-v0) |
 
 ## Reproduce
 

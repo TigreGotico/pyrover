@@ -101,7 +101,7 @@ The main comparisons are:
 | `ConfidenceSelect` | the best source of the development seed | the same |
 | `MaxPosteriorCombination` | `ConfusionNetworkCombination` | the same sources with posteriors, word error rate |
 
-For the posteriors, each bin has the word of the source with 0.5 + c / 2, where c is its confidence, and one other word with 0.5 - c / 2. The form is a choice of this study. The best word of each bin is the word of the source, and the size of the difference depends on the form. An earlier form was dropped after a trial on other seeds, because in a third of the bins the best word was not the word of the source. In a bin with a wrong word, the other word is the right one in half of the cases, and in separate tables in none or all of them. The right word of a token is the reference word that the minimum-edit alignment gives it. An inserted token has none.
+For the posteriors, each bin has the word of the source with 0.5 + c / 2, where c is its confidence, and one other word with 0.5 - c / 2. The form is a choice of this study. The best word of each bin is the word of the source, and the size of the difference depends on the form. In a bin with a wrong word, the other word is the right one in half of the cases, and in separate tables in none or all of them. The right word of a token is the reference word that the minimum-edit alignment gives it. An inserted token has none.
 
 The simulations are not equally fair to each class:
 

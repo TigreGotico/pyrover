@@ -68,7 +68,7 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/FrameROVER.md#simulation",
-  "sentence": "Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation))."
+  "sentence": "The first class to try when the output needs its word times in order, or a source leaves out or repeats whole parts. Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation))."
  },
  "AvgConfidenceROVER": {
   "label": "special case",
@@ -212,7 +212,7 @@
   "finding": "no difference shown",
   "original": false,
   "evidence": "algorithms/WPDVROVER.md#run-on-real-tags|TagPrecisionROVER",
-  "sentence": "On real tags, one data set, the interval of `TagPrecisionROVER` against `WPDVROVER` is above 0 (exploratory), and `PrecisionRecallROVER` of the same paper had a lower mean error in a simulation ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags))."
+  "sentence": "On real tags, one data set, the interval of `TagPrecisionROVER` against `WPDVROVER` is above 0 (exploratory; one data set is too few for a finding of higher error), and `PrecisionRecallROVER` of the same paper had a lower mean error in a simulation ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags))."
  },
  "PrecisionRecallROVER": {
   "label": "special case",
@@ -262,10 +262,10 @@
  },
  "ISRIVote": {
   "label": "alternative",
-  "finding": "no difference shown",
+  "finding": "higher error (simulation)",
   "original": false,
-  "evidence": "algorithms/CharROVER.md#when-it-helps|ISRIVote",
-  "sentence": "In a simulation with independent errors, `ISRIVote` had a higher mean word error rate than `CharROVER` in all five seeds, and with shared errors a lower one (no interval) ([when it helps](../algorithms/CharROVER.md#when-it-helps))."
+  "evidence": "algorithms/ISRIVote.md#run-on-simulated-data|ISRIVote",
+  "sentence": "In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines; with shared errors no difference is shown. The comparator of that run is `ROVER` with a character tokenizer, which gives the output of `CharROVER` for text strings ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data)). A second simulation gave a higher mean word error rate than `CharROVER` in all five seeds with independent errors and a lower one with shared errors, with no interval between them ([when it helps](../algorithms/CharROVER.md#when-it-helps))."
  },
  "CharVote": {
   "label": "alternative",

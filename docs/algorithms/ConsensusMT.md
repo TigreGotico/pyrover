@@ -141,5 +141,9 @@ TER (per cent):
 
 Each system moves a block in 4 of 5 sentences, and `ROVER` has a WER of 22 to 25 %. `ConsensusMT` has a lower WER and TER than `ROVER` in every seed. The WER interval excludes 0 in seeds 3 and 4 only, and the TER interval excludes 0 in every seed. `MultiSkeletonMT` has the whole interval below 0 for both rates in every seed. The best single system is worse than every combination in both settings. In the hard setting its TER interval against `ROVER` includes 0 in seeds 2 to 4.
 
+## Source
+
+Keys `rosti2007` (the method), `sim2007` (cited by `rosti2007`, not read) and `snover2006` (TER). See [sources](../sources.md).
+
 ---
 [← TwoLevelROVER](TwoLevelROVER.md) · [Home](../index.md) · [MultiSkeletonMT →](MultiSkeletonMT.md)

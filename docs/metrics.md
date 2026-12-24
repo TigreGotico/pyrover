@@ -109,7 +109,7 @@ got = oracle_wer(result, "red cat jumps")
 print(got.errors, got.path)  # 0 ('red', 'cat', 'jumps')
 ```
 
-The oracle is a lower bound for every output that takes one cell form per slot. That includes every voter and the policy switches (`Protect`, `Blend`, and `Abstain` with `keep_anchor`). Two outputs can go below it: `Abstain` with `outcome="null"`, which can delete a word in a slot that has no null cell, and the mask token of `Abstain` and `Protect`, which is not a form of any cell.
+The oracle is a lower bound for every output that takes one cell form per slot. That includes every voter that picks a cell form, and the policy switches (`Protect`, `Blend`, and `Abstain` with `keep_anchor`). Other outputs can go below it: `Abstain` with `outcome="null"`, which can delete a word in a slot that has no null cell; the mask token of `Abstain` and `Protect`; a word of `TwoLevelROVER` that no source wrote; a free form of `Arbitrate`; and a tag that `TagPairROVER` learned and no source gave.
 
 [OracleROVER](algorithms/OracleROVER.md) returns the path as a `Result`, with the words and the times of the chosen cells.
 

@@ -8,7 +8,7 @@ The procedure is a choice of pyrover. The nearest source is Correia and Luck (20
 
 ## Steps
 
-1. Word vote. `ROVER` runs with the given keyword arguments (voter, aligner, order, policies and the others).
+1. Word vote. `ROVER` runs with the given keyword arguments (voter, aligner, order and the others). The policies run after step 4.
 2. Test. A slot is contested when `contested` says so:
    - `contested="tie"`: the winner has the flag `tie`. This is the case of Correia and Luck: "no single value wins the vote".
    - `contested="no_majority"`: the summed weight of the winner is not above half of the summed weight of the sources that vote in the slot. This option is a choice of pyrover.

@@ -12,7 +12,7 @@ The paper (section 3.4, p. 67) gives the classes and the training data:
 
 > The training data begins with the multiple alignment of the hypothesis systems, which is then aligned to the reference words. The learning target for each slot is the set of systems which match the reference word, or the null class if no systems match the reference word. Only slots where there is disagreement between the systems' 1-best hypotheses are included in training and testing.
 
-The paper builds the features from lattices (section 3.3, p. 66) and trains Boostexter, a boosting classifier: "real Adaboost.MH with logistic loss".
+The paper builds the features from lattices (section 3.3, p. 66) and trains Boostexter, a boosting classifier: "real Adaboost.MH with logistic loss" (section 3.4, p. 67).
 
 ## What pyrover keeps
 

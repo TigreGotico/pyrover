@@ -11,7 +11,7 @@ This page takes you from a clone to a combined result, first with files and then
 
 ## Install
 
-pyrover needs Python 3.11 or later and has no dependencies. It is not on PyPI, and the name "pyrover" is provisional, so `pip install pyrover` does not install this package. Install it from a checkout:
+pyrover needs Python 3.11 or later and has no dependencies. Install it from a checkout:
 
 ```bash
 git clone https://github.com/TigreGotico/pyrover

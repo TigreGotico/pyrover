@@ -325,11 +325,13 @@ The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a
 | `AgreementROVER` | exploratory | 3.16 [2.06, 4.43] | +0.306 [-0.168, +0.898] | -13.428 [-15.585, -11.477] |
 | mean worker | one source | 16.59 [13.90, 19.77] | +13.734 [+11.363, +16.456] | - |
 
-`DawidSkeneROVER` had 4.599 points more errors than `OneCoinROVER(labels=3)` [+3.166, +6.801], p = 0.000010. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `DawidSkeneROVER` is higher. The Dawid-Skene fit stopped at its limit of 100 rounds without convergence. More rounds do not change the result.
+`DawidSkeneROVER` had 4.599 points more errors than `OneCoinROVER(labels=3)` [+3.166, +6.801], p = 0.000010. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `DawidSkeneROVER` is higher. The Dawid-Skene fit stopped at its limit of 100 rounds without convergence, and no run with more rounds is stored.
 
 The model has one class prior for all items. This part of the data has task sets in which one answer is true for nearly all tasks, and most answers there come from a few workers who almost always give that answer. The model finds that such a worker carries no information and gives the worker no weight. The majority vote counts these answers, which are mostly right there.
 
 ## Data licence and attribution
+
+The licences of all data of this page are in [Data licences](../benchmark.md#data-licences).
 
 The data is CC BY 4.0 (Zenodo record 5574585). The recordings and transcriptions come from LibriSpeech, also CC BY 4.0. The repository holds no copy of the data.
 

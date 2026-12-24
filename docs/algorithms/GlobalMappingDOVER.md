@@ -8,7 +8,7 @@ Use it when each place has one label at most, and the mapping must not depend on
 
 ## Algorithm
 
-The paper is Raj et al. (2021), key `raj2021`. The saved copy has no printed page numbers, so page numbers are PDF pages. The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
+The paper is Raj et al. (2021), key `raj2021`. The copy that was read has no printed page numbers, so page numbers are PDF pages. The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
 
 **Label mapping** (pp. 3 and 4, section 2.3 and Algorithm 1): the cost of a tuple of labels, one from each source, is minus the sum of the relative overlaps of its pairs. A greedy matching takes the tuples from the lowest cost up, in rounds, until every label is in a tuple. [DOVERLap](DOVERLap.md#algorithm) has the details. The relative overlap is the common time over the sum of the two speaking times, as the paper says.
 

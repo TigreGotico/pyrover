@@ -15,7 +15,7 @@ On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for 
 
 ## Install
 
-pyrover needs Python 3.11 or later. It is not on PyPI, and the name "pyrover" is provisional, so `pip install pyrover` does not install this package. Install it from a checkout:
+pyrover needs Python 3.11 or later. It is not on PyPI, so install it from a checkout:
 
 ```bash
 git clone https://github.com/TigreGotico/pyrover

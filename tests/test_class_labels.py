@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import catalogue
+from pyrover import ROVER, CharROVER, catalogue
 
 DOCS = Path(__file__).parent.parent / "docs"
 LABELS = json.loads((DOCS / "data/class-labels.json").read_text())
@@ -329,7 +329,7 @@ NUMBERS = {
     "MaxConfidenceROVER": lambda: [f"all {sum(len(c) for c in data('shared')['scenarios'].values())} cases"],
     "NBestROVER": nbest,
     "TotPrecisionROVER": lambda: all_seeds(data("labels")["weights"]),
-    "ISRIVote": lambda: all_seeds(data("chars")["independent"]),
+    "ISRIVote": lambda: isri_vote(),
     "CharROVER": char_rover,
     "TwoLevelROVER": two_level,
     "MajoritySelect": majority,
@@ -338,6 +338,13 @@ NUMBERS = {
     "ConfidenceSelect": confidence_select,
     "DOVER": dover,
 }
+
+
+def isri_vote():
+    deltas = [data("simulations")["tables"][f"{kind}/independent"]["classes"]["ISRIVote"]["against_base"]
+              for kind in ("words", "lines")]
+    return [*all_seeds(data("chars")["independent"]),
+            *(f"{d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]" for d in deltas)]
 
 
 def numbers_of(sentence):
@@ -391,11 +398,35 @@ UNPLANNED = {
        for name in ("SequenceMajorityVoting", "SequenceMaximumSimilarity")},
     "RASA": lambda: rule(splits("embedding_classes", "RASA(by=source)")),
     "StarROVER": lambda: rule([{side(*v["star"]["difference"][1:])} for v in data("alignment-public").values()]),
-    # No interval against the class that each is an alternative to.
-    "SplitMergeROVER": lambda: rule([]),
-    "ISRIVote": lambda: rule([]),
+    "SplitMergeROVER": lambda: rule(split_merge()),
+    "ISRIVote": lambda: rule(isri_settings(), "simulation"),
     "WeightedAverageSelect": lambda: rule(answers(), "simulation"),
 }
+
+
+def split_merge():
+    """No file has an interval of SplitMergeROVER against CrowdKitROVER, its class: only against ROVER and the best source."""
+    for s in data("public")["sets"].values():
+        assert {k for k in s["classes"]["SplitMergeROVER"] if k.startswith("against")} == {"against_rover"}
+    assert not [t for t in data("simulations")["tables"].values() if "SplitMergeROVER" in t["classes"]]
+    return []
+
+
+def isri_settings():
+    """The sides of ISRIVote against ROVER on characters, which gives the output of CharROVER on strings: one for each setting."""
+    tables = [t for t in data("simulations")["tables"].values() if "ISRIVote" in t["classes"]]
+    assert all(t["base"] == "ROVER" for t in tables)
+    sets = [{side(t["classes"]["ISRIVote"]["against_base"]["low"], t["classes"]["ISRIVote"]["against_base"]["high"])}
+            for t in tables]
+    ocr = [{side(row["methods"]["ISRIVote"]["low"], row["methods"]["ISRIVote"]["high"]) for row in rows}
+           for setting, rows in data("ocr").items() if setting in ("independent", "shared")]
+    assert len(sets) == 4 and len(ocr) == 2
+    return sets + ocr
+
+
+def test_rover_on_characters_gives_the_output_of_char_rover():
+    lines = ["the 1ong road", "tha long road", "the long r0ad"]
+    assert ROVER(tokenizer=list, detokenizer="".join)(lines) == CharROVER()(lines) == "the long road"
 
 
 def test_each_alternative_class_has_a_planned_comparison_or_a_rule():
@@ -444,3 +475,10 @@ WeightedSumSelect
 
 def test_an_exploratory_result_says_that_it_is_exploratory():
     assert {name for name in LABELS if "exploratory" in page_line(name).lower()} == EXPLORATORY
+
+
+def test_the_time_class_states_the_need_that_leads_to_it():
+    # word times alone do not lead to TimeROVER: its row of Choose a class and its label name the need
+    (row,) = [line for line in (DOCS / "choose.md").read_text().splitlines() if line.startswith("|") and "[`TimeROVER`]" in line]
+    for text in (row, LABELS["TimeROVER"]["sentence"]):
+        assert "in order" in text and "whole parts" in text, text

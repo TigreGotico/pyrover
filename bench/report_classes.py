@@ -437,8 +437,9 @@ WHY = ("The model has one class prior for all items. This part of the data has t
 PUBLISHED_CROWD = ("The README of the data set gives the accuracy 0.952 for Dawid-Skene and 0.927 for the majority vote on "
                    "the data set. This run has part 1 only, so it does not contradict these figures and does not "
                    "reproduce them.")
-COMPARATOR = ("The class differs by design from the one-coin model of crowd-kit: it has a uniform class prior and pulls each "
-              "accuracy toward the mean.")
+COMPARATOR = ("The class differs by design from the one-coin model of crowd-kit: it has a uniform class prior and, with "
+              "`by=\"source\"`, it pulls each accuracy toward the pooled accuracy. With the default `by=\"index\"`, each "
+              "accuracy is the plain share.")
 
 
 def crowd_data(link: str) -> str:
@@ -451,7 +452,7 @@ def crowd_label_texts(crowd: dict) -> dict[str, list[str]]:
     data = (f"The file holds {crowd['answers']:,} answers to {crowd['tasks']:,} tasks in {crowd['groups']} task sets. "
             "A task set is a group.")
     limit = crowd["em"]["DawidSkeneROVER"]["iterations"]
-    stopped = f"The Dawid-Skene fit stopped at its limit of {limit} rounds without convergence. More rounds do not change the result."
+    stopped = f"The Dawid-Skene fit stopped at its limit of {limit} rounds without convergence, and no run with more rounds is stored."
     others = {n: (crowd["classes"][n]["against_base"]) for n in ("OneCoinROVER(labels=10)", "ROVER", "AgreementROVER")}
     pages = {"algorithms/DawidSkeneROVER": [
         data, crowd_label_table(crowd, crowd["classes"]), f"{main_sentence('DawidSkeneROVER')} {stopped} {PLANNED}",

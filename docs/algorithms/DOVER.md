@@ -6,6 +6,8 @@
 
 DOVER first maps the labels of all sources to one common space. Then it votes in each region, as [IntervalVote](IntervalVote.md) does.
 
+To read and write the labellings as files, see [RTTM files](../io.md#rttm-files).
+
 ## Algorithm
 
 The paper is Stolcke and Yoshioka (2019), key `stolcke2019`. Page numbers are PDF pages.

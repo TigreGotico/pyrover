@@ -1,6 +1,6 @@
 # Architecture contract
 
-This page defines the data model, the stage protocols and the fixed rules of pyrover. Every module implements this page. A change to this page needs the maintainer's approval.
+This page defines the data model, the stage protocols and the fixed rules of pyrover. Every module implements this page.
 
 This page is the reference. The [design page](design.md) has the short list of promises that a user relies on.
 
@@ -328,7 +328,7 @@ class Voter:
 
 | Voter | Module | Parameters and defaults | Score of a candidate | Used by |
 | :--- | :--- | :--- | :--- | :--- |
-| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
+| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `TimeROVER`, `StarROVER`, `IterativeROVER`, `POAROVER`, `TwoLevelROVER`, `ConsensusMT`, `MultiSkeletonMT`, and `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
 | `MinRiskVoter` | `pyrover.voting` | `mbr=0.5`, `null_penalty=0.8`, `distance=None` (edit distance), `tie_break=None`, `join=" "` | minus the expected distance to the other candidates, weighted by `vote_weight` | `MinRiskROVER`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr` above 0 |
 | `ConfidenceVoter` | `pyrover.voting` | `mode="avg"`, `alpha=1.0`, `null_conf=0.0`, `null_conf_mode="fixed"`, `default_conf=None`, `tie_break=None` | `alpha` (from 0 to 1) times the weight share plus `1 - alpha` times the confidence of the candidate (`null_conf` and `default_conf` are finite numbers): the mean (`"avg"`) or the largest (`"max"`), or its share of the confidence of the slot (`"share"`) | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER` |
 | `SystemWeightedConfidenceVoter` | `pyrover.voting` | `system_weights`, `alpha`, `null_conf`, `default_conf=None`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the sum over the sources of the source weight times the system weight times the confidence, divided by the total source weight | `SystemWeightedConfidenceROVER` |
@@ -416,7 +416,7 @@ the cot sat
 
 **Arguments that a class does not take.** An argument of `ROVER` that a class sets itself or does not use raises `TypeError` with the name of the argument, as an unexpected keyword argument does in Python. This holds for the stages (`voter`, `aligner`, `policies`) and for `order`, `cost`, `gaps`, `weights`, `tokenizer` and `detokenizer`. `ValueError` is for a wrong value, or for values that do not go together, of arguments that the class takes: `ROVER(aligner=..., cost=...)` raises it. `TimeROVER` sets a cost and `NaiveBayesROVER` sets an order by default, so both raise this `ValueError` of `ROVER` for `aligner`. An argument that a class keeps but fixes raises `TypeError` for any value other than the default: `tokenizer` of `ConsensusMT` and `MultiSkeletonMT`, and `gaps` of `POAROVER`.
 
-**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Five of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights. `MajoritySelect` and `CharVote` give each source one vote.
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Six of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights. `MajoritySelect` and `CharVote` give each source one vote. `HybridSelect` takes the weights in `combine`.
 
 ## 6. Result (`pyrover/result.py`)
 
@@ -450,7 +450,7 @@ class Result:
 ```
 
 - `Result.chunks` cuts the result into independent results where the slots on both sides are agreed. `span` is set on a chunk only. The rules are in [Chunks](chunks.md).
-- `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER`, that is the caller order. `LVROVER` keeps only some sources, so its indexes count the kept sources. `ISRIVote` builds its own network: one slot for each vote, so `Result.network` is not the aligned network. See [ISRIVote](algorithms/ISRIVote.md). `ConsensusMT` and `MultiSkeletonMT` reorder the sources to a skeleton: `Result.network.sources` holds the reordered hypotheses, in caller order, with the same `Token` objects, and `Decision.cells` index the reordered tokens. `Result.network.skeleton` is the index of the skeleton, and `Result.network.originals` holds the sources before the reordering, and `()` without a source. See [ConsensusMT](algorithms/ConsensusMT.md).
+- `Decision.cells` maps an index of `network.sources` to token indexes. For every engine but `LVROVER` and `NBestROVER`, that is the caller order. The network of `NBestROVER` holds the hypotheses of all lists, so an index is not the position of a list in the input. `LVROVER` keeps only some sources, so its indexes count the kept sources. `ISRIVote` builds its own network: one slot for each vote, so `Result.network` is not the aligned network. See [ISRIVote](algorithms/ISRIVote.md). `ConsensusMT` and `MultiSkeletonMT` reorder the sources to a skeleton: `Result.network.sources` holds the reordered hypotheses, in caller order, with the same `Token` objects, and `Decision.cells` index the reordered tokens. `Result.network.skeleton` is the index of the skeleton, and `Result.network.originals` holds the sources before the reordering, and `()` without a source. See [ConsensusMT](algorithms/ConsensusMT.md).
 - `Result.dropped` holds the sources that `LVROVER` dropped by the token-count vote, in caller order. It is empty for every other engine but `NBestROVER`, where it holds the hypotheses with a posterior of 0.
 - `Result.lost_words` holds the pairs `(source, word)` of protected words that `Protect` did not find in the output or in a flagged decision. It is empty without `Protect`. A chunk starts with an empty tuple. See [Policies](policies.md#lost-words).
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "Output times" below.

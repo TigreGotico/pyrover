@@ -113,7 +113,7 @@ The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a
 
 The default, `labels=10`, is an exploratory row: `OneCoinROVER(labels=10)` had 0.298 points more errors than `OneCoinROVER(labels=3)` [-0.181, +0.894]. No difference is shown. This is not proof of equality.
 
-The class differs by design from the one-coin model of crowd-kit: it has a uniform class prior and pulls each accuracy toward the mean.
+The class differs by design from the one-coin model of crowd-kit: it has a uniform class prior and, with `by="source"`, it pulls each accuracy toward the pooled accuracy. With the default `by="index"`, each accuracy is the plain share.
 
 ## Limits
 

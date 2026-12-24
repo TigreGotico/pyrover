@@ -72,7 +72,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`WPDVContextROVER`](algorithms/WPDVContextROVER.md) | alternative | no difference shown | [benchmark](benchmark.md#planned-comparisons) |
 | [`MemoryBasedROVER`](algorithms/MemoryBasedROVER.md) | alternative | no difference shown | [benchmark](benchmark.md#planned-comparisons) |
 | [`CharROVER`](algorithms/CharROVER.md) | recommended | - | [CharROVER](algorithms/CharROVER.md#run-on-simulated-data) |
-| [`ISRIVote`](algorithms/ISRIVote.md) | alternative | no difference shown | [CharROVER](algorithms/CharROVER.md#when-it-helps) |
+| [`ISRIVote`](algorithms/ISRIVote.md) | alternative | higher error (simulation) | [ISRIVote](algorithms/ISRIVote.md#run-on-simulated-data) |
 | [`CharVote`](algorithms/CharVote.md) | alternative | higher error (simulation) | [benchmark](benchmark.md#planned-comparisons) |
 | [`WeightedCharVote`](algorithms/WeightedCharVote.md) | alternative | higher error (simulation) | [benchmark](benchmark.md#planned-comparisons) |
 | [`TwoLevelROVER`](algorithms/TwoLevelROVER.md) | special case | - | [TwoLevelROVER](algorithms/TwoLevelROVER.md#when-it-helps) |

@@ -24,6 +24,8 @@ With unit weights, `W(k) / W` is the share of sources that vote for `k`. The tie
 | `policies` | `()` | Callables that change the `Result` in place. |
 | `weights` | `None` | One weight for each source. `combine(weights=...)` wins over this value. |
 | `tokenizer`, `detokenizer`, `normalizer` | `str.split`, `" ".join`, `None` | Text in, text out, and a hook that maps each token before alignment. |
+| `gaps` | `None` | A `MemberGaps`: a source that is silent over a long run does not vote there; see [member gaps](../gaps.md). |
+| `segment_bounds` | `False` | Use the segment span for untimed words at the edges; see [output times](../times.md). |
 
 ## Example
 
