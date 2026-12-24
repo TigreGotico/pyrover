@@ -86,7 +86,7 @@ score(h) = log P(h) + sum over the sources i with h_i = h of
            [ log( P_i(Cor) * (N - 1) / P_i(Err) ) + log( P_i(S_i | Cor) / P_i(S_i | Err) ) ]
 ```
 
-`Selection.scores` holds this score for each source. Sources with the same hypothesis have the same score. Two hypotheses are the same when their token values are equal.
+`Selection.scores` holds this score for each source. Sources with the same hypothesis have the same score.
 
 By hand, for the first line of the example: source 0 has P(Cor) = (7 + 1) / (8 + 2) = 0.8. Its 7 right answers are in the upper of 2 bins, so P(S\|Cor) = (7 + 1) / (7 + 2) = 8/9. Its one wrong answer is in the lower bin, so P(S\|Err) = (0 + 1) / (1 + 2) = 1/3. With N = 2, "stop" has log(0.8 / 0.2 * (8/9) / (1/3)) = log(32/3) = 2.37. Sources 1 and 2 have P(Cor) = 0.6, P(S\|Cor) = 6/7 and P(S\|Err) = 4/5, so "go" has 2 * log(45/28) = 0.95.
 
@@ -98,13 +98,14 @@ The thesis says that the three probabilities "doivent être estimés sur un corp
 - **One score.** The thesis has L scores for each hypothesis. The class has one: the mean of the confidences of the tokens. A token without a confidence is not in the mean. A confidence outside 0 to 1 raises `ValueError`. For a score of the whole sentence, give each token that score.
 - **Distributions.** A histogram with `bins` equal bins. A bin holds its upper edge and not its lower one, and 0 is in the first bin. P_i(S\|Cor) of a bin is (right hypotheses in the bin + 1) / (right hypotheses with a score + `bins`), and P_i(S\|Err) is the same count for the wrong ones. Thus no probability is 0.
 - **No score.** A hypothesis with no confidence, for example one with no tokens, leaves out its second logarithm. In `fit` it counts for the accuracy only.
-- **N.** The number of different hypotheses of the item, or `labels` when that is larger. The formula has no value for N = 1. With the default `labels=2`, an item where all sources agree has N = 2, and its only hypothesis wins.
+- **Equal hypotheses.** The thesis writes only h_i = h. Here two hypotheses are the same when their token values are equal.
+- **N.** The number of different hypotheses of the item, or `labels` when that is larger. The thesis does not say whether equal hypotheses count once; here they do. The formula has no value for N = 1. With the default `labels=2`, an item where all sources agree has N = 2, and its only hypothesis wins.
 - **Prior.** Equal for all hypotheses, or `log_prior`. A prior of 0 has no finite logarithm, and a score that is not finite raises `ValueError`.
 - **Ties.** Scores within 1e-12 of the highest are tied (above 1, within 1e-12 times the score). The first source in the order of the caller wins.
 
 ### The value of `labels`
 
-With N = 2, a source that is right in fewer than half of the items is evidence against its own hypothesis: P(Cor) / P(Err) is below 1. Two such sources that agree then lose against one that stands alone. The limit is P(Cor) = 1 / N, so a larger `labels` moves it down, and it also makes an agreement stronger evidence. `labels` of [BayesROVER](BayesROVER.md#the-value-of-labels) has the same effect on a slot. Choose it on a development set, for example with [`tune.select`](../tune.md).
+With N = 2, a source that is right in fewer than half of the items is evidence against its own hypothesis: P(Cor) / P(Err) is below 1. Two such sources that agree then lose against an equally good one that stands alone. The limit is P(Cor) = 1 / N, so a larger `labels` moves it down, and it also makes an agreement stronger evidence. `labels` of [BayesROVER](BayesROVER.md#the-value-of-labels) has the same effect on a slot. Choose it on a development set, for example with [`tune.select`](../tune.md).
 
 ```python
 weak = BAYCOM().fit([["a", "a", "a"]] + [["b", "c", "d"]] * 3, ["a"] * 4)  # each source is right in 1 of 4 items
