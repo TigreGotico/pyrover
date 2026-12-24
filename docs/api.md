@@ -131,6 +131,7 @@ Give a cost to `ROVER(cost=...)` or an aligner to `ROVER(aligner=...)`.
 | [`ProgressiveAligner`](contract.md#44-progressivealigner) | The default aligner: merges the sources one at a time |
 | [`StarAligner`](contract.md#45a-staraligner) | Aligns each source to the most central source |
 | [`IterativeAligner`](contract.md#45b-iterativealigner) | Realigns each source with the others |
+| [`TreeAligner`](algorithms/TreeAligner.md) | Realigns groups of sources, by the edges of a tree |
 | [`POAligner`](contract.md#45c-poaligner-pyroverpoapy) | Aligns the sources to a partial order graph |
 | [`MBRAligner`](algorithms/MBRDecoding.md) | Aligns the sources to the word sequence that a loop of alignment and vote builds |
 | [`PositionalAligner`](contract.md#45-positionalaligner) | Slot j holds token j of each source |

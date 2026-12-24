@@ -22,7 +22,7 @@ TYPES = [
     "Abstain", "Protect", "Blend", "Arbitrate", "MemberGaps", "Calibrate",
     # costs and aligners
     "ZeroOne", "CharCost", "DistanceCost", "TimeCost",
-    "ProgressiveAligner", "StarAligner", "IterativeAligner", "POAligner", "PositionalAligner", "MBRAligner",
+    "ProgressiveAligner", "StarAligner", "IterativeAligner", "TreeAligner", "POAligner", "PositionalAligner", "MBRAligner",
     # others
     "ArpaLM", "wer", "edit_counts", "paired_bootstrap", "catalogue", "describe", "__version__",
 ]

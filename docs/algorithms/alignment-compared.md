@@ -176,4 +176,4 @@ The first script needs the references and the outputs of the recognisers, which 
 The algorithm sources are `fiscus1997` for progressive alignment and the frequency vote, `barton1987` for iterative refinement, `shamir_lec05` for centre-star alignment, `lee2002` for partial order alignment and `lee2003` for the heaviest-bundle consensus. The bootstrap is from `bisani2004`. The [benchmark](../benchmark.md#sources) names the sources of the sets. The comparison is pyrover's own. See [sources](../sources.md).
 
 ---
-[← Aligners](../aligners.md) · [Home](../index.md) · [Alignment costs →](../costs.md)
+[← Aligners](../aligners.md) · [Home](../index.md) · [TreeAligner →](TreeAligner.md)

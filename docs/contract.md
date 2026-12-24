@@ -243,7 +243,7 @@ class PositionalAligner:
     def build(self, hypotheses: Sequence[Hypothesis]) -> Network
 ```
 
-All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner`, a `StarAligner`, an `IterativeAligner`, a `POAligner`, an `MBRAligner` or a `PositionalAligner`.
+All sources must have the same token count, or `build` raises `ValueError`. Slot `j` holds token `j` of every source, in caller order. `ROVER(aligner=...)` takes a `ProgressiveAligner`, a `StarAligner`, an `IterativeAligner`, a `TreeAligner`, a `POAligner`, an `MBRAligner` or a `PositionalAligner`.
 
 ### 4.5a `StarAligner`
 
@@ -286,6 +286,17 @@ class MBRAligner:
 ```
 
 The sources are aligned to one word sequence, which a loop of alignment and vote builds. The first sequence is the source of the highest weight. `Network.order` is the caller order. See [MBRDecoding](algorithms/MBRDecoding.md).
+
+### 4.5e `TreeAligner`
+
+```python no-run: a signature, not a program
+class TreeAligner:
+    def __init__(self, base=None, rounds=None)
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network
+    cycles_run: int  # cycles of the last build
+```
+
+`base` is any aligner but a `PositionalAligner`, which raises `ValueError`. The network of the base is the start. Each edge of a tree of the sources cuts them into two groups. The slots of the two groups are aligned again, and the result stays only when it has a lower sum of pairs. `Network.order` and `approximate` of the start stay. See [TreeAligner](algorithms/TreeAligner.md).
 
 ### 4.6 Merge order
 

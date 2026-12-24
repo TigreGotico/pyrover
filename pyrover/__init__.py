@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pyrover.algorithms import catalogue
-from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner
+from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, TreeAligner
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.calibrate import Calibrate
 from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
@@ -125,6 +125,7 @@ __all__ = [
     "TimeROVER",
     "Token",
     "TotPrecisionROVER",
+    "TreeAligner",
     "TwoLevelROVER",
     "WPDVContextROVER",
     "WPDVROVER",
