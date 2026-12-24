@@ -8,8 +8,7 @@ from pyrover.crowdkit import CrowdKitROVER
 from pyrover.costs import Cost
 from pyrover.edits import spelling_distance
 from pyrover.network import Network, Slot, Span
-from pyrover.result import Result
-from pyrover.rover import _retime, _span
+from pyrover.result import Result, _retime, _span
 from pyrover.tokens import Hypothesis, JoinedToken, Token, _timed, spell, without_parts
 from pyrover.voting import MinRiskVoter, _add
 

@@ -31,7 +31,7 @@ class Candidate:
     weight: float  # summed source weight
     sources: tuple[int, ...]  # supporters, in merge order
     score: float = 0.0
-    vote_weight: float | None = None  # support: `weight`, times the voter's `null_penalty` for null
+    vote_weight: float | None = None  # support: `weight`, times the voter's `null_penalty` for null; the posterior sum for `PosteriorVoter`
 
     def __post_init__(self):
         if self.vote_weight is None:

@@ -311,7 +311,7 @@ class Candidate:
     weight: float              # summed source weight
     sources: tuple[int, ...]   # supporters, in merge order
     score: float = 0.0
-    vote_weight: float | None = None   # support: `weight`, times the voter's `null_penalty` for null
+    vote_weight: float | None = None   # support: `weight`, times the voter's `null_penalty` for null; the posterior sum for `PosteriorVoter`
 ```
 
 ### 5.2 `Voter`
@@ -360,7 +360,7 @@ The candidates of a slot are ranked by the keys of `tie_break`, in order:
 | :--- | :--- |
 | `score` | descending |
 | `weight` | descending |
-| `vote_weight` | descending: the support of the candidate. A voter with a `null_penalty` (`FrequencyVoter`, `MinRiskVoter`) sets it to `weight` times `null_penalty` for the null candidate. For every other candidate, and with every other voter, it is `weight` |
+| `vote_weight` | descending: the support of the candidate. A voter with a `null_penalty` (`FrequencyVoter`, `MinRiskVoter`) sets it to `weight` times `null_penalty` for the null candidate. `PosteriorVoter` sets it to the weighted sum of the posteriors. For every other candidate, and with every other voter, it is `weight` |
 | `order` | the position in merge order of the first supporter, ascending; a candidate with no source comes last |
 | `length` | the length of `form(key)` descending |
 | `text` | `form(key)` ascending, by code point |
@@ -378,7 +378,7 @@ A voter is a subclass of `Voter`. It has one required method and one optional at
 
 - `score(candidates, slot, net)` sets `Candidate.score` on every candidate of the slot. A higher score is better. `ROVER` calls it once for each slot, with the candidates in first-support order, then ranks them with `tie_break`. It returns nothing. A score must be a finite number. pyrover does not check it: a score of NaN gives a wrong output with no error. A voter that sets no score leaves every score at 0, so the tie chain alone ranks the candidates, by weight with the default `tie_break`.
 - `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it. A text raises `TypeError`: give a sequence of keys.
-- `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
+- `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. `PosteriorVoter` and its subclass `MaxPosteriorVoter` set it to the sum over the sources of the weight times the posterior. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
 - A voter must not change `key`, `sources` or the network.
 - `total_weight(net)` of `pyrover.voting` is the summed weight of all sources. A voter divides the weight of a candidate by it to get the share.
 
@@ -535,6 +535,7 @@ class ROVER:
 - `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
 - `prepare(sources)` is a hook that sees all sources after normalisation and before alignment. The default returns them unchanged; `SplitMergeROVER` uses it to join split words. The token indexes in `Decision.cells` and `Slot.cells` refer to `network.sources`, which are the prepared sources.
 - `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
+- `voter` is a `Voter` or `None`, `aligner` an object with a `build` method or `None`, and `normalizer` returns a `Token`. `weights` is a list, a tuple or another object that is read by index, with one number for each source. A mapping, a set, a generator, a text or a single number is not such an object. Each wrong kind raises `TypeError` with the name of the argument.
 - `gaps` is a `MemberGaps` or `None`. See [Member gaps](gaps.md). `segment_bounds` is described in "Output times".
 - `detokenizer` gets the list of `str(value)` of the output tokens.
 - `catalogue()` returns a dict from the name of every algorithm class to its `Algorithm`, one family after the other. The table is in `pyrover/algorithms.py`. The command line reads it, and the tests compare it with a run of each class and with the docs.

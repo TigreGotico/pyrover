@@ -59,8 +59,8 @@ def test_a_text_reference_under_another_format_says_what_works(tmp_path, capsys,
     files(tmp_path, monkeypatch, r_txt="we go to the park with a dog now\n", h_ctm=TIMED, h_tsv="m\t0.0\t0.5\tgo\n")
     message = error(capsys, "score", "r.txt", hyp, "--format", fmt)
     assert message.endswith(
-        f"; --format {fmt} reads every file as {fmt}, the reference too: "
-        f"give a {fmt} reference, or call pyrover.wer in Python with one text for each item"
+        f"; without --reference-format the reference is read as {fmt} too: "
+        f"for a reference in text lines, give --reference-format text or keyed"
     )
 
 
