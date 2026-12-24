@@ -295,7 +295,7 @@ Groups:
 
 A run with fewer than 2 groups is an error. One recording is one group, so a `segments` or `ctm` run needs 2 recordings or more.
 
-Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`) and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `OneCoinROVER`, whose `fit` takes no references.
+Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`), `WeightedWordVote` and `BAYCOM`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `OneCoinROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -457,6 +457,7 @@ Choose one whole source
   MBRSelect                      xu2011
   ConfidenceSelect               preiss2022          confidences
   WeightedWordVote               preiss2022          fit
+  BAYCOM                         lecouteux2008       fit
   SequenceMajorityVoting         li2019              embed
   SequenceMaximumSimilarity      li2019              embed
   RASA                           li2019              embed, fit-unlabelled

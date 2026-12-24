@@ -17,7 +17,7 @@ from pyrover.intervals import interval_error
 from pyrover.io import read_ctm, read_hocr, union_segments
 from pyrover.metrics import class_counts, edit_counts, wer
 from pyrover.mt import ter
-from pyrover.selection import WeightedWordVote
+from pyrover.selection import BAYCOM, WeightedWordVote
 
 
 @pytest.mark.parametrize("engine", [ROVER, MinRiskROVER, LabelROVER])
@@ -56,7 +56,7 @@ def test_read_hocr_takes_a_page_with_no_word():
     assert read_hocr("<div class='ocr_page'></div>") == []
 
 
-@pytest.mark.parametrize("engine", [BayesROVER, ClassAwareROVER, NaiveBayesROVER, LabelROVER, WeightedWordVote, IROVER, Calibrate])
+@pytest.mark.parametrize("engine", [BayesROVER, ClassAwareROVER, NaiveBayesROVER, LabelROVER, WeightedWordVote, BAYCOM, IROVER, Calibrate])
 def test_a_string_is_not_the_list_of_references(engine):
     made = engine({"negation": ["not"]}) if engine is ClassAwareROVER else engine()
     with pytest.raises(TypeError, match="expected a list of references, got the str 'a'"):
@@ -148,7 +148,7 @@ def ctm_items(tmp_path):
 
 
 FITTED = [
-    BayesROVER, NaiveBayesROVER, IROVER, LabelROVER, WeightedWordVote, Calibrate,
+    BayesROVER, NaiveBayesROVER, IROVER, LabelROVER, WeightedWordVote, BAYCOM, Calibrate,
     lambda: ClassAwareROVER({"negation": ["not"]}),
 ]
 

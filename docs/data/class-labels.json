@@ -337,6 +337,12 @@
   "evidence": "benchmark.md#planned-comparisons|WeightedWordVote",
   "sentence": "On Common Voice 17, `WeightedWordVote` had higher error than `MajoritySelect` ([planned comparisons](../benchmark.md#planned-comparisons))."
  },
+ "BAYCOM": {
+  "label": "special case",
+  "original": false,
+  "evidence": "not measured",
+  "sentence": "This class is not measured: it needs a fit on whole answers with references, and no benchmark of pyrover runs it."
+ },
  "SequenceMajorityVoting": {
   "label": "alternative",
   "finding": "higher error (exploratory)",

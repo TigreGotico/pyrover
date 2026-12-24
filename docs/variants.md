@@ -188,6 +188,7 @@ A vote can build a sentence that nobody wrote. When you need a whole answer from
 | [`MBRSelect`](algorithms/MBRSelect.md) | The text that is closest to all the others |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | The text with the highest confidence |
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | The answer with the most points, from a ranking of the sources |
+| [`BAYCOM`](algorithms/BAYCOM.md) | The answer with the best evidence: how often its sources were right before, and how sure they are, learned with `fit` |
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The text closest to the mean of all embeddings |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The text with the most similar embedding to the others |
 | [`RASA`](algorithms/RASA.md) | The text closest to a mean embedding in which reliable sources count more, learned with `fit` |

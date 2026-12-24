@@ -3,18 +3,21 @@ from __future__ import annotations
 
 import math
 import operator
+import statistics
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import zip_longest
 from typing import Any
 
+from pyrover.calibrate import _check_bins
 from pyrover.chars import _CharacterEngine
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
 from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
-from pyrover.reliability import _distinct, _Items
+from pyrover.reliability import _check_labels, _distinct, _Items
 from pyrover.oracle import OracleROVER
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
@@ -23,6 +26,7 @@ from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 from pyrover.voting import TIE, _MissingConfidence, _add
 
 __all__ = [
+    "BAYCOM",
     "CharVote",
     "ConfidenceSelect",
     "HybridSelect",
@@ -227,7 +231,28 @@ class MajoritySelect(_PointSelect, WeightedSumSelect):
     """The answer that most sources give (wang2022, majority vote; preiss2022, section 4.3.3, WordVote)."""
 
 
-class _RankedSelect(_Items, _PointSelect):
+class _JudgedSelect(_Items, _PointSelect):
+    """A choice that learns from items with references which whole predictions of each source are right."""
+
+    def _judge(self, hyps_list, references) -> list[list[tuple[Hypothesis, bool]]]:
+        """For each source: its hypothesis in each item, and whether the prediction equals the reference."""
+        items = self._items(hyps_list)
+        references = _source_list(references, "references")
+        if len(references) != len(items):
+            raise ValueError(f"{len(references)} references for {len(items)} items")
+        judged = [[] for _ in items[0]]
+        for hyps, reference in zip(items, references):
+            truth, *sources = self._sources([reference, *hyps], None)
+            wanted = self._prediction(truth)
+            for row, h in zip(judged, sources):
+                row.append((h, self._prediction(h) == wanted))
+        return judged
+
+    def _prediction(self, h: Hypothesis) -> list:
+        return list(_token_values(h))
+
+
+class _RankedSelect(_JudgedSelect):
     """The points of preiss2022, section 4.3.3: the best of k sources has k points, the last has 1.
 
     `ranking` holds the indexes of the sources of the caller, the best source first. `fit` makes it from references."""
@@ -244,20 +269,9 @@ class _RankedSelect(_Items, _PointSelect):
 
     def fit(self, hyps_list, references):
         """Rank the sources by the number of items where the prediction equals the reference; the first source wins a tie."""
-        items = self._items(hyps_list)
-        references = _source_list(references, "references")
-        if len(references) != len(items):
-            raise ValueError(f"{len(references)} references for {len(items)} items")
-        hits = [0] * len(items[0])
-        for hyps, reference in zip(items, references):
-            wanted, *predictions = [self._prediction(h) for h in self._sources([reference, *hyps], None)]
-            for i, prediction in enumerate(predictions):
-                hits[i] += prediction == wanted
+        hits = [sum(right for _, right in row) for row in self._judge(hyps_list, references)]
         self.ranking = tuple(sorted(range(len(hits)), key=lambda i: -hits[i]))
         return self
-
-    def _prediction(self, h: Hypothesis) -> list:
-        return list(_token_values(h))
 
     def _points(self, n):
         if self.ranking is None:
@@ -275,6 +289,75 @@ class WeightedWordVote(_RankedSelect):
         for h in sources:
             points[_token_values(h)] += h.weight
         return [points[_token_values(h)] for h in sources]
+
+
+class BAYCOM(_JudgedSelect):
+    """Bayesian model combination: the whole hypothesis with the highest posterior (lecouteux2008, Eq. 5.38).
+
+    `fit` counts how often each source is right, and the mean token confidences of its right and of its wrong
+    hypotheses in `bins` equal bins of 0 to 1. `log_prior` maps a hypothesis to the natural logarithm of P(h); without
+    it, all hypotheses are equally likely. `labels` is the least number of competing hypotheses."""
+
+    why_no_weights = "the learned probabilities are the weights"
+
+    def __init__(self, log_prior: Callable[[Hypothesis], float] | None = None, *, labels: int = 2, bins: int = 10, **kwargs):
+        _check_labels(labels)
+        _check_bins(bins)
+        super().__init__(**kwargs)
+        self.log_prior = log_prior
+        self.labels = labels
+        self.bins = bins
+        self.accuracies: tuple[float, ...] | None = None  # P_i(Cor)
+        self.right_scores: tuple[tuple[float, ...], ...] | None = None  # P(S_i | Cor), one probability for each bin
+        self.wrong_scores: tuple[tuple[float, ...], ...] | None = None  # P(S_i | Err)
+
+    def fit(self, hyps_list, references) -> BAYCOM:
+        """Count the three probabilities of each source on items with references, each count plus one."""
+        judged = self._judge(hyps_list, references)
+        right_scores = tuple(self._distribution(h for h, right in row if right) for row in judged)
+        wrong_scores = tuple(self._distribution(h for h, right in row if not right) for row in judged)
+        self.accuracies = tuple((sum(right for _, right in row) + 1) / (len(row) + 2) for row in judged)
+        self.right_scores, self.wrong_scores = right_scores, wrong_scores
+        return self
+
+    def _distribution(self, hyps) -> tuple[float, ...]:
+        found = [b for h in hyps if (b := self._bin(h)) is not None]
+        return tuple((found.count(b) + 1) / (len(found) + self.bins) for b in range(self.bins))
+
+    def _bin(self, h: Hypothesis) -> int | None:
+        """The bin of the mean confidence: bin b holds (b / bins, (b + 1) / bins], and 0 is in bin 0. None: no confidence."""
+        confs = [t.conf for t in h.tokens if t.conf is not None]
+        if not confs:
+            return None
+        for c in confs:
+            if not 0 <= c <= 1:
+                raise ValueError(f"a confidence must be a number in 0 to 1, got {c!r}")
+        # this mean is exact, so equal confidences have a mean in their own bin
+        return bisect_left(range(1, self.bins + 1), statistics.mean(confs), key=lambda b: b / self.bins)
+
+    def _points(self, n):
+        if self.accuracies is None:
+            raise ValueError("call fit() first")
+        if n != len(self.accuracies):
+            raise ValueError(f"{len(self.accuracies)} sources at fit, {n} sources now")
+        return super()._points(n)
+
+    def scores(self, sources):
+        members = defaultdict(list)
+        for i, h in enumerate(sources):
+            members[_token_values(h)].append(i)
+        others = max(self.labels, len(members)) - 1  # N - 1
+        scores = {}
+        for values, indexes in members.items():
+            terms = [0.0 if self.log_prior is None else self.log_prior(sources[indexes[0]])]
+            for i in indexes:
+                p = self.accuracies[i]
+                terms.append(math.log(p * others / (1 - p)))
+                b = self._bin(sources[i])
+                if b is not None:
+                    terms.append(math.log(self.right_scores[i][b] / self.wrong_scores[i][b]))
+            scores[values] = math.fsum(terms)
+        return [scores[_token_values(h)] for h in sources]
 
 
 class CharVote(_PointSelect):

@@ -418,7 +418,7 @@ the cot sat
 
 **Arguments that a class does not take.** An argument of `ROVER` that a class sets itself or does not use raises `TypeError` with the name of the argument, as an unexpected keyword argument does in Python. This holds for the stages (`voter`, `aligner`, `policies`) and for `order`, `cost`, `gaps`, `weights`, `tokenizer` and `detokenizer`. `ValueError` is for a wrong value, or for values that do not go together, of arguments that the class takes: `ROVER(aligner=..., cost=...)` raises it. `TimeROVER` sets a cost and `NaiveBayesROVER` sets an order by default, so both raise this `ValueError` of `ROVER` for `aligner`. An argument that a class keeps but fixes raises `TypeError` for any value other than the default: `tokenizer` of `ConsensusMT` and `MultiSkeletonMT`, and `gaps` of `POAROVER`.
 
-**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Six of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights. `MajoritySelect` and `CharVote` give each source one vote. `HybridSelect` takes the weights in `combine`.
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Seven of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights, and so are the learned probabilities of `BAYCOM`. `MajoritySelect` and `CharVote` give each source one vote. `HybridSelect` takes the weights in `combine`.
 
 ## 6. Result (`pyrover/result.py`)
 

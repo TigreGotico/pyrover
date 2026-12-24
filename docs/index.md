@@ -185,6 +185,7 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources | — |
 | [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight | `confidences` |
 | [WeightedWordVote](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources | `fit` |
+| [BAYCOM](algorithms/BAYCOM.md) | Bayesian model combination: the answer with the best evidence from the accuracy and the confidence of its sources | `fit` |
 | [SequenceMajorityVoting](algorithms/SequenceMajorityVoting.md) | The source that is closest to the mean of all sources in an embedding space | `embed` |
 | [SequenceMaximumSimilarity](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources | `embed` |
 | [RASA](algorithms/RASA.md) | The mean embedding weighted by the reliability of each source, learned from many items with no references | `embed`, `fit-unlabelled` |

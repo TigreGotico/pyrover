@@ -106,7 +106,7 @@ def _refusal(name: str, fmt: str, allowed: Iterable[str]) -> CliError:
 
 # Parameters that take a Python object, which `--param` cannot give.
 _OBJECTS = {
-    "aligner", "base", "classifier", "cost", "detokenizer", "distance", "features", "gaps", "key", "normalizer",
+    "aligner", "base", "classifier", "cost", "detokenizer", "distance", "features", "gaps", "key", "log_prior", "normalizer",
     "policies", "qualities", "rover", "select", "tokenizer", "voter",
 }
 
