@@ -30,7 +30,7 @@ The class learned from both items that w1 is more reliable than w3, so it takes 
 ## When to use it
 
 - Use it when the same workers or systems answer many items, and you can compare their answers as lists of numbers.
-- Do not use it when you combine transcripts with a simple character-pair function: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
+- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
 - Do not use it when you cannot check the result: one source can take over and decide alone (see [the iteration collapses](#the-iteration-collapses)).
 - Do not use it when you have only one item (use [SequenceMajorityVoting](SequenceMajorityVoting.md)).
 
@@ -67,7 +67,6 @@ The paper has no rule for a worker that the fit did not see. `default` is a choi
 ## Algorithm
 
 `RASA` (Reliability Aware Sequence Aggregation) returns the source whose embedding is closest to a weighted mean embedding. The weight of a source is its reliability. The class learns the reliabilities from many items, without references. The caller gives the embedding function. The class builds no network and changes no word.
-
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way. The reliability of a source is its weight in the average. A quantile of the chi-square distribution is a number from a standard statistics table.
 

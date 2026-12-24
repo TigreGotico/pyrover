@@ -32,7 +32,7 @@ print(result.text)  # the cat sat
 
 ## How this list is arranged
 
-This page lists each public name of pyrover. The first part lists the names of the top level, by task: `from pyrover import ROVER`. Every other name is public in its module, and only there. The second part lists these names by module: `from pyrover.io import read_ctm`.
+The first part lists the names of the top level, by task: `from pyrover import ROVER`. Every other name is public in its module, and only there. The second part lists these names by module: `from pyrover.io import read_ctm`.
 
 `tests/test_entry_pages.py` compares this list with the package. For the command line, see [Command line](cli.md).
 

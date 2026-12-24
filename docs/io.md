@@ -24,7 +24,7 @@ The table has the answers of three people for one recording. Two of them wrote "
 - I want to read a table of answers from many people -> [Crowd answers](#crowd-answers)
 - I want to read a list of words from JSON -> [Word lists](#word-lists)
 - I want to read the output of Vosk -> [Vosk JSON](#vosk-json)
-- I want to combine segments with start and end times -> [Segment files](#segment-files)
+- I want to combine segments with start and end times -> [Segment files](#segment-files) for the format, then [Example](#example)
 - I want to read and write CTM files (one word and its time on each line) -> [CTM](#ctm)
 - I want to read OCR files -> [hOCR and ALTO](#hocr-and-alto)
 - I want to read and write RTTM files (who speaks when) -> [RTTM files](#rttm-files)

@@ -13,7 +13,7 @@ print(ConfusionNetworkCombination()([sure, other, other]))    # b
 print(MaxPosteriorCombination()([sure, other, other]))        # a
 ```
 
-The sums are .6 for `a`, 1.4 for `b` and 1.0 for `c`. The largest posteriors are .6, .5 and .5.
+The sums are .6 for `a`, 1.4 for `b` and 1.0 for `c`. The largest single numbers are .6 for `a`, .5 for `b` and .5 for `c`, so `a` wins.
 
 ## When to use it
 

@@ -9,16 +9,17 @@ from pyrover import ROVER, DistanceCost
 
 near = {("a", "b"): 0.25, ("b", "a"): 0.25}
 distance = lambda x, y: 0.0 if x == y else near.get((x, y), 1.0)
-print(ROVER(cost=DistanceCost(distance))(["a c d", "b c d", "a c d"]))
+sources = ["a c", "c d", "b d"]
+print(ROVER()(sources))
+print(ROVER(cost=DistanceCost(distance))(sources))
 ```
 
 ```text
+a d
 a c d
 ```
 
-The cost of `b` against a slot `{a}` is 2 * 0.25 = 0.5, less than the 2 of an insertion with a deletion, so `b` shares the slot of `a` and loses the vote.
-
-`b` is close to `a`, so the two share one place and `a` wins. Plain `ROVER()` gives the same text here. A distance changes which symbols share a place when two ways to line up the outputs are equal for plain `ROVER()`, as in the [example of g2p](../domains/g2p.md#example-with-an-invented-feature-table).
+The right answer is "a c d". Each source lost one symbol, and the third also wrote "b" for "a". Plain `ROVER` puts the "b" under the "c", and "c" loses. The distance says that "b" is close to "a", so "b" goes under "a", and "c" keeps its two votes.
 
 ## When it helps
 
@@ -27,6 +28,8 @@ It helps when the sources make substitution errors to a close value, and the cal
 It does not help when the errors are far from the truth, as for `CharCost`. See [costs](../costs.md). For the phone case and a measurement, see [g2p](../domains/g2p.md).
 
 ## Parameters
+
+A slot is one position of the vote, and the null is "no token here" ([glossary](../concepts.md#glossary)).
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
@@ -41,9 +44,6 @@ It does not help when the errors are far from the truth, as for `CharCost`. See 
 ## Formula
 
 `DistanceCost` is an alignment cost with a graded 1:1 move. A token costs `scale` times the distance to the closest candidate of the slot. The caller gives the distance, so one cost serves phones, key presses and labels. The cost is pyrover's own. It has no source.
-
-
-A slot is one position of the vote, and the null is "no token here" ([glossary](../concepts.md#glossary)).
 
 For a token with key `k` and a slot with the non-null candidates `C`:
 

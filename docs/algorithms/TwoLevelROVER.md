@@ -19,12 +19,12 @@ print(TwoLevelROVER(align="right")(["123", "120", "123"]))
 123
 ```
 
-All three readings differ, so plain `ROVER` takes the first, `23`. This class votes digit by digit and gets `123`. When two sources agree, their word wins.
+All three readings differ, so plain `ROVER` takes the first, `23`. This class votes digit by digit and gets `123`. `align="right"` puts the last digits under each other, as in a column of numbers. When two sources agree, their word wins.
 
 ## When to use it
 
 - Use it when the sources often all differ on a word but each has part of it right, as with numbers.
-- Do not use it when the sources share the same wrong letters (use [ROVER](ROVER.md)).
+- Do not expect it to repair a letter that most sources get wrong in the same way: the letter vote keeps that mistake.
 - Do not use it when the sources are speech transcripts from crowd workers: the class had more word errors than `ROVER` there.
 
 **Label: special case.** In a simulation with character errors, `TwoLevelROVER` with `contested="tie"` had fewer errors than `ROVER`, but it had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts, and a higher mean character error rate in both settings of the OCR simulation (exploratory) ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps), [crowd answers](../domains/crowd.md#results), [OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
@@ -48,6 +48,8 @@ The three engines of Correia and Luck. The word vote ties, and the first source 
 The three alignments can give three outputs. The sources are `xab`, `ab` and `abz`. Right-aligned, the first position holds the null character, `a` and `x`, a tie, and the first source writes `x`. Left-aligned, the first position gives `a`, the second gives `b`, and the third position (`b`, null, `z`) ties and the first source writes `b`. In the aligned network, `x` and `z` are in slots of one source each, and the null character wins both:
 
 ```python
+from pyrover import TwoLevelROVER
+
 for align in ("aligned", "right", "left"):
     print(align, TwoLevelROVER(align=align)(["xab", "ab", "abz"]))
 ```

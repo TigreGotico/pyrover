@@ -30,6 +30,8 @@ Three programs say that two people speak, one after the other. They use other na
 
 The rest of this page is for readers who want the exact behaviour.
 
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). AMI is a public set of recorded meetings. The diarization error is the share of speaker time that is wrong. A bootstrap interval says how much a number can change with other data.
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -64,9 +66,6 @@ With `collar` above 0, time within the collar of each boundary of a reference in
 DOVER first maps the labels of all sources to one common space. Then it votes in each region, as [IntervalVote](IntervalVote.md) does.
 
 To read and write the labellings as files, see [RTTM files](../io.md#rttm-files).
-
-
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). AMI is a public set of recorded meetings. The diarization error is the share of speaker time that is wrong. A bootstrap interval says how much a number can change with other data.
 
 The paper is Stolcke and Yoshioka (2019), key `stolcke2019`. Page numbers are PDF pages.
 
@@ -113,7 +112,7 @@ The class found that "x", "p" and 1 are one name, and that "y", "q" and 2 are an
 1. **Speech rule.** The text says a region has a label only if the summed weight of all sources that have a label there is at least half of the total weight. Figure 1 tests only the tally of the winner. The example of section 2.3 keeps a region where three labels have one vote each, and only the text rule allows it. Default `speech="total"` (text). `speech="winner"` gives Figure 1.
 2. **Conflicts.** Figure 1 removes a pair (l -> r, d) when another label l' maps to the same r with d' >= d. So two pairs with equal d remove each other. It also keeps both pairs when one label l maps to two different labels r in two earlier sources, so the map has two values for l. The text resolves every conflict "in favor of the label pairing sharing the longest common duration". pyrover does this: it collects all pairs (l -> r, d) from the maps to all earlier sources. It keeps the pair with the largest d (ties: the earlier source, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on d), and drops every other pair with the same l or the same r. A label with no pair left keeps its own label. For the example of Figure 2 both readings give the same result. The tests show the two cases where they differ.
 3. **Same pair twice.** When two earlier sources give the same pair, pyrover compares the larger d. It does not add them. The paper does not say.
-4. **Rate of the order.** The paper ranks by "average DER". pyrover uses `pyrover.intervals.interval_error(...).rate` with no collar. The rate follows the NIST rule (see below).
+4. **Rate of the order.** The paper ranks by "average DER". pyrover uses `pyrover.intervals.interval_error(...).rate` with no collar. The rate follows the NIST rule (see [Result](#result)).
 5. **Direction of the rate.** The paper does not say which source is the reference. pyrover takes the other source as the reference and the ranked source as the hypothesis, and averages over all other sources. A source with no labelled time cannot be a reference, so pyrover skips it.
 
 ## Simulation

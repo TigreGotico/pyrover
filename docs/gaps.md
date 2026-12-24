@@ -16,7 +16,7 @@ The second source counts three times as much, so its silence removes three words
 
 ## How it works
 
-A source can be silent over a long part of the segment. Its null cells then vote for the null, and they can remove words that other sources have. With member gaps, a silent source does not vote in those slots. The option is off by default.
+A source can be silent over a long part of the segment. Its null cells then vote for the null, and they can remove words that other sources have. With member gaps, a silent source does not vote in those slots.
 
 ```python
 from pyrover import CrowdKitROVER, MemberGaps

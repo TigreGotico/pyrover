@@ -19,7 +19,7 @@ print(ROVER()(texts))     # will meet noon
 print(POAROVER()(texts))  # we will meet at noon
 ```
 
-Each output dropped some words. `ROVER` asks at each place whether most outputs have a word there, so "at" is lost. `POAROVER` follows the links between neighbouring words and keeps it. It also keeps "we", which only one output wrote.
+Each output dropped some words. Two of the three outputs have "at", but `ROVER` lines them up in two different places, so "at" loses in both. `POAROVER` puts them in one place. Then it follows the links between neighbouring words, so it also keeps "we", which only one output wrote.
 
 ## When to use it
 

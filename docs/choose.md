@@ -7,7 +7,7 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
 see: tune.md
 -->
 
-**In short.** pyrover has many classes (ways to vote), for different kinds of input. This page tells you which one to try first. If you have plain text from three or more systems, `ROVER` is enough, and you do not need this page.
+**In short.** pyrover has many classes (ways to vote), for different kinds of input. This page tells you which one to try first. If you have sentences from three or more speech recognisers or typists, and nothing else, start with `ROVER`: you do not need this page. For OCR text, translations, tags or whole answers, read the table.
 
 ```python
 from pyrover import ROVER
@@ -102,7 +102,7 @@ Output:
 [('yes', 0.0), ('we', 0.5), ('can', 1.0), ('we', 3.0), ('can', 3.5)]
 ```
 
-In the first case, `ROVER` pairs the short sources with the second `yes we can`. In the second case, `ROVER` writes a word that starts before the word that is before it. `TimeROVER` does not do that here, but it gives [no guarantee of the order](times.md).
+In the first case, `ROVER` pairs the short sources with the second `yes we can`. In the second case, `ROVER` writes a word that starts before the word that is before it. `TimeROVER` does not do that here, but it gives [no guarantee of the order](times.md#limits).
 
 ## Times and confidences together
 

@@ -23,7 +23,7 @@ print({d.key: round(d.score, 3) for d in result.decisions[1].candidates})
 {'J': 1.0, 'N': 0.75, 'X': 0.0}
 ```
 
-In the second word the three taggers say three different tags, so a plain majority takes the tag of the best tagger, `N`. This class gives `J`, because the tagger that says `J` was always right when it said `J` on the practice data.
+In the second word the three taggers say three different tags, so a plain majority has a tie and takes the tag of the first tagger, `N`. This class gives `J`, because the tagger that says `J` was always right when it said `J` on the practice data.
 
 ## When to use it
 

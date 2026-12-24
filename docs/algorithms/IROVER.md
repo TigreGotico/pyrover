@@ -5,7 +5,7 @@
 ## Example
 
 ```python
-from pyrover import ROVER, BayesROVER, IROVER
+from pyrover import ROVER, IROVER
 
 dev = [["p", "p", "a"], ["q", "q", "b"], ["r", "r", "c"], ["d", "e", "e"], ["f", "f", "f"], ["g", "h", "g"],
        ["i", "j", "j"], ["k", "k", "l"], ["m", "n", "m"]]
@@ -24,7 +24,7 @@ Two sources say `y` and one says `z`, so plain `ROVER` gives `y`. `IROVER` gives
 
 - Use it when you have enough items with correct answers, the sources often disagree, and they report how sure they are.
 - Do not use it when you have no correct answers (use [AgreementROVER](AgreementROVER.md)).
-- Do not use it when the sources report no confidence: try a null penalty first, `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))` (see the [simulation](#simulation)).
+- Do not use it when the sources report no confidence. First try a `ROVER` in which "no word here" counts less than a word: `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))`, with `p` below 1 (see the [simulation](#simulation)).
 
 **Label: special case.** In a simulation with informative confidences, `IROVER` had fewer errors than `ROVER` ([simulation](../algorithms/IROVER.md#simulation)). [The three labels](../labels.md).
 

@@ -29,7 +29,7 @@ Two of the files have one wrong word each, at different places. At each place mo
 
 ## What the command does
 
-The `pyrover` command combines the outputs of several systems that are in files. It needs no Python code. It uses only the standard library. `python -m pyrover` does the same as `pyrover`.
+The command uses only the standard library. `python -m pyrover` does the same as `pyrover`.
 
 ```text
 pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,... | --name NAME...] [--format F] [--output PATH]

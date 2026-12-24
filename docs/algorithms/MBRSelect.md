@@ -13,7 +13,7 @@ print(selection.text, selection.index, selection.scores)
 # a d x 1 (-1.2, -1.1, -1.1)
 ```
 
-"a d x" and "a d y" are equally close to the rest, with 1.1 expected word changes, and the first of them wins. Plain `ROVER()` with the same weights votes word by word, and gives "a d c", a text that no source wrote.
+The weights say how much each text counts. "a d x" and "a d y" are equally close to the rest, with 1.1 expected word changes, and the first of them wins. Plain `ROVER()` with the same weights votes word by word, and gives "a d c", a text that no source wrote.
 
 ## When to use it
 
@@ -26,6 +26,8 @@ print(selection.text, selection.index, selection.scores)
 ## Details
 
 The rest of this page is for readers who want the exact behaviour.
+
+A source is one output that takes part in the vote, and the null is "no word here" ([glossary](../concepts.md#glossary)). An N-best list is the list of the N best outputs of one system.
 
 ## Parameters
 
@@ -40,9 +42,6 @@ The rest of this page is for readers who want the exact behaviour.
 ## Algorithm
 
 `MBRSelect` returns the source with the lowest expected edit distance to all sources. It is minimum Bayes risk decoding on an N-best list: the sources are the list, and the weights are the probabilities. It builds no network and changes no word.
-
-
-A source is one output that takes part in the vote, and the null is "no word here" ([glossary](../concepts.md#glossary)). An N-best list is the list of the N best outputs of one system.
 
 The paper (equation 3, p. 3): "The Bayes Risk with respect to the Levenshtein distance may be written as: R(W) = sum over W' of P(W'|X) L(W, W')". Equation 4: W* is the W with the lowest risk, "where the values of W and W' are generally constrained to a finite set covered by an N-best sentence list or a lattice."
 

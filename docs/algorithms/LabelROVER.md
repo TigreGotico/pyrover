@@ -17,7 +17,7 @@ Each position is one vote of three, and the tag with two votes wins. The class c
 
 - Use it when every source gives exactly one label for each item of the same list.
 - Do not use it when the sources split the text into different words: the class raises `ValueError` (use [ROVER](ROVER.md)).
-- Do not use it when the quality of a source differs from tag to tag (use [PrecisionRecallROVER](PrecisionRecallROVER.md)).
+- Do not use it when the quality of a source differs from tag to tag and you have data with correct tags (use [PrecisionRecallROVER](PrecisionRecallROVER.md)).
 
 **Label: recommended.** On real part-of-speech tags, `LabelROVER` had fewer errors than the best tagger (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)). [The three labels](../labels.md).
 

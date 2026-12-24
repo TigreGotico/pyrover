@@ -5,7 +5,7 @@
 The main facts:
 
 - On Common Voice, 4.01 of 100 words are wrong with the best single system, and 3.19 with the vote of 13 systems.
-- Only that first result was a comparison fixed in advance. The results on the other five sets are exploratory.
+- Of these six comparisons of `ROVER()` with the best single system, only the one on Common Voice was fixed in advance. The other five are exploratory.
 - The data is Italian speech. Other languages and other kinds of input can behave differently.
 
 ## Common tasks

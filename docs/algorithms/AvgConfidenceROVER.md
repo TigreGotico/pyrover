@@ -18,7 +18,7 @@ print(AvgConfidenceROVER().combine(sources).text)  # sheep
 ## When to use it
 
 - Use it when every system gives a confidence that is close to the chance that the word is right.
-- Use it when you can choose `alpha` and `null_conf` on data with correct answers.
+- Use it when you have data with correct answers to choose two settings: `alpha`, how much the number of votes counts, and `null_conf`, how sure a source is when it has no word at a place.
 - Do not use it when your systems give no confidences (use [`ROVER`](ROVER.md)).
 - Do not use it as the first confidence class (use [`MaxConfidenceROVER`](MaxConfidenceROVER.md), which is the recommended one). In a simulation, `SCTKROVER` also had lower error than this class.
 

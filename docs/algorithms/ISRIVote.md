@@ -17,6 +17,8 @@ print(ISRIVote()(sources))
 it was wonderful
 ```
 
+Plain `ROVER` takes the first source here. [CharROVER](CharROVER.md) also gives "it was wonderful".
+
 ## When to use it
 
 - Use it when you want the vote of the ISRI `vote` program. It helps when the sources make independent character errors, and the errors of two sources are rarely in the same place.

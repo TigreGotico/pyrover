@@ -5,12 +5,14 @@
 ## Example
 
 ```python
-from pyrover import StarROVER
+from pyrover import ROVER, StarROVER
 
-print(StarROVER()(["a b c", "a b c d", "a x c"]))  # a b c
+texts = ["meet at", "we will meet noon", "will meet at noon"]
+print(ROVER()(texts))      # will meet noon
+print(StarROVER()(texts))  # will meet at noon
 ```
 
-The first output is the one closest to both others, so the others are lined up against it. The extra "d" and the wrong "x" each have one vote, and they lose. Here plain `ROVER` gives the same text.
+The third output is the closest to the others, so the others are lined up against it. Both "at" then stand in one place and win. `ROVER` starts with the first output and puts them in two places.
 
 ## When to use it
 

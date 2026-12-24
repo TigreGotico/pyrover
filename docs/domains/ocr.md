@@ -1,6 +1,6 @@
 # OCR
 
-**In short.** OCR is software that reads text from a picture of a page. If you have two or more such programs, pyrover can combine what they read, so that one program's mistake is outvoted by the others. This page is for people who digitise documents.
+**In short.** OCR is software that reads text from a picture of a page. If you have three or more such programs, pyrover can combine what they read, so that one program's mistake is outvoted by the others. With two programs, the first one wins each difference. This page is for people who digitise documents.
 
 ## Example
 
@@ -20,7 +20,9 @@ Three programs read the same line. Each letter is voted on, so the wrong `1` and
 - You have lines with the correct text: [NaiveBayesROVER](#naivebayesrover).
 - Your program writes hOCR or ALTO files: [Reading OCR files](#reading-ocr-files).
 
-An OCR engine turns an image of text into a string. Several engines make different errors on the same line. This page shows how to combine their strings with pyrover. The page has one recipe for each case, and a simulation with invented data.
+## How it works
+
+Several engines make different errors on the same line. This page shows how to combine their strings with pyrover. The page has one recipe for each case, and a simulation with invented data.
 
 `read_hocr` and `pyrover.io.read_alto` read the files of an engine (see [Reading OCR files](#reading-ocr-files)). The caller can also give each engine output as a string or as a list of tokens.
 

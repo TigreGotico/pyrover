@@ -7,7 +7,7 @@ The main facts for `ROVER` with its default settings:
 - Each version of the text that you give is one source.
 - pyrover puts the sources side by side, one position for each word.
 - At each position, the word with the most votes wins. No word can win too.
-- When two words have equal votes, the source that you gave first decides.
+- When two words have equal votes, the word whose first source comes earlier in your list wins.
 - Words are compared exactly: "Cat" and "cat" are two words.
 - The package needs only Python 3.11 or later and its standard library.
 

@@ -15,7 +15,7 @@ b = NBestList(["the z sat", "the y sat"], [[math.log(0.55)], [math.log(0.45)]], 
 print(NBestROVER()([a, b]))  # the y sat
 ```
 
-The first guesses of the two systems differ in the second word: "x" and "z". Both systems have "y" as their second guess, and these two second guesses together beat both first ones. `ROVER` sees only the first guesses.
+The first guesses of the two systems differ in the second word: "x" and "z". Both systems have "y" as their second guess, and the two second guesses together (0.45 + 0.45 = 0.9) beat each first guess (0.55). `ROVER` sees only the first guesses.
 
 ## When to use it
 

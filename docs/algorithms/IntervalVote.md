@@ -33,6 +33,8 @@ Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, whi
 
 The rest of this page is for readers who want the exact behaviour.
 
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A region is a stretch with no start or end of any source inside it. The tally of a label is the summed weight of the sources that give it.
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -61,9 +63,6 @@ The rest of this page is for readers who want the exact behaviour.
 The labels of all sources must be in one space, for example event classes. For anonymous labels use [DOVER](DOVER.md), which maps the labels first.
 
 `IntervalVote` is the voting step of DOVER (Stolcke and Yoshioka 2019, section 2.2), without the label mapping: "The combined (or consensus) labeling is then obtained by stringing the majority labels for all regions together."
-
-
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A region is a stretch with no start or end of any source inside it. The tally of a label is the summed weight of the sources that give it.
 
 1. Take all starts and ends of all sources. Sort them. The segments between consecutive values are the regions. The regions cover the axis from the first start to the last end. A gap that no source labels is a region too.
 2. In each region, add up the weight of each label over the sources that have it. The labels are in the order of the first source that supports them.

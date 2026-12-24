@@ -5,6 +5,36 @@
 ## Example
 
 ```python
+from pyrover import LabelROVER, TotPrecisionROVER
+
+items, reference = [["N V N V N V", "V N V N N V", "N N V N N V"]], ["N V N V N V"]
+print(LabelROVER()(["N", "V", "V"]))                               # V
+print(TotPrecisionROVER().fit(items, reference)(["N", "V", "V"]))  # N
+```
+
+On the practice sentence, the first tagger was always right, and the two others often wrong. So its one `N` counts for more than their two `V`. A plain majority takes `V`.
+
+## When to use it
+
+- Use it when you have data with correct tags, and some taggers are better than others overall.
+- Do not use it with three taggers that are each right more than half of the time: it then gives the same tags as a fitted `LabelROVER`, where a tie goes to the best tagger.
+- Do not use it when you have no correct tags (use [LabelROVER](LabelROVER.md)).
+- Do not use it when a tagger is good on some tags and weak on others (use [PrecisionRecallROVER](PrecisionRecallROVER.md)).
+- Do not use it when the sources split the text into different words (use [ROVER](ROVER.md)).
+
+**Label: alternative.** No difference shown: On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+Precision (here `Prec`) is a share of right answers. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
+
+`TotPrecisionROVER` is the `TotPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i), its accuracy on a set that has references.
+
+## A longer example
+
+```python
 from pyrover import TotPrecisionROVER
 
 reference = [["N", "N", "V", "V"], ["N", "V", "V", "J"]]
@@ -25,24 +55,9 @@ print({d.key: round(d.score, 3) for d in result.decisions[0].candidates})
 
 The class learns from two tagged sentences and then tags three words. In the first word, two taggers that say `V` together outweigh the one that says `N`. In the other words all three differ, and the best tagger wins. Here a plain majority gives the same tags.
 
-## When to use it
-
-- Use it when you have data with correct tags, and some taggers are better than others overall.
-- Do not use it when you have no correct tags (use [LabelROVER](LabelROVER.md)).
-- Do not use it when a tagger is good on some tags and weak on others (use [PrecisionRecallROVER](PrecisionRecallROVER.md)).
-- Do not use it when the sources split the text into different words (use [ROVER](ROVER.md)).
-
-**Label: alternative.** No difference shown: On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
-
-## Details
-
-The rest of this page is for readers who want the exact behaviour.
-
-Precision (here `Prec`) is a share of right answers. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
-
-`TotPrecisionROVER` is the `TotPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i), its accuracy on a set that has references.
-
 ## About the example
+
+The numbers here are those of [A longer example](#a-longer-example).
 
 Three taggers, two sentences of four tokens for `fit`. The tags are invented. The accuracies of the three taggers on these sentences are 0.75, 0.75 and 0.625.
 

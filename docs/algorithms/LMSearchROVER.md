@@ -24,7 +24,7 @@ Two sources wrote "do" and one wrote "to", so `ROVER` takes "do". With `lm_weigh
 
 ## When to use it
 
-- Use it when you have a language model and data with correct answers to choose `lm_weight`.
+- Use it when you have a language model and data with correct answers to choose `lm_weight`. The default weight, 1.0, is strong: on crowd transcripts the best value tried was 0.05.
 - Do not use it when you have no language model (use [`ROVER`](ROVER.md)).
 - Do not use it when the model must only break draws (use [`LMROVER`](LMROVER.md)).
 

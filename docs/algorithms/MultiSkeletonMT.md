@@ -7,6 +7,42 @@
 ```python
 from pyrover import ConsensusMT, MultiSkeletonMT
 
+hyps = ["the man old went home", "the home old man left", "now old man went home"]
+print(ConsensusMT()(hyps))
+result = MultiSkeletonMT().combine(hyps)
+print(result.text, result.network.skeleton)
+```
+
+```text
+the man old went home
+the old man went home 2
+```
+
+`ConsensusMT` chooses one translation for the word order, here the first, and keeps its mistake "man old". `MultiSkeletonMT` tries all three orders. The order of the third translation (2, counted from 0) gives the result that is closest to all of them. No source wrote it.
+
+## When to use it
+
+- Use it when you combine translations and do not want one of them to fix the word order alone, and more computing time is acceptable.
+- Do not use it when speed matters (use [ConsensusMT](ConsensusMT.md)).
+- Do not use it when the sources keep the same word order (use [ROVER](ROVER.md)).
+
+**Label: special case.** In a simulation, `MultiSkeletonMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+The skeleton is the translation whose word order the others follow. A network, also a confusion network, holds the words of all sources position by position. TER counts the edits between two sentences, and a moved block is one edit. Other words are in the [glossary](../concepts.md#glossary).
+
+`MultiSkeletonMT` combines machine translation outputs. Each hypothesis takes the role of the skeleton once. The class builds and votes one network for each, and returns the consensus that is closest to the sources. [ConsensusMT](ConsensusMT.md) chooses one skeleton before it builds one network.
+
+The idea follows Matusov et al. (2006, `matusov2006`, section 2): "we let every hypothesis play the role of the primary translation once, and thus align all pairs of hypotheses".
+
+## A longer example
+
+```python
+from pyrover import ConsensusMT, MultiSkeletonMT
+
 hyps = ["x y a b", "a b x y", "a b x y"]
 print(ConsensusMT(skeleton="given")(hyps))
 result = MultiSkeletonMT().combine(hyps)
@@ -19,26 +55,6 @@ a b x y 1
 ```
 
 Two of the three translations start with `a b`. With the word order of the first one, the result keeps `x y a b`. `MultiSkeletonMT` tries all the orders and returns the majority order, `a b x y`.
-
-## When to use it
-
-- Use it when you combine translations and do not want one of them to fix the word order alone, and more computing time is acceptable.
-- Do not use it when speed matters (use [ConsensusMT](ConsensusMT.md)).
-- Do not use it when the sources keep the same word order (use [ROVER](ROVER.md)).
-
-**Label: special case.** In a simulation, `MultiSkeletonMT` had a lower TER than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
-
-## Details
-
-The rest of this page is for readers who want the exact behaviour.
-
-The skeleton is the translation whose word order the others follow. A network, also a confusion network, holds the words of all sources position by position. TER counts the edits between two sentences, and a moved block is one edit. Other words are in the [glossary](../concepts.md#glossary).
-
-`MultiSkeletonMT` combines machine translation outputs. Each hypothesis takes the role of the skeleton once. The class builds and votes one network for each, and returns the consensus that is closest to the sources. [ConsensusMT](ConsensusMT.md) chooses one skeleton before it builds one network.
-
-The idea follows Matusov et al. (2006, `matusov2006`, section 2): "we let every hypothesis play the role of the primary translation once, and thus align all pairs of hypotheses".
-
-## About the example
 
 The first source moves the block "a b". With the first source as skeleton, the output keeps its order. Summed edits against the sources are 2 for "x y a b" and 1 for "a b x y".
 

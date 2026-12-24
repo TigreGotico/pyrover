@@ -1,6 +1,6 @@
 # WeightedCharVote
 
-**In short.** `WeightedCharVote` is `CharVote` with a ranking: the best source gets the most points and the worst gets one. At each place, the letter with most points wins.
+**In short.** `WeightedCharVote` is `CharVote` with a ranking: the best source gets the most points and the worst gets one. At each place, the letter with most points wins, and a tie goes to the letter of the best source. `CharVote` votes letter by letter and lines nothing up.
 
 ## Example
 
@@ -12,7 +12,7 @@ print(WeightedCharVote([0, 1, 2, 3])(texts))    # ay
 print(WeightedCharVote([1, 0, 2, 3])(texts))    # by
 ```
 
-The same four texts give two results, because the ranking decides which letter wins the first place. Plain `ROVER` votes on whole words and gives `by`.
+The list is the ranking: the positions of the sources, the best one first (`0` is the first text). The same four texts give two results, because the ranking decides which letter wins the first place. Plain `ROVER` votes on whole words and gives `by`.
 
 ## When to use it
 

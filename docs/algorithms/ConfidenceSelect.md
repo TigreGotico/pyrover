@@ -28,6 +28,8 @@ The second text is surer on average (0.8 against 0.7), so it wins. Plain `ROVER(
 
 The rest of this page is for readers who want the exact behaviour.
 
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A confidence is a number that says how sure the source is of a token.
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -38,9 +40,6 @@ The rest of this page is for readers who want the exact behaviour.
 ## Algorithm
 
 `ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognisers give and does not compare the sources with each other.
-
-
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A confidence is a number that says how sure the source is of a token.
 
 Preiß (2022), section 4.3.3, printed p. 16, MaxProb: "the base learner prediction with the highest confidence score is simply returned at the end." A prediction of the thesis has one confidence score. pyrover has one confidence for each token, so it takes their mean. The mean and the weight are additions of pyrover. With one token in each source and no weights, the score is that of the thesis.
 

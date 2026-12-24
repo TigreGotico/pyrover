@@ -23,13 +23,13 @@ print({d.key: round(d.score, 3) for d in result.decisions[2].candidates})
 {'N': 1.0, 'J': 0.75, 'X': 0.5}
 ```
 
-In the second and third words the taggers all differ. A plain majority takes the tags of the best tagger, `N` and `J`. This class gives `J` and `N`, because it also counts how often each tagger misses a tag.
+In the second and third words the taggers all differ. A plain majority has a tie there and takes the tags of the first tagger, `N` and `J`. This class gives `J` and `N`, because it also counts how often each tagger misses a tag.
 
 ## When to use it
 
 - Use it when you have data with correct tags, and the quality of a tagger differs from tag to tag.
 - Do not use it when you have no correct tags (use [LabelROVER](LabelROVER.md)).
-- Do not use it when two taggers confuse the same tag in the same way (use [WPDVROVER](WPDVROVER.md) or [TagPairROVER](TagPairROVER.md)).
+- Do not use it when two taggers often get the same tag wrong, each in its own fixed way (use [WPDVROVER](WPDVROVER.md) or [TagPairROVER](TagPairROVER.md)).
 - Do not use it when the sources split the text into different words (use [ROVER](ROVER.md)).
 
 **Label: special case.** In a simulation in which the quality of a source differs by tag, `PrecisionRecallROVER` had fewer errors than `LabelROVER` ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).

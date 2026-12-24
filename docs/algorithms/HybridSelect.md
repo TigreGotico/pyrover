@@ -14,8 +14,6 @@ print(HybridSelect(min_agreement=0.7).combine(texts).text)
 # a b c
 ```
 
-The agreement of the three slots is 2/3 each. The vote "a b d" is in no source. With the threshold 0.7, `MBRSelect` has the three scores equal (-4/3), and the first source wins.
-
 The sources agree on two of three in each place. With the normal setting the mix "a b d" wins, which no source wrote. With a stricter setting the class gives back a whole source, where plain `ROVER()` still mixes.
 
 ## When to use it
@@ -29,6 +27,12 @@ The sources agree on two of three in each place. With the normal setting the mix
 ## Details
 
 The rest of this page is for readers who want the exact behaviour.
+
+A source is one output that takes part in the vote, and a slot is one position of the vote, with one entry for each source ([glossary](../concepts.md#glossary)).
+
+## About the example
+
+The agreement of the three slots is 2/3 each. The vote "a b d" is in no source. With the threshold 0.7, `MBRSelect` has the three scores equal (-4/3), and the first source wins.
 
 ## Parameters
 
@@ -45,9 +49,6 @@ With a `CharROVER` or an `ISRIVote` as `rover`, a choice that reads times needs 
 ## Algorithm
 
 `HybridSelect` uses the vote of a `ROVER` when the sources agree, and the choice of a `pyrover.selection.Select` when they do not. A vote can build a string that no source has. When the sources differ much, such a string can be wrong in all slots, and a whole source is safer.
-
-
-A source is one output that takes part in the vote, and a slot is one position of the vote, with one entry for each source ([glossary](../concepts.md#glossary)).
 
 ```
 agreement = mean of Decision.agreement over the slots of the vote   (1.0 when there are no slots)

@@ -28,7 +28,7 @@ Two filters say `ham` and one says `spam`. Plain `ROVER` and `OneCoinROVER` give
 - Use it when the answers come from a small fixed set, such as tags, yes and no, or multiple choice, and each source answers many items.
 - Use it when a source confuses the answers in one direction.
 - Do not use it when the sources write ordinary words, as in a transcript (use [OneCoinROVER](OneCoinROVER.md)).
-- Do not use it when a source answers only a few items: the result can be wrong and can overrule all the other sources, even when they all agree (use [OneCoinROVER](OneCoinROVER.md)).
+- Do not use it when a source answers only a few items of one kind: the result can be wrong and can overrule all the other sources, even when they all agree (use [OneCoinROVER](OneCoinROVER.md)).
 - Do not use it when you have correct answers (use [NaiveBayesROVER](NaiveBayesROVER.md)).
 
 **Label: alternative.** Higher error: `DawidSkeneROVER` had higher error than `OneCoinROVER(labels=3)` on crowd labels, with one dominant answer in some task sets, and its case, sources that confuse a small set of labels in one direction, is not measured ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).

@@ -28,6 +28,8 @@ Three of the four texts end in 42, so the first of these three is the output. Yo
 
 The rest of this page is for readers who want the exact behaviour.
 
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -40,9 +42,6 @@ The class takes no `weights`: "each source has one vote". The weight of a `Hypot
 ## Algorithm
 
 `MajoritySelect` returns a source with the answer that most sources give. Each source has one vote. The sources can differ in their words: the vote counts only the answer.
-
-
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 
 Wang et al. (2022, p. 3) describe self-consistency, which "applies a marginalization over r_i by taking a majority vote over a_i, i.e., arg max_a sum_{i=1}^{m} 1(a_i = a)". Table 1 names it "Unweighted sum (majority vote)".
 

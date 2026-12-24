@@ -27,7 +27,7 @@ Each line is one source, and `*` is no word. `ROVER` puts the `b` of the second 
 
 ## When to use it
 
-- Use it when the output needs its word times in order, or a source leaves out or repeats whole parts.
+- Use it when the output needs its word times in order (it helps, but gives no guarantee), or a source leaves out or repeats whole parts.
 - Use it when the sources have measured word times from the same audio, such as the CTM files of several recognisers (`pyrover.io.read_ctm`).
 - Use it when the sources often write a wrong word in place of the right one. A wrong word at the right time shares the slot of the right word.
 - Do not use it when a source has shifted or bad times, such as a constant offset, or times that come from a spread over a segment. Its words pair with the wrong neighbours (use [`ROVER`](ROVER.md)).

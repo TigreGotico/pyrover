@@ -1,6 +1,6 @@
 # Diagnostics
 
-**In short.** These functions show how alike your systems are, which mistakes they share and where they differ. Use them when a combination does not help. You do not need this page to use ROVER.
+**In short.** These functions count how alike your systems are, how many mistakes they share and how often they differ. Use them when a combination does not help. You do not need this page to use ROVER.
 
 ## Quick example
 
@@ -23,7 +23,7 @@ Systems 0 and 1 wrote the same words (1.0), and system 2 differs from both in on
 
 - I want to see the words where the systems differ: [print the slots](#print-the-slots-where-the-sources-disagree).
 - I want to know how alike two systems are, with no correct text: [agreement](#agreement).
-- I want to know which mistakes two systems share: [error_overlap](#error_overlap).
+- I want to know how many mistakes two systems share: [error_overlap](#error_overlap).
 - I want to know which system the vote follows: [contested](#contested).
 - I want to know what the numbers leave out: [limits](#limits).
 

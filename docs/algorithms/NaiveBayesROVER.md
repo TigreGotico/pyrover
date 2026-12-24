@@ -16,7 +16,7 @@ print(ROVER(tokenizer=list, detokenizer="".join)(list("aab")))   # a
 print(rover(list("aab")))                                   # b
 ```
 
-Two sources write `a` and one writes `b`, so plain `ROVER` gives `a`. This class gives `b`: in practice the two often wrote `a` for `b`, and the third never wrote `b` for `a`. The example sets `smoothing=0`; the default is 1.
+Two sources write `a` and one writes `b`, so plain `ROVER` gives `a`. This class gives `b`: in practice the two often wrote `a` for `b`, and the third never wrote `b` for `a`. `smoothing` is a number that is added to each count, so that a mistake that practice never showed stays possible. The example sets it to 0, and the default of 1 gives `b` too.
 
 ## When to use it
 

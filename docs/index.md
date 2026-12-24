@@ -11,9 +11,9 @@ see: concepts.md
 
 ## Where to start
 
-- You have never heard of ROVER: read [the ROVER family](variants.md), then do the [quickstart](quickstart.md).
-- You have data and want the best result: [choose a class](choose.md), read the [recipe](#recipes-for-one-kind-of-token) for your kind of input, [measure](measure.md) the result, then [tune](tune.md) it.
-- You know the field and want the exact rules: the [contract](contract.md), the [sources](sources.md), the [benchmark](benchmark.md) and how to [add a part](extend.md).
+- You have never heard of ROVER: read [the ROVER family](variants.md#rover-in-three-steps), then do the [quickstart](quickstart.md).
+- You have data and want the best result: [choose a class](choose.md), and read the [recipe](#recipes-for-one-kind-of-token) if your input has one (OCR text, speech sounds, language model samples or crowd answers). Then [tune](tune.md) it, and [measure](measure.md) the result on items that the tuning did not use.
+- You know the field and want the exact rules: the [contract](contract.md), the page of [each class](#classes-by-family), the [sources](sources.md), the [benchmark](benchmark.md) and how to [add a part](extend.md).
 
 ## What a vote does
 

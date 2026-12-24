@@ -17,7 +17,7 @@ One word of the three is wrong, so the word error rate (WER) is 0.33.
 - I want the error rate of a text: [edit_counts and wer](#edit_counts-and-wer).
 - I want to see which words do not match: [alignment](#alignment).
 - I want errors for one kind of word, such as numbers: [class_counts](#class_counts).
-- I want the best result that any vote could reach: [oracle_wer](#oracle_wer).
+- I want the fewest errors possible when each place takes what one source has there: [oracle_wer](#oracle_wer).
 - My counts differ from jiwer: [ties against jiwer](#ties-against-jiwer).
 - I want to count how much the sources differ: [sum_of_pairs](#sum_of_pairs).
 

@@ -30,7 +30,7 @@ The three translations put `last night` in three places. Plain `ROVER` loses the
 - Do not use it when the sources keep the same word order, as speech recognisers do (use [ROVER](ROVER.md)).
 - Do not use it when the output must keep the word times of the input.
 
-**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower TER than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
 
 ## Details
 

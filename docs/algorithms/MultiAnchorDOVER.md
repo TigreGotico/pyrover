@@ -17,6 +17,8 @@ for i in MultiAnchorDOVER().combine([a, b, c]).intervals:
 # 70 100 0:0:x
 ```
 
+In `0:0:x`, the last part is the name that a source gave. The numbers before it say in which run and in which source it was found.
+
 Three people mark a rail of 100 m, each with their own names. The class found which names belong together and gave one marking. On this easy case `DOVER` gives the same stretches. The [longer example](#a-longer-example) shows how the starting source changes a result.
 
 ## When to use it
@@ -30,6 +32,8 @@ Three people mark a rail of 100 m, each with their own names. The class found wh
 ## Details
 
 The rest of this page is for readers who want the exact behaviour.
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). The anchor of a run is the source that comes first. A greedy mapping takes the sources one after the other and does not go back.
 
 ## Parameters
 
@@ -53,9 +57,6 @@ The label `"2:C3"` in an output is the label C3 of source 2. A common label has 
 `MultiAnchorDOVER` combines several labellings of one axis when the labels of each source are anonymous, as [DOVER](DOVER.md) does. The label mapping of DOVER depends on the source that comes first. This class runs DOVER once with each source as the first one, and combines the outputs with DOVER again.
 
 Use it when no source is a clear choice for the anchor, and when the time for N + 1 runs is available. With `DOVER`, the anchor is the source with the lowest mean error against the others, or the first source of the caller.
-
-
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). The anchor of a run is the source that comes first. A greedy mapping takes the sources one after the other and does not go back.
 
 The paper is Stolcke and Yoshioka (2019), key `stolcke2019`, section 2.4 (PDF p. 2). The paper has no printed page numbers. The label mapping of DOVER is greedy, and "The choice of the first input, in particular, could affect the quality of results, since it anchors the computation of all label mappings." The paper names two strategies for the anchor. One is the input with the smallest summed error against the others. The other is this class:
 

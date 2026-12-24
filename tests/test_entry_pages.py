@@ -188,3 +188,9 @@ def test_the_footers_chain_the_pages_in_the_order_of_the_index():
         assert [p for p in chain if p in rows] == [p for p in rows if p in chain]
         chained += chain
     assert sorted(chained) == sorted(p for p in DOCS.rglob("*.md") if p != DOCS / "index.md")
+
+
+@pytest.mark.parametrize("page", sorted(str(p.relative_to(DOCS)) for p in DOCS.rglob("*.md")))
+def test_each_page_starts_with_plain_words(page):
+    paragraphs = (DOCS / page).read_text().split("\n\n")
+    assert sum(p.startswith("**In short.** ") for p in paragraphs) == 1

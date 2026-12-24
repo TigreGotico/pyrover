@@ -1,6 +1,6 @@
 # IterativeROVER
 
-**In short.** `ROVER` lines up the outputs one after another, and an early bad choice stays. This class takes each output out again and lines it up once more against all the others. Then it votes as `ROVER` does.
+**In short.** `ROVER` lines up the outputs one after another, and an early bad choice stays. This class takes each output out again and lines it up again against all the others, two times by default. Then it votes as `ROVER` does.
 
 ## Example
 

@@ -13,12 +13,12 @@ print(ROVER().combine(sources).text)                                            
 print(SystemWeightedConfidenceROVER([3, 2, 2], alpha=0.5, null_conf=0.5).combine(sources).text)  # ship
 ```
 
-`conf` says how sure a system is, from 0 to 1. `ROVER` counts two systems for "sheep". This class trusts the sureness of the first system more, and that system is very sure of "ship".
+`conf` says how sure a system is, from 0 to 1. `alpha` mixes the vote count (1) and the sureness (0), and `null_conf` is the sureness of "no word here". `ROVER` counts two systems for "sheep". This class trusts the sureness of the first system more, and that system is very sure of "ship".
 
 ## When to use it
 
 - Use it when you know that some systems give better confidences than others, and you have data with correct answers to choose the weights.
-- Use it when one source is clearly the best: in a simulation with one good source, the weights lowered the error against equal weights.
+- Use it when one source is clearly the best: in a simulation with one good source, the weights lowered the error against equal weights when the sources shared errors.
 - Do not use it when your systems give no confidences (use [`WeightedROVER`](WeightedROVER.md)).
 - Do not use it when you cannot choose the weights on data (use [`MaxConfidenceROVER`](MaxConfidenceROVER.md)): with two noisy sources the two show no difference.
 

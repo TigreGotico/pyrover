@@ -33,7 +33,7 @@ The first line is the WER of system A with its interval. The second line compare
 
 ## The method and its source
 
-`pyrover.bootstrap` gives the uncertainty of a word error rate (WER) and the significance of a difference between two systems. The method is the bootstrap of Bisani and Ney 2004 (source key `bisani2004`). The equation numbers below are the numbers of that paper. The example and the functions come first, then the method.
+`pyrover.bootstrap` gives the uncertainty of a word error rate (WER) and the significance of a difference between two systems. The method is the bootstrap of Bisani and Ney 2004 (source key `bisani2004`). The equation numbers below are the numbers of that paper.
 
 A segment on this page is one unit that the bootstrap draws again, for example one utterance. It is not a time range, as in [segment files](io.md#segment-files).
 

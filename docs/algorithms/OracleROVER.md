@@ -16,7 +16,7 @@ No source wrote "red cat jumps", but each of its words is there at the right pla
 
 ## When to use it
 
-- Use it when you want to know how much any vote could still gain on your data.
+- Use it when you want to know how much a better choice among the words that the sources wrote could still gain on your data.
 - Do not use it to produce a result: it needs the correct text (use [`ROVER`](ROVER.md)).
 - Do not use it to choose one whole source (use [`OracleSelect`](OracleSelect.md)).
 

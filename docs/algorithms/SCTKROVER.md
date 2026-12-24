@@ -18,7 +18,7 @@ print(SCTKROVER(method="maxconf", alpha=0.5).combine(sources).text)  # sheep
 ## When to use it
 
 - Use it when you want the scoring methods of the SCTK `rover` program in Python.
-- Use it when your systems give a confidence for each word and you can choose `alpha` for your data.
+- Use it when your systems give a confidence for each word, and you have data with correct answers to choose `alpha`. `alpha` sets the mix: 1 only counts votes, and 0 only uses the confidences.
 - Do not use it when your systems give no confidences and you have no need to match SCTK (use [`ROVER`](ROVER.md)). With the default `alpha` of 1.0 it reads no confidence.
 - Do not use it as a proven gain on your data: its measurements are on simulated data only.
 

@@ -18,7 +18,9 @@ Three programs give the sounds of one word, with a space between sounds. Each so
 - Let the vote use the same closeness: [The vote by the same distance](#the-vote-by-the-same-distance).
 - See what was measured: [Measurement](#measurement).
 
-A grapheme-to-phoneme (g2p) system turns a word into phones. Several systems can give different phones for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone. With `MinRiskVoter`, the vote can use the phone distance too.
+## How it works
+
+Several systems can give different sounds (phones) for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone. With `MinRiskVoter`, the vote can use the phone distance too.
 
 ## Tokens
 

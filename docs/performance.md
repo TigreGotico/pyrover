@@ -5,7 +5,7 @@
 The main facts, on the [machine](#machine) below:
 
 - `ROVER` combines 5 sources of 30 words 476 times each second.
-- Very long inputs take longer. `anchor="auto"` makes their alignment much cheaper, but the result is then not always the best one ([limits of anchors](#limits-of-anchors)).
+- Very long inputs take longer. `ROVER(aligner=ProgressiveAligner(anchor="auto"))` makes their alignment much cheaper, but the result is then not always the best one ([limits of anchors](#limits-of-anchors)).
 - Counting the errors between 2 texts of 20,000 words takes about a minute, with little memory.
 
 ## The measurement script

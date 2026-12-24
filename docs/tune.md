@@ -22,13 +22,13 @@ result = tune.select(ROVER, items)
 print(result.final.sources, result.held_out_wer, round(result.best_single_held_out_wer, 2))  # (0, 1, 2) 0.0 0.33
 ```
 
-Each item has three outputs, the correct text and a group name. The result says: use all three systems (numbers 0, 1 and 2). On the groups held back from the choice, the vote had no errors, and the best single system had one wrong word in three.
+Each item has three outputs, the correct text and a group name. The result says: use all three systems (numbers 0, 1 and 2). On the groups held back from the choice, the vote had no errors, and the best single system had one wrong word in three. With three systems, three is the only size that it tries by default. Give `ks=[2, 3]` to try pairs too.
 
 ## Common tasks
 
 - I want to run it on text files: [command line](cli.md#tune).
 - I want to use the choice on new items: [use the choice](#use-the-choice).
-- I want to fix a setting of a class: [from files](#from-files).
+- I want to keep one setting of a class at a value that I give: [from files](#from-files).
 - I want to know how the choice is made: [procedure](#procedure).
 - I want every argument and field: [API](#api).
 

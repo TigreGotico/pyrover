@@ -19,10 +19,10 @@ print(LVROVER({"e", "f", "c"})(sources))      # e f c
 
 ## When to use it
 
-- Use it when you have many sources, few errors in the number of words and a list of words (a lexicon) that covers the language. The path rule removes mixed paths, and the lexicon rule prefers known words to a larger group of unknown words.
-- Do not use it when the token counts differ because of a split or a merged word: the count vote drops the source that has the other word boundary, and its evidence is lost (use [`SplitMergeROVER`](SplitMergeROVER.md)).
-- Do not use it with few sources: the count vote drops a large part of the evidence. With three sources and three different counts, one source is left (use [`ROVER`](ROVER.md)).
-- Do not use it with a lexicon that misses real words: it makes the vote prefer a wrong in-lexicon word.
+- Use it when you have many sources, few errors in the number of words and a list of words (a lexicon) that covers the language. Each word must follow the word before it in some output, so fewer outputs mix two sources. A word from your list wins against a larger group of unknown words.
+- Do not use it when some sources write one word as two, or two as one: the class leaves out the sources with the less common number of words, and their votes are lost (use [`SplitMergeROVER`](SplitMergeROVER.md)).
+- Do not use it with few sources: leaving out sources loses a large part of the votes. With three sources and three different counts, one source is left (use [`ROVER`](ROVER.md)).
+- Do not use it with a list that misses real words: a wrong word from the list then wins against a right word that is not in it.
 
 **Label: alternative.** Higher error (exploratory): Against `ROVER()`, `LVROVER` had more errors on four of six public speech sets and fewer on one ([benchmark](../benchmark.md#classes-against-rover)). [The three labels](../labels.md).
 

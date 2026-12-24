@@ -14,13 +14,6 @@ print(ROVER()(sources))      # it was wxnderful
 print(CharROVER()(sources))  # it was wonderful
 ```
 
-The word vote has three words with one vote each, and the first source wins. Each character column has a majority.
-
-```text
-it was wxnderful
-it was wonderful
-```
-
 Plain `ROVER` sees three different words and takes the first one. `CharROVER` takes the majority letter at each place and gets `wonderful`, which no source wrote.
 
 ## When to use it

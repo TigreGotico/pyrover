@@ -17,19 +17,23 @@ for i in GlobalMappingDOVER().combine([a, b, c]).intervals:
 # 70 100 0:x
 ```
 
+The `0:` before a name says that the name is that of the first source.
+
 Three people mark a rail of 100 m, each with their own names. The class found which names belong together and gave one marking. On this easy case `DOVER` gives the same stretches.
 
 ## When to use it
 
 - Use it when the matching of names must not depend on which source is ranked first.
 - Do not use it when people talk at the same time (use [DOVERLap](DOVERLap.md)).
-- Do not use it when you want the simpler and published `DOVER`: on real meetings no difference was shown (use [DOVER](DOVER.md)).
+- Do not use it when you have no reason to: on real meetings no difference from the simpler `DOVER` was shown (use [DOVER](DOVER.md)).
 
 **Label: alternative.** No difference shown: On AMI meetings, there is no difference shown between `GlobalMappingDOVER` and `DOVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
 ## Details
 
 The rest of this page is for readers who want the exact behaviour.
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A tuple here is one label from each source. A greedy matching takes the best tuple first and does not go back.
 
 ## Parameters
 
@@ -48,9 +52,6 @@ The other parameters are those of [DOVER](DOVER.md#parameters): `weights`, `orde
 `GlobalMappingDOVER` combines several labellings of one axis when the labels of each source are anonymous. It is [DOVER](DOVER.md) with another label mapping: the one of [DOVERLap](DOVERLap.md), which looks at the labels of all sources at once.
 
 Use it when each place has one label at most, and the mapping must not depend on the order of the sources by their error. Use `DOVERLap` when the output can have more than one label at one place.
-
-
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A tuple here is one label from each source. A greedy matching takes the best tuple first and does not go back.
 
 The paper is Raj et al. (2021), key `raj2021`. The copy that was read has no printed page numbers, so page numbers are PDF pages. The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
 

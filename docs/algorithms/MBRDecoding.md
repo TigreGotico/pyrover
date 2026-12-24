@@ -1,6 +1,6 @@
 # MBRDecoding
 
-**In short.** This class builds the text that needs the fewest word changes to match all the outputs, taken together. It starts from one output and changes it step by step while that helps. The result can be a text that no system wrote.
+**In short.** This class looks for a text that needs few word changes to match all the outputs, taken together. It starts from one output and changes it step by step while that helps, so it does not always find the best text. The result can be a text that no system wrote.
 
 ## Example
 
@@ -17,7 +17,7 @@ The class starts from the first text, drops "so" and adds "today". Its output is
 ## When to use it
 
 - Use it when you want the word sequence with a low number of expected word errors, and it can mix the words of several sources.
-- Use it when you have N-best lists with scores: each hypothesis then counts with its posterior (its share of the trust, from its score).
+- Use it when each system gives a list of guesses with scores: each guess then counts by its score.
 - Do not use it when the output must be a sentence that one system wrote (use [`MBRSelect`](MBRSelect.md)).
 - Do not use it for the answers of crowd workers (use [`ROVER`](ROVER.md)): on such transcripts it has more errors than `ROVER()`. See [Measurement](#measurement).
 

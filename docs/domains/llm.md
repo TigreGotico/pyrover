@@ -24,6 +24,8 @@ Three of the four outputs end in 7, so the output is the first of those three. T
 - Answers with no fixed form, such as summaries: [Free-form output](#free-form-output).
 - See what was measured: [Measurement](#measurement).
 
+## How it works
+
 A language model can give m sampled outputs for one question. Self-consistency (Wang et al. 2022) takes the answer that most samples reach. pyrover has this vote in [MajoritySelect](../algorithms/MajoritySelect.md). pyrover makes no call to a model and imports no model library: the caller gives the sampled outputs, and the token log probabilities when they exist.
 
 ## Fixed answer

@@ -5,15 +5,16 @@
 ## Example
 
 ```python
-from pyrover import FrameROVER, Token
+from pyrover import ROVER, FrameROVER, Token
 
-a = [Token("the", 0.0, 0.4), Token("cat", 0.4, 1.0)]  # word, start and end in seconds
-b = [Token("a", 0.0, 0.3), Token("cat", 0.3, 1.0)]
-c = [Token("the", 0.0, 0.4), Token("hat", 0.4, 1.0)]
-print(FrameROVER()([a, b, c]))  # the cat
+a = [Token("red", 0.0, 0.4)]  # word, start and end in seconds
+b = [Token("car", 0.5, 1.0)]
+c = [Token("red", 0.0, 0.4), Token("car", 0.5, 1.0)]
+print(ROVER()([a, b, c]))       # car
+print(FrameROVER()([a, b, c]))  # red car
 ```
 
-For most of the time, two of the three sources have "the", and then two have "cat". Here plain `ROVER` gives the same text.
+The first two sources each have one word, at other times. `FrameROVER` uses the times and writes "red car". `ROVER` reads no times, puts "red" and "car" under each other, and writes "car".
 
 ## When to use it
 
@@ -159,7 +160,7 @@ the cat -2.759
 
 ## Simulation
 
-Use it when all of these hold: you have three or more sources, their word times come from the same audio, and the error of a word boundary is about 10 ms or less (standard deviation). In the [simulation](#simulation) with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. With 20 ms, there is no measurable difference for words of 170 ms or more, and `FrameROVER` is worse for words of 110 ms. With 50 ms, it is worse for each word length. Use `ROVER` then, and when you do not know how good the times are. The simulation has three sources, and no words with a median below 110 ms: for shorter words and for more sources there is no result.
+Use `FrameROVER` when all of these hold: you have three or more sources, their word times come from the same audio, and the error of a word boundary is about 10 ms or less (standard deviation). In this simulation, with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. With 20 ms, there is no measurable difference for words of 170 ms or more, and `FrameROVER` is worse for words of 110 ms. With 50 ms, it is worse for each word length. Use `ROVER` then, and when you do not know how good the times are. The simulation has three sources, and no words with a median below 110 ms: for shorter words and for more sources there is no result.
 
 The output can drop a word that all sources have, or hold it two times, also with 10 ms of noise. This occurs with short words, for two or more sources: see [Limits](#limits).
 

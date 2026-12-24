@@ -15,7 +15,7 @@ from pyrover import wer
 print(round(wer(["the cat sat"], ["the cat sad"]), 2), wer(["the cat sat"], ["the cat sat"]))  # 0.33 0.0
 ```
 
-`wer` is the word error rate: the share of wrong words. The first text has one wrong word of three, and the second has none.
+`wer` is the word error rate: the number of wrong, missing and extra words, divided by the number of words in the correct text. The first text has one wrong word of three, and the second has none.
 
 Compare the combined output with your best single source, on items that did not choose any setting. Give the difference with an interval, because a small test set can favour either one by chance.
 

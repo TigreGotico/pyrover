@@ -41,7 +41,6 @@ The rest of this page is for readers who want the exact behaviour.
 
 `WeightedSumSelect` returns a source with the answer that has the largest summed weight. It is [MajoritySelect](MajoritySelect.md) with one weight for each source.
 
-
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 
 Wang et al. (2022, p. 3): "one can also weight each (r_i, a_i) by P(r_i, a_i | prompt, question) when aggregating the answers". Table 1 names this method "Weighted sum".

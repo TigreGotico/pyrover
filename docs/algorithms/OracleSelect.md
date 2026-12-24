@@ -34,7 +34,6 @@ The rest of this page is for readers who want the exact behaviour.
 
 `OracleSelect` returns the source with the fewest word errors against a reference. It is a tool for evaluation: it gives the best result that any choice of one whole source can reach. It cannot run without a reference.
 
-
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 
 Matusov et al. (2006, section 3.5, pp. 37 and 38) compare their consensus with this choice: "for each sentence we simply selected the translation with the lowest WER from the original 4 MT system outputs."

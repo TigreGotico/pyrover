@@ -19,7 +19,7 @@ print(selection.text, [round(s, 3) for s in selection.scores])   # yeah [0.994, 
 
 - Use it when answers that differ as text can mean nearly the same, and you have a function that shows it.
 - Do not use it when you have no such function (use [MBRSelect](MBRSelect.md)).
-- Do not use it when you combine transcripts with a simple character-pair function: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
+- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
 
 **Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `SequenceMaximumSimilarity` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
 
@@ -37,7 +37,6 @@ The rest of this page is for readers who want the exact behaviour.
 ## Algorithm
 
 `SequenceMaximumSimilarity` returns the source whose embedding has the largest sum of similarities to the other sources. The caller gives the embedding function. The class builds no network and changes no word.
-
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way.
 

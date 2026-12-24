@@ -12,7 +12,7 @@ print(ROVER()(texts))            # I like ice icecream
 print(SplitMergeROVER()(texts))  # I like ice cream
 ```
 
-`ROVER` lines up "icecream" with the second word of "ice cream", and the output repeats "ice". `SplitMergeROVER` joins "ice cream" to the form that another source wrote, votes, and then writes the spelling with the most weight.
+`ROVER` lines up "icecream" with the second word of "ice cream", and the output repeats "ice". `SplitMergeROVER` joins "ice cream" to the form that another source wrote, and votes. Then it writes the spelling that has the most votes. Here each spelling has one vote, and the longer one wins.
 
 ## When to use it
 

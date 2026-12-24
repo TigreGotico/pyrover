@@ -18,7 +18,7 @@ The vote counts points and not heads, so plain `ROVER()`, which gives "y" here, 
 
 ## When to use it
 
-- Use it when the answers are very short, such as one word or one number, and you know which sources are better.
+- Use it when the answers are very short, such as one word or one number, and you know which sources are better. No measurement here shows a gain for this case.
 - Do not use it when you have only three sources, because the best one then always wins (use at least four).
 - Do not use it when the answers are sentences (use [ROVER](ROVER.md); on speech sentences this class often had more errors).
 
@@ -40,7 +40,6 @@ Every item must have k sources in the same order, else `ValueError`. The class t
 ## Algorithm
 
 `WeightedWordVote` ranks the k sources and lets each one vote for its whole prediction. The best source gives k points, the second gives k - 1, and the last gives 1. The prediction with the most points is the output. There is no alignment, and the output is always the prediction of a source.
-
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 

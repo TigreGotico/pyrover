@@ -18,7 +18,7 @@ print(ROVER()(["x", "y", "y"]))                  # y
 print(rover(["x", "y", "y"]))                    # x
 ```
 
-The last item has one `x` and two `y`, so plain `ROVER` gives `y`. This class gives `x`, because the first source agreed with the group on the earlier items far more than the others did.
+The last item has one `x` and two `y`, so plain `ROVER` gives `y`. This class gives `x`, because the first source agreed with the group on the earlier items far more than the others did. `labels=3` says that about three answers are possible for each word. With the default, 10, two sources that agree count for more, and the result is `y`.
 
 ## When to use it
 

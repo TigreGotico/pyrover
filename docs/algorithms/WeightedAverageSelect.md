@@ -1,6 +1,6 @@
 # WeightedAverageSelect
 
-**In short.** You give it several answers and a number for each that says how much to trust it. It takes the average number of equal answers, and gives back a source with the best average. How many sources give an answer does not count.
+**In short.** You give it several answers and a number for each that says how much to trust it. For each different answer, it takes the average of the numbers of the sources that gave it. The answer with the highest average wins. How many sources give an answer does not count.
 
 ## Example
 
@@ -40,7 +40,6 @@ The class does not read `Token.conf`. For AvgProb, give the confidence of each p
 ## Algorithm
 
 `WeightedAverageSelect` returns a source with the answer that has the largest mean weight. The number of sources with an answer does not count for it.
-
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 

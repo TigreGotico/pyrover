@@ -18,7 +18,7 @@ print(MaxConfidenceROVER().combine(sources).text)  # sheep
 ## When to use it
 
 - Use it when every system gives a confidence that is close to the chance that the word is right.
-- Use it when you can choose `alpha` and `null_conf` on data with correct answers ([`tune.select`](../tune.md)).
+- Use it when you have data with correct answers to choose two settings: `alpha`, how much the number of votes counts, and `null_conf`, how sure a source is when it has no word at a place ([`tune.select`](../tune.md)).
 - Do not use it when your systems give no confidences (use [`ROVER`](ROVER.md)).
 - Do not use it with confidences on another scale before you [calibrate](../calibration.md) them.
 

@@ -14,7 +14,7 @@ The main facts of the study, on five simulated systems:
 
 - While the systems shared few mistakes, `ROVER` was better than the best single system.
 - When they shared many and one system was clearly the best, `ROVER` was worse than that system.
-- The confidence classes held up better, but the simulation makes the confidence informative. That says nothing about real systems.
+- The confidence classes held up better, but the simulation gives right words a higher confidence than wrong words on average. That says nothing about real systems.
 
 ## Common tasks
 

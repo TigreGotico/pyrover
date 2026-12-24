@@ -20,13 +20,14 @@ print(ROVER()(["4", "8", "8"]))     # 8
 print(rover(["4", "8", "8"]))       # 4
 ```
 
-One source says `4` and two say `8`, so plain `ROVER` gives `8`. `ClassAwareROVER` gives `4`, because the first source was the good one on digits in the practice items.
+One source says `4` and two say `8`, so plain `ROVER` gives `8`. `ClassAwareROVER` gives `4`, because the first source was the good one on digits in the practice items. The example sets `k=2` and `labels=3`, because it has few items. With the default settings the result is `8`.
 
 ## When to use it
 
 - Use it when you have items with correct answers, and you can say which kinds of word the sources differ on.
 - Do not use it when you have no correct answers (use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
 - Do not use it when each source is equally good on every kind of word (use [BayesROVER](BayesROVER.md)).
+- On six public speech sets it had more errors than `ROVER` on two and fewer on one.
 
 **Label: special case.** In a simulation in which the accuracy of a source depends on the class of the word, `ClassAwareROVER` had fewer errors than `ROVER` ([simulation](../algorithms/ClassAwareROVER.md#simulation)). The class is original to pyrover. [The three labels](../labels.md).
 
