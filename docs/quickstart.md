@@ -7,21 +7,19 @@ verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands
 see: concepts.md
 -->
 
-This page takes you from a clone to a combined result, first with files and then with Python. You need text that several systems or people wrote for the same input.
+This page takes you from the installation to a combined result, first with files and then with Python. You need text that several systems or people wrote for the same input.
 
 ## Install
 
-pyrover needs Python 3.11 or later and has no dependencies. Install it from a checkout:
+pyrover needs Python 3.11 or later and has no dependencies. Make an environment and install it:
 
 ```bash
-git clone https://github.com/TigreGotico/pyrover
-cd pyrover
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
+python3 -m venv ~/pyrover-env
+source ~/pyrover-env/bin/activate
+pip install git+https://github.com/TigreGotico/pyrover
 ```
 
-Without uv, use `python3 -m venv .venv` and `pip install -e .`. Keep the environment active. The `pyrover` command then works in every folder.
+Keep the environment active. The `pyrover` command then works in every folder.
 
 ## Files
 

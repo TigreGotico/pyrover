@@ -132,6 +132,16 @@ def test_the_result_table_comes_from_the_result_files(page):
         assert f"best system: {speakers['DOVER']['error']:.2f} %" in text
 
 
+def test_the_family_page_has_each_class_once():
+    text = (DOCS / "variants.md").read_text()
+    rows = re.findall(r"^\| \[`(\w+)`\]\(algorithms/(\w+)\.md\) \|", text, re.M)
+    assert all(name == page for name, page in rows)
+    assert sorted(name for name, _ in rows) == sorted(pyrover.catalogue())
+    original = sum(entry.source == "original" for entry in pyrover.catalogue().values())
+    assert f"pyrover has {len(rows)} classes: {len(rows) - original} from published methods and programs, and {original} of its own" in (
+        ROOT / "README.md").read_text()
+
+
 def test_the_numbers_of_the_figure_text_come_from_the_result_file():
     alt = re.search(r"!\[([^\]]+)\]\(img/benchmark\.png\)", (DOCS / "benchmark.md").read_text())[1]
     titles = {

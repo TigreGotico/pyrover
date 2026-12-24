@@ -125,4 +125,4 @@ A confidence of 0.8 is a probability when 80 % of the words with that confidence
 pyrover sets no limit that says "close". If you are not sure, run `MaxConfidenceROVER` with and without `Calibrate` and [compare](measure.md) the two on items that did not fit the calibrator. [Calibration](calibration.md) gives the measures and the methods.
 
 ---
-[← Concepts](concepts.md) · [Home](index.md) · [Tune →](tune.md)
+[← The ROVER family](variants.md) · [Home](index.md) · [Tune →](tune.md)

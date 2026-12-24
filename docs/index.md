@@ -9,7 +9,7 @@ see: concepts.md
 
 pyrover combines several outputs for the same input into one: it aligns them into slots, then votes slot by slot.
 
-The error of one source alone and of the combination, on public data:
+The error of one source alone and of the combination, on public data (only the last row was fixed as a comparison before the first score, and the other three are exploratory):
 
 | What was combined | Language | One source alone | Combined | Class |
 | :--- | :--- | ---: | ---: | :--- |
@@ -18,18 +18,14 @@ The error of one source alone and of the combination, on public data:
 | Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](algorithms/DOVER.md#result) |
 | 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](benchmark.md) |
 
-A vote can also lose to the best source, when most sources share an error or some are weak. The class pages give the data, the method and the intervals, and the [benchmark](benchmark.md) compares the classes on six speech sets.
+A vote can also lose to the best source, when most sources share an error or some are weak. The linked pages give the data and the method, and the [benchmark](benchmark.md) compares the classes on six speech sets.
 
 ## Quickstart
 
-pyrover needs Python 3.11 or later and has no dependencies. Install it from a checkout:
+pyrover needs Python 3.11 or later and has no dependencies. Install it with pip:
 
 ```bash
-git clone https://github.com/TigreGotico/pyrover
-cd pyrover
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
+pip install git+https://github.com/TigreGotico/pyrover
 ```
 
 Give `ROVER` the outputs as strings:
@@ -52,10 +48,11 @@ The rows are in reading order.
 | :--- | :--- |
 | [1. Quickstart](quickstart.md) | Install, and a first combined result from files and from Python |
 | [2. Concepts](concepts.md) | Sources, alignment, vote, policies and the result, with one example |
-| [3. Choose a class](choose.md) | The class to start with for each kind of input |
-| [4. Tune](tune.md) | `tune.select` fits the sources, their number and the parameters to your data |
-| [5. Measure](measure.md) | Whether the combination is better than your best source |
-| [6. Add a part of your own](extend.md) | Your own voter, aligner, policy or class, each with an example that runs |
+| [3. The ROVER family](variants.md) | What ROVER is, step by step, and what each class changes |
+| [4. Choose a class](choose.md) | The class to start with for each kind of input |
+| [5. Tune](tune.md) | `tune.select` fits the sources, their number and the parameters to your data |
+| [6. Measure](measure.md) | Whether the combination is better than your best source |
+| [7. Add a part of your own](extend.md) | Your own voter, aligner, policy or class, each with an example that runs |
 
 ### Files
 
