@@ -41,7 +41,7 @@ The sources are "cold wet day", "cold day again" and "again day". The second sou
 | "day" under "wet", "again" under "day" | 2 pairs of different words | "cold" |
 | nothing under "wet", "day" under "day", "again" in its own slot | 1 deletion and 1 insertion | "cold", "day" |
 
-The default takes the pairs, so the two "day" do not vote together, and "wet" stays in the output. With `prefer="most_equal"`, the aligner takes the alignment with the most equal words among those of the lowest cost. The default rule decides the ties that remain. An equal word is a pair where the key of the token is a candidate of the slot.
+The default takes the pairs, so the two "day" do not vote together, and "wet" stays in the output. With `prefer="most_equal"`, the aligner takes the alignment with the most equal words among those of the lowest cost. The default rule decides the ties that remain. The costs are floats and compare with `==`. With whole-number costs such as `ZeroOne`, every tie counts. With `CharCost`, `DistanceCost` or `TimeCost`, two alignments of equal cost can differ in the last digit after rounding, and then the rule does not see the tie. The same holds for the cost of `SplitMergeROVER(align21=True)`. An equal word is a pair where the key of the token is a candidate of the slot.
 
 ```python
 from pyrover import ROVER, ProgressiveAligner
@@ -51,7 +51,7 @@ print(ROVER()(sources))                                                  # cold 
 print(ROVER(aligner=ProgressiveAligner(prefer="most_equal"))(sources))   # cold day
 ```
 
-`most_equal` has a reason: two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one. `ProgressiveAligner`, `CrowdKitROVER` and `SplitMergeROVER` take `prefer`. `IterativeAligner` uses the `prefer` of its base.
+`most_equal` has a reason: two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one. `ProgressiveAligner`, `CrowdKitROVER` and `SplitMergeROVER` take `prefer`. `IterativeAligner` uses the `prefer` of its base. `StarAligner` has no `prefer`: it always uses the default rule.
 
 ### A tie that no rule on one alignment can decide
 
@@ -110,7 +110,16 @@ The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5,
 
 - In the 20 rows with deletions and insertions, `most_equal` has the lower WER, and 19 intervals are below 0.
 - In the 4 rows with substitutions only, it has the higher WER, and 3 intervals are above 0. There, word `i` of each source belongs to word `i` of the reference. A pair of different words is then the right alignment, and an equal word in the next place is an accident.
-- The rule adds less than 0.1 ms to an alignment of 5 sources of 30 words that takes 1.1 ms. With 5 sources of 2,000 words, both rules take 1.8 to 1.9 s.
+
+The rule stores every cell that an alignment of the lowest cost can use. For good sources, these cells lie close to one path. For a source with no common word and another length, such as the output of a failed recogniser, they are a large part of the table. The time is the shortest processor time of several runs on one machine, and the memory is the peak that Python allocates:
+
+| Sources | Default | `most_equal` |
+| :--- | ---: | ---: |
+| 5 good sources of 30 words | 1.1 ms | 1.2 ms |
+| 5 good sources of 2,000 words | 2.7 s | 2.7 s |
+| 4 good sources of 30 words, 1 of 15 other words | 0.9 ms | 1.4 ms |
+| 4 good sources of 1,500 words, 1 of 750 other words | 1.2 s, 21 MB | 2.8 s, 41 MB |
+| 2,000 words and 1,000 words, none in common | 0.3 s, 19 MB | 3.5 s, 87 MB |
 
 The sources are simulated, so the table does not show the effect on real recognisers. The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
 

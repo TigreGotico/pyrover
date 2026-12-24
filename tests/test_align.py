@@ -217,10 +217,18 @@ def test_prefer_with_an_unknown_move_raises():
         align(net.sources[0].tokens, net.slots, ZeroOne(), net, prefer=("pair", "insrt"))
 
 
-def test_prefer_with_an_unknown_rule_raises():
+@pytest.mark.parametrize("rule", ["fewest", "pair"])  # "pair" is a move, but a string is not a tuple of moves
+def test_prefer_with_an_unknown_rule_raises(rule):
     net = seeded("a b")
-    with pytest.raises(ValueError, match="'fewest'.*'most_equal'"):
-        align(net.sources[0].tokens, net.slots, ZeroOne(), net, prefer="fewest")
+    with pytest.raises(ValueError, match=f"unknown rule '{rule}'.*'most_equal'"):
+        align(net.sources[0].tokens, net.slots, ZeroOne(), net, prefer=rule)
+
+
+@pytest.mark.parametrize("prefer, name", [("fewest", "fewest"), (("pair", "insrt"), "insrt")])
+@pytest.mark.parametrize("make", [ProgressiveAligner, CrowdKitROVER, SplitMergeROVER])
+def test_the_constructor_refuses_an_unknown_prefer(make, prefer, name):
+    with pytest.raises(ValueError, match=f"'{name}' in prefer"):
+        make(prefer=prefer)
 
 
 def test_most_equal_takes_the_gaps_that_pair_an_equal_word():

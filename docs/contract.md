@@ -197,7 +197,7 @@ PREFER = ("pair", "delete", "insert", "merge", "split")
 
 - The forward DP fills `D[i][j]`, the lowest cost to align the first `i` tokens with the first `j` slots.
 - The backtrace starts at `D[n][m]`. At each cell it takes the first move in `prefer` whose predecessor cost plus move cost equals `D[i][j]`. For merge and split, a smaller n comes first.
-- `prefer="most_equal"` takes, among all alignments of the lowest cost, one with the most pairs whose token key is a candidate of the slot. The backtrace with `PREFER` decides between the alignments that are left. Merge and split moves do not count as equal pairs. With anchors, the rule applies inside each gap. See [ties of the alignment](order.md#ties-of-the-alignment).
+- `prefer="most_equal"` takes, among the alignments that the backtrace can reach with the `==` of the next line, one with the most pairs whose token key is a candidate of the slot. The backtrace with `PREFER` decides between the alignments that are left. Merge and split moves do not count as equal pairs. With anchors, the rule applies inside each gap. See [ties of the alignment](order.md#ties-of-the-alignment).
 - Costs are compared with `==` on floats that the DP added in one fixed order, so the result is deterministic.
 - `boundary="cumulative"` (the default) fills row 0 and column 0 with the move costs. `boundary="unit"` sets `D[0][j] = j` and `D[i][0] = i`, even when slot `j` holds the null. Then the backtrace only deletes at row 0 and only inserts at column 0. `ProgressiveAligner` takes the same keyword.
 
