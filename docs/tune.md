@@ -36,6 +36,8 @@ Each item has three outputs, the correct text and a group name. The result says:
 
 `tune.select` fits a vote to your data when you have references for some items. It chooses which sources vote, how many of them vote and the parameters of the vote. It scores each choice on groups of items that the choice did not see. The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is. The score counts word errors, and the tables give the word error rate (WER).
 
+`Item.sources` is a list or a tuple, because `select` reads it more than once. A generator raises `TypeError`.
+
 The groups are split into parts, the folds. Each fold in turn is held out: its items do not take part in the choice, and they score it. An in-sample score uses the same items for the choice and for the score.
 
 With files, `pyrover tune --ref ref.txt a.txt b.txt c.txt` does the same and prints the `pyrover combine` command of the choice. See [command line](cli.md#tune). [From files](#from-files) shows how to fix a parameter.

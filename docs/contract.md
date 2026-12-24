@@ -556,6 +556,7 @@ class ROVER:
 - `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
 - `prepare(sources)` is a hook that sees all sources after normalisation and before alignment. The default returns them unchanged; `SplitMergeROVER` uses it to join split words. The token indexes in `Decision.cells` and `Slot.cells` refer to `network.sources`, which are the prepared sources.
 - `normalizer(token) -> Token` runs on every token before alignment, when the caller gives it. The default is no normalisation.
+- `voter` is a `Voter` or `None`, `aligner` an object with a `build` method or `None`, and `normalizer` returns a `Token`. `weights` is a list, a tuple or another object that is read by index, with one number for each source. A mapping, a set, a generator, a text or a single number is not such an object. Each wrong kind raises `TypeError` with the name of the argument.
 - `gaps` is a `MemberGaps` or `None`. See [Member gaps](gaps.md). `segment_bounds` is described in "Output times".
 - `detokenizer` gets the list of `str(value)` of the output tokens.
 - `catalogue()` returns a dict from the name of every algorithm class to its `Algorithm`, one family after the other. The table is in `pyrover/algorithms.py`. The command line reads it, and the tests compare it with a run of each class and with the docs.

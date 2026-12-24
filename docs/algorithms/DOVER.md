@@ -36,7 +36,7 @@ A source is one output that takes part in the vote ([glossary](../concepts.md#gl
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. |
+| `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. A product of the two weights of the caller that is 0 as a float raises `ValueError`. |
 | `order` | `"der"` | `"der"`: rank by the mean `interval_error` rate against all other sources. A tie keeps the caller order, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on the rates. `"given"`: the caller order. |
 | `rank_weights` | `True` | The source of rank i gets `1 / i ** 0.1`. |
 | `speech` | `"total"` | `"total"` or `"winner"`. |
