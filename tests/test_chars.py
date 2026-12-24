@@ -4,6 +4,7 @@ import itertools
 import os
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -306,6 +307,59 @@ def test_isri_one_voter_rejects_and_one_gives_a_character_in_the_same_round():
     )
     result = ISRIVote(reject="?").vote(net)
     assert result.text == "aXz"
+
+
+# rice1996, section 1.2 (p. 1) and section 2.8 (p. 15): the suspect marker, -w and -s
+
+def test_isri_a_suspect_marker_is_not_a_character_of_the_text():
+    # the example of section 1.2
+    assert ISRIVote(suspect="^")(["Ne^vada"]) == "Nevada"
+    assert ISRIVote()(["Ne^vada"]) == "Ne^vada"
+    # a marker at the end, a marked marker, and the words of a hypothesis
+    assert ISRIVote(suspect="^")(["a^"]) == "a"
+    assert ISRIVote(suspect="^")(["a^^"]) == "a^"
+    assert ISRIVote(suspect="^")([Hypothesis((Token("N^e"), Token("^v")))]) == "Ne v"
+
+
+def test_isri_a_suspect_character_has_a_fraction_of_a_vote():
+    # X has 2 marked votes. With 1/2: 2 * 1/2 = 1 against 1, a tie, and X is placed first. Below 1/2, B wins.
+    sources = ["a^Xz", "a^Xz", "aBz"]
+    result = ISRIVote(suspect="^", suspect_weight=0.5).combine(sources)
+    assert result.text == "aXz"
+    assert [(c.key, c.weight, c.sources) for c in result.decisions[1].candidates] == [("X", 1.0, (0, 1)), ("B", 1.0, (2,))]
+    assert result.decisions[1].flags == {"tie"}
+    assert ISRIVote(suspect="^", suspect_weight=0.4)(sources) == "aBz"
+    assert ISRIVote(suspect="^", suspect_weight=0)(sources) == "aBz"
+    assert ISRIVote(suspect="^")(sources) == "aXz"
+    # the fraction multiplies the weight of the source: 3 * 0.5 = 1.5 against 1 + 1
+    assert ISRIVote(suspect="^", suspect_weight=0.5).combine(["a^Xz", "aBz", "aBz"], [3, 1, 1]).text == "aBz"
+    assert ISRIVote(suspect="^").combine(["a^Xz", "aBz", "aBz"], [3, 1, 1]).text == "aXz"
+
+
+def test_isri_a_character_with_no_more_than_the_limit_is_suspect():
+    # "output characters that receive one-third or less of the possible number of votes": B has 1 of 3, X has 2 of 3
+    limit = Fraction(1, 3)
+    assert [d.flags for d in ISRIVote(suspect_limit=limit).combine(["aBz", "aCz", "aDz"]).decisions] == [set(), {"tie", "suspect"}, set()]
+    assert [d.flags for d in ISRIVote(suspect_limit=limit).combine(["aXz", "aXz", "aDz"]).decisions] == [set(), set(), set()]
+    assert "suspect" in ISRIVote(suspect_limit=Fraction(2, 3)).combine(["aXz", "aXz", "aDz"]).decisions[1].flags
+    # three marked votes of 1/4 are a quarter of the possible votes, also where all sources agree
+    result = ISRIVote(suspect="^", suspect_weight=0.25, suspect_limit=0.25).combine(["a^b"] * 3)
+    assert [d.flags for d in result.decisions] == [set(), {"suspect"}]
+    # no character, no mark
+    null = ISRIVote(suspect_limit=1).combine(["az", "az", "aXz"]).decisions[1]
+    assert null.key is None and null.flags == set()
+
+
+@pytest.mark.parametrize("options, error, text", [
+    ({"suspect": "^^"}, ValueError, "suspect must be one character or None"),
+    ({"suspect": "^", "reject": "^"}, ValueError, "reject and suspect must be two characters"),
+    ({"suspect": "^", "suspect_weight": 2}, ValueError, r"suspect_weight must be a number in \[0, 1\], got 2"),
+    ({"suspect_limit": -1}, ValueError, r"suspect_limit must be a number in \[0, 1\], got -1"),
+    ({"suspect_weight": 0.5}, TypeError, "suspect_weight needs suspect"),
+])
+def test_isri_wrong_suspect_options(options, error, text):
+    with pytest.raises(error, match=text):
+        ISRIVote(**options)
 
 
 def test_isri_policies_see_the_round_network():

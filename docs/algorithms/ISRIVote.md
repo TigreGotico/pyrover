@@ -30,9 +30,52 @@ Inside a disagreement region, the vote goes round by round from the left:
 
 A source keeps its place in its own text. Thus the vote is left-aligned inside the region and does not follow the slots of the network. The same region can give another output than [CharROVER](CharROVER.md).
 
-The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). The suspect marks and the `--optimize` voter choice of the ISRI tool are not in `ISRIVote`.
+The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). Suspect characters have [their own section](#suspect-characters). The `-O` option of the ISRI tool is not in `ISRIVote`: the user guide says only that it "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15), and does not state them.
 
 With `reject` set, a source that gives the reject character in a round gives no vote. When every source gives the reject character in one round, the output is the reject character, as `winner()` does when `num_candidates` is 0.
+
+## Suspect characters
+
+An OCR program can mark a character that it is not sure of. The user guide (section 1.2, p. 1) says: "A circumflex (^) is interpreted as a suspect marker and serves to mark the following character as suspect. For example, in Ne^vada, the v is marked as suspect." Two options of the ISRI program read or write such marks (section 2.8, p. 15):
+
+- `-w`: "indicates the fraction of a vote that each input character receives if it is marked as suspect". Here it is `suspect_weight`, with the marker in `suspect`.
+- `-s`: "An output character is marked as suspect if it receives no more than the fraction of votes specified". Here it is `suspect_limit`. The base of the fraction is "the possible number of votes", which is the summed weight of the sources. The share of the winner is `Decision.agreement`.
+
+With `suspect` set, the markers leave the text before the alignment. The character after a marker votes with the weight of its source times `suspect_weight`. This rule also applies where all sources agree. The winner does not change there, but its share does.
+
+The guide does not say what these cases do, so the rules are pyrover's:
+
+- A marker with no character after it is dropped.
+- The markers are read after the `normalizer`.
+- The output has no markers. A decision under the limit has the flag `suspect`, and a policy that replaces the character removes it. The second example shows how to write the markers.
+
+Two sources of three mark their "v", and the third reads "w". With a full vote for each, "v" wins. With a third of a vote, "v" has 2/3 of a vote and "w" has 1:
+
+```python
+from fractions import Fraction
+from pyrover import ISRIVote
+
+sources = ["Ne^vada", "Ne^vada", "Newada"]
+print(ISRIVote(suspect="^")(sources))
+print(ISRIVote(suspect="^", suspect_weight=Fraction(1, 3))(sources))
+```
+
+```text
+Nevada
+Newada
+```
+
+The "w" has one of the three possible votes, so the limit 1/3 marks it:
+
+```python
+vote = ISRIVote(suspect="^", suspect_weight=Fraction(1, 3), suspect_limit=Fraction(1, 3))
+result = vote.combine(sources)
+print("".join("^" * ("suspect" in d.flags) + t.value for d in result.decisions for t in d.tokens))
+```
+
+```text
+Ne^wada
+```
 
 ## Decisions
 
@@ -53,9 +96,12 @@ Each output character is a character that a source proposed in that round. The o
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `reject` | `None` | One character that gives no vote, compared with the character that the source wrote and not with a key. The ISRI tools use `~` (user guide, section 1.2). |
+| `suspect` | `None` | The marker in front of a suspect character of a source, one character other than `reject`. The ISRI tools use `^`. |
+| `suspect_weight` | 1.0 | The fraction of a vote of a suspect character, from 0 to 1. Another value than 1 needs `suspect`. |
+| `suspect_limit` | `None` | From 0 to 1. A character of the output with no more than this share of the votes gets the flag `suspect`. |
 | `word_conf` | `True` | A character takes the confidence of its word. |
 
-Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` that is not one character. `TimeCost` needs characters with [their own times](CharROVER.md#times).
+Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` or a `suspect` that is not one character, and for one character in both. `TimeCost` needs characters with [their own times](CharROVER.md#times).
 
 ## Examples
 
