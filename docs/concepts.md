@@ -7,6 +7,27 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_example
 see: algorithms/ROVER.md
 -->
 
+**In short.** This page explains the words that the docs use, and the steps that turn several texts into one. You do not need this page to use ROVER. Read it when a word is new to you, or when an output surprises you.
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["the cat sad", "a cat sat", "the bat sat"]))  # the cat sat
+```
+
+Each of the three texts has one wrong word, and at each place the other two outvote it.
+
+## Common tasks
+
+- I want the meaning of a word: [glossary](#glossary).
+- I want to see how the words are lined up: [network, slot and null](#network-slot-and-null).
+- I want to know how a winner is chosen: [voter, candidate and weight](#voter-candidate-and-weight).
+- I want to know when voting works: [when a vote helps](#when-a-vote-helps).
+- I want to use how sure each system is: [confidence](#confidence).
+- I want to change some decisions after the vote: [policy and anchor](#policy-and-anchor).
+
+## From sources to a result
+
 This page shows how sources become one output: the alignment, the vote, the policies and the result. One example runs through it: three outputs for the spoken sentence "turn on the light", each with one error. The [contract](contract.md) has the exact rules. For one word alone, see the [glossary](#glossary).
 
 ```mermaid

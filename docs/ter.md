@@ -1,5 +1,27 @@
 # Translation edit rate
 
+**In short.** Translation edit rate (TER) counts how many changes turn one sentence into the correct one, and moving a group of words counts as one change. Use it to score translations. You do not need this page to use ROVER.
+
+## Quick example
+
+```python
+from pyrover.mt import ter
+
+r = ter("today it rains", "it rains today")
+print(r.edits, round(r.score, 2))  # 1 0.33
+```
+
+One move of "today" to the end fixes the sentence, so there is 1 edit for 3 words.
+
+## Common tasks
+
+- I want to know which settings exist: [parameters](#parameters).
+- I want to read the output fields: [result](#result).
+- I want to know how the search works: [algorithm](#algorithm).
+- I want to compare with the tercom program: [agreement with tercom](#agreement-with-tercom).
+
+## What TER counts
+
 `ter(hypothesis, references)` counts the edits that change a hypothesis into the closest reference, and divides them by the average length of the references (Snover et al. 2006, `snover2006`). An edit is the insertion, deletion or substitution of one word, or the shift of a block of words. Snover et al. write: "All edits, including shifts of any number of words, by any distance, have equal cost." TER is the tool that [ConsensusMT](algorithms/ConsensusMT.md) and [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) use to reorder translations. Punctuation marks are words, and a different case is an edit, unless `key` maps them to one value.
 
 ```python
