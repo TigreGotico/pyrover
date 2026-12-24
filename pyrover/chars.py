@@ -122,33 +122,29 @@ class ISRIVote(_CharacterEngine):
                 out.append(t)
         return tuple(out)
 
-    def _ranked(self, network: Network) -> list[int]:
+    def align(self, hyps, weights=None) -> Network:
+        sources = self.prepare(self._sources(hyps, weights))
+        if self.nearest is None:
+            return self.aligner.build(sources)
+        voters = self._ranked(sources)[: self.nearest]
+        network = self.aligner.build([sources[s] for s in voters])
+        network.dropped = tuple(
+            dataclasses.replace(h, tokens=_without_marks(h.tokens)) for s, h in enumerate(sources) if s not in voters
+        )
+        return network
+
+    def _ranked(self, sources: list[Hypothesis]) -> list[int]:
         """The sources by the distance of their counts of character pairs from the median counts, then by index."""
         counts = []
-        for h in network.sources:
+        for h in sources:
             text = [t.value for t in h.tokens]
             counts.append(Counter(zip(text, text[1:])))
         # a pair with a reject character is an error in each text that has it
         middle = {pair: 0 if self.reject in pair else median(c[pair] for c in counts) for pair in set().union(*counts)}
         far = [sum(abs(c[pair] - n) for pair, n in middle.items()) for c in counts]
-        return sorted(network.order, key=lambda s: (far[s], s))
-
-    @staticmethod
-    def _only(network: Network, voters: list[int]) -> Network:
-        """The network without the other sources. The order of `voters` is the merge order."""
-        kept = sorted(voters)
-        out = Network([network.sources[s] for s in kept], network.key)
-        out.order = tuple(kept.index(s) for s in voters)
-        out.approximate = network.approximate
-        out.dropped = tuple(h for s, h in enumerate(network.sources) if s not in voters)
-        slots = [Slot({i: slot.cells[s] for i, s in enumerate(kept)}) for slot in network.slots]
-        out.slots = [slot for slot in slots if any(slot.cells.values())]
-        out._reweigh()
-        return out
+        return sorted(range(len(sources)), key=lambda s: (far[s], s))
 
     def _decide(self, network: Network) -> Result:
-        if self.nearest is not None:
-            network = self._only(network, self._ranked(network)[: self.nearest])
         rounds, region_of = self._rounds(network)
         result = super()._decide(rounds)
         # a region ends in the round where the null candidate wins; the later rounds are not voted

@@ -68,7 +68,7 @@ The times of a mask are the first start and the last end of the timed cells of t
 
 ### keep_anchor
 
-`anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together. With `LVROVER`, `network.sources` holds only the kept sources, so name the sources. A named source that the count vote dropped (`Result.dropped`) counts as silent in every slot. On a result with no decisions, `Abstain` does nothing and does not check the anchor. An `anchor` that is not exactly one source raises `ValueError`. An index outside `0 .. len(network.sources) - 1` gives `anchor 5 is not a source index`. A name that matches no source or more than one source gives `anchor 'x' names 0 sources, need exactly 1`, with the count of the matches.
+`anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together. With `LVROVER` and `ISRIVote(nearest=...)`, `network.sources` holds only the kept sources, so name the sources. A named source that the engine dropped (`Result.dropped`) counts as silent in every slot. On a result with no decisions, `Abstain` does nothing and does not check the anchor. An `anchor` that is not exactly one source raises `ValueError`. An index outside `0 .. len(network.sources) - 1` gives `anchor 5 is not a source index`. A name that matches no source or more than one source gives `anchor 'x' names 0 sources, need exactly 1`, with the count of the matches.
 
 The decision keeps the cell of the anchor. It gets `weight = 0.0` and `key` set to the key of that cell (`None` for a null cell).
 
@@ -78,7 +78,7 @@ The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join m
 2. The anchor cell has tokens without times: the words take the span of the timed cell with the largest source weight (merge order breaks a tie), split in equal parts. The decision has the flag `time_borrowed`. When no cell has times, the tokens stay as they are.
 3. The anchor cell is null: the decision has no tokens.
 
-A slot where the anchor is silent (a member gap, see [Member gaps](gaps.md)) keeps the vote. So does every slot when the anchor is a source that `LVROVER` dropped. The decision does not change and gets no flag, because the anchor did not vote there.
+A slot where the anchor is silent (a member gap, see [Member gaps](gaps.md)) keeps the vote. So does every slot when the anchor is a source that the engine dropped. The decision does not change and gets no flag, because the anchor did not vote there.
 
 The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `unproposed`, `char_vote` and `suspect` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
 
@@ -131,7 +131,7 @@ The rule is: a protected word is in dispute. The flag does not say that the outp
 - Some classes leave a word out of the candidates: `LVROVER` a word off its path, `ISRIVote` the reject character, and the subclasses of `pyrover.stacked.StackedROVER` a tag that the model scores 0. When a source wrote such a word in the slot, the word is protected, and the output of the decision does not hold it, the decision has a critical disagreement. It can have one candidate only.
 - The reference cell is the cell of the one source with the largest weight. When two or more sources share the largest weight, there is no reference cell. With `anchor` set to a source index (of `network.sources`) or a source name, the reference cell is the cell of that source. A source named `"heaviest"` cannot be selected by name. An `anchor` that is not exactly one source raises `ValueError` with the two messages of [keep_anchor](#keep_anchor). `Protect` checks the anchor on every call, with every action.
 - On a critical disagreement, when the reference cell exists and its key differs from the key of the decision, the decision gets the flag `critical_override`.
-- A reference cell whose key is not one of the candidates has the same effect. `LVROVER` counts only the tokens on its path, so the reference token can be off the path. The same holds for a named reference source that `LVROVER` dropped: it is silent in every slot.
+- A reference cell whose key is not one of the candidates has the same effect. `LVROVER` counts only the tokens on its path, so the reference token can be off the path. The same holds for a named reference source that the engine dropped: it is silent in every slot.
 - A reference source that is silent in the slot (a member gap, see [Member gaps](gaps.md)) did not vote there. The slot has no reference cell: no `critical_override`, and `"keep_anchor"` does not switch. The action `"abstain"` still masks.
 
 The flags describe the vote. The policy sets them before the action changes the decision.
@@ -146,7 +146,7 @@ The flags describe the vote. The policy sets them before the action changes the 
 
 A reference cell that is not a candidate is no reference cell. So `"keep_anchor"` keeps the output of the vote there, with `critical_disagreement` and no `kept_anchor`: the class left the word out on purpose. `"abstain"` masks the slot.
 
-Two kinds of text are in no slot, so a protected word in them gives no flag: a source that the engine dropped (`Result.dropped`, for `LVROVER` by its token count and for `NBestROVER` with a posterior of 0), and the characters after the end of a region of `ISRIVote`. `Result.lost_words` holds these words.
+Two kinds of text are in no slot, so a protected word in them gives no flag: a source that the engine dropped (`Result.dropped`, for `LVROVER` by its token count, for `NBestROVER` with a posterior of 0 and for `ISRIVote` with `nearest`), and the characters after the end of a region of `ISRIVote`. `Result.lost_words` holds these words.
 
 ### Lost words
 
@@ -157,7 +157,7 @@ After its actions, `Protect` compares each source, dropped or not, with the outp
 
 Two words are the same word when the key of the network gives them one key. A word whose key is `None` is the same only as an equal word.
 
-`source` is the name of the source. A source with no name, or with a name that a second source has, has its index in `network.sources` followed by `dropped`. For `ROVER`, that is the position that the caller gave. `LVROVER` keeps the order of the caller in each of the two parts. `word` is the word as the source wrote it. Each pair occurs once. `Result.to_dict` holds the pairs in `lost_words`.
+`source` is the name of the source. A source with no name, or with a name that a second source has, has its index in `network.sources` followed by `dropped`. For `ROVER`, that is the position that the caller gave. `LVROVER` keeps the order of the caller in each of the two parts. `ISRIVote` with `nearest` has the voting texts in the order of their distance, then the others in the order of the caller. `word` is the word as the source wrote it. Each pair occurs once. `Result.to_dict` holds the pairs in `lost_words`.
 
 ```python
 from pyrover import LVROVER, Protect

@@ -25,6 +25,15 @@ def random_items(n, seed=0, words="abc", longest=6, most=5):
         yield texts(*(" ".join(rng.choices(words, k=rng.randint(0, longest))) for _ in range(rng.randint(2, most))))
 
 
+
+def test_the_start_network_has_the_tie_rule_of_the_base():
+    # "b" joins the slots (-, b) and (a, a) at cost 1 in both places: beside "b", or in place of "a".
+    # The sum of pairs is 4 in both networks, so no realignment has a lower one, and the start stays.
+    sources = texts("a", "b a", "b")
+    assert TreeAligner().build(sources).pretty() == "* a\nb a\n* b"
+    assert TreeAligner(ProgressiveAligner(prefer="most_equal")).build(sources).pretty() == "* a\nb a\nb *"
+
+
 # The start network, with the sum of pairs 3 + 4:    After the move of the group (0, 1, 2), 3 + 3:
 #   * a                                                a *
 #   * a                                                a *

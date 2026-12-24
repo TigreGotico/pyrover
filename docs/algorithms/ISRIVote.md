@@ -126,19 +126,17 @@ Ne^wada
 
 With many texts, bad ones can win a vote. `nearest=3` lets only the three most typical texts vote. This is the option `-O` of the ISRI program. The user guide says only that it "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15). It does not state the rule or the number of texts. The program does (`isri_vote`, lines 130 to 243):
 
-1. In each text, count each pair of neighbouring characters.
-2. For each pair, take the median of its counts over all texts. A pair with a reject character has the median 0.
+1. In each text, count each pair of neighbouring characters. The suspect markers are not counted.
+2. For each pair, take the median of its counts over all texts. A pair with a reject character has the median 0. With an even number of texts, the median is the mean of the two middle counts.
 3. The distance of a text is the sum over the pairs of the difference between its count and the median.
 4. Sort the texts by distance. Equal distances keep the order of the caller.
-5. Only the first three texts vote. The nearest text comes first, so it wins a tie.
+5. Only the first three texts are aligned, the nearest first, and only they vote. The nearest text wins a tie.
 
 The program has the fixed number 3, and `nearest` takes any number from 1. When there are no more texts than that, all of them vote, and only the order changes. For `suspect_limit`, the possible votes are those of the voting texts.
 
-These rules are pyrover's:
+`Result.network` holds the voting texts in the order of their distance, and `Result.dropped` holds the others in the order of the caller. The order of the distance is also the merge order. With `order=` or an aligner that sets its own order, that order decides the ties.
 
-- All texts are aligned, and the others leave the network after the alignment. `Result.network` holds the voting texts, in the order of the caller, and `Result.dropped` the others.
-- With an even number of texts, the median is the mean of the two middle counts.
-- The pairs are counted without the suspect markers. The weights of the sources have no part in the distance.
+One rule is pyrover's: the weights of the sources have no part in the distance. The program has no weights.
 
 Two of these five texts are bad, but they start like the first one. So "1" has three votes of five:
 

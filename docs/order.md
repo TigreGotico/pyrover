@@ -75,7 +75,7 @@ print(ROVER()(sources))                                                  # cold 
 print(ROVER(aligner=ProgressiveAligner(prefer="most_equal"))(sources))   # cold day
 ```
 
-`most_equal` has a reason: two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one. `ProgressiveAligner`, `CrowdKitROVER` and `SplitMergeROVER` take `prefer`. `IterativeAligner` uses the `prefer` of its base. `StarAligner` has no `prefer`: it always uses the default rule.
+`most_equal` has a reason: two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one. `ProgressiveAligner`, `CrowdKitROVER` and `SplitMergeROVER` take `prefer`. `IterativeAligner` uses the `prefer` of its base. `StarAligner` has no `prefer`: it always uses the default rule. `TreeAligner` uses the `prefer` of its base for the start network only: at an equal cost, each realignment puts two columns in one slot.
 
 ### A tie that no rule on one alignment can decide
 

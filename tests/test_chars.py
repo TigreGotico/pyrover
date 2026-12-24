@@ -361,6 +361,9 @@ def test_isri_the_result_has_no_trace_of_the_markers():
     assert marked.tokens == plain.tokens
     assert marked.network.sources == plain.network.sources
     assert all(type(t) is Token for h in marked.network.sources for t in h.tokens)
+    (dropped,) = ISRIVote(nearest=3, suspect="^").combine(["ab", "ab", "ab", "x^yzzz"]).dropped
+    assert dropped.tokens == Hypothesis.of("xyzzz", tokenizer=list).tokens
+    assert all(type(t) is Token for t in dropped.tokens)
 
 
 def test_isri_a_reject_character_of_the_output_is_not_suspect():
@@ -396,6 +399,18 @@ def test_isri_the_nearest_text_wins_a_tie():
     assert ISRIVote()(texts) == "1bcd"
     assert ISRIVote(nearest=3)(texts) == "2bcd"
     assert ISRIVote(nearest=1)(texts) == "2bcd"
+
+
+def test_isri_the_texts_that_do_not_vote_are_not_aligned():
+    # aa has the counts 0, 1, 0, 1: median 0.5. ac has 0, 1, 1, 0: median 0.5. cb is in one text, and a~ has a reject: 0.
+    # The distances are 2 (a~: 0.5 + 0.5 + 1), 1 (^aac), 2 (acb) and 1 (aa), so ^aac, aa and a~ vote, in this order.
+    # The first characters are a (1/2), a and a. The second are a, a and a reject. The third are c (1) and two nulls.
+    engine = ISRIVote(nearest=3, suspect="^", reject="~", suspect_weight=Fraction(1, 2))
+    items = [Hypothesis((Token(t),), source=t) for t in ["a~", "^aac", "acb", "aa"]]
+    result = engine.combine(items, weights=[1] * 4)
+    assert result.text == "aa"
+    assert [h.source for h in result.network.sources] == ["^aac", "aa", "a~"]
+    assert [h.source for h in result.dropped] == ["acb"]
 
 
 def test_isri_a_pair_with_a_reject_character_has_the_median_0():
