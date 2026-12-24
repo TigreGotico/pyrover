@@ -98,7 +98,7 @@ The default run checks most rules on a small fixed sample. The slow tests repeat
 - The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation. Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
 - I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
-- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took about 30 s of CPU time on one input of the fuzz, with six sources of 44 to 52 tokens over two distinct words (issue #105, [limits](algorithms/MultiSkeletonMT.md#limits)).
+- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took about 30 s of CPU time on one input of the fuzz, with six sources of 44 to 52 tokens over two distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
 - Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.
 
 ---

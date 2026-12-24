@@ -26,7 +26,7 @@ ROVER(cost=DistanceCost(phone_distance))
 
 ### A distance from the library orthography2ipa
 
-The function `orthography2ipa.distance.segment_distance` (TigreGotico) is one such function. Its docstring says: it returns the phonetic distance of two IPA segments, normalised to 0.0 to 1.0. The feature distance weighs the major-class features (syllabic, sonorant, consonantal) more than the minor ones (strident, distributed, long). A vowel against a consonant always returns 1.0. With `strict=True`, a segment of unknown features raises `ValueError`. The default degrades gracefully.
+The function `orthography2ipa.distance.segment_distance` of [orthography2ipa](https://pypi.org/project/orthography2ipa/) is one such function. Its docstring says: it returns the phonetic distance of two IPA segments, normalised to 0.0 to 1.0. The feature distance weighs the major-class features (syllabic, sonorant, consonantal) more than the minor ones (strident, distributed, long). A vowel against a consonant always returns 1.0. With `strict=True`, a segment of unknown features raises `ValueError`. The default degrades gracefully.
 
 The same function goes to the cost of the alignment and to the voter. For "no phone" against a phone, it returns 1.0.
 

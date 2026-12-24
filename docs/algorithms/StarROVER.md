@@ -17,7 +17,8 @@ pyrover follows these steps:
 
 1. `D` is the edit distance of `edit_counts` on the token values, with unit costs. The centre is the source with the lowest summed distance to the others. Equal sums go to the tie chain of `order="centroid"` (see [source order](../order.md)): source weight, token count, token values, name, token marks, then caller order. The network starts with the centre.
 
-The centre minimises the unit edit distance of the raw token values, not the score under `key` or `cost`. This is pyrover's choice, and `order="centroid"` does the same. Theorem 5.3 needs a centre that is minimal under the score in use. So the bound holds for the unit cost and the default key. With another `key` or `cost`, the centre can differ from the minimal one, and the bound is not proven.
+   The centre minimises the unit edit distance of the raw token values, not the score under `key` or `cost`. This is pyrover's choice, and `order="centroid"` does the same. Theorem 5.3 needs a centre that is minimal under the score in use. So the bound holds for the unit cost and the default key. With another `key` or `cost`, the centre can differ from the minimal one, and the bound is not proven.
+
 2. The other sources are merged in caller order. For each source, `align` runs against a network of the centre alone, with the same `cost`. This is an optimal pairwise alignment.
 3. The steps move onto the shared network. A centre token has one slot, and a pair or a deletion goes to that slot. A run of source tokens that the centre lacks lies in a gap between two centre slots.
 

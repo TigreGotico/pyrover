@@ -9,7 +9,7 @@ from typing import Any
 from pyrover.edits import next_row
 from pyrover.network import Network
 from pyrover.result import Result, _refuse_result
-from pyrover.tokens import Hypothesis, Token, _check_classes, _source_list, own_words
+from pyrover.tokens import Hypothesis, Token, _check_classes, _refuse_unordered, _source_list, own_words
 
 __all__ = [
     "ClassCounts",
@@ -72,6 +72,7 @@ def sum_of_pairs(net: Network) -> int:
 def _prepare(seq: str | Hypothesis | Sequence[Any], tokenizer: Callable[[str], list], lower: bool) -> list:
     """The values to compare. A `Token` counts by its value."""
     _refuse_result(seq)
+    _refuse_unordered(seq, "the sequence")
     if isinstance(seq, Hypothesis):
         seq = seq.tokens
     items = tokenizer(seq) if isinstance(seq, str) else seq

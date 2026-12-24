@@ -60,6 +60,10 @@ The first line is the output. Each other line is a source, and `*` marks a posit
 | [Design and promises](https://github.com/TigreGotico/pyrover/blob/dev/docs/design.md) | What you can rely on: values, order, ties and text comparison |
 | [Architecture contract](https://github.com/TigreGotico/pyrover/blob/dev/docs/contract.md) | The exact rules of the data model, the alignment and the vote |
 
+## Status and development
+
+pyrover is alpha software: a class or a parameter can change between versions. To work on pyrover, see [AGENTS.md](https://github.com/TigreGotico/pyrover/blob/dev/AGENTS.md) for the layout, the tests and the rules. Report a problem in the [issues](https://github.com/TigreGotico/pyrover/issues).
+
 ## Licence
 
 Apache-2.0.

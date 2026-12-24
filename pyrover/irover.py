@@ -10,7 +10,7 @@ from pyrover.align import ProgressiveAligner, align
 from pyrover.costs import UntimedSource, UntimedToken, ZeroOne
 from pyrover.network import Network
 from pyrover.rover import ROVER, _refuse, _shallow_copy
-from pyrover.tokens import _is_number, _plain, _source_list
+from pyrover.tokens import _is_number, _item_lists, _plain, _source_list
 from pyrover.voting import Candidate, _add, total_weight
 
 __all__ = ["IROVER", "LogisticRegression"]
@@ -168,7 +168,7 @@ class IROVER(ROVER):
 
     def fit(self, hyps_list, references) -> IROVER:
         """Train the classifier on items with a reference: `hyps_list[j]` holds the sources of item j."""
-        items = [_source_list(hyps) for hyps in hyps_list]
+        items = _item_lists(hyps_list)
         references = _source_list(references, "references")
         if not items:
             raise ValueError("hyps_list is empty")

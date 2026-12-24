@@ -9,7 +9,7 @@ from fractions import Fraction
 from pyrover.align import PositionalAligner
 from pyrover.network import Network
 from pyrover.rover import ROVER, _refuse
-from pyrover.tokens import _is_number, _source_list
+from pyrover.tokens import _is_number, _item_lists, _source_list
 from pyrover.voting import Candidate, Voter, _add
 
 __all__ = [
@@ -232,7 +232,7 @@ def read_items(rover: ROVER, hyps_list, references):
     """Check the items of a `fit` and read their tags, with the normalizer of the rover.
 
     Returns the number of sources and, for each item, the tag lists of its sources and its reference tags."""
-    items = [_source_list(hyps) for hyps in hyps_list]
+    items = _item_lists(hyps_list)
     references = _source_list(references, "references")
     if not items:
         raise ValueError("hyps_list is empty")

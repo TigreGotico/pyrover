@@ -9,7 +9,7 @@ from collections.abc import Callable, Hashable, Mapping, Sequence
 from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse
-from pyrover.tokens import Hypothesis, _check_classes, _is_number, _source_list
+from pyrover.tokens import Hypothesis, _check_classes, _is_number, _item_lists, _source_list
 from pyrover.voting import Candidate, Voter
 
 __all__ = [
@@ -191,7 +191,7 @@ class _Items:
     by = "index"
 
     def _items(self, hyps_list) -> list[list]:
-        items = [_source_list(hyps) for hyps in hyps_list]
+        items = _item_lists(hyps_list)
         if not items:
             raise ValueError("hyps_list is empty")
         if not items[0]:

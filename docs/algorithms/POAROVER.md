@@ -114,7 +114,7 @@ A cost sees a node as a `Slot` with only the sources that pass through the node.
 
 ## Source
 
-Keys `lee2002` and `lee2003`. The graph, the fusion and the dynamic program come from the authors' draft of Lee, Grasso and Sharlow (2002), dated September 24, 2001. The published article is not read, and it can differ from the draft. The draft only names the heaviest bundle and leaves its method to another paper. Of that paper, Lee (2003), only the abstract is read. It does not state the rule.
+Keys `lee2002` and `lee2003`. The graph, the fusion and the dynamic program come from the authors' draft of Lee, Grasso and Sharlow (2002), dated September 24, 2001. The published article was not read, and it can differ from the draft. The draft only names the heaviest bundle and leaves its method to another paper. Of that paper, Lee (2003), only the abstract was read. It does not state the rule.
 
 The rule of the heaviest link comes from a quoted sentence of the POA program of Lee. No code of that program is used. The tie rule after the path weight, the weighted start and end, the slots and the flag are pyrover's own. See [sources](../sources.md).
 

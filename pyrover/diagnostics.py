@@ -8,7 +8,7 @@ from typing import Any
 
 from pyrover.metrics import _prepare, alignment, edit_counts
 from pyrover.result import Result
-from pyrover.tokens import Hypothesis
+from pyrover.tokens import Hypothesis, _refuse_unordered
 
 __all__ = ["Contest", "PairAgreement", "PairErrors", "agreement", "contested", "error_overlap"]
 
@@ -64,8 +64,11 @@ def _names(first: Sequence) -> tuple[str, ...]:
 
 def _columns(items: Sequence[Sequence], tokenizer: Callable[[str], list], lower: bool) -> tuple[tuple[str, ...], list[list[list]]]:
     """Source names, and per source the token lists of all items."""
+    _refuse_unordered(items, "the list of items")
     if not items:
         return (), []
+    for i, item in enumerate(items):
+        _refuse_unordered(item, f"items[{i}]")
     if any(isinstance(item, str) for item in items):
         raise ValueError("each item is a list of hypotheses, one for each source, not a string")
     m = len(items[0])
@@ -117,6 +120,7 @@ def error_overlap(
     A reference word is wrong when its alignment deletes it or pairs it with another token.
     Inserted tokens are not reference words, so they are not in the map.
     """
+    _refuse_unordered(references, "the list of references")
     if len(references) != len(items):
         raise ValueError("references and items differ in length")
     names, columns = _columns(items, tokenizer, lower)

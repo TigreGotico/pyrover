@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from pyrover.metrics import alignment
-from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
+from pyrover.tokens import Hypothesis, Token, _is_number, _item_lists, _plain, _refuse_unordered, _source_list
 
 __all__ = ["Calibrate", "HistogramBinning", "PlattScaling", "carry", "ece", "nce", "word_labels"]
 
@@ -26,6 +26,8 @@ def _values(seq: Any, tokenizer: Callable[[str], list]) -> list:
 
 def word_labels(reference, hypothesis, *, tokenizer: Callable[[str], list] = str.split) -> list[int]:
     """Per hypothesis token: 1 for a hit, 0 for a substitution or an insertion, in the alignment of `alignment`."""
+    _refuse_unordered(reference, "the reference")
+    _refuse_unordered(hypothesis, "the hypothesis")
     ref = _values(reference, tokenizer)
     hyp = _values(hypothesis, tokenizer)
     labels = [0] * len(hyp)
@@ -246,7 +248,7 @@ class Calibrate:
 
     def fit(self, hyps_list, references, *, tokenizer: Callable[[str], list] = str.split) -> Calibrate:
         """`hyps_list[j]` holds the sources of item j and `references[j]` its reference."""
-        items = [[Hypothesis.of(h) for h in _source_list(hyps)] for hyps in hyps_list]
+        items = [[Hypothesis.of(h) for h in hyps] for hyps in _item_lists(hyps_list)]
         references = _source_list(references, "references")
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")

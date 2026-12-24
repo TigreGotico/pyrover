@@ -144,7 +144,7 @@ ALLOWED = {
         'sum(map(eq, stored, case))': (1, COUNT),
     },
     "tokens.py": {
-        'sum((float(h.weight) for h in sources))': (1, "only refuses weights whose sum is not finite: no value leaves"),
+        'sum((float(w) for w in weights))': (1, "only refuses weights whose sum is not finite: no value leaves"),
     },
     "tune.py": {
         'sum((run.single[j][i] for j in everything))': (1, COUNT),

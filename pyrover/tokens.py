@@ -34,17 +34,37 @@ def _plain(x):
     return int(x) if isinstance(x, Integral) else float(x)
 
 
-def _source_list(hyps, what: str = "sources") -> list:
-    """A list of sources as a `list`. A `str` is refused: it would be one source per character."""
+def _refuse_mapping(data, what: str) -> None:
+    if isinstance(data, Mapping):
+        raise TypeError(f"{what} is a {type(data).__name__}, which would be read as its keys: pass a list, for example list(d.values())")
+
+
+def _refuse_unordered(data, what: str) -> None:
+    """The order of a set can change from run to run."""
+    _refuse_mapping(data, what)
+    if isinstance(data, (set, frozenset)):
+        raise TypeError(f"{what} is a {type(data).__name__}, which has no order: pass a list")
+
+
+def _source_list(hyps, what: str = "sources", *, sets: bool = False) -> list:
+    """A list of sources as a `list`. A `str` is refused: it would be one source per character. `sets`: a source can be a set."""
     if isinstance(hyps, str):
         raise TypeError(f"expected a list of {what}, got the str {hyps!r}: pass a list, for example [text]")
+    _refuse_unordered(hyps, f"the list of {what}")
     hyps = list(hyps)
     for i, h in enumerate(hyps):
+        (_refuse_mapping if sets else _refuse_unordered)(h, f"{what}[{i}]")
         if h is None or isinstance(h, (int, float)):
             raise TypeError(f'{what}[{i}] is {h!r}: give a text, a list of tokens or a Hypothesis, and "" for no words')
         if isinstance(h, (bytes, bytearray)):
             raise TypeError(f"{what}[{i}] is {type(h).__name__}, which would vote on numbers: decode it to a str")
     return hyps
+
+
+def _item_lists(hyps_list) -> list[list]:
+    """The sources of each item of a `fit`."""
+    _refuse_unordered(hyps_list, "hyps_list")
+    return [_source_list(hyps) for hyps in hyps_list]
 
 
 def _check_classes(classes) -> None:
@@ -60,8 +80,12 @@ def _timed(tokens) -> bool:
     return all(t.start is not None and t.end is not None for t in tokens)
 
 
-def _check_total(sources) -> None:
-    if not math.isfinite(sum(float(h.weight) for h in sources)):
+def _check_total(weights) -> None:
+    try:
+        finite = math.isfinite(sum(float(w) for w in weights))
+    except OverflowError:  # the product of two int weights
+        finite = False
+    if not finite:
         raise ValueError("the sum of the source weights is too large for a float")
 
 
@@ -157,6 +181,7 @@ class Hypothesis:
                 source=source or data.source,
                 weight=data.weight if weight is None else weight,
             )
+        _refuse_unordered(data, "the source")
         items = tokenizer(data) if isinstance(data, str) else data
         tokens = tuple(t if isinstance(t, Token) else Token(t) for t in items)
         return cls(tokens, source, 1.0 if weight is None else weight)

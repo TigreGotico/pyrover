@@ -2,7 +2,7 @@
 
 **Label: special case.** In a simulation with equal sources and informative confidences, `ConfidenceSelect` had lower error than the best source, but it had 6.9 to 9.8 points more errors than `ROVER` in all three scenarios, and 3.2 points more than the best source with one good source (exploratory) ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
-`ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognizers give and does not compare the sources with each other.
+`ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognisers give and does not compare the sources with each other.
 
 ## Algorithm
 
@@ -64,7 +64,7 @@ With one good source, on simulated data, `ConfidenceSelect` had 3.227 points mor
 ## Limits
 
 - A short source with one sure word beats a long source with some doubtful words. The score does not use the length.
-- The confidences of different recognizers can have different scales. Use the weights to correct for it.
+- The confidences of different recognisers can have different scales. Use the weights to correct for it.
 - The measurements of this class are on simulated data only.
 
 ## Source

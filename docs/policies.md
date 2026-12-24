@@ -19,6 +19,8 @@ Let `w1` and `w2` be the two largest `vote_weight` values of the candidates of t
 
 The two values do not depend on the tie chain, and the margin is never negative. A slot is contested when its two strongest candidates are close in support, whichever one the vote picked. A slot with one candidate is never contested. The policy changes no other decision. It never changes `candidates`, `score`, `margin` or `cells`.
 
+Both limits must be finite numbers, else `ValueError`.
+
 ### Weight, not score
 
 The rule compares `vote_weight`, not `score`. A voter such as `pyrover.voting.MinRiskVoter` can give two candidates of equal weight different scores, because the risk depends on the other candidates. The slot is still a tie in votes, so it is contested.
@@ -340,7 +342,7 @@ Let `v` be the key of the decision, after earlier policies. Let `s` be the score
 1. When no candidate has a score, or `s` equals `v`, nothing changes.
 2. When `protect` is given and `v` or `s` is protected, nothing changes. The decision gets `scorer_blocked`.
 3. When the two largest `vote_weight` values of the slot are equal, and `s` has that `vote_weight`, the decision switches to `s`. The rule uses the two largest values, not the first two ranked candidates, as `Abstain` does. It gets `scorer_tiebreak`. Any score margin is enough.
-4. When `score(s) - score(v)` is at least `threshold`, the decision switches to `s`. It gets `scorer_override`. A missing score of `v` counts as minus infinity. The null candidate can win this way, and the word is removed.
+4. When `score(s) - score(v)` is at least `threshold`, the decision switches to `s`. It gets `scorer_override`. A missing score of `v` counts as minus infinity. The null candidate can win this way, and the word is removed. With `threshold=float("inf")`, only a tie or an infinite score difference switches the decision, for example when `v` has no score.
 5. Otherwise nothing changes.
 
 A switch sets the times and the time flags as `Protect` does.

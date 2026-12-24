@@ -311,7 +311,7 @@ def test_the_docs_explain_each_need():
 # --- the sources ---------------------------------------------------------------------------------
 
 USES = ("Rule of `", "Background of `", "Tool `", "Format of `", "Metric `")
-ISSUES = {"li2020": 95, "sankar2005": 96, "kheang2015": 97}
+ISSUES = {"li2020": 1, "sankar2005": 2, "kheang2015": 3}
 
 
 def source_rows():

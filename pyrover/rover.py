@@ -100,7 +100,7 @@ class ROVER:
             Hypothesis.of(h, weight=None if weights is None else weights[i], tokenizer=self.tokenizer)
             for i, h in enumerate(hyps)
         ]
-        _check_total(sources)
+        _check_total(h.weight for h in sources)
         if self.normalizer is not None:
             sources = [
                 dataclasses.replace(h, tokens=tuple(_with_mark(t, self.normalizer(t)) for t in h.tokens))

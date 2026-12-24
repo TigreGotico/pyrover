@@ -10,7 +10,7 @@
 score(k) = alpha * W(k) / W + (1 - alpha) * softmax(a / temperature)(k)
 ```
 
-`a` holds the outside scores of the candidates of the slot. A higher score is better. Every candidate, the null included, must be scored in the same fixed window of the input, so that two candidates compare. The length-bias warning is pyrover's design rationale, not a claim from the cited papers. A score accumulated over a window that grows with the candidate can favor the null candidate. For speech, a GOP-style ratio of the forced-alignment likelihood of the window against a free phone loop keeps the scores comparable.
+`a` holds the outside scores of the candidates of the slot. A higher score is better. Every candidate, the null included, must be scored in the same fixed window of the input, so that two candidates compare. A score accumulated over a window that grows with the candidate can favour the null candidate. This is a design reason of pyrover, not a claim of the cited papers. For speech, a ratio in the style of goodness of pronunciation (GOP) keeps the scores comparable: the forced-alignment likelihood of the window against the likelihood of a free phone loop.
 
 The vote falls back to the plain share `W(k) / W` in these cases:
 

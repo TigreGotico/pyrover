@@ -46,7 +46,7 @@ class Network:
         if key(()) is not None:
             raise ValueError("key(()) must be None: the empty cell is the null candidate")
         self.sources = tuple(sources)
-        _check_total(self.sources)
+        _check_total(h.weight for h in self.sources)
         self.order: tuple[int, ...] = ()
         self.slots: list[Slot] = []
         self.key = key

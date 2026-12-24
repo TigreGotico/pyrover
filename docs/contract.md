@@ -64,6 +64,8 @@ class Hypothesis:
 
 A list of sources must not be a `str`, because each character would be one source. Every engine, and every `fit`, that takes a list of sources raises `TypeError` for a `str`, and `ConsensusMT.combine_nbest` and `MultiSkeletonMT.combine_nbest` raise it for a `str` entry in its lists. `tune.select`, `NBestList` and `Calibrate.apply` raise it too. A `str` in the place of the list of references of a `fit` raises `TypeError`, and so does a `Result` as a source of `ROVER`: give `result.text` or `result.tokens`. `agreement` and `pyrover.diagnostics.error_overlap` raise `ValueError` for a `str` item. `Network` and the aligners take `Hypothesis` objects only. `pyrover.mt.ter` takes one `str` reference.
 
+A mapping raises `TypeError` in the place of a list of sources, of one source, of the items of a `fit`, of a list of references or of a sequence that a function compares, because it would be read as its keys. A `set` raises it too, because it has no order. One exception: a source of the interval classes can be a set of intervals, which are sorted by time. For a `dict` of names and texts, give `[Hypothesis.of(text, source=name) for name, text in d.items()]`.
+
 A `Token` time (`start` or `end`) is `None` or a finite real number (`numbers.Real`, for example `int`, `float` or `Fraction`). A `bool`, a string, a `Decimal`, NaN, an infinite value or an `int` too large for a float raises `ValueError`. A missing time is `None`.
 
 ### 2.3 `Span` (`pyrover/network.py`)
@@ -295,7 +297,7 @@ The sources are aligned to one word sequence, which a loop of alignment and vote
 | `"centroid"` | summed `ZeroOne` edit distance to the other sources ascending, then the `"canonical"` chain |
 | a callable | `order(hypotheses) -> list[int]`, a permutation |
 
-The source name is `Hypothesis.source`. Two sources that tie on the whole `"canonical"` key are equal in weight, name and every token field but `meta`, so the output is the same in either order. A token value whose `repr` holds a memory address (an object without its own `__repr__`) gives the same order for each caller order in one process, but the order can change from one run to the next. The distance of `"centroid"` is `errors` of `edit_counts` on the token values, with each pair computed once. `ROVER(order=...)` and `CrowdKitROVER(..., order=...)` pass `order` to the aligner. See `docs/order.md`.
+The source name is `Hypothesis.source`. Two sources that tie on the whole `"canonical"` key are equal in weight, name and every token field but `meta`, so the output is the same in either order. A token value whose `repr` holds a memory address (an object without its own `__repr__`) gives the same order for each caller order in one process, but the order can change from one run to the next. The distance of `"centroid"` is `errors` of `edit_counts` on the token values, with each pair computed once. `ROVER(order=...)` and `CrowdKitROVER(..., order=...)` pass `order` to the aligner. See [source order](order.md).
 
 ## 5. Vote (`pyrover/voting.py`)
 

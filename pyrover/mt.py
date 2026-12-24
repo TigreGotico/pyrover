@@ -12,7 +12,7 @@ from pyrover.edits import advance, edit_rows, value_bits
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
-from pyrover.tokens import Hypothesis, Token, _source_list
+from pyrover.tokens import Hypothesis, Token, _refuse_unordered, _source_list
 
 __all__ = ["ConsensusMT", "MultiSkeletonMT", "Shift", "TER", "ter"]
 
@@ -78,6 +78,7 @@ def _compared(item):
 
 
 def _items(sequence) -> list:
+    _refuse_unordered(sequence, "the sequence")
     return list(sequence.tokens if isinstance(sequence, Hypothesis) else sequence)
 
 
@@ -87,6 +88,7 @@ def _check_limit(name: str, value) -> None:
 
 
 def _references(hypothesis, references) -> list[list]:
+    _refuse_unordered(references, "the list of references")
     if isinstance(hypothesis, str):
         items = [references] if isinstance(references, str) else list(references)
         if not all(isinstance(r, str) for r in items):

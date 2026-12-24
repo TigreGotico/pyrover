@@ -103,7 +103,7 @@ def test_the_fuzz_case_that_took_31_seconds_gives_the_same_text_in_a_few(monkeyp
     assert seconds < 15
 
 
-# issue #105: six sources over two words, and the text that the plain search gives for them
+# A slow case: six sources over two words, and the text that the plain search gives for them
 TWO_WORDS = {
     "bbbbabaaaaabbababbbbbabababbbbabbabbbbabbaaaabbbb": 0.8828,
     "bbbbaabbbbbbbbababbbbaaababbbbbbbaababbabaaaaa": 4.4621,

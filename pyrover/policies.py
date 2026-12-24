@@ -8,7 +8,7 @@ from itertools import groupby, islice
 from pyrover.network import Network, Span, default_key
 from pyrover.result import FINAL_FLAGS, Decision, Result, _silent_sources, replace_words
 from pyrover.rover import ROVER, _retime, _span
-from pyrover.tokens import Token, _check_classes, _timed, own_words
+from pyrover.tokens import Token, _check_classes, _is_number, _timed, own_words
 from pyrover.voting import Candidate, _add, total_weight
 
 __all__ = ["Abstain", "Arbitrate", "Blend", "ContestedSpan", "Protect", "SpanForm"]
@@ -29,6 +29,13 @@ def _source_index(result: Result, anchor: int | str) -> int | None:
     if len(found) + dropped != 1:
         raise ValueError(f"anchor {anchor!r} names {len(found) + dropped} sources, need exactly 1")
     return found[0] if found else None
+
+
+def _check_limits(min_margin, min_agreement) -> None:
+    if not _is_number(min_margin):
+        raise ValueError(f"min_margin must be a finite number, got {min_margin!r}")
+    if min_agreement is not None and not _is_number(min_agreement):
+        raise ValueError(f"min_agreement must be None or a finite number, got {min_agreement!r}")
 
 
 def _contested(decision: Decision, total: float, min_margin: float, min_agreement: float | None) -> bool:
@@ -154,6 +161,7 @@ class Abstain:
     ):
         if outcome not in OUTCOMES:
             raise ValueError(f"unknown outcome {outcome!r}; allowed: {', '.join(OUTCOMES)}")
+        _check_limits(min_margin, min_agreement)
         self.min_margin = min_margin
         self.min_agreement = min_agreement
         self.outcome = outcome
@@ -246,6 +254,7 @@ class Arbitrate:
     ):
         if isinstance(context, bool) or not isinstance(context, int) or context < 0:
             raise ValueError(f"context must be an int of at least 0, got {context!r}")
+        _check_limits(min_margin, min_agreement)
         self.judge = judge
         self.min_margin = min_margin
         self.min_agreement = min_agreement
@@ -475,6 +484,8 @@ class Blend:
         threshold: float = 5.0,
         protect: Classes | None = None,
     ):
+        if not (_is_number(threshold) or threshold == float("inf")):
+            raise ValueError(f"threshold must be a finite number or infinity, got {threshold!r}")
         self.scorer = scorer
         self.threshold = threshold
         if protect is not None:

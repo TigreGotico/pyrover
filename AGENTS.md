@@ -23,7 +23,7 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/selection.py`, `pyrover/oracle.py` | The `Select` classes, `OracleROVER` |
 | `pyrover/cross.py`, `pyrover/llm.py`, `pyrover/calibrate.py` | Source weights from model scores, sample weights, calibrated confidences |
 | `pyrover/tune.py` | `tune.select`: cross-validated choice of sources and parameters |
-| `pyrover/metrics.py`, `pyrover/bootstrap.py`, `pyrover/diagnostics.py` | Edit counts and WER, intervals, source agreement |
+| `pyrover/edits.py`, `pyrover/metrics.py`, `pyrover/bootstrap.py`, `pyrover/diagnostics.py` | Edit distance, edit counts and WER, intervals, source agreement |
 | `pyrover/io.py`, `pyrover/cli.py`, `pyrover/settings.py` | Readers and writers, the `pyrover` command, `describe` |
 | `pyrover/sim.py` | Synthetic sources for tests and measurements |
 | `bench/`, `docs/data/`, `docs/img/plot_results.py` | Measurement scripts, their result files, and the figures made from them. `tests/test_results.py` compares the docs with the files. Simulated data that several files use is in `bench/generators.py`. The tests import from `bench/`, and no file in `bench/` imports from `tests/` |

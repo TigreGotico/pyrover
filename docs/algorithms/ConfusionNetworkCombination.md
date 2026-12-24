@@ -17,7 +17,7 @@ The class cannot read a lattice. The bins must be given: it does not build them.
 
 ## Alignment cost
 
-Original to pyrover. The method of Hoffmeister et al. 2006 refers to the alignment of confusion networks in Evermann and Woodland 2000 (`evermann2000`). That paper is not read, so `pyrover.cn.BinCost` is a cost that pyrover defines. It is not a copy of the original method.
+Original to pyrover. The method of Hoffmeister et al. 2006 refers to the alignment of confusion networks in Evermann and Woodland 2000 (`evermann2000`). That paper was not read, so `pyrover.cn.BinCost` is a cost that pyrover defines. It is not a copy of the original method.
 
 `ConfusionNetworkCombination` turns each network into a source whose tokens are the bins. A bin whose best entry is the null word stays in the source, because the alignment needs its evidence. `BinCost` aligns the sources progressively, as `ROVER` does, with only 1:1, insert and delete moves.
 
@@ -161,7 +161,7 @@ The form of the posteriors is a choice of this study, and the size of the differ
 - No policies. `Abstain`, `Protect`, `Arbitrate` and `Blend` read the source tokens and the source weights of a candidate, and the token of a confusion network is a `Bin`, so a value of `policies` that is not empty raises `TypeError`. Do not set the attribute `policies` after the construction. To use a policy, give it to `ROVER(policies=[...])` with the words of each system, or read `Decision.candidates` in your own code.
 - `agreement` and `supporters` count every source whose bin has the word with a posterior above 0, whatever the posterior. The posterior is in `score`.
 - The `normalizer`, `gaps` and `segment_bounds` options of `ROVER` are not available.
-- The alignment cost is original to pyrover. Evermann and Woodland 2000 is not read, so the cost may differ from the method of Hoffmeister et al.
+- The alignment cost is original to pyrover. Evermann and Woodland 2000 was not read, so the cost may differ from the method of Hoffmeister et al.
 - The cost of the alignment grows with the product of the lengths, as for `ROVER`. A run of 5 sources of 1,000 bins with 3 entries each takes about 2.5 s.
 
 ## Source

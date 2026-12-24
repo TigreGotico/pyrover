@@ -11,7 +11,7 @@ from functools import partial
 from operator import itemgetter
 from typing import Any, NamedTuple
 
-from pyrover.tokens import _is_number, _plain, _source_list
+from pyrover.tokens import _check_total, _is_number, _plain, _refuse_mapping, _source_list
 from pyrover.voting import TIE, _add
 
 __all__ = [
@@ -110,6 +110,7 @@ class Labelling:
             given = (("source", source), ("weight", weight), ("overlap", overlap))
             changes = {k: v for k, v in given if v is not None}
             return dataclasses.replace(data, **changes) if changes else data
+        _refuse_mapping(data, "the source")
         items = tuple(x if isinstance(x, Interval) else Interval(*x) for x in data)
         return cls(items, source or "", 1.0 if weight is None else weight, bool(overlap))
 
@@ -373,6 +374,7 @@ def interval_error(reference, hypothesis, *, collar: float = 0.0) -> IntervalErr
     if isinstance(reference, Labelling):
         given = reference.intervals
     else:
+        _refuse_mapping(reference, "the reference")
         given = tuple(x if isinstance(x, Interval) else Interval(*x) for x in reference)
     ref, hyp = Labelling.of(given, overlap=True), Labelling.of(hypothesis, overlap=True)
     segments = _segments(ref.intervals, hyp.intervals)
@@ -477,7 +479,7 @@ def _check_speech(speech: str) -> None:
 
 
 def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelling]:
-    sources = [Labelling.of(x) for x in _source_list(labellings)]
+    sources = [Labelling.of(x) for x in _source_list(labellings, sets=True)]
     if any(s.overlap for s in sources):
         raise ValueError(f"{who} needs sources with no overlap; use DOVERLap for Labelling(overlap=True)")
     return sources
@@ -485,13 +487,15 @@ def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelli
 
 def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | None) -> list[float]:
     """The weight of each labelling times the weight the caller gives it."""
-    if weights is None:
-        return [_plain(s.weight) for s in sources]
-    if len(weights) != len(sources):
-        raise ValueError(f"{len(weights)} weights for {len(sources)} sources")
-    for w in weights:
-        _check_weight(w, "a weight")
-    return [_plain(s.weight) * _plain(w) for s, w in zip(sources, weights)]
+    out = [_plain(s.weight) for s in sources]
+    if weights is not None:
+        if len(weights) != len(sources):
+            raise ValueError(f"{len(weights)} weights for {len(sources)} sources")
+        for w in weights:
+            _check_weight(w, "a weight")
+        out = [own * _plain(w) for own, w in zip(out, weights)]
+    _check_total(out)
+    return out
 
 
 class IntervalVote:
@@ -937,7 +941,7 @@ class DOVERLap:
         self.weights, self.overlap, self.tie, self.rank, self.max_tuples = weights, overlap, tie, rank, max_tuples
 
     def combine(self, labellings: Iterable[Any]) -> IntervalResult:
-        sources = [Labelling.of(x, overlap=True) for x in _source_list(labellings)]
+        sources = [Labelling.of(x, overlap=True) for x in _source_list(labellings, sets=True)]
         if not sources:
             return IntervalResult((), (), (), (), ())
         base = _source_weights(sources, self.weights)

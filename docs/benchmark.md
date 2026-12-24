@@ -92,7 +92,7 @@ What a reader may conclude:
 | mTEDx | 4 | 504 | 9,383 | 4 | 488 | 8,993 |
 | VoxPopuli | 84 | 573 | 18,375 | 85 | 596 | 17,953 |
 
-References and outputs get the same cleaning. The library text2spoken writes numbers and dates as words. Then the text is in lower case and without punctuation, and number words such as "venti tre" are joined.
+References and outputs get the same cleaning. The library [text2spoken](https://pypi.org/project/text2spoken/) writes numbers and dates as words. Then the text is in lower case and without punctuation, and number words such as "venti tre" are joined.
 
 The licences of all data are in [Data licences](#data-licences).
 
@@ -349,7 +349,7 @@ pyrover publishes error counts and error rates that were measured on these data.
 
 ## Reproduce
 
-`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository. `bench/report_public.py` prints the tables of this page, `bench/report_classes.py` prints those of the class pages, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
+`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository and are not published, so the tables cannot be computed again from public files alone. The script takes the outputs of your own systems in the format below. `bench/report_public.py` prints the tables of this page, `bench/report_classes.py` prints those of the class pages, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
 
 Install pyrover and the version of `text2spoken` that the record names:
 

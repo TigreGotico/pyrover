@@ -92,7 +92,7 @@ Two kinds of word, digits and letters, one word for each slot. Three sources: A 
 
 ## Benchmark
 
-The classes are defined in `bench/public.py`, not in the library: `number` (a digit, or a word that `text2spoken` writes for an integer from 0 to 1000, for 10^6 or for 10^9), `short` (3 characters or fewer) and `other`. `text2spoken` exposes no list of number words, so the list comes from its output for these integers. The development part fits the class and chooses the number of sources and `k` (1, 10 or 100), with `labels` at 10. The test part scores. Difference to `ROVER()` in WER points, with the 95 % interval, on six public Italian speech sets:
+The classes are defined in `bench/public.py`, not in the library: `number` (a digit, or a word that [`text2spoken`](https://pypi.org/project/text2spoken/) writes for an integer from 0 to 1000, for 10^6 or for 10^9), `short` (3 characters or fewer) and `other`. `text2spoken` exposes no list of number words, so the list comes from its output for these integers. The development part fits the class and chooses the number of sources and `k` (1, 10 or 100), with `labels` at 10. The test part scores. Difference to `ROVER()` in WER points, with the 95 % interval, on six public Italian speech sets:
 
 ![The 95 % interval of ClassAwareROVER against ROVER is below 0 on MINDS-14 only, at -0.15 points. It is above 0 on Common Voice 17 and MLS.](../img/class-aware-benchmark.png)
 

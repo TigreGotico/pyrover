@@ -7,7 +7,7 @@ verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[d
 see: contract.md
 -->
 
-This page lists the promises that you can rely on. The [contract](contract.md) has the full rules.
+This page lists the promises that you can rely on. The [contract](contract.md) has the full rules. The promises hold for one version. pyrover is alpha software, so a class, a parameter or an output can change between versions. Pin the version when a result must stay the same.
 
 ## The pipeline
 

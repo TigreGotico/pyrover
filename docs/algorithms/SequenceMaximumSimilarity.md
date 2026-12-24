@@ -6,7 +6,7 @@
 
 ## Algorithm
 
-Li and Fukumoto (2019), section 3.2, p. 26: "For each question, it extracts the worker answer which has largest sum of similarity with other answers of this question." The similarity (p. 26): "We use cosine similarity for sim computation." The paper adapts the method from Kobayashi (2018), which pyrover did not read.
+Li and Fukumoto (2019), section 3.2, p. 26: "For each question, it extracts the worker answer which has largest sum of similarity with other answers of this question." The similarity (p. 26): "We use cosine similarity for sim computation." The paper adapts the method from Kobayashi (2018), which was not read for this page.
 
 In plain text:
 
