@@ -53,7 +53,7 @@ print({d.key: round(d.score, 3) for d in result.decisions[0].candidates})
 {'V': 1.375, 'N': 0.75}
 ```
 
-The class learns from two tagged sentences and then tags three words. In the first word, two taggers that say `V` together outweigh the one that says `N`. In the other words all three differ, and the best tagger wins. Here a plain majority gives the same tags.
+The class learns from two tagged sentences and then tags three words. In the first word, two taggers that say `V` together outweigh the one that says `N`. In the other words all three differ. The first two taggers are equally good, so that is a tie, and the first one wins. Here a plain majority gives the same tags.
 
 ## About the example
 

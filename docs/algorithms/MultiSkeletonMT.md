@@ -54,7 +54,7 @@ x y a b
 a b x y 1
 ```
 
-Two of the three translations start with `a b`. With the word order of the first one, the result keeps `x y a b`. `MultiSkeletonMT` tries all the orders and returns the majority order, `a b x y`.
+Two of the three translations start with `a b`. With the word order of the first one, the result keeps `x y a b`. `MultiSkeletonMT` tries all the orders and returns the majority order, `a b x y`. With its default settings, `ConsensusMT` also gives `a b x y` here.
 
 The first source moves the block "a b". With the first source as skeleton, the output keeps its order. Summed edits against the sources are 2 for "x y a b" and 1 for "a b x y".
 

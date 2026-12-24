@@ -23,13 +23,13 @@ The right answer is "a c d". Each source lost one symbol, and the third also wro
 
 ## When it helps
 
+A slot is one position of the vote, and the null is "no token here" ([glossary](../concepts.md#glossary)).
+
 It helps when the sources make substitution errors to a close value, and the caller has a distance that says which values are close: phones that differ in one feature, keys that stand next to each other, labels that a confusion matrix links. The wrong value shares the slot of the right value, and the sources vote against each other in one slot.
 
 It does not help when the errors are far from the truth, as for `CharCost`. See [costs](../costs.md). For the phone case and a measurement, see [g2p](../domains/g2p.md).
 
 ## Parameters
-
-A slot is one position of the vote, and the null is "no token here" ([glossary](../concepts.md#glossary)).
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |

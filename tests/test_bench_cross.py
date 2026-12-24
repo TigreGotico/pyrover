@@ -100,7 +100,9 @@ def test_the_numbers_in_the_text_come_from_the_json():
 
 
 def test_the_examples_of_the_page(capsys):
-    for example in re.findall(r"```python\n(.*?)```", PAGE, re.S)[:2]:
+    examples = re.findall(r"```python\n(.*?)```", PAGE, re.S)[:2]
+    assert len(examples) == 2
+    for example in examples:
         exec(example, {})
         assert f"```text\n{capsys.readouterr().out}```" in PAGE
 
