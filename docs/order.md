@@ -64,7 +64,7 @@ The sources are "door open", "window" and "door". "window" has no equal word in 
 
 In the first row, the slot of "door" holds one null after the merge of "window". Then the third source, "door", also has two alignments of cost 1. It can pair with "door" and skip "open", or skip "door" at no cost and pair with "open". The default takes the second one. `most_equal` takes the first one, and the output is "door open", because "open", "window" and the null have one vote each. "door" is not the output in either case.
 
-Only the third source shows that "window" belongs under "door". [IterativeROVER](algorithms/IterativeROVER.md) aligns each source again after all sources are in the network. Then "window" under "door" costs 1, because "open" now shares its slot with a null, and "window" under "open" costs 2:
+Only the third source shows that "window" belongs under "door". [IterativeROVER](algorithms/IterativeROVER.md) aligns each source again after all sources are in the network. Then "window" under "door" costs 1, because "open" shares its slot with a null, and "window" under "open" costs 2:
 
 ```python
 from pyrover import ROVER, IterativeROVER, ProgressiveAligner
