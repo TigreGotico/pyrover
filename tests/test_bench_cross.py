@@ -99,10 +99,12 @@ def test_the_numbers_in_the_text_come_from_the_json():
     assert f"changes `ROVER` by {none:.2f} points, against {biased:.2f}" in PAGE
 
 
-def test_the_example_of_the_page(capsys):
-    example = re.search(r"```python\n(.*?)```", PAGE, re.S).group(1)
-    exec(example, {})
-    assert f"```text\n{capsys.readouterr().out}```" in PAGE
+def test_the_examples_of_the_page(capsys):
+    examples = re.findall(r"```python\n([^`]*)```\n\n```text\n([^`]*)```", PAGE)
+    assert len(examples) == 2
+    for example, output in examples:
+        exec(example, {})
+        assert capsys.readouterr().out == output
 
 
 def test_the_number_of_comparisons():
