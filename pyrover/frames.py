@@ -13,6 +13,10 @@ from pyrover.voting import TIE, _add
 __all__ = ["FrameROVER"]
 
 
+ERRORS = ("hyp", "path", "arc")
+ALPHA, GAMMA = 0.05, 0.5
+
+
 class _Arc(NamedTuple):
     first: int  # index of the boundary where the arc starts
     last: int
@@ -20,16 +24,29 @@ class _Arc(NamedTuple):
 
 
 class FrameROVER(Select):
-    """The path through the words of all sources with the lowest frame word error (hoffmeister2006, Eq. 5 and 6)."""
+    """The path through the words of all sources with the lowest frame word error (hoffmeister2006, Eq. 5 and 6).
 
-    def __init__(self, alpha: float = 0.05, frame: float = 0.02, **kwargs):
+    `error` is the normalisation of the frame error: `"hyp"` by the words of the output, `"path"` by the words of the
+    output and of the sources (hoffmeister2011, Eq. 4.5), or `"arc"` by the shorter word of each pair (Eq. 4.4)."""
+
+    def __init__(self, alpha: float = ALPHA, frame: float = 0.02, *, error: str = "hyp", gamma: float = GAMMA, **kwargs):
         if not (_is_number(alpha) and 0 <= alpha <= 1):
             raise ValueError(f"alpha must be a number in [0, 1], got {alpha!r}")
         if not (_is_number(frame) and frame > 0):
             raise ValueError(f"frame must be a finite number greater than 0, got {frame!r}")
+        if error not in ERRORS:
+            raise ValueError(f"unknown error {error!r}; allowed: {', '.join(ERRORS)}")
+        if not (_is_number(gamma) and 0 <= gamma <= 1):
+            raise ValueError(f"gamma must be a number in [0, 1], got {gamma!r}")
+        if alpha != ALPHA and error != "hyp":
+            raise TypeError("alpha needs error='hyp'")
+        if gamma != GAMMA and error != "path":
+            raise TypeError("gamma needs error='path'")
         super().__init__(**kwargs)
         self.alpha = alpha
         self.frame = frame
+        self.error = error
+        self.gamma = gamma
 
     def scores(self, sources):
         return self._decode(sources)[2]
@@ -45,19 +62,7 @@ class FrameROVER(Select):
         bounds = sorted({b for words in spans for start, end, _ in words for b in (start, end)})
         paths = _paths(spans, bounds)
         n = max(len(bounds) - 1, 0)
-        support: list[dict[Hashable, float]] = [{} for _ in range(n)]  # between two boundaries: word -> summed weight
-        for source, path in zip(sources, paths):
-            for arc in path:
-                word = _word(arc)
-                for k in range(arc.first, arc.last):
-                    support[k][word] = support[k].get(word, 0) + source.weight
-        total = _add(h.weight for h in sources)
-
-        def cost(arc: _Arc) -> float:
-            word, frames = _word(arc), bounds[arc.last] - bounds[arc.first]
-            mass = _add(support[k].get(word, 0) * (bounds[k + 1] - bounds[k]) for k in range(arc.first, arc.last))
-            return (frames - mass / total) / (1 + self.alpha * (frames - 1))
-
+        cost, base = (self._hyp if self.error == "hyp" else self._pairs)(sources, paths, bounds, n)
         paths.append([_Arc(k, k + 1, None) for k in range(n)])  # a path can change source across any stretch
         costs = [[cost(arc) for arc in path] for path in paths]
         best, step = [math.inf] * n + [0.0], [None] * n  # from each boundary to the end
@@ -71,7 +76,51 @@ class FrameROVER(Select):
             if step[k].token is not None:
                 tokens.append(step[k].token)
             k = step[k].last
-        return tuple(tokens), 0.0 - best[0], [0.0 - _add(values) for values in costs[:-1]]
+        return tuple(tokens), 0.0 - (best[0] + base), [0.0 - _add([base, *values]) for values in costs[:-1]]
+
+    def _hyp(self, sources, paths, bounds, n):
+        """The cost of an arc by Eq. 5, and the cost that every path has."""
+        support: list[dict[Hashable, float]] = [{} for _ in range(n)]  # between two boundaries: word -> summed weight
+        for source, path in zip(sources, paths):
+            for arc in path:
+                word = _word(arc)
+                for k in range(arc.first, arc.last):
+                    support[k][word] = support[k].get(word, 0) + source.weight
+        total = _add(h.weight for h in sources)
+
+        def cost(arc: _Arc) -> float:
+            word, frames = _word(arc), bounds[arc.last] - bounds[arc.first]
+            mass = _add(support[k].get(word, 0) * (bounds[k + 1] - bounds[k]) for k in range(arc.first, arc.last))
+            return (frames - mass / total) / (1 + self.alpha * (frames - 1))
+
+        return cost, 0.0
+
+    def _pairs(self, sources, paths, bounds, n):
+        """The same for Eq. 4.5 and Eq. 4.4 of the thesis, which read each arc of a source that overlaps the arc."""
+        covers = [[arc for arc in path for _ in range(arc.first, arc.last)] for path in paths]  # stretch -> arc
+        total = _add(h.weight for h in sources)
+
+        def cost(arc: _Arc) -> float:
+            word, frames, terms = _word(arc), bounds[arc.last] - bounds[arc.first], []
+            for source, cover in zip(sources, covers):
+                k = arc.first
+                while k < arc.last:
+                    other = cover[k]
+                    length = bounds[other.last] - bounds[other.first]
+                    same = 0
+                    if _word(other) == word:
+                        same = bounds[min(arc.last, other.last)] - bounds[max(arc.first, other.first)]
+                    if self.error == "path":
+                        terms.append(source.weight * same * (self.gamma / frames + (1 - self.gamma) / length))
+                    else:
+                        span = bounds[max(arc.last, other.last)] - bounds[min(arc.first, other.first)]
+                        terms.append(source.weight * (span - same) / min(frames, length))
+                    k = other.last
+            return self.gamma - _add(terms) / total if self.error == "path" else _add(terms) / total
+
+        if self.error == "arc":
+            return cost, 0.0
+        return cost, (1 - self.gamma) * _add(h.weight * len(path) for h, path in zip(sources, paths)) / total
 
     def _spans(self, sources: list[Hypothesis]) -> list[list[tuple[int, int, Token]]]:
         """For each source, `(first frame, end frame, token)` of its words: in order, without overlap, one frame or more."""
