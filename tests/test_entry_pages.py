@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from helpers import slug, slugs
 
 import pyrover
 
@@ -40,16 +41,6 @@ def api_rows():
         elif row := API_ROW.match(line):
             rows.append((module, row[1], row[2]))
     return rows
-
-
-def slug(heading):
-    """The anchor of a heading, as GitHub makes it."""
-    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
-
-
-def slugs(page):
-    text = re.sub(r"^```.*?^```", "", page.read_text(), flags=re.M | re.S)
-    return {slug(h) for h in re.findall(r"^#+ (.+)$", text, re.M)}
 
 
 def test_the_api_page_lists_each_public_name_once():

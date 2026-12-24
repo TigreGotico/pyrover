@@ -15,7 +15,7 @@ The error of one source alone and of the combination, on public data (only the l
 | :--- | :--- | ---: | ---: | :--- |
 | Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | [`ROVER`](domains/crowd.md#results) |
 | Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | [`LabelROVER`](algorithms/LabelROVER.md) |
-| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](algorithms/DOVER.md#result) |
+| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](algorithms/DOVER.md#run-on-ami) |
 | 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](benchmark.md) |
 
 A vote can also lose to the best source, when most sources share an error or some are weak. The linked pages give the data and the method, and the [benchmark](benchmark.md) compares the classes on six speech sets.

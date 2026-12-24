@@ -78,12 +78,12 @@ Later work changed each part of ROVER: how to align, how much a vote counts, and
 | Your situation | Idea | Start with |
 | :--- | :--- | :--- |
 | Your systems report a confidence for each word, and you have some correct answers to choose the settings | Confident votes count more | [`MaxConfidenceROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/MaxConfidenceROVER.md) |
-| Some sources are better than others, for example crowd workers | Learn an accuracy for each source with `fit`, from correct answers (`BayesROVER`) or without them (`OneCoinROVER`) | [`BayesROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/BayesROVER.md), [`OneCoinROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/OneCoinROVER.md) |
+| Some sources are better than others, for example crowd workers | Learn an accuracy for each source with `fit`, from correct answers (`BayesROVER`) or without them (`OneCoinROVER`). For crowd workers, pass `by="source"` | [`BayesROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/BayesROVER.md), [`OneCoinROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/OneCoinROVER.md) |
 | You have a language model | It chooses where the vote is tied | [`LMROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LMROVER.md) |
 | Each system gives several guesses | All guesses vote | [`NBestROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/NBestROVER.md), [`ConfusionNetworkCombination`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/ConfusionNetworkCombination.md) |
 | You know when each word was said | Align by time | [`TimeROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/TimeROVER.md) |
 | OCR text | Vote on characters | [`CharROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/CharROVER.md) |
-| Tags or labels, one for each token | Vote on labels, or learn which taggers to trust for which tag | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md), [`WPDVROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/WPDVROVER.md) |
+| Tags or labels, one for each token | Vote on labels, or learn from correct answers which taggers to trust for which tag | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md), [`WPDVROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/WPDVROVER.md) |
 | Translations | Put the phrases in the same order first | [`ConsensusMT`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/ConsensusMT.md) |
 | You want one whole answer, not a mix | Choose the source that the others support | [`MajoritySelect`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/MajoritySelect.md), [`MBRSelect`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/MBRSelect.md) |
 | Who spoke when (diarization) | Match the speaker names, then vote on time | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVERLap.md) |
@@ -98,7 +98,7 @@ Often. It helps most when the sources make different mistakes and none is much b
 | :--- | :--- | ---: | ---: | :--- |
 | Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/domains/crowd.md) |
 | Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md) |
-| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVERLap.md) |
+| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md#run-on-ami) |
 | 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) |
 
 Only the last row was fixed as a comparison before the first score. The other three are exploratory, and the crowd row has no interval. The docs give the data and the method.

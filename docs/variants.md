@@ -21,7 +21,7 @@ B   turn on a light
 C   turn the light
 ```
 
-You cannot compare them by position. The third word is "the" in A, "a" in B and "light" in C, because C lost a word.
+Each system, with its text, is a **source**. You cannot compare them by position. The third word is "the" in A, "a" in B and "light" in C, because C lost a word.
 
 **2. Align.** ROVER puts equal words under each other. Each column is a **slot**, and `*` marks a system that has no word there:
 
@@ -66,7 +66,7 @@ Each step has a weak point, and the variants come from there:
 
 ```mermaid
 flowchart LR
-    I["What is a source?<br>text, characters, tags,<br>N-best lists, intervals"] --> A["How are the sources aligned?<br>by words, spelling,<br>time or word order"]
+    I["What is a source?<br>text, characters, tags,<br>lists of guesses, time stretches"] --> A["How are the sources aligned?<br>by words, spelling,<br>time or word order"]
     A --> V["How much does a vote count?<br>equal, confidence,<br>learned accuracy"]
     V --> O["Who decides?<br>the count, a language model,<br>a classifier"]
 ```
@@ -81,11 +81,11 @@ Plain ROVER gives each source one equal vote.
 | :--- | :--- |
 | [`ROVER`](algorithms/ROVER.md) | Nothing: the method above. Start here |
 | [`WeightedROVER`](algorithms/WeightedROVER.md) | You give each source a weight |
-| [`MinRiskROVER`](algorithms/MinRiskROVER.md) | The word that is closest in spelling to all candidates wins |
+| [`MinRiskROVER`](algorithms/MinRiskROVER.md) | A word counts for more when the other candidates are spelled like it |
 | [`SCTKROVER`](algorithms/SCTKROVER.md) | The vote of the original NIST program, with its rules |
 | [`CrowdKitROVER`](algorithms/CrowdKitROVER.md) | The vote of the Crowd-Kit library |
 | [`SplitMergeROVER`](algorithms/SplitMergeROVER.md) | It also repairs words that a source split or joined, such as "ice cream" and "icecream" |
-| [`LVROVER`](algorithms/LVROVER.md) | For very many sources: it drops those with an unusual length and checks the words in a lexicon |
+| [`LVROVER`](algorithms/LVROVER.md) | For many sources: it keeps only those with the most common number of words, and prefers words from your word list |
 
 ## Another alignment
 
@@ -141,14 +141,14 @@ Equal votes waste a good source. These classes learn from many items, with `fit`
 
 ## Tags and other labels
 
-With one label for each word there is nothing to align, so the methods differ only in the vote.
+With one label for each word there is nothing to align, so the methods differ only in the vote. All except `LabelROVER` need correct answers: `fit` learns from them.
 
 | Class | What it changes |
 | :--- | :--- |
 | [`LabelROVER`](algorithms/LabelROVER.md) | Nothing: the label that most sources give |
 | [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) | Each source counts by its accuracy |
 | [`TagPrecisionROVER`](algorithms/TagPrecisionROVER.md) | Each source counts by its precision on that label |
-| [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) | Also by what the other sources tend to miss |
+| [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) | Each source counts by its precision on its own label, and adds to each other label by how often it misses that one |
 | [`TagPairROVER`](algorithms/TagPairROVER.md) | Pairs of sources vote. A label that no source gave can win |
 | [`WPDVROVER`](algorithms/WPDVROVER.md) | Every group of sources votes, not only pairs |
 | [`WPDVWordROVER`](algorithms/WPDVWordROVER.md) | Also the word itself |
@@ -157,7 +157,7 @@ With one label for each word there is nothing to align, so the methods differ on
 
 ## Characters
 
-OCR engines agree on most letters of a word that they all get wrong. A vote on characters can then build the right word.
+OCR engines can all get a word wrong, each in a different letter. A vote on characters can then build the right word.
 
 | Class | What it changes |
 | :--- | :--- |
@@ -169,16 +169,16 @@ OCR engines agree on most letters of a word that they all get wrong. A vote on c
 
 ## Translations
 
-Two good translations can have another word order, and a plain alignment then fails.
+Two good translations can have different word orders, and a plain alignment then fails.
 
 | Class | What it changes |
 | :--- | :--- |
 | [`ConsensusMT`](algorithms/ConsensusMT.md) | It moves the phrases into the order of one translation, then aligns and votes |
-| [`MultiSkeletonMT`](algorithms/MultiSkeletonMT.md) | It does so with each translation as the model, and keeps the best result |
+| [`MultiSkeletonMT`](algorithms/MultiSkeletonMT.md) | It does this once with the word order of each translation, and keeps the result closest to all of them |
 
 ## Choose one source and mix nothing
 
-A vote can build a sentence that nobody wrote. When you need a whole answer from one source, use a class whose name ends in `Select`, or one of the three embedding classes.
+A vote can build a sentence that nobody wrote. When you need a whole answer from one source, use one of these classes. Only `HybridSelect` can also give the result of a vote.
 
 | Class | Which source wins |
 | :--- | :--- |
@@ -190,7 +190,7 @@ A vote can build a sentence that nobody wrote. When you need a whole answer from
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | The answer with the most points, from a ranking of the sources |
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The text closest to the mean of all embeddings |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The text with the most similar embedding to the others |
-| [`RASA`](algorithms/RASA.md) | The same idea, with a learned reliability for each source |
+| [`RASA`](algorithms/RASA.md) | The text closest to a mean embedding in which reliable sources count more, learned with `fit` |
 | [`HybridSelect`](algorithms/HybridSelect.md) | The vote when the sources agree, else a whole source |
 | [`OracleSelect`](algorithms/OracleSelect.md) | Not for real use: the best source, found with the correct answer |
 

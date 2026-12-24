@@ -131,7 +131,7 @@ The first line is the output. Each other line is a source, each column is a posi
 
 - Words are compared as they are written. `Cat,` and `cat` differ, and so do two Unicode forms of one letter. Give all sources **and the reference** the same case, punctuation and [Unicode form](design.md#text-is-compared-as-given). No warning tells you when they differ.
 - An empty line is a source with no words, and it votes for no word. Two empty lines of three give an empty output line. In Python, [member gaps](gaps.md) can stop a silent source from voting.
-- Use three sources or more. With two sources of equal weight, each difference is a tie, and the first source wins it.
+- Use three sources or more. With two sources of equal weight and no confidences, each difference is a tie, and the first source wins it.
 - To pick a class for confidences, times or other input, see [choose a class](choose.md).
 
 A written reference against text with no capitals and no full stop gives a high WER, although each word is right:
