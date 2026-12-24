@@ -55,7 +55,7 @@ By hand, with `length_power=0` and the scores `[[ln 3, 0], [0, 0]]`: model 0 giv
 | `lengths` | | H integers of 0 or more, in the unit of the score, for example tokens. |
 | `length_power` | 1.0 | 0 keeps the sum of the log-likelihood. 1 gives the mean for each unit. 0 or more. |
 | `temperature` | 1.0 | Greater than 0. A lower value makes the posteriors sharper. |
-| `model_weights` | `None` (all 1.0) | M numbers greater than 0. |
+| `model_weights` | `None` (all 1.0) | A list of M numbers greater than 0. |
 | `pool` | `"mean"` | `"mean"` or `"product"`. |
 
 The result is a list of H numbers. Its sum is 1, within rounding and the floor below.

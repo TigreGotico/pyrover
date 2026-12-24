@@ -6,7 +6,7 @@ from pyrover import ROVER, Abstain
 from pyrover.io import read_alto, read_crowd, read_hocr
 from pyrover.lm import ArpaLM
 
-HINT = r"Path\(p\)\.read_text\(\)"
+HINT = r'Path\(p\)\.read_text\(encoding="utf-8"\)'
 
 
 @pytest.mark.parametrize("value", ["page.hocr", Path("page.hocr"), b"page.hocr"])

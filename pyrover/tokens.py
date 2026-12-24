@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable, Hashable, Iterable, Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
-from numbers import Integral, Real
+from numbers import Integral, Number, Real
 from typing import Any, ClassVar
 
 __all__ = ["Hypothesis", "Token"]
@@ -44,6 +44,16 @@ def _refuse_unordered(data, what: str) -> None:
     _refuse_mapping(data, what)
     if isinstance(data, (set, frozenset)):
         raise TypeError(f"{what} is a {type(data).__name__}, which has no order: pass a list")
+
+
+def _check_weight_list(weights, n: int, each: str = "source", name: str = "weights") -> None:
+    """`weights` is read by index: one number for each source. `name` is the argument of the caller."""
+    if type(weights) not in (list, tuple) and (  # the common cases, without the checks below
+        isinstance(weights, (str, bytes, Mapping, Number)) or not hasattr(type(weights), "__getitem__")
+    ):
+        raise TypeError(f"{name} takes a list with one number for each {each}, not a {type(weights).__name__}")
+    if len(weights) != n:
+        raise ValueError(f"{len(weights)} {name.replace('_', ' ')} for {n} {each}s")
 
 
 def _source_list(hyps, what: str = "sources", *, sets: bool = False) -> list:
