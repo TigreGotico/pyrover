@@ -7,29 +7,49 @@ verify: .venv/bin/python -m pytest tests/test_poa.py -q
 see: alignment-compared.md
 -->
 
-**Label: special case.** For sources that drop many words, `POAROVER` had fewer errors than `ROVER` in a simulation, but it was worse on two public speech sets (exploratory) ([alignment compared](../algorithms/alignment-compared.md#deletions)). [The three labels](../labels.md).
+**In short.** This class joins all outputs into one map that records which word follows which. Then it takes the route through the map that the most systems used. It can keep words that several outputs dropped, but on real speech recognisers it did not do better than plain `ROVER`.
 
-`POAROVER` aligns the sources to a partial order graph, and its output is a path through that graph. `ROVER` votes in each slot alone. `POAROVER` follows the links between neighbouring tokens, so it never joins two tokens that no source has side by side.
-
-**On real speech, `POAROVER` is worse than `ROVER` in two of six public sets, and it is not shown to be better in any of them. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** The word error rate is 0.5 points higher on MINDS-14 and 1.1 points higher on VoxPopuli. See [Alignment compared](alignment-compared.md#public-speech). Use `ROVER` for the outputs of speech recognisers.
-
-On simulated sources, `POAROVER` has a lower word error rate than `ROVER` when the sources drop many words, and a higher one on substitutions and on mixed errors. See [Alignment compared](alignment-compared.md).
-
-**Risk.** When the sources differ a lot from each other, one source with a long extra part can win against all the others. Do not use `POAROVER` for such sources, for example when one recogniser can add text that nobody said. `ROVER` gives `go home` here:
+## Example
 
 ```python
-from pyrover import POAROVER
+from pyrover import ROVER, POAROVER
 
-print(POAROVER()(["go home", "go hom", "go hone", "go houm", "go houme thanks for watching bye"]))
+texts = ["meet at", "we will meet noon", "will meet at noon"]
+print(ROVER()(texts))     # will meet noon
+print(POAROVER()(texts))  # we will meet at noon
 ```
 
-```text
-go houme thanks for watching bye
-```
+Each output dropped some words. `ROVER` asks at each place whether most outputs have a word there, so "at" is lost. `POAROVER` follows the links between neighbouring words and keeps it. It also keeps "we", which only one output wrote.
 
-Each source has another second word, so each link after `go` has the weight of one source. All these links tie, and the heavier path wins the tie. That is the longest path. The extra part loses when two or more sources of the same weight share the link that competes with it.
+## When to use it
+
+- Use it when your sources drop many words, and you can test it on your own data: it had fewer errors than `ROVER` on such sources in a simulation.
+- Do not use it for the outputs of speech recognisers (use [`ROVER`](ROVER.md)): it was worse on two of six public speech sets and not shown to be better on any.
+- **Do not use it when one source can add a long text that nobody said** (use [`ROVER`](ROVER.md)): that one source can win against all the others. [Limits](#limits) shows it.
+
+**Label: special case.** For sources that drop many words, `POAROVER` had fewer errors than `ROVER` in a simulation, but it was worse on two public speech sets (exploratory) ([alignment compared](../algorithms/alignment-compared.md#deletions)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `cost` | `None` | The alignment cost, `ZeroOne()` when `None`. Its `span` must be 1, because a node holds one token. |
+| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. |
+| `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `segment_bounds` | | As in [ROVER](ROVER.md). |
+
+- `order` and `aligner` raise `TypeError`, because `POAROVER` builds its own aligner.
+- `gaps` raises `TypeError`. [Member gaps](../gaps.md) take the [null](../concepts.md#glossary) vote of a silent source out of a [slot](../concepts.md#glossary). The path has no votes in slots, and its links can still skip that slot, so the rules of member gaps name no winner for it.
+- `ROVER(aligner=POAligner(cost, key))` gives the plain vote on the same network. It takes `gaps`.
+
+A cost sees a node as a `Slot` with only the sources that pass through the node. Thus the slot never holds a null, and `ZeroOne` always charges 1 for its deletion. A skip that an earlier source made is a link of the graph and costs nothing.
 
 ## The graph
+
+`POAROVER` aligns the sources to a partial order graph, and its output is a path through that graph. `ROVER` votes in each slot alone. `POAROVER` follows the links between neighbouring tokens, so it never joins two tokens that no source has side by side.
 
 Lee, Grasso and Sharlow (2002) describe the graph and the alignment. A node holds a token, and a link joins two tokens that are neighbours in a source. pyrover follows these steps:
 
@@ -78,32 +98,38 @@ a b c {'poa_choice'}
 
 In the second case, `y` has two votes and `b` has one. The links from `b` to `c` and from `y` to `c` have one source each, and the two paths weigh the same, so the first source decides.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `cost` | `None` | The alignment cost, `ZeroOne()` when `None`. Its `span` must be 1, because a node holds one token. |
-| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. |
-| `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `segment_bounds` | | As in [ROVER](ROVER.md). |
-
-- `order` and `aligner` raise `TypeError`, because `POAROVER` builds its own aligner.
-- `gaps` raises `TypeError`. [Member gaps](../gaps.md) take the null vote of a silent source out of a slot. The path has no votes in slots, and its links can still skip that slot, so the rules of member gaps name no winner for it.
-- `ROVER(aligner=POAligner(cost, key))` gives the plain vote on the same network. It takes `gaps`.
-
-A cost sees a node as a `Slot` with only the sources that pass through the node. Thus the slot never holds a null, and `ZeroOne` always charges 1 for its deletion. A skip that an earlier source made is a link of the graph and costs nothing.
-
 ## Differences from the paper
 
 - The paper uses local alignment, which does not charge the unaligned ends. pyrover aligns the whole source.
 - The paper maximises a score. pyrover minimises a cost.
 - Heaviest bundling can give several consensus sequences. `POAROVER` gives one.
-- The path of pyrover runs from the start to the end of the sources. The links from the start and into the end have weights like the others. An extra start or end of one source thus loses to other sources that share a link with a higher weight. It can win a tie, as in the example at the top.
+- The path of pyrover runs from the start to the end of the sources. The links from the start and into the end have weights like the others. An extra start or end of one source thus loses to other sources that share a link with a higher weight. It can win a tie, as in the example of [Limits](#limits).
+
+## Measurement
+
+**On real speech, `POAROVER` is worse than `ROVER` in two of six public sets, and it is not shown to be better in any of them. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** The word error rate is 0.5 points higher on MINDS-14 and 1.1 points higher on VoxPopuli. See [Alignment compared](alignment-compared.md#public-speech). Use `ROVER` for the outputs of speech recognisers.
+
+On simulated sources, `POAROVER` has a lower word error rate than `ROVER` when the sources drop many words, and a higher one on substitutions and on mixed errors. See [Alignment compared](alignment-compared.md).
 
 ## Limits
 
+**Risk.** When the sources differ a lot from each other, one source with a long extra part can win against all the others. Do not use `POAROVER` for such sources, for example when one recogniser can add text that nobody said. `ROVER` gives `go home` here:
+
+```python
+from pyrover import POAROVER
+
+print(POAROVER()(["go home", "go hom", "go hone", "go houm", "go houme thanks for watching bye"]))
+```
+
+```text
+go houme thanks for watching bye
+```
+
+Each source has another second word, so each link after `go` has the weight of one source. All these links tie, and the heavier path wins the tie. That is the longest path. The extra part loses when two or more sources of the same weight share the link that competes with it.
+
 - Each alignment is exact, but the graph depends on the source order. See the order sensitivity in [Alignment compared](alignment-compared.md).
 - The votes for one token can be split over several links, as in the second example. The path can then miss a token that has the most votes.
-- On a tie of links, the heavier path wins, and this is often the longest one. The tie can be between two sources, as `a c` and `a x c` give `a x c`, or between many sources that all differ, as in the example at the top.
+- On a tie of links, the heavier path wins, and this is often the longest one. The tie can be between two sources, as `a c` and `a x c` give `a x c`, or between many sources that all differ, as in the example of the long extra part above.
 - Time and memory grow with the number of tokens times the number of nodes. There is no anchor option. The table shows 5 sources with about 10 % errors on one core under Python 3.11. The memory is the peak of the whole process, and the interpreter alone is part of it.
 
 | Tokens | `ROVER` | `POAROVER` |

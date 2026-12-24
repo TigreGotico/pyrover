@@ -1,38 +1,32 @@
 # SystemWeightedConfidenceROVER
 
+**In short.** Some systems say how sure they are of each word, and some say it more truthfully than others. Here you give each system a number for how much to trust its sureness. It changes only the sureness, not the count of systems.
+
+## Example
+
+```python
+from pyrover import Hypothesis, Token, ROVER, SystemWeightedConfidenceROVER
+
+sources = [Hypothesis.of([Token("ship", conf=0.9)]), Hypothesis.of([Token("sheep", conf=0.6)]),
+           Hypothesis.of([Token("sheep", conf=0.1)])]
+print(ROVER().combine(sources).text)                                                        # sheep
+print(SystemWeightedConfidenceROVER([3, 2, 2], alpha=0.5, null_conf=0.5).combine(sources).text)  # ship
+```
+
+`conf` says how sure a system is, from 0 to 1. `ROVER` counts two systems for "sheep". This class trusts the sureness of the first system more, and that system is very sure of "ship".
+
+## When to use it
+
+- Use it when you know that some systems give better confidences than others, and you have data with correct answers to choose the weights.
+- Use it when one source is clearly the best: in a simulation with one good source, the weights lowered the error against equal weights.
+- Do not use it when your systems give no confidences (use [`WeightedROVER`](WeightedROVER.md)).
+- Do not use it when you cannot choose the weights on data (use [`MaxConfidenceROVER`](MaxConfidenceROVER.md)): with two noisy sources the two show no difference.
+
 **Label: special case.** In a simulation with one good source, the system weights lowered the error against unit weights at correlations 0.2 and 0.5, and the main comparison of that run, against `MaxConfidenceROVER` with two noisy sources, shows no difference ([measurement](../algorithms/SystemWeightedConfidenceROVER.md#measurement)). [The three labels](../labels.md).
 
-`SystemWeightedConfidenceROVER` is the weighted ROVER of Hoffmeister et al. 2006. Each system has one weight, and the weight multiplies the confidence scores of that system. The vote count is not weighted by it.
+## Details
 
-## Source
-
-Key `hoffmeister2006` in [sources](../sources.md). Page 537:
-
-> We modified the voting function by weighting the confidence scores provided by each system with additional system dependent weights λ1, . . . , λL:
-
-```
-score(w, i) = 1/L * sum over l = 1..L of [ alpha * delta(w, w_l,i) + (1 - alpha) * lambda_l * conf_l(w, i) ]     (Eq. 2)
-```
-
-> The δ is the Kronecker-δ, i denotes the position in the alignment and L is the number of systems. Majority vote and averaged confidence score are smoothly interpolated via α. Basic ROVER is derived by setting λ1 = · · · = λL = 1.
-
-The paper chooses the weights and the parameters of ROVER on development sets (p. 539).
-
-## Choices of pyrover
-
-The paper does not say these points:
-
-- `conf_l(w, i)` is 0 when system `l` does not have `w` in the slot. So a word that few systems have gets a small confidence term.
-- The null word is a word of the vote. A system with a null cell has `delta = 1` for it and the confidence `null_conf`, which its weight multiplies too.
-- The weights are not normalised. Only their size against 1 and against each other counts, and a larger scale gives the confidence term more effect. A weight is finite and 0 or greater. A score is not a probability, and it can be greater than 1.
-- A source weight of `ROVER` (`weights`) is not a system weight. A source with the source weight 2 counts as two equal systems: `L` is the sum of the source weights.
-- The confidence of a cell is the mean `conf` of its tokens.
-- `alpha` and `null_conf` have no default, because the paper gives no value for them.
-- Equal scores are decided by the tie chain `score`, `weight`, `order`.
-
-The paper says on page 537 that its experiments gave the best results when the systems are ordered by increasing word error rate. pyrover merges in the given order, so give the sources in that order to do the same.
-
-[`tune.select`](../tune.md) ranks the sources and gives them to the class in rank order, best first. So the `system_weights` of a `grid` belong to the ranks and not to the files. Their count must also be the only value of `ks`.
+The rest of this page is for readers who want the exact behaviour.
 
 ## Parameters
 
@@ -45,7 +39,27 @@ The paper says on page 537 that its experiments gave the best results when the s
 
 Other keyword arguments go to `ROVER`. The voter is `pyrover.voting.SystemWeightedConfidenceVoter`, with the same parameters.
 
-## Example
+## Algorithm
+
+`SystemWeightedConfidenceROVER` is the weighted ROVER of Hoffmeister et al. 2006. Each system has one weight, and the weight multiplies the confidence scores of that system. The vote count is not weighted by it.
+
+## Choices of pyrover
+
+The formula is Eq. 2, in [Source](#source). The paper does not say these points:
+
+- `conf_l(w, i)` is 0 when system `l` does not have `w` in the [slot](../concepts.md#glossary). So a word that few systems have gets a small confidence term.
+- The [null](../concepts.md#glossary) word is a word of the vote. A system with a null cell has `delta = 1` for it and the confidence `null_conf`, which its weight multiplies too.
+- The weights are not normalised. Only their size against 1 and against each other counts, and a larger scale gives the confidence term more effect. A weight is finite and 0 or greater. A score is not a probability, and it can be greater than 1.
+- A source weight of `ROVER` (`weights`) is not a system weight. A source with the source weight 2 counts as two equal systems: `L` is the sum of the source weights.
+- The confidence of a cell is the mean `conf` of its tokens.
+- `alpha` and `null_conf` have no default, because the paper gives no value for them.
+- Equal scores are decided by the tie chain `score`, `weight`, `order`.
+
+The paper says on page 537 that its experiments gave the best results when the systems are ordered by increasing word error rate. pyrover merges in the given order, so give the sources in that order to do the same.
+
+[`tune.select`](../tune.md) ranks the sources and gives them to the class in rank order, best first. So the `system_weights` of a `grid` belong to the ranks and not to the files. Their count must also be the only value of `ks`.
+
+## A longer example
 
 ```python
 from pyrover import Hypothesis, Token, MaxConfidenceROVER, SystemWeightedConfidenceROVER, WeightedROVER
@@ -119,6 +133,20 @@ A correction for the nine cells uses the errors of each seed: an exact two-sided
 ## Limits
 
 No public data set with confidences from several systems is part of these measurements. The paper reports word error rates on parliament speeches. On its evaluation sets, the weights lower the word error rate of ROVER with confidence scores by 0.1 to 0.4 points: from 12.0 % to 11.9 % (Table 3), from 11.2 % to 10.8 % with one external system (Table 4) and from 10.5 % to 10.4 % (Table 5), all on p. 540. pyrover does not reproduce these numbers.
+
+## Source
+
+Key `hoffmeister2006` in [sources](../sources.md). Page 537:
+
+> We modified the voting function by weighting the confidence scores provided by each system with additional system dependent weights λ1, . . . , λL:
+
+```
+score(w, i) = 1/L * sum over l = 1..L of [ alpha * delta(w, w_l,i) + (1 - alpha) * lambda_l * conf_l(w, i) ]     (Eq. 2)
+```
+
+> The δ is the Kronecker-δ, i denotes the position in the alignment and L is the number of systems. Majority vote and averaged confidence score are smoothly interpolated via α. Basic ROVER is derived by setting λ1 = · · · = λL = 1.
+
+The paper chooses the weights and the parameters of ROVER on development sets (p. 539).
 
 ---
 [← MaxConfidenceROVER](MaxConfidenceROVER.md) · [Home](../index.md) · [FrameROVER →](FrameROVER.md)

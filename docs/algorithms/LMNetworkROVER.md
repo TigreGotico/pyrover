@@ -1,18 +1,8 @@
 # LMNetworkROVER
 
-**Label: alternative.** Higher error: `LMNetworkROVER` had 18.9 points more errors than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
-
-`LMNetworkROVER` lets an n-gram model choose the word sequence from the whole network. The counts of the votes decide only when the scores of the model tie. It is the comparison method of section 5 of Schwenk and Gauvain (2000): "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily".
-
-The paper gives this method as a comparison, not as a recommendation. [LMROVER](LMROVER.md) is the method of the paper: the model chooses only among tied words.
-
-## Algorithm
-
-`ROVER` aligns the sources, scores the candidates of each slot and ranks them. Every candidate of a slot is an option. The path with the best LM score wins. Between paths with the same LM score, the rank of the vote decides. The LM score, the search, the flag `lm_choice`, the parameters and the model are those of [LMROVER](LMROVER.md#state-and-search).
+**In short.** A language model is a table of which words usually follow each other. In this class the table chooses among all the words that any system wrote, and the votes count only when the table cannot tell. It did much worse than plain `ROVER` in a measurement.
 
 ## Example
-
-Two of three sources have "do", so the vote and `LMROVER` keep it. The model finds "I want to go" more likely.
 
 ```python
 from pyrover import ArpaLM, LMNetworkROVER, LMROVER
@@ -30,7 +20,30 @@ I want do go
 I want to go
 ```
 
-By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 = -1.4. "I want do go" has -0.2 - 0.2 - 1.2 - 1.5 - 0.3 = -3.4.
+Two of three sources have "do", so the vote and `LMROVER` keep it. The model finds "I want to go" more likely.
+
+## When to use it
+
+- Use it when you want to repeat the comparison method of the paper.
+- **Do not use it to get a better text** (use [`LMROVER`](LMROVER.md) or [`ROVER`](ROVER.md)): on crowd transcripts it had 18.91 points more errors than `ROVER()`, because a word that one source has can win against a word that all other sources have.
+
+**Label: alternative.** Higher error: `LMNetworkROVER` had 18.9 points more errors than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Algorithm
+
+`LMNetworkROVER` lets an n-gram model choose the word sequence from the whole network. The counts of the votes decide only when the scores of the model tie. It is the comparison method of section 5 of Schwenk and Gauvain (2000): "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily".
+
+The paper gives this method as a comparison, not as a recommendation. [LMROVER](LMROVER.md) is the method of the paper: the model chooses only among tied words.
+
+`ROVER` aligns the sources, scores the candidates of each [slot](../concepts.md#glossary) and ranks them. Every candidate of a slot is an option. The path with the best LM score wins. Between paths with the same LM score, the rank of the vote decides. The LM score, the search, the flag `lm_choice`, the parameters and the model are those of [LMROVER](LMROVER.md#state-and-search).
+
+About the [example](#example). By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 = -1.4. "I want do go" has -0.2 - 0.2 - 1.2 - 1.5 - 0.3 = -3.4.
+
+## A longer example
 
 A model that does not list two words gives both the same score. The vote then decides. This model lists neither "cat" nor "dog".
 

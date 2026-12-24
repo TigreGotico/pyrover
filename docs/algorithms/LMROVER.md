@@ -1,10 +1,47 @@
 # LMROVER
 
+**In short.** A language model is a table of which words usually follow each other. This class votes as `ROVER` does, and only when two words get the same number of votes does it ask the table which one reads better.
+
+## Example
+
+```python
+from pyrover import ROVER, ArpaLM, LMROVER
+
+bigrams = {("<s>", "I"): -0.2, ("I", "want"): -0.2, ("want", "to"): -0.3, ("want", "do"): -1.2,
+           ("to", "go"): -0.4, ("do", "go"): -1.5, ("go", "</s>"): -0.3}
+lm = ArpaLM(bigrams, {}, 2)
+sources = ["I want do go", "I want to go"]
+print(ROVER()(sources))    # I want do go
+print(LMROVER(lm)(sources))  # I want to go
+```
+
+The two sources differ in one word, "do" against "to". `ROVER` takes the word of the first source. The small model here says that "want to go" is much more usual, so `LMROVER` takes "to". The numbers are base-10 logarithms of probabilities.
+
+## When to use it
+
+- Use it when you have a language model for your language, and your sources often end in a draw, as with two sources or an even number.
+- Do not use it when you have no language model (use [`ROVER`](ROVER.md)).
+- Do not use it when the model should also overrule the vote (use [`LMSearchROVER`](LMSearchROVER.md)).
+
 **Label: special case.** With a language model, `LMROVER` had lower error than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
-`LMROVER` is ROVER with a language model, after Schwenk and Gauvain (2000), section 4. The vote runs as in `ROVER`. Where words tie, an n-gram model chooses the word sequence that the model finds most likely.
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. A path raises `TypeError`: read the file with `ArpaLM.read(path)`. |
+| `null_penalty` | `0.0` | The amount that a chosen null subtracts from the path score. A finite number. |
+| `beam` | `None` | The number of states that the search keeps. `None` keeps all. An integer of at least 1. |
+
+`voter` is accepted: the LM works on any vote. The other keyword arguments go to `ROVER`. Any other value raises `ValueError`.
 
 ## Algorithm
+
+`LMROVER` is ROVER with a language model, after Schwenk and Gauvain (2000), section 4. The vote runs as in `ROVER`. Where words tie, an n-gram model chooses the word sequence that the model finds most likely.
 
 The paper: "first the outputs of all recognizers are aligned and the most likely word is selected at each branch of the word transition network. If several words are equally frequent, all of them are kept. Second the language model of the LIMSI broadcast news system is used to select the word sequence among all alternatives that minimizes the perplexity."
 
@@ -18,14 +55,14 @@ The paper counts the begin and end of the sentence: "(including begin and end of
 
 ## Steps in pyrover
 
-1. `ROVER` aligns the sources, scores the candidates of each slot and ranks them. The rank and the scores do not change.
+1. `ROVER` aligns the sources, scores the candidates of each [slot](../concepts.md#glossary) and ranks them. The rank and the scores do not change.
 2. `LMROVER` replaces only the choice of the winner. The options of a slot are the candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`.
 3. A search over the slots finds the best path of options (see "State and search"). The path gives the winner of each slot.
 4. A decision whose winner is not the first candidate of the vote has the flag `lm_choice`. `candidates` keeps the rank and the scores of the vote. `score` and `agreement` are those of the winner. `margin` is its score minus the score of the first candidate: 0 for a tied word, negative for a word that lost the vote. `tie` keeps its meaning: the vote had a tie. `Abstain` and the other policies remove `lm_choice` from a decision that they replace.
 
 A slot without a tie has one option, so the vote winner stays.
 
-The LM score of a path is the sum of the log10 probabilities of the chosen values, plus the log10 probability of the end marker after the last value, minus `null_penalty` for each null that the path chooses.
+The LM score of a path is the sum of the log10 probabilities of the chosen values, plus the log10 probability of the end marker after the last value, minus `null_penalty` for each [null](../concepts.md#glossary) that the path chooses.
 
 ## State and search
 
@@ -42,17 +79,9 @@ A state is the tuple of the last `lm.order - 1` output values. The start state i
 
 The null penalty is a value that the caller chooses. With a penalty of 0, a path that uses a null has fewer LM terms, so the model can prefer it. The paper uses a fixed penalty "to reduce the tendency to prefer short sentences".
 
-## Parameters
+## A longer example
 
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. A path raises `TypeError`: read the file with `ArpaLM.read(path)`. |
-| `null_penalty` | `0.0` | The amount that a chosen null subtracts from the path score. A finite number. |
-| `beam` | `None` | The number of states that the search keeps. `None` keeps all. An integer of at least 1. |
-
-`voter` is accepted: the LM works on any vote. The other keyword arguments go to `ROVER`. Any other value raises `ValueError`.
-
-## Example
+This example reads the model from text in the ARPA format.
 
 The two sources tie on the third word. The first source comes first, so `ROVER` takes its word.
 
