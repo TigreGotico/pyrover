@@ -1046,7 +1046,7 @@ def test_tune_group_file_with_crlf(tri, capsys):
 
 def test_tune_grid_value_that_fails_in_combine_is_one_line(tri, capsys):
     err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "gaps=3")
-    assert "class ROVER failed with the --grid values gaps=3" in err
+    assert "class ROVER refused the --grid values gaps=3: gaps takes a MemberGaps object" in err
 
 
 def test_tune_error_in_combine_without_a_grid_is_a_traceback(tri, monkeypatch):
@@ -1348,7 +1348,7 @@ def test_a_parameter_changes_the_vote(abc, capsys):
     (["order=given", "order=centroid"], "--param order is given twice"),
     (["nosuch=1"], "class ROVER has no parameter nosuch"),
     (["order=best"], "unknown order 'best'"),
-    (["gaps=3"], "class ROVER failed with the --param values gaps=3"),
+    (["gaps=3"], "class ROVER refused the --param values gaps=3: gaps takes a MemberGaps object"),
 ])
 @pytest.mark.parametrize("command", [["combine"], ["inspect", "--item", "1"]])
 def test_bad_parameters_are_one_line(abc, capsys, command, params, message):
@@ -1360,7 +1360,7 @@ def test_bad_parameters_are_one_line(abc, capsys, command, params, message):
     (["--param", "detokenizer=x"], "detokenizer of class ROVER needs a Python object, which --param and --grid cannot give"),
     (["--param", "aligner=x"], "aligner of class ROVER needs a Python object, which --param and --grid cannot give"),
     (["--class", "StarROVER", "--param", "cost=x"], "cost of class StarROVER needs a Python object, which --param and --grid cannot give"),
-    (["--param", "voter=3"], "class ROVER failed with the --param values voter=3: 'int' object has no attribute"),
+    (["--param", "voter=3"], "class ROVER refused the --param values voter=3: voter takes a Voter object"),
 ])
 def test_a_parameter_of_the_wrong_type_is_one_line(abc, capsys, args, message):
     assert message in error_line(*run(capsys, "combine", abc / "a.txt", abc / "b.txt", *args))

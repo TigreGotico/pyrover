@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib
 import pkgutil
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -114,3 +115,13 @@ def close(a, b) -> bool:
     if isinstance(a, (list, tuple)):
         return isinstance(b, (list, tuple)) and len(a) == len(b) and all(map(close, a, b))
     return a == pytest.approx(b, rel=1e-12, abs=1e-12) if isinstance(a, float) else a == b
+
+
+def slug(heading):
+    """The anchor of a heading, as GitHub makes it."""
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def slugs(page):
+    text = re.sub(r"^```.*?^```", "", page.read_text(), flags=re.M | re.S)
+    return {slug(h) for h in re.findall(r"^#+ (.+)$", text, re.M)}

@@ -604,7 +604,7 @@ class _HocrParser(HTMLParser):
         return pages
 
 
-_TEXT_OF_FILE = "the text of the file, not its path, for example Path(p).read_text()"
+_TEXT_OF_FILE = 'the text of the file, not its path, for example Path(p).read_text(encoding="utf-8")'
 
 
 def read_crowd(
@@ -685,8 +685,9 @@ def read_alto(text: str, unit: str = "line", hyphen: str = "keep") -> list[Hypot
     try:
         root = ET.fromstring(text)
     except ET.ParseError as error:
-        # a path fails at the first character
-        hint = f"; give {_TEXT_OF_FILE}" if error.position == (1, 0) else ""
+        # a path has no "<" (`C:\...` fails after the first character); other text fails at the first one
+        no_tag = ("<" if isinstance(text, str) else b"<") not in text
+        hint = f"; give {_TEXT_OF_FILE}" if no_tag or error.position == (1, 0) else ""
         raise ValueError(f"invalid ALTO XML: {error}{hint}") from None
     namespace, _, local = root.tag[1:].rpartition("}") if root.tag.startswith("{") else ("", "", root.tag)
     if local != "alto" or (namespace and namespace not in _ALTO_NAMESPACES):
