@@ -17,7 +17,8 @@ With one vote for each word, the first source wins. With `order="canonical"`, py
 ## Common tasks
 
 - I want to choose an order -> [Orders](#orders)
-- I want to know how a tie is decided -> [Ties](#ties)
+- I want to know how a tie of the vote is decided -> [Ties](#ties)
+- I want equal words to share a slot when two alignments cost the same -> [Ties of the alignment](#ties-of-the-alignment)
 - I want to get the same output for every order -> [Example](#example)
 - I want to know how much time an order takes -> [Cost](#cost)
 
@@ -53,7 +54,7 @@ The sources are noisy copies of one reference (10 % disagreement) from the `benc
 
 ## Ties of the alignment
 
-An exact cost tie in the alignment can decide the output. With `ZeroOne`, a pair of two different words costs 1, and so does a skipped word on either side. So two pairs of different words cost the same as a deletion and an insertion. The default rule reads the alignment from the end, and takes the pair first, then the deletion, then the insertion. The SCTK `rover` also takes the pair at an equal cost (`src/sclite/net_dp.c`, line 256, key `sctk_net_dp` in [sources](sources.md)). A fixed merge order makes the output the same for every caller order, but it does not make the tie go the way that you want.
+Before the vote, pyrover puts the sources side by side. Two ways to do this can have the same cost, and the choice between them can decide the output. With `ZeroOne`, a pair of two different words costs 1, and so does a skipped word on either side. So two pairs of different words cost the same as a deletion and an insertion. The default rule reads the alignment from the end, and takes the pair first, then the deletion, then the insertion. The SCTK `rover` also takes the pair at an equal cost (`src/sclite/net_dp.c`, line 256, key `sctk_net_dp` in [sources](sources.md)). A fixed merge order makes the output the same for every caller order, but it does not make the tie go the way that you want.
 
 ### A tie that an equal word can decide
 
