@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pyrover.align import ProgressiveAligner
+from pyrover.align import PREFER, ProgressiveAligner
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
 from pyrover.voting import FrequencyVoter, MinRiskVoter, Voter
@@ -21,6 +21,7 @@ class CrowdKitROVER(ROVER):
         cost=None,
         voter: Voter | None = None,
         key=None,
+        prefer=PREFER,
         **rover_kwargs,
     ):
         _refuse(self, rover_kwargs, "aligner", why="takes no {}: its aligner is part of the cited method")
@@ -35,7 +36,7 @@ class CrowdKitROVER(ROVER):
             voter = FrequencyVoter(null_penalty, tie_break=("score", "length", "text_desc"))
         super().__init__(
             voter=voter,
-            aligner=ProgressiveAligner(cost=cost, order=order, key=key, boundary="unit"),
+            aligner=ProgressiveAligner(cost=cost, order=order, prefer=prefer, key=key, boundary="unit"),
             weights=weights,
             **rover_kwargs,
         )

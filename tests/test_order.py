@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, AvgConfidenceROVER, Hypothesis, ProgressiveAligner, SplitMergeROVER, Token
+from pyrover import ROVER, AvgConfidenceROVER, Hypothesis, IterativeROVER, ProgressiveAligner, SplitMergeROVER, Token
 from pyrover.align import _centroid_sums
 from pyrover.crowdkit import CrowdKitROVER
 from pyrover.sim import Channel, simulate
@@ -164,11 +164,11 @@ def permutations_of(count):
     return perms
 
 
-def member_outputs(row, order):
+def member_outputs(row, order, make=None):
     members = json.loads(row["members"])
     # mo-06 holds a split and a merged form of one word: it needs the split/merge vote.
     engine = SplitMergeROVER if row["id"] == "mo-06" else CrowdKitROVER
-    rover = engine(mbr=0.5, null_penalty=0.8, order=order)
+    rover = make(order) if make else engine(mbr=0.5, null_penalty=0.8, order=order)
     outputs = set()
     for perm in permutations_of(len(members)):
         hyps = [Hypothesis.of(members[i]["text"], source=members[i]["system"], weight=members[i]["weight"])
@@ -183,36 +183,41 @@ def test_member_order_invariant(row, order):
     assert len(member_outputs(row, order)) == 1
 
 
-# Rows whose output is the same in every member order but not the wanted output. The cause is in the
-# alignment, not in the order: the merge order that content gives is fixed, and the alignment that follows
-# resolves a cost tie in a way that differs from the wanted one.
-WANTED_DIFFERS = {
-    ("mo-01", "canonical"): (
-        "canonical merges 'pane caldo', 'latte', 'pane'. 'latte' ties between the slot of 'pane' and the "
-        "slot of 'caldo' (one substitution and one deletion either way) and lands under 'caldo', so "
-        "the slot of 'caldo' has three candidates of weight 1 (caldo, latte, null) and the null does not reach 2 (issue #6)"
-    ),
-    ("mo-02", "canonical"): (
-        "'bella destra' against 'destra lunga' costs 2 as two substitutions or as a deletion and an "
-        "insertion; ZeroOne cannot separate them, and the substitution alignment keeps 'bella' (issue #6)"
-    ),
-    ("mo-02", "centroid"): "same tie as canonical: the merge order is the same (0, 1, 2) (issue #6)",
+# Rows where an exact cost tie in the alignment decides the output, so it is not the wanted one (docs/order.md,
+# "Ties of the alignment"). The outputs come from the default rule: a pair before a deletion before an insertion.
+TIED = {
+    # Merge order "pane caldo", "latte", "pane". "latte" under "pane" or under "caldo" costs 2 either way, and
+    # the pair at the end wins. The slot of "caldo" then holds caldo, latte and the null, with weight 1 each.
+    ("mo-01", "canonical"): "pane caldo",
+    # Merge order 0, 1, 2. "bella destra" against "destra lunga" costs 2 as two pairs or as a deletion and an
+    # insertion. The pairs win, so "destra" of source 1 does not vote with "destra" of source 0.
+    ("mo-02", "canonical"): "strada bella destra",
+    ("mo-02", "centroid"): "strada bella destra",
 }
 
 
-def wanted_params():
-    params = []
-    for row in member_order_rows():
-        for order in ("canonical", "centroid"):
-            reason = WANTED_DIFFERS.get((row["id"], order))
-            marks = [pytest.mark.xfail(strict=True, reason=reason)] if reason else []
-            params.append(pytest.param(row, order, marks=marks, id=f"{row['id']}-{order}"))
-    return params
+@pytest.mark.parametrize("order", ["canonical", "centroid"])
+@pytest.mark.parametrize("row", member_order_rows(), ids=lambda r: r["id"])
+def test_member_order_output(row, order):
+    assert member_outputs(row, order) == {TIED.get((row["id"], order), row["wanted_output"])}
 
 
-@pytest.mark.parametrize("row, order", wanted_params())
-def test_member_order_wanted_output(row, order):
-    assert member_outputs(row, order) == {row["wanted_output"]}
+def most_equal(order):
+    return CrowdKitROVER(mbr=0.5, null_penalty=0.8, order=order, prefer="most_equal")
+
+
+@pytest.mark.parametrize("order", ["canonical", "centroid"])
+def test_the_rule_most_equal_gives_the_wanted_output_of_mo_02(order):
+    row = next(r for r in member_order_rows() if r["id"] == "mo-02")
+    assert member_outputs(row, order, most_equal) == {row["wanted_output"]}
+
+
+def test_a_realignment_gives_the_wanted_output_of_mo_01_and_most_equal_does_not():
+    # No word of "latte" is in the network, so both alignments have 0 equal pairs. The third source decides:
+    # against it, "latte" under "pane" costs 1 and "latte" under "caldo" costs 2.
+    row = next(r for r in member_order_rows() if r["id"] == "mo-01")
+    assert member_outputs(row, "canonical", most_equal) == {"pane caldo"}
+    assert member_outputs(row, "canonical", lambda order: IterativeROVER(order=order)) == {row["wanted_output"]}
 
 
 def outputs_over_permutations(rover, hyps):
