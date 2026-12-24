@@ -181,4 +181,4 @@ The **anchor** of `Abstain` and `Protect` is one source that the policy can foll
 A vote removes an error when most of the sources do not make it. In the example the three errors are in three different slots, so the vote removes all of them. When most sources make the same error, the error wins. See [shared errors](shared-errors.md) and [diagnostics](diagnostics.md).
 
 ---
-[← Quickstart](quickstart.md) · [Home](index.md) · [Choose a class →](choose.md)
+[← Quickstart](quickstart.md) · [Home](index.md) · [The ROVER family →](variants.md)
