@@ -219,5 +219,5 @@ class POAROVER(ROVER):
         super().__init__(aligner=POAligner(cost, key), **kwargs)
 
     def _choose(self, ranked_by_slot, network):
-        # A dict finds a key that is not equal to itself, such as NaN.
-        return [{c.key: c for c in ranked}[key] for ranked, key in zip(ranked_by_slot, _heaviest_links(network))]
+        # A dict finds a key that is not equal to itself, such as NaN. A voter can remove the key of the path.
+        return [{c.key: c for c in ranked}.get(key, ranked[0]) for ranked, key in zip(ranked_by_slot, _heaviest_links(network))]

@@ -367,3 +367,10 @@ def test_an_extreme_smoothing_does_not_crash(smoothing):
 
 def test_the_sources_can_be_an_iterator():
     assert case2()(iter(["a", "a", "b"])) == "b"
+
+
+@pytest.mark.parametrize("sources", [["a"], "a"])
+def test_weights_are_refused_before_the_number_and_the_type_of_the_sources(sources):
+    fitted = NaiveBayesROVER().fit([["a", "b"]], ["a"])
+    with pytest.raises(TypeError, match="^NaiveBayesROVER takes no weights$"):
+        fitted.combine(sources, weights=[1.0])

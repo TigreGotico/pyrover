@@ -4,7 +4,6 @@ import math
 from collections.abc import Sequence
 
 from pyrover.network import Network
-from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _is_number, _source_list
 from pyrover.voting import FrequencyVoter
@@ -65,11 +64,6 @@ class NBestROVER(ROVER):
         network = self.aligner.build(self.prepare(kept))
         network.dropped = dropped
         return network
-
-    def _decide(self, network: Network) -> Result:
-        result = super()._decide(network)
-        result.dropped = network.dropped
-        return result
 
     def _split(self, nbest_lists, weights) -> tuple[list[Hypothesis], tuple[Hypothesis, ...]]:
         """The sources with weight mu_i * P_i(h) > 0, and the hypotheses with weight 0.0 (they keep mu_i)."""

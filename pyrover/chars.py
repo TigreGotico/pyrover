@@ -142,7 +142,7 @@ class TwoLevelROVER(ROVER):
         result = super()._decide(network)
         total = total_weight(network)
         for d in result.decisions:
-            if self._is_contested(d):
+            if self._is_contested(d) and any(c.sources for c in d.candidates):
                 self._char_vote(d, network, total)
         return result
 

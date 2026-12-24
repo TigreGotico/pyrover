@@ -10,10 +10,11 @@ import pytest
 from pyrover.splitmerge import SplitMergeCost
 from pyrover.costs import Cost
 from pyrover import (
-    Abstain, CharCost, Hypothesis, MemberGaps, POAligner, POAROVER, Protect, ROVER, TimeCost, Token, ZeroOne,
+    Abstain, CharCost, Hypothesis, MemberGaps, POAligner, POAROVER, Protect, ROVER, TagPairROVER, TimeCost, Token, ZeroOne,
 )
 from pyrover.network import Network
 from pyrover.poa import _Graph
+from pyrover.stacked import StackedVoter
 
 
 def network(*sources, **kwargs) -> Network:
@@ -319,3 +320,10 @@ def test_the_path_follows_a_changed_network():
 
 def test_the_path_of_a_network_of_another_aligner():
     assert POAROVER().vote(ROVER().align(["a c", "a c", "a x y c"])).text == "a c"
+
+
+def test_a_slot_takes_the_vote_winner_when_the_voter_removed_the_word_of_the_path():
+    # the tags A and B always have the reference C, so C is the only candidate of slot 0; both sources give X in slot 1
+    fitted = TagPairROVER().fit([[["A", "X"], ["B", "X"]]], [["C", "X"]])
+    result = POAROVER(voter=StackedVoter(fitted)).combine([["A", "X"], ["B", "X"]])
+    assert [(d.key, d.flags) for d in result.decisions] == [("C", {"unproposed"}), ("X", set())]

@@ -27,8 +27,7 @@ class StackedVoter(Voter):
     """Scores every tag that the model of the rover gives a positive score, not only the tags that a source proposed.
     `cases[j]` holds the features of token j. Without `cases`, the voter reads them from the tags of the network.
 
-    A tag that no source proposed is a candidate with weight 0.0. It gets the first source of the network as a
-    placeholder, so that `rank` can run; `StackedROVER._choose` clears it."""
+    A tag that no source proposed is a candidate with weight 0.0 and no source."""
 
     def __init__(self, rover: StackedROVER, cases: Sequence[tuple] | None = None):
         super().__init__()
@@ -49,7 +48,7 @@ class StackedVoter(Voter):
             c.score = distribution.pop(c.key, 0.0)
             if c.score > 0:
                 scored.append(c)
-        scored.extend(Candidate(tag, 0.0, (net.order[0],), score) for tag, score in distribution.items())
+        scored.extend(Candidate(tag, 0.0, (), score) for tag, score in distribution.items())
         candidates[:] = scored
 
 
@@ -110,18 +109,8 @@ class StackedROVER(PositionalROVER):
             return -c.score, best, -self._frequency[c.key], str(c.key), type(c.key).__name__, repr(c.key)
 
         for ranked in ranked_by_slot:
-            for c in ranked:
-                if c.weight == 0.0:
-                    c.sources = ()
             ranked.sort(key=chain)
         return [ranked[0] for ranked in ranked_by_slot]
-
-    def _decide(self, network):
-        result = super()._decide(network)
-        for d in result.decisions:
-            if d.candidates[0].weight == 0.0:
-                d.flags.add("unproposed")
-        return result
 
 
 def _tags(network: Network) -> list[list]:

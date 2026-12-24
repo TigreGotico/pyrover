@@ -4,7 +4,7 @@ import io
 import math
 import re
 import sys
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Protocol
 
 from pyrover.io import _read_text
@@ -116,10 +116,17 @@ def _float(text: str, number: int) -> float:
     return value
 
 
+def _lm_score(lp: float, candidate: Candidate | None) -> float:
+    """The path score is the LM score alone."""
+    return lp
+
+
 class LMROVER(ROVER):
     """ROVER that breaks the ties of the vote with an n-gram model (Schwenk and Gauvain 2000, section 4).
 
     The words that tie in the vote of a slot are its options. The path with the best LM score wins."""
+
+    choice_flag = "lm_choice"
 
     def __init__(self, lm: LM, *, null_penalty: float = 0.0, beam: int | None = None, **rover_kwargs):
         if not _is_number(null_penalty):
@@ -132,7 +139,11 @@ class LMROVER(ROVER):
         self.beam = beam
 
     def _choose(self, ranked_by_slot, network) -> list[Candidate]:
-        options = [self._options(ranked) for ranked in ranked_by_slot]
+        return self._path([[c for c in ranked if c.score == ranked[0].score] for ranked in ranked_by_slot], _lm_score)
+
+    def _path(self, options: list[list[Candidate]], score_of: Callable) -> list[Candidate]:
+        """The option of each slot on the best path. `score_of(lp, candidate)` is what a candidate with the LM score `lp`
+        adds to the score of a path; the end of the sentence has the candidate None."""
         start = (self.lm.bos,)[: self.lm.order - 1]
         live: dict[tuple, float] = {start: 0.0}
         layers: list[dict[tuple, tuple]] = []  # state -> (score, previous state, candidate)
@@ -142,7 +153,7 @@ class LMROVER(ROVER):
             layer: dict[tuple, tuple] = {}
             for state, base in live.items():
                 for candidate in slot:
-                    new_state, step = self._advance(state, candidate, not fixed)
+                    new_state, step = self._advance(state, candidate, None if fixed else score_of)
                     score = base + step
                     if new_state not in layer or score > layer[new_state][0]:
                         layer[new_state] = (score, state, candidate)
@@ -151,7 +162,7 @@ class LMROVER(ROVER):
                 layer = {s: v for s, v in layer.items() if s in kept}
             layers.append(layer)
             live = {s: v[0] for s, v in layer.items()}
-        state = self._best_final(live)
+        state = self._best_final(live, score_of)
         wins = []
         for layer in reversed(layers):
             _, previous, candidate = layer[state]
@@ -159,40 +170,29 @@ class LMROVER(ROVER):
             state = previous
         return wins[::-1]
 
-    def _options(self, ranked: list[Candidate]) -> list[Candidate]:
-        return [c for c in ranked if c.score == ranked[0].score]
-
-    def _advance(self, state: tuple, candidate: Candidate, scored: bool) -> tuple[tuple, float]:
+    def _advance(self, state: tuple, candidate: Candidate, score_of: Callable | None) -> tuple[tuple, float]:
         """The state after the candidate and the score that it adds."""
         key = candidate.key
         values = () if key is None else key if isinstance(key, tuple) else (key,)
-        if not scored:
+        if score_of is None:
             return self._extend(state, values), 0.0
         lp = -self.null_penalty if key is None else 0.0
         for value in values:
             lp += self.lm.logprob(state, value)
             state = self._extend(state, (value,))
-        return state, self._step_score(lp, candidate)
-
-    def _step_score(self, lp: float, candidate: Candidate) -> float:
-        """The path score of a candidate with the LM score `lp`."""
-        return lp
-
-    def _end_score(self, lp: float) -> float:
-        """The path score of the end of the sentence with the LM score `lp`."""
-        return lp
+        return state, score_of(lp, candidate)
 
     def _extend(self, state: tuple, values: tuple) -> tuple:
         for value in values:
             state = (*state, value)[max(0, len(state) + 2 - self.lm.order):]
         return state
 
-    def _best_final(self, live: dict[tuple, float]) -> tuple:
+    def _best_final(self, live: dict[tuple, float], score_of: Callable) -> tuple:
         if len(live) == 1:
             return next(iter(live))
         best, best_score = None, -math.inf
         for state, score in live.items():
-            total = score + self._end_score(self.lm.logprob(state, self.lm.eos))
+            total = score + score_of(self.lm.logprob(state, self.lm.eos), None)
             if best is None or total > best_score:
                 best, best_score = state, total
         return best
@@ -202,8 +202,8 @@ class LMNetworkROVER(LMROVER):
     """The n-gram model on the whole network: every word of every slot is an option. The vote counts decide only
     between paths with the same LM score. This is the comparison method of section 5 of Schwenk and Gauvain 2000."""
 
-    def _options(self, ranked: list[Candidate]) -> list[Candidate]:
-        return ranked
+    def _choose(self, ranked_by_slot, network) -> list[Candidate]:
+        return self._path(ranked_by_slot, _lm_score)
 
 
 class LMSearchROVER(LMNetworkROVER):
@@ -220,10 +220,7 @@ class LMSearchROVER(LMNetworkROVER):
         # below the normal floats a score keeps the order of the candidates, not their ratios
         if any(c.score < sys.float_info.min for ranked in ranked_by_slot for c in ranked):
             raise ValueError("LMSearchROVER needs a vote score above 0 for every candidate")
-        return super()._choose(ranked_by_slot, network)
+        return self._path(ranked_by_slot, self._score)
 
-    def _step_score(self, lp: float, candidate: Candidate) -> float:
-        return self.lm_weight * lp + math.log10(candidate.score)
-
-    def _end_score(self, lp: float) -> float:
-        return self.lm_weight * lp
+    def _score(self, lp: float, candidate: Candidate | None) -> float:
+        return self.lm_weight * lp + (math.log10(candidate.score) if candidate else 0.0)

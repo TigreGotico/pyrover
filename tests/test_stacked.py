@@ -16,9 +16,11 @@ import pytest
 import pyrover
 from helpers import bench, close, slow
 from pyrover import (
-    ROVER, Abstain, Blend, MemberGaps, MemoryBasedROVER, PositionalAligner, ProgressiveAligner, Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
+    ROVER, Abstain, ArpaLM, Blend, LMNetworkROVER, MemberGaps, MemoryBasedROVER, PositionalAligner, ProgressiveAligner,
+    Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
     paired_bootstrap,
 )
+from pyrover.dawid_skene import DawidSkeneVoter
 from pyrover.diagnostics import contested
 from pyrover.stacked import StackedVoter
 
@@ -606,6 +608,10 @@ def test_the_normalizer_applies_in_fit_and_in_vote(cls):
 
 # ---------------------------------------------------------------- the public voter in a ROVER
 
+FAVOUR_C = ArpaLM({("A",): -2.0, ("B",): -3.0, ("C",): -1.0, ("<s>",): -99.0, ("</s>",): -1.0}, {}, 1)
+# true key -> answer -> rate: the two sources give A or B for a true C, and mostly the third key for the others
+CONFUSED = ({"A": {"A": 0.1, "B": 0.9}, "B": {"A": 0.1, "B": 0.9}, "C": {"A": 0.8, "B": 0.2}},
+            {"A": {"A": 0.9, "B": 0.1}, "B": {"A": 0.9, "B": 0.1}, "C": {"A": 0.2, "B": 0.8}})
 
 @pytest.mark.parametrize("aligner", [PositionalAligner, ProgressiveAligner])
 @pytest.mark.parametrize("cls, want", [
@@ -617,8 +623,23 @@ def test_the_normalizer_applies_in_fit_and_in_vote(cls):
 def test_the_voter_in_a_rover_gives_the_scores_by_hand(cls, want, aligner):
     fitted = cls(**kw_for(cls)).fit([["a a b b", "x y y x"]], ["P P Q R"])
     result = ROVER(voter=StackedVoter(fitted), aligner=aligner()).combine(["a a b", "x y x"])
-    assert result.text == "a a b"  # a plain ROVER writes the tokens of a source
+    # no source wrote the tag with the highest score of each token: P, P and R
+    assert result.text == "P P R" and [d.flags for d in result.decisions] == [{"unproposed"}] * 3
     assert [scores(result, j) for j in range(3)] == [pytest.approx(w, abs=1e-12) for w in want]
+
+
+@pytest.mark.parametrize("make, voter", [
+    # every training token has the tags A and B and the reference C, so C has the probability 1
+    (ROVER, lambda: StackedVoter(TagPairROVER().fit([[["A"], ["B"]]] * 2, [["C"]] * 2))),
+    # Eq. 2.5 with equal marginals: A .1 * .1, B .1 * .1, C .8 * .8 for the answers A and B
+    (ROVER, lambda: DawidSkeneVoter({"A": 1 / 3, "B": 1 / 3, "C": 1 / 3}, CONFUSED)),
+    # with .6, .399 and .001 the vote ranks A first (.006 against .00399 and .00064), and the LM takes C
+    (lambda voter: LMNetworkROVER(FAVOUR_C, voter=voter), lambda: DawidSkeneVoter({"A": 0.6, "B": 0.399, "C": 0.001}, CONFUSED)),
+])
+def test_a_winner_that_no_source_proposed_writes_its_key(make, voter):
+    d = make(voter=voter()).combine([[Token("A", 1.0, 2.0)], ["B"]]).decisions[0]
+    assert (d.key, d.tokens, d.agreement) == ("C", (Token("C", 1.0, 2.0),), 0.0)
+    assert d.flags >= {"unproposed", "time_borrowed"} and d.time_source == 0
 
 
 @pytest.mark.parametrize("cls", CLASSES)

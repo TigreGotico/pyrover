@@ -405,6 +405,7 @@ def check_result(result, spec):
     check_record(result)
 
 
+# The flags that the built-in classes set. `class_choice` is absent: only a class of a caller sets it.
 FLAGS = {"tie", "abstained", "kept_anchor", "time_borrowed", "time_interpolated", "split_merge",
          "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "approximate", "member_gap", "single_support",
          "oracle", "unproposed", "vote_shares", "char_vote", "arbitrated", "critical_disagreement", "critical_override", "scorer_blocked", "scorer_tiebreak", "scorer_override"}
@@ -414,7 +415,7 @@ def check_record(result):
     """I9: flag names, agreement, `to_dict` and `chunks` keep the data of the result."""
     for d in result.decisions:
         if d.flags - FLAGS:
-            raise Violation("I9 flags", f"decision {d.index} has flags {sorted(d.flags - FLAGS)} that no page lists")
+            raise Violation("I9 flags", f"decision {d.index} has flags {sorted(d.flags - FLAGS)} that no built-in class sets")
         floor = 0 if "unproposed" in d.flags else 1e-300  # no source proposes an unproposed winner
         if not floor <= d.agreement <= 1 + 1e-9:
             raise Violation("I9 agreement", f"decision {d.index} has agreement {d.agreement!r}")

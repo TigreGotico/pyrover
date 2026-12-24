@@ -51,7 +51,7 @@ The anchor keeps its own words. Under `SplitMergeROVER`, a token that the join m
 
 A slot where the anchor is silent (a member gap, see [Member gaps](gaps.md)) keeps the vote. So does every slot when the anchor is a source that `LVROVER` dropped. The decision does not change and gets no flag, because the anchor did not vote there.
 
-The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `lm_choice`, `classifier_choice`, `poa_choice`, `unproposed` and `char_vote` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
+The flags `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `unproposed` and `char_vote` of the vote do not stay on a changed decision. They describe tokens that the policy replaced.
 
 With `outcome="keep_anchor"`, `Abstain` puts the words of the anchor in each contested slot. The anchor here is the second source, which has the index 1. It has "a" in slot 2 and nothing in slot 4:
 

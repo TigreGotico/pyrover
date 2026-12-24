@@ -213,7 +213,21 @@ class _Items:
 
 
 class _Fitted(_Items):
-    """The counting of a fit class: the slots of the sources aligned with a reference."""
+    """A class whose `fit` builds the voter: it takes no weights, and it does not vote before the fit. The methods count
+    the slots of the sources aligned with a reference."""
+
+    _no_weights = "takes no weights"
+    _unfitted = "call fit() first"
+
+    def align(self, hyps, weights=None):
+        if weights is not None:
+            raise TypeError(f"{type(self).__name__} {self._no_weights}")
+        return super().align(hyps)
+
+    def vote(self, network):
+        if self.voter is None:
+            raise ValueError(self._unfitted)
+        return super().vote(network)
 
     def _scored(self, references, items):
         """For each slot of each item, aligned with its reference: the key of the reference, and for each source
@@ -257,9 +271,12 @@ class _Fitted(_Items):
 class _ReliabilityROVER(_Fitted, ROVER):
     """A ROVER whose voter is a `ReliabilityVoter` and whose accuracies come from `fit` or from the caller."""
 
+    _no_weights = "takes no weights: the accuracies are the weights"
+    _unfitted = "call fit() first or give accuracies"
+
     def __init__(self, accuracies, labels, rover_kwargs):
         _refuse(self, rover_kwargs, "voter")
-        _refuse(self, rover_kwargs, "weights", why="takes no {}: the accuracies are the weights")
+        _refuse(self, rover_kwargs, "weights", why=self._no_weights)
         super().__init__(**rover_kwargs)
         self.voter = None
         self.labels = labels
@@ -285,16 +302,6 @@ class _ReliabilityROVER(_Fitted, ROVER):
 
     def _voter(self, accuracies) -> Voter:
         return ReliabilityVoter(accuracies, self.labels)
-
-    def align(self, hyps, weights=None):
-        if weights is not None:
-            raise TypeError(f"{type(self).__name__} takes no weights: the accuracies are the weights")
-        return super().align(hyps)
-
-    def vote(self, network):
-        if self.voter is None:
-            raise ValueError("call fit() first or give accuracies")
-        return super().vote(network)
 
 
 PRIOR = 10  # the default of `prior`

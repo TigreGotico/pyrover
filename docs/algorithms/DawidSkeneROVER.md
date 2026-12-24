@@ -91,7 +91,7 @@ The other keyword arguments go to `ROVER`. The class sets its own voter and take
 
 Use `by="source"` when the sources of one item are not those of the next, as with [crowd workers](../domains/crowd.md). The items may then have different numbers of sources. Two sources of one item with the same name raise `ValueError`, and so does a name that the fit does not hold.
 
-`pyrover.dawid_skene.DawidSkeneVoter(marginals, error_rates)` is the vote alone, for tables that you know. `ROVER(voter=DawidSkeneVoter(...))` uses it, without the flags. A missing or empty row is a row with no data.
+`pyrover.dawid_skene.DawidSkeneVoter(marginals, error_rates)` is the vote alone, for tables that you know. `ROVER(voter=DawidSkeneVoter(...))` uses it, without the flag `vote_shares`. A missing or empty row is a row with no data.
 
 For sequences of labels of equal length, give `aligner=PositionalAligner()`: label j of each source goes to slot j.
 

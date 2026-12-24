@@ -83,12 +83,11 @@ class NaiveBayesROVER(_Fitted, ROVER):
         return sorted(range(len(hyps)), key=lambda i: -self.accuracies[i])
 
     def align(self, hyps, weights=None):
-        if weights is not None:
-            raise TypeError(f"{type(self).__name__} takes no weights")
-        hyps = _source_list(hyps)
-        if self.accuracies is not None and not self._fitting and len(hyps) != len(self.accuracies):
-            raise ValueError(f"fitted with {len(self.accuracies)} sources, {len(hyps)} sources given")
-        return super().align(hyps)
+        if weights is None:  # the base class refuses weights
+            hyps = _source_list(hyps)
+            if self.accuracies is not None and not self._fitting and len(hyps) != len(self.accuracies):
+                raise ValueError(f"fitted with {len(self.accuracies)} sources, {len(hyps)} sources given")
+        return super().align(hyps, weights)
 
     def fit(self, hyps_list, references) -> NaiveBayesROVER:
         """Count, over the slots of each item aligned with its reference, how often source i has the key c where the
@@ -121,15 +120,3 @@ class NaiveBayesROVER(_Fitted, ROVER):
         self.accuracies = tuple(sum(n for (c, x), n in p.items() if c == x) / total for p in pairs)
         self.voter = NaiveBayesVoter(pairs, given, total, len(keys), self.smoothing)
         return self
-
-    def vote(self, network):
-        if self.voter is None:
-            raise ValueError("call fit() first")
-        return super().vote(network)
-
-    def _decide(self, network):
-        result = super()._decide(network)
-        for d in result.decisions:
-            if d.margin != d.margin:  # two candidates at -inf
-                d.margin = 0.0
-        return result

@@ -78,10 +78,11 @@ class DawidSkeneROVER(_Fitted, ROVER):
     """ROVER whose vote is Eq. 2.5 of Dawid and Skene 1979, with one table of error rates for each source, learned
     without references by EM."""
 
+    _no_weights = "takes no weights: the error rates are the weights"
+
     def __init__(self, *, by: str = "index", max_iter: int = 100, tol: float = 1e-6, min_items: float = 0.5, **rover_kwargs):
         _refuse(self, rover_kwargs, "voter")
-        if "weights" in rover_kwargs:
-            raise TypeError(NO_WEIGHTS)
+        _refuse(self, rover_kwargs, "weights", why=self._no_weights)
         if by not in ("index", "source"):
             raise ValueError(f"by must be 'index' or 'source', got {by!r}")
         _check_rounds(max_iter, tol)
@@ -105,11 +106,6 @@ class DawidSkeneROVER(_Fitted, ROVER):
     @property
     def error_rates(self) -> tuple[dict, ...] | dict[str, dict] | None:
         return None if self.voter is None else self.voter.error_rates
-
-    def align(self, hyps, weights=None):
-        if weights is not None:
-            raise TypeError(NO_WEIGHTS)
-        return super().align(hyps)
 
     def fit(self, hyps_list) -> DawidSkeneROVER:
         """Set the marginals and the error rates by EM (Eq. 2.3 to 2.5) over the slots of all items.
@@ -142,22 +138,12 @@ class DawidSkeneROVER(_Fitted, ROVER):
         self.voter = DawidSkeneVoter(marginals, tuple(tables.values()) if by_index else tables)
         return self
 
-    def vote(self, network):
-        if self.voter is None:
-            raise ValueError("call fit() first")
-        return super().vote(network)
-
     def _decide(self, network):
         result = super()._decide(network)
         for d in result.decisions:
-            if not d.candidates[0].sources:
-                d.flags.add("unproposed")
             if not self.voter.posterior(d.candidates, network):
                 d.flags.add("vote_shares")
         return result
-
-
-NO_WEIGHTS = "DawidSkeneROVER takes no weights: the error rates are the weights"
 
 
 def _posterior(answers: Sequence[tuple], marginals: Row, columns: Columns) -> tuple[dict[Hashable, float], float]:

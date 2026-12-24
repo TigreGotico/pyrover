@@ -61,7 +61,7 @@ The consensus is the heaviest bundle of Lee (2003). The weight of a link is the 
 
 The rule is the one of the author's own description of the program: "at each node the heaviest link is chosen". A path with the largest sum of all links is another rule. That rule prefers long paths, so one source with a long insertion would win even against sources that all agree.
 
-`POAROVER` takes the token of the path in each slot, and the null candidate in a slot that the path skips. The frequency vote still ranks the candidates and sets their scores. A decision whose winner is not the vote winner has the flag `poa_choice`, and a policy that replaces the winner removes the flag. The path is computed from the network in each `vote`, so it follows a network that `Network.remove` or `Network.merge` changed.
+`POAROVER` takes the token of the path in each slot, and the null candidate in a slot that the path skips. When the voter removed the token of the path from the candidates, as `StackedVoter` can, the slot takes the vote winner. The frequency vote still ranks the candidates and sets their scores. A decision whose winner is not the vote winner has the flag `poa_choice`, and a policy that replaces the winner removes the flag. The path is computed from the network in each `vote`, so it follows a network that `Network.remove` or `Network.merge` changed.
 
 ```python
 from pyrover import POAROVER

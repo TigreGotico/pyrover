@@ -11,11 +11,13 @@ import pytest
 from helpers import bench, close, slow
 from pyrover import (
     Abstain, CharROVER, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, MemberGaps, POAligner,
-    ProgressiveAligner, ROVER, SplitMergeROVER, StarAligner, TimeCost, Token, TwoLevelROVER, ZeroOne,
+    PositionalAligner, ProgressiveAligner, ROVER, SplitMergeROVER, StarAligner, TagPairROVER, TimeCost, Token, TwoLevelROVER,
+    ZeroOne,
 )
 from pyrover.align import Step
 from pyrover.diagnostics import contested
 from pyrover.network import Network, Slot, default_key
+from pyrover.stacked import StackedVoter
 from pyrover.voting import Candidate, ConfidenceVoter, FrequencyVoter
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -829,3 +831,15 @@ def test_a_new_word_needs_a_key_that_is_text():
 def test_the_default_key_writes_a_new_word_from_values_that_are_not_text():
     # by position: 1, 1, 5 gives 1; 2, 4, 4 gives 4; 3, 5, 3 gives 3
     assert TwoLevelROVER(align="right").combine([[123], [145], [543]]).text == "143"
+
+
+@pytest.mark.parametrize("align", ["aligned", "left", "right"])
+@pytest.mark.parametrize("contested, references, flags", [
+    ("tie", ["C", "D"], {"tie", "unproposed"}),  # P(C) = P(D) = 1/2 for the tags A and B, and C is the first text
+    ("no_majority", ["C", "C"], {"unproposed"}),  # P(C) = 1: one candidate, with weight 0
+])
+def test_a_slot_where_no_candidate_has_a_source_keeps_the_word_vote(align, contested, references, flags):
+    fitted = TagPairROVER().fit([[["A", "A"], ["B", "B"]]], [references])
+    rover = TwoLevelROVER(voter=StackedVoter(fitted), aligner=PositionalAligner(), align=align, contested=contested)
+    d = rover.combine([["A"], ["B"]]).decisions[0]
+    assert (d.key, d.tokens, d.flags) == ("C", (Token("C"),), flags)

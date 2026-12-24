@@ -52,7 +52,7 @@ def _shallow_copy(obj):
 class ROVER:
     """Align the sources into a network, vote slot by slot, then run the policies."""
 
-    choice_flag = "lm_choice"  # the flag of a decision whose winner `_choose` took from another place than the first
+    choice_flag = "class_choice"  # the flag of a decision whose winner `_choose` took from another place than the first
 
     def __init__(
         self,
@@ -137,9 +137,11 @@ class ROVER:
                 if ranked[0].score == ranked[1].score:
                     flags.add("tie")
                 rival = ranked[1] if win is ranked[0] else ranked[0]
-                margin = win.score - rival.score
+                margin = 0.0 if win.score == rival.score else win.score - rival.score  # both can be -inf
             if win is not ranked[0]:
                 flags.add(self.choice_flag)
+            if not win.sources and any(win is c for c in ranked):  # the voter added it, not `_choose`
+                flags.add("unproposed")
             if network.approximate:
                 flags.add("approximate")
             if j in silent:
@@ -163,7 +165,7 @@ class ROVER:
                     time_source=time_source,
                 )
             )
-        return Result(decisions, network, self.detokenizer, runs)
+        return Result(decisions, network, self.detokenizer, runs, network.dropped)
 
     def _candidates(self, slot, network) -> list[Candidate]:
         return build_candidates(slot, network)

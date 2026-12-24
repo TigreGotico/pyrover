@@ -510,7 +510,13 @@ def test_the_hook_default_is_the_vote_winner_and_a_subclass_can_choose():
         def _choose(self, ranked_by_slot, network):
             return [r[-1] for r in ranked_by_slot]
 
+    class LastWithLM(LMROVER):
+        _choose = Last._choose
+
     assert Last()(FIGURE) == "I want to go home his evening"
+    # the vote ranks b first (2 of 3), and the class takes a
+    assert [d.flags for d in Last().combine(["b", "b", "a"]).decisions] == [{"class_choice"}]
+    assert [d.flags for d in LastWithLM(ArpaLM.parse(BIGRAM.splitlines())).combine(["b", "b", "a"]).decisions] == [{"lm_choice"}]
 
 
 # --- the hook leaves the other classes alone ---------------------------------------------------
