@@ -9,9 +9,10 @@ from dataclasses import dataclass, field
 from pyrover.align import ProgressiveAligner
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot
+from pyrover.result import Result
 from pyrover.rover import ROVER
 from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
-from pyrover.voting import Candidate, Voter, _add, build_candidates, total_weight
+from pyrover.voting import Candidate, Voter, _add, total_weight
 
 __all__ = [
     "Bin",
@@ -174,7 +175,9 @@ class BinCost(Cost):
 
 
 class PosteriorVoter(Voter):
-    """The score of a word is the weighted sum of its posteriors, divided by the summed source weight."""
+    """The score of a word is the weighted sum of its posteriors, divided by the summed source weight.
+
+    The support (`vote_weight`) of a word is the weighted sum of its posteriors."""
 
     pool = staticmethod(_add)
 
@@ -183,6 +186,7 @@ class PosteriorVoter(Voter):
         bins = cell_bins(slot, net)
         for c in candidates:
             terms = [net.weight(s) * b.posterior(c.key) for s, b in bins]
+            c.vote_weight = _add(terms)
             c.score = self.pool(terms) / total
 
 
@@ -190,6 +194,20 @@ class MaxPosteriorVoter(PosteriorVoter):
     """The score of a word is its largest weighted posterior, divided by the summed source weight."""
 
     pool = max
+
+
+class _BinResult(Result):
+    """A `Result` whose source tokens hold a `Bin`. A policy reads the best word of the bin, with its posterior as confidence."""
+
+    def _words(self, tokens):
+        best = ((t, *t.value.entries[0]) for t in tokens)
+        return tuple(Token(word, t.start, t.end, p, own_times=t.own_times) for t, word, p in best if word is not None)
+
+    def _form_sources(self, candidate):
+        return ()  # the key is the word of the bin; a supporter can have another best word
+
+    def _switch_tokens(self, candidate, slot):
+        return ConfusionNetworkCombination._output_tokens(candidate, self.network.slots[slot], self.network)
 
 
 class ConfusionNetworkCombination(ROVER):
@@ -206,16 +224,12 @@ class ConfusionNetworkCombination(ROVER):
         order="given",
         tokenizer: Callable[[str], Sequence] = str.split,
         detokenizer: Callable[[list[str]], str] = " ".join,
-        policies: Sequence = (),
+        policies: Sequence[Callable[[Result], None]] = (),
     ):
-        if policies:
-            raise TypeError(
-                f"{type(self).__name__} takes no policies: a cell of its result is a Bin, not a word; "
-                "use ROVER(policies=...) on the words of each system, or read Decision.candidates"
-            )
         super().__init__(
             voter=self.voter_class(),
             aligner=ProgressiveAligner(cost=BinCost(), order=order),
+            policies=policies,
             weights=weights,
             tokenizer=tokenizer,
             detokenizer=detokenizer,
@@ -234,6 +248,10 @@ class ConfusionNetworkCombination(ROVER):
                 h = dataclasses.replace(h, weight=weights[i])
             sources.append(h.to_hypothesis())
         return sources
+
+    def _decide(self, network: Network) -> Result:
+        result = super()._decide(network)
+        return _BinResult(result.decisions, network, result.detokenizer, result.gaps, result.dropped)
 
     def _candidates(self, slot, network) -> list[Candidate]:
         """One candidate for each word with a posterior above 0 in any bin of the slot."""

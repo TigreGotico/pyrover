@@ -28,7 +28,7 @@ class OracleROVER(ROVER):
             cells = {s: network.tokens(decision.index, s) for s in network.order}
             source = next(s for s in network.order if tuple(t.value for t in own_words(cells[s])) == chosen)
             decision.flags.add("oracle")
-            take_cell(decision, source, cells, network)
+            take_cell(decision, source, result)
         self._interpolate(result.decisions, _segment_span(network) if self.segment_bounds else None)
         return result
 

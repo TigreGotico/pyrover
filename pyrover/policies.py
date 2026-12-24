@@ -6,8 +6,7 @@ from dataclasses import dataclass, replace
 from itertools import groupby, islice
 
 from pyrover.network import Network, Span, default_key
-from pyrover.result import FINAL_FLAGS, Decision, Result, _silent_sources, replace_words
-from pyrover.rover import ROVER, _retime, _span
+from pyrover.result import FINAL_FLAGS, Decision, Result, _retime, _silent_sources, _span, replace_words
 from pyrover.tokens import Token, _check_classes, _is_number, _timed, own_words
 from pyrover.voting import Candidate, _add, total_weight
 
@@ -63,10 +62,9 @@ def _mask_decision(decision: Decision, network: Network, mask: str) -> None:
     decision.flags.add("abstained")
 
 
-def _switch(decision: Decision, candidate: Candidate, network: Network) -> str | None:
+def _switch(decision: Decision, candidate: Candidate, result: Result) -> str | None:
     """Make `candidate` the winner of the decision. Returns the time flag of the new tokens."""
-    slot = network.slots[decision.index]
-    tokens, time_flag, time_source = ROVER._output_tokens(candidate, slot, network)
+    tokens, time_flag, time_source = result._switch_tokens(candidate, decision.index)
     own = own_words(tokens)
     if time_flag:  # equal parts for the words, not for the tokens of the cell
         own = _retime(own, *_span(tokens))
@@ -111,15 +109,16 @@ def _written(token: Token) -> list:
     return [p.value for p in token.parts or (token,)] + (token.value.split(" ") if token.tabled else [])
 
 
-def _marks(protected: _Protected, network: Network) -> list[set[int]]:
+def _marks(protected: _Protected, result: Result) -> list[set[int]]:
     """For each source, the indexes of the tokens with a protected value, as written or after a join."""
     return [
         {
             i
-            for i, t in enumerate(h.tokens)
+            for i, token in enumerate(h.tokens)
+            for t in result._words((token,))
             if protected[t.value] or (t.parts and any(protected[w] for w in _written(t)))
         }
-        for h in network.sources
+        for h in result.network.sources
     ]
 
 
@@ -184,34 +183,31 @@ class Abstain:
                 continue
             if keep and (anchor is None or anchor in silent.get(decision.index, ())):
                 continue
-            cells = {s: network.tokens(decision.index, s) for s in network.order}
             if self.outcome == "null":
                 replace_words(decision, None, ())
                 decision.flags.add("abstained")
             else:
-                self._keep_anchor(decision, anchor, cells, network)
-
-    @staticmethod
-    def _keep_anchor(decision, anchor, cells, network) -> None:
-        decision.weight = 0.0
-        decision.flags.add("kept_anchor")
-        take_cell(decision, anchor, cells, network)
+                decision.weight = 0.0
+                decision.flags.add("kept_anchor")
+                take_cell(decision, anchor, result)
 
 
-def take_cell(decision, source, cells, network) -> None:
+def take_cell(decision, source, result) -> None:
     """Give the decision the own words of the cell of `source`, with its times, or borrowed times."""
-    cell = cells[source]
+    network = result.network
+    cell = result._words(network.tokens(decision.index, source))
     own = own_words(cell)
     timed = _timed(own)
     replace_words(decision, network.key(tuple(t.value for t in cell)), own, source if own and timed else None)
     if any(t.tabled for t in cell):
         decision.flags.add("convention")
     if not timed:
-        _borrow(decision, own, cells, network)
+        _borrow(decision, own, network)
 
 
-def _borrow(decision, tokens, cells, network) -> None:
+def _borrow(decision, tokens, network) -> None:
     """Give the untimed `tokens` of the decision the span of the donor cell, when the slot has a timed cell."""
+    cells = {s: network.tokens(decision.index, s) for s in network.order}
     donor = _donor(cells, network)
     if donor is not None:
         decision.tokens = _retime(tokens, *_span(cells[donor]))
@@ -274,7 +270,7 @@ class Arbitrate:
 
     def _settle(self, result: Result, run: list[Decision], silent: dict[int, set[int]]) -> None:
         network = result.network
-        forms = self._forms(network, run, silent)
+        forms = self._forms(result, run, silent)
         if not forms and not self.free_form:
             return
         decisions = result.decisions
@@ -293,31 +289,32 @@ class Arbitrate:
             if chosen is None:
                 self._write_free(run, answer, network)
             else:
-                self._write_source(run, max(chosen.sources, key=network.weight), network)
+                self._write_source(run, max(chosen.sources, key=network.weight), result)
         for decision in run:
             decision.flags.add("arbitrated")
 
     @staticmethod
-    def _forms(network: Network, run: list[Decision], silent: dict[int, set[int]]) -> tuple[SpanForm, ...]:
+    def _forms(result: Result, run: list[Decision], silent: dict[int, set[int]]) -> tuple[SpanForm, ...]:
+        network = result.network
         supporters: dict[tuple, list[int]] = {}
         for s in network.order:
             if any(s in silent.get(d.index, ()) for d in run):
                 continue
-            values = tuple(t.value for d in run for t in own_words(network.tokens(d.index, s)))
+            values = tuple(t.value for d in run for t in own_words(result._words(network.tokens(d.index, s))))
             supporters.setdefault(values, []).append(s)
         forms = [SpanForm(v, tuple(group), _add(network.weight(s) for s in group)) for v, group in supporters.items()]
         return tuple(sorted(forms, key=lambda f: -f.weight))  # a stable sort keeps the merge order
 
     @staticmethod
-    def _write_source(run: list[Decision], source: int, network: Network) -> None:
+    def _write_source(run: list[Decision], source: int, result: Result) -> None:
         """Each decision takes the cell of `source` in its slot, when that changes its key or words."""
         for decision in run:
-            cells = {s: network.tokens(decision.index, s) for s in network.order}
-            words = tuple(t.value for t in own_words(cells[source]))
-            key = network.key(tuple(t.value for t in cells[source]))
+            cell = result._words(result.network.tokens(decision.index, source))
+            words = tuple(t.value for t in own_words(cell))
+            key = result.network.key(tuple(t.value for t in cell))
             if key == decision.key and words == tuple(t.value for t in decision.tokens):
                 continue
-            take_cell(decision, source, cells, network)
+            take_cell(decision, source, result)
 
     @staticmethod
     def _write_free(run: list[Decision], words: tuple, network: Network) -> None:
@@ -333,8 +330,7 @@ class Arbitrate:
             replace_words(decision, key, tokens)
             decision.flags.add("unproposed")
             if piece:
-                cells = {s: network.tokens(decision.index, s) for s in network.order}
-                _borrow(decision, decision.tokens, cells, network)
+                _borrow(decision, decision.tokens, network)
 
 
 class Protect:
@@ -363,15 +359,16 @@ class Protect:
         reference = self._reference(result)
         silent = _silent_sources(result)
         protected = _Protected(self.classes)
-        marks = _marks(protected, network)
+        marks = _marks(protected, result)
         for decision in result.decisions:
-            if not self._disputed(protected, decision, network, marks):
+            if not self._disputed(protected, decision, result, marks):
                 continue
             decision.flags.add("critical_disagreement")
             if decision.flags & FINAL_FLAGS:
                 continue
             has_reference = reference is not None and reference not in silent.get(decision.index, ())
-            ref_key = network.key(network.values(decision.index, reference)) if has_reference else None
+            ref_cell = result._words(network.tokens(decision.index, reference)) if has_reference else ()
+            ref_key = network.key(tuple(t.value for t in ref_cell))
             candidates = {c.key: c for c in decision.candidates}  # by hash: NaN is not equal to itself
             if has_reference and ref_key not in candidates:
                 # LVROVER counts only the tokens on the path: the reference token can be off it
@@ -385,7 +382,7 @@ class Protect:
             if self.action == "abstain":
                 _mask_decision(decision, network, self.mask)
             elif self.action == "keep_anchor" and has_reference:
-                self._settle(protected, decision, candidates[ref_key], network, reference, overrides)
+                self._settle(protected, decision, candidates[ref_key], result, reference, overrides)
                 decision.flags.add("kept_anchor")
         self._record_lost(protected, result)
 
@@ -412,7 +409,7 @@ class Protect:
             here = Counter(keyed(t.value) for t in decision.tokens)
             if "critical_disagreement" in decision.flags:
                 for s in decision.cells:
-                    here |= written(network.tokens(decision.index, s))
+                    here |= written(result._words(network.tokens(decision.index, s)))
             held += here
         lost = dict.fromkeys(result.lost_words)  # ordered, each pair once
         chunk = result.span is not None  # a whole source is more than a chunk: only its cells count there
@@ -420,6 +417,7 @@ class Protect:
         names = Counter(source.source for source in sources)
         for i, source in enumerate(network.sources if chunk else sources):
             tokens = [t for d in result.decisions for t in network.tokens(d.index, i)] if chunk else source.tokens
+            tokens = result._words(tokens)
             missing = written(tokens) - held
             if not missing:
                 continue
@@ -431,8 +429,8 @@ class Protect:
         result.lost_words = tuple(lost)
 
     @staticmethod
-    def _disputed(protected: _Protected, decision: Decision, network: Network, marks: list[set[int]]) -> bool:
-        candidates, cells = decision.candidates, decision.cells
+    def _disputed(protected: _Protected, decision: Decision, result: Result, marks: list[set[int]]) -> bool:
+        candidates, cells, network = decision.candidates, decision.cells, result.network
         if len(candidates) == 1:
             disputed = _marked(candidates[0].sources, cells, marks) and _mixed(protected, decision, network)
         else:
@@ -442,25 +440,26 @@ class Protect:
         # a class can leave the word of a source out of the candidates
         counted = {s for c in candidates for s in c.sources}
         output = {t.value for t in decision.tokens}
-        words = [w for s in cells if s not in counted for t in network.tokens(decision.index, s) for w in _written(t)]
+        left_out = [t for s in cells if s not in counted for t in result._words(network.tokens(decision.index, s))]
+        words = [w for t in left_out for w in _written(t)]
         return any(protected[w] and w not in output for w in words)
 
     def _settle(
-        self, protected: _Protected, decision: Decision, candidate: Candidate, network: Network, reference: int, switch: bool
+        self, protected: _Protected, decision: Decision, candidate: Candidate, result: Result, reference: int, switch: bool
     ) -> None:
         """Switch to the candidate of the reference. Its output form must not lose a protected word that the reference wrote."""
         if switch:
-            _switch(decision, candidate, network)
-        form = self._form(decision, reference, network)
+            _switch(decision, candidate, result)
+        form = self._form(decision, reference, result)
         output = {t.value for t in decision.tokens}
         if any(protected[w] and w not in output for w in form):
-            same = tuple(s for s in candidate.sources if self._form(decision, s, network) == form)
-            _switch(decision, replace(candidate, sources=same), network)
+            same = tuple(s for s in candidate.sources if self._form(decision, s, result) == form)
+            _switch(decision, replace(candidate, sources=same), result)
 
     @staticmethod
-    def _form(decision: Decision, source: int, network: Network) -> tuple:
+    def _form(decision: Decision, source: int, result: Result) -> tuple:
         """The words that a switch to the cell of `source` gives."""
-        return tuple(t.value for t in own_words(network.tokens(decision.index, source)))
+        return tuple(t.value for t in own_words(result._words(result.network.tokens(decision.index, source))))
 
     def _reference(self, result: Result) -> int | None:
         """The source of the reference cell; None when two sources share the top weight."""
@@ -496,7 +495,7 @@ class Blend:
         network = result.network
         if self.protect is not None:
             protected = _Protected(self.protect)
-            marks = _marks(protected, network)
+            marks = _marks(protected, result)
         for decision in result.decisions:
             if len(decision.candidates) < 2 or decision.flags & FINAL_FLAGS:
                 continue
@@ -507,7 +506,7 @@ class Blend:
             best = max(scored, key=lambda c: scores[c.key])  # max keeps the first of equals
             if best.key == decision.key:
                 continue
-            if self.protect is not None and self._blocked(protected, decision, best, marks):
+            if self.protect is not None and self._blocked(protected, decision, best, result, marks):
                 decision.flags.add("scorer_blocked")
                 continue
             w1, w2 = sorted((c.vote_weight for c in decision.candidates), reverse=True)[:2]
@@ -517,11 +516,14 @@ class Blend:
                 flag = "scorer_override"
             else:
                 continue
-            _switch(decision, best, network)
+            _switch(decision, best, result)
             decision.flags.add(flag)
 
     @staticmethod
-    def _blocked(protected: _Protected, decision: Decision, best: Candidate, marks: list[set[int]]) -> bool:
+    def _blocked(
+        protected: _Protected, decision: Decision, best: Candidate, result: Result, marks: list[set[int]]
+    ) -> bool:
         winner = {c.key: c for c in decision.candidates}.get(decision.key)  # by hash: NaN is not equal to itself
-        pairs = ((decision.key, winner.sources if winner else ()), (best.key, best.sources))
-        return any(protected.key(key) or _marked(sources, decision.cells, marks) for key, sources in pairs)
+        if protected.key(decision.key) or protected.key(best.key):
+            return True
+        return any(_marked(result._form_sources(c), decision.cells, marks) for c in (winner, best) if c)

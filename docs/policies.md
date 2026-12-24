@@ -25,7 +25,7 @@ Both limits must be finite numbers, else `ValueError`.
 
 The rule compares `vote_weight`, not `score`. A voter such as `pyrover.voting.MinRiskVoter` can give two candidates of equal weight different scores, because the risk depends on the other candidates. The slot is still a tie in votes, so it is contested.
 
-`vote_weight` is the summed source weight of the candidate. `pyrover.voting.FrequencyVoter` and `MinRiskVoter` multiply it by their `null_penalty` for the null candidate. Other voters leave it as the summed weight.
+`vote_weight` is the summed source weight of the candidate. For a [confusion network](#confusion-networks), it is the summed posterior. `pyrover.voting.FrequencyVoter` and `MinRiskVoter` multiply it by their `null_penalty` for the null candidate. Other voters leave it as the summed weight.
 
 ### Outcomes
 
@@ -350,6 +350,28 @@ A switch sets the times and the time flags as `Protect` does.
 ### Policy order
 
 A `ROVER` runs its policies in the order of the `policies` list. Put `Protect` before `Blend`. Then the word that `Protect` keeps is final, and `protect` guards the same words in the slots that `Protect` only flags. A decision with the flag `abstained` (a mask or a null), `kept_anchor` (the word of an anchor) or `arbitrated` (the answer of a judge) from an earlier policy is final: `Abstain`, `Protect`, `Arbitrate` and `Blend` do not change it. `Protect` still adds `critical_disagreement` to a final decision. `Arbitrate` can change a word that `Protect` only flags, so use the action `"keep_anchor"` or `"abstain"` to guard it. `Abstain` after `Arbitrate` masks the contested slots that the judge left. A switch by `Protect` or `Blend` does not change `weight`.
+
+## Confusion networks
+
+The four policies also work on the result of [ConfusionNetworkCombination](algorithms/ConfusionNetworkCombination.md) and [MaxPosteriorCombination](algorithms/MaxPosteriorCombination.md). A source token there is a bin of words with posteriors, so a policy reads it by the rules of this section. All these rules are choices of pyrover. Hoffmeister et al. 2006, the source of the vote, has no such policy.
+
+A candidate is a word, or the null word, with a posterior above 0 in one bin of the slot or more. Its `vote_weight` is the sum over the sources of the source weight times the posterior of the word. Both classes use this sum, so `MaxPosteriorCombination` can give a winner that does not have the largest `vote_weight`. The words of a source are the best words of its bins. The best word is the first entry of the `Bin`: the largest posterior, then the smallest `repr`, with null last. A null best word gives no word.
+
+| Rule | On a confusion network |
+| :--- | :--- |
+| Contested slot (`Abstain`, `Arbitrate`) | `w1` and `w2` are posterior sums. `(w1 - w2) / T` is the difference of the two largest mean posteriors, and `min_agreement` is a limit for the largest one. |
+| `Abstain` with `"keep_anchor"` | The decision gets the best word of the anchor's bin, with its posterior as confidence. |
+| Times of a mask, borrowed times | A bin with times counts as a timed cell, also when its best word is null. |
+| `Arbitrate`: the forms | A form is the best words of the bins of one source over the span. `weight` is the summed source weight. |
+| `Protect`: in dispute | A slot with two or more candidates, one of them protected. |
+| `Protect`: reference cell, `"keep_anchor"` | The best word of the bin of the reference source. A switch gives this word with its score in the vote as confidence. |
+| `Protect`: lost words | A source wrote the best words of its bins, and no other word. |
+| `Blend`: a tie of the votes | The two largest posterior sums are equal. |
+| `Blend`: `protect` | A candidate is protected when its word is in a class. The other words in the bins of its supporters do not count. |
+
+- Two sums of posteriors are seldom equal, and the comparison has no tolerance for float rounding: .1 + .2 is not .3. Give `Abstain` and `Arbitrate` a `min_margin` above 0.
+- A protected word with a posterior of 0.001 in one bin is a candidate, so `Protect` flags the slot. Remove the entries that you do not want to count before you build the `ConfusionNetwork`, and give `normalize=True`.
+- The scorer of `Blend` gets the words in `decision.candidates`. The tokens of its argument `network` hold `Bin` objects. The same holds for a policy of your own.
 
 ## Examples
 
