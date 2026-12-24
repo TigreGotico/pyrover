@@ -14,7 +14,7 @@ A development set is a set of items with correct answers (references) that you u
 | What you have | Start with | What to know | Label |
 | :--- | :--- | :--- | :--- |
 | Plain words from three or more sources, and no confidences or no development set | [`ROVER`](algorithms/ROVER.md) | It needs no setting. In the [benchmark](benchmark.md), no other class is better than `ROVER()` on all six sets | recommended |
-| Two sources only | A third source | With two sources of equal weight, each difference is a tie, and `ROVER` returns the first source | — |
+| Two sources only | A third source | With two sources of equal weight and no confidences, each difference is a tie, and `ROVER` returns the first source | — |
 | Plain words and a development set | [`tune.select`](tune.md) with `ROVER` | It chooses the sources, their number and the parameters | recommended |
 | Confidences from only some of the sources | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) with `default_conf` | A token without a confidence gets `default_conf`. No rule gives its value: choose it on a development set with [`tune.select`](tune.md). With no development set, use `ROVER`. In Python, a list can mix `Hypothesis` objects with confidences and plain strings. Not measured on real data | recommended |
 | Confidences that are close to probabilities, and a development set | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | `alpha` is the weight of the vote share against the confidence, and `null_conf` is the confidence of "no word". Choose both with [`tune.select`](tune.md). With informative confidences and these two values chosen, its word error rate (WER) is below that of `ROVER` in all 15 [simulated cases](shared-errors.md#all-classes). These cases do not test the default values. Not measured on real data, so measure it on your data | recommended |
@@ -47,7 +47,7 @@ The [index](index.md#classes-by-family) lists every class with what it needs. `p
 A set of CTM files, for example, holds plain words, times and confidences. Answer the questions in this order, and stop at the first class. A development set is the one that this page defines above.
 
 1. Is each source one transcript in words? OCR text is not: you vote on its characters. If not (labels, N-best lists, characters, whole answers, intervals, speaker turns or translations), take the row of your input. Stop.
-2. Do you have three or more sources? If not, get a third source. With two sources of equal weight, `ROVER` returns the first one where they differ.
+2. Do you have three or more sources? If not, get a third source. With two sources of equal weight and no confidences, `ROVER` returns the first one where they differ.
 3. Do you need what word times give? Word times are not a reason by themselves. Start with [`TimeROVER`](algorithms/TimeROVER.md) and stop when each word has a measured start and end time, and one of these is true:
    - The output needs its times in order, for example a CTM file that you read again.
    - A source leaves out or repeats whole parts, so that equal words far apart must not be paired.
@@ -125,4 +125,4 @@ A confidence of 0.8 is a probability when 80 % of the words with that confidence
 pyrover sets no limit that says "close". If you are not sure, run `MaxConfidenceROVER` with and without `Calibrate` and [compare](measure.md) the two on items that did not fit the calibrator. [Calibration](calibration.md) gives the measures and the methods.
 
 ---
-[← Concepts](concepts.md) · [Home](index.md) · [Tune →](tune.md)
+[← The ROVER family](variants.md) · [Home](index.md) · [Tune →](tune.md)
