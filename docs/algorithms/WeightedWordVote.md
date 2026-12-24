@@ -1,10 +1,48 @@
 # WeightedWordVote
 
+**In short.** You tell it which source is best, second best, and so on. A better source gets more points, and equal answers add their points. The answer with the most points wins, and it is always the whole answer of one source.
+
+## Example
+
+```python
+from pyrover import WeightedWordVote
+
+vote = WeightedWordVote([0, 1, 2, 3, 4])           # source 0 is the best
+selection = vote.combine(["x", "y", "x", "y", "y"])
+print(selection.text, selection.scores)            # x (8, 7, 8, 7, 7)
+```
+
+x has 5 + 3 = 8 points, and y has 4 + 2 + 1 = 7. A plain majority gives y.
+
+The vote counts points and not heads, so plain `ROVER()`, which gives "y" here, differs.
+
+## When to use it
+
+- Use it when the answers are very short, such as one word or one number, and you know which sources are better.
+- Do not use it when you have only three sources, because the best one then always wins (use at least four).
+- Do not use it when the answers are sentences (use [ROVER](ROVER.md); on speech sentences this class often had more errors).
+
 **Label: alternative.** Higher error: On Common Voice 17, `WeightedWordVote` had higher error than `MajoritySelect` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `ranking` | `None` | The indexes of the sources in the list of the caller, the best source first. Each index from 0 to k - 1 occurs once, else `ValueError`. With `None`, call `fit` before `combine`. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | They also apply to the references of `fit`. |
+
+Every item must have k sources in the same order, else `ValueError`. The class takes no `weights`: "the points of the ranking are the weights". In the `Selection`, the `weight` of each source is its points.
+
+## Algorithm
 
 `WeightedWordVote` ranks the k sources and lets each one vote for its whole prediction. The best source gives k points, the second gives k - 1, and the last gives 1. The prediction with the most points is the output. There is no alignment, and the output is always the prediction of a source.
 
-## Algorithm
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 
 Preiß (2022), section 4.3.3, printed pp. 15 and 16: before the vote, "a ranking of the base learners is determined based on their performance on the validation dataset. The predictions of the best performing base learner are then weighted with k points, those of the second best performing base learner with k-1 and so on until the prediction of the worst base learner is weighted with only 1. The weights of all equal predicitons are then added and the prediction with the highest weight is returned as the output." ("predicitons" is printed so.)
 
@@ -30,26 +68,7 @@ The caller gives the ranking, or `fit(hyps_list, references)` makes it from item
 
 For another measure, for example the character error rate, sort the indexes of the sources and give them as `ranking`.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `ranking` | `None` | The indexes of the sources in the list of the caller, the best source first. Each index from 0 to k - 1 occurs once, else `ValueError`. With `None`, call `fit` before `combine`. |
-| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | They also apply to the references of `fit`. |
-
-Every item must have k sources in the same order, else `ValueError`. The class takes no `weights`: "the points of the ranking are the weights". In the `Selection`, the `weight` of each source is its points.
-
-## Example
-
-```python
-from pyrover import WeightedWordVote
-
-vote = WeightedWordVote([0, 1, 2, 3, 4])           # source 0 is the best
-selection = vote.combine(["x", "y", "x", "y", "y"])
-print(selection.text, selection.scores)            # x (8, 7, 8, 7, 7)
-```
-
-x has 5 + 3 = 8 points, and y has 4 + 2 + 1 = 7. A plain majority gives y.
+## A longer example
 
 Three readers of the numbers in a table, ranked on three cells with a known text:
 

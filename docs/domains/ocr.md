@@ -1,5 +1,25 @@
 # OCR
 
+**In short.** OCR is software that reads text from a picture of a page. If you have two or more such programs, pyrover can combine what they read, so that one program's mistake is outvoted by the others. This page is for people who digitise documents.
+
+## Example
+
+```python
+from pyrover import CharROVER
+
+lines = ["the 1ong road", "the long r0ad", "the long road"]
+print(CharROVER()(lines))     # the long road
+```
+
+Three programs read the same line. Each letter is voted on, so the wrong `1` and `0` lose.
+
+## Common tasks
+
+- Words that differ in a few letters: [CharROVER and ISRIVote](#charrover-and-isrivote) or [TwoLevelROVER](#twolevelrover).
+- You know which program is best: [Rank weights](#rank-weights).
+- You have lines with the correct text: [NaiveBayesROVER](#naivebayesrover).
+- Your program writes hOCR or ALTO files: [Reading OCR files](#reading-ocr-files).
+
 An OCR engine turns an image of text into a string. Several engines make different errors on the same line. This page shows how to combine their strings with pyrover. The page has one recipe for each case, and a simulation with invented data.
 
 `read_hocr` and `pyrover.io.read_alto` read the files of an engine (see [Reading OCR files](#reading-ocr-files)). The caller can also give each engine output as a string or as a list of tokens.

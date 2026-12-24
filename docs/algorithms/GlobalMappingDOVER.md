@@ -1,12 +1,56 @@
 # GlobalMappingDOVER
 
+**In short.** It does the job of `DOVER`, but it matches the speaker names of all sources at once, and not one source after the other.
+
+## Example
+
+```python
+from pyrover import GlobalMappingDOVER
+
+a = [(0, 30, "x"), (30, 60, "y"), (70, 100, "x")]
+b = [(0, 28, "p"), (28, 62, "q"), (62, 100, "p")]
+c = [(5, 35, 1), (35, 60, 2), (75, 100, 1)]
+for i in GlobalMappingDOVER().combine([a, b, c]).intervals:
+    print(i.start, i.end, i.label)
+# 0 30 0:x
+# 30 60 0:y
+# 70 100 0:x
+```
+
+Three people mark a rail of 100 m, each with their own names. The class found which names belong together and gave one marking. On this easy case `DOVER` gives the same stretches.
+
+## When to use it
+
+- Use it when the matching of names must not depend on which source is ranked first.
+- Do not use it when people talk at the same time (use [DOVERLap](DOVERLap.md)).
+- Do not use it when you want the simpler and published `DOVER`: on real meetings no difference was shown (use [DOVER](DOVER.md)).
+
 **Label: alternative.** No difference shown: On AMI meetings, there is no difference shown between `GlobalMappingDOVER` and `DOVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
+
+The other parameters are those of [DOVER](DOVER.md#parameters): `weights`, `order`, `rank_weights` and `speech`. `order` changes the votes, the ties and the rank weights, not the mapping.
+
+## Result
+
+`IntervalResult` as in [DOVER](DOVER.md#result). A common label is the string `"{source index}:{label}"`. It names the member of the group that comes from the source of the lowest index in the caller list.
+
+## Algorithm
 
 `GlobalMappingDOVER` combines several labellings of one axis when the labels of each source are anonymous. It is [DOVER](DOVER.md) with another label mapping: the one of [DOVERLap](DOVERLap.md), which looks at the labels of all sources at once.
 
 Use it when each place has one label at most, and the mapping must not depend on the order of the sources by their error. Use `DOVERLap` when the output can have more than one label at one place.
 
-## Algorithm
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A tuple here is one label from each source. A greedy matching takes the best tuple first and does not go back.
 
 The paper is Raj et al. (2021), key `raj2021`. The copy that was read has no printed page numbers, so page numbers are PDF pages. The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
 
@@ -21,19 +65,7 @@ The paper is Raj et al. (2021), key `raj2021`. The copy that was read has no pri
 - A label can be in a tuple of a later round again. It keeps its first partner, as in [DOVERLap](DOVERLap.md#labels-that-are-left-after-the-first-round).
 - Eq. 2 has no rule for a region where most sources have no label. pyrover keeps the rule of `DOVER`, the parameter `speech`.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
-
-The other parameters are those of [DOVER](DOVER.md#parameters): `weights`, `order`, `rank_weights` and `speech`. `order` changes the votes, the ties and the rank weights, not the mapping.
-
-## Result
-
-`IntervalResult` as in [DOVER](DOVER.md#result). A common label is the string `"{source index}:{label}"`. It names the member of the group that comes from the source of the lowest index in the caller list.
-
-## Example
+## A longer example
 
 Three annotators mark a rail of 20 m. Each uses its own labels.
 
