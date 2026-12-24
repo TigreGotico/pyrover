@@ -1,47 +1,8 @@
 # TwoLevelROVER
 
-**Label: special case.** In a simulation with character errors, `TwoLevelROVER` with `contested="tie"` had fewer errors than `ROVER`, but it had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts, and a higher mean character error rate in both settings of the OCR simulation (exploratory) ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps), [crowd answers](../domains/crowd.md#results), [OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
+**In short.** `TwoLevelROVER` votes on whole words first. When the words are tied, the sources vote again on that word, letter by letter. So the result can be a word that no source wrote.
 
-`TwoLevelROVER` votes on words first. In each slot that the word vote leaves open, the sources vote again, character by character. The winner can be a word that no source wrote.
-
-The procedure is a choice of pyrover. The nearest source is Correia and Luck (2022, section 3.2.1). The paper gives a worked example, not a formal algorithm. Three OCR engines read the number 123 as 23, 120 and 153. "Here, no single value wins the vote, so we can right-align the values and have the engines vote at the character level". The engines vote among blank, 1 and 1 for the first digit, among 2, 2 and 5 for the second, and among 3, 0 and 3 for the third. The result is 123, a number that no engine read.
-
-## Steps
-
-1. Word vote. `ROVER` runs with the given keyword arguments (voter, aligner, order and the others). The policies run after step 4.
-2. Test. A slot is contested when `contested` says so:
-   - `contested="tie"`: the winner has the flag `tie`. This is the case of Correia and Luck: "no single value wins the vote".
-   - `contested="no_majority"`: the summed weight of the winner is not above half of the summed weight of the sources that vote in the slot. This option is a choice of pyrover.
-3. Character vote, in each contested slot. The forms of the cells of the slot vote. A source whose word the voter removed does not vote on the characters: `StackedVoter`, for example, drops a candidate with score 0. A null cell is the empty string. Each position votes by the summed source weight. The null character (no character) is a candidate as any other. A position where the null character wins gives no character. A slot where no candidate has a source keeps the word vote: `StackedVoter` can remove every word of the sources.
-4. Result. The string of step 3 becomes the key of the decision:
-   - When the string is the form of a candidate, that candidate wins, with its sources and flags.
-   - Otherwise the string is a new candidate with `sources=()` and `weight=0.0`. It goes at the end of `Decision.candidates`. The decision has the flag `unproposed`. The output token is `Token(string)`, with the times that the engine gives to a winner that no source proposed (see the contract, "unproposed").
-   - The empty string is the null decision.
-
-Each decision that step 3 decided has the flag `char_vote`, also when the character vote gives the word of the word vote. A policy that replaces the winner removes `char_vote` and `unproposed`. `Decision.score` is the score of the winner, 0.0 for a new candidate. `Decision.agreement` is the weight of the winner divided by the weight of all sources, 0.0 for a new candidate. `Decision.margin` is the score of the winner minus the score of the first other candidate.
-
-## Alignment of the characters
-
-| `align` | Rule |
-| :--- | :--- |
-| `"aligned"` (default) | A choice of pyrover. `ProgressiveAligner` aligns the strings with `align()`, in merge order, with the cost `ZeroOne`. |
-| `"right"` | The strings are right-aligned and padded on the left with the null character. This is the rule of Correia and Luck. |
-| `"left"` | The strings are left-aligned and padded on the right with the null character. The ISRI `vote` program pads in this way inside a region, but it also ends the region when the null candidate wins (see [ISRIVote](ISRIVote.md)). |
-
-A tie between two characters in one position goes to the character of the first source in merge order. A tie with the null character goes to the null character when its source is first.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `contested` | `"tie"` | `"tie"` or `"no_majority"`. |
-| `align` | `"aligned"` | `"aligned"`, `"right"` or `"left"`. |
-
-The other keyword arguments go to `ROVER`. A value that is not allowed for `contested` or `align` raises `ValueError`. Both parameters are keyword-only.
-
-## Examples
-
-The three engines of Correia and Luck. The word vote ties, and the first source wins it. The right-aligned character vote gives 123. When two engines agree, the word vote decides:
+## Example
 
 ```python
 from pyrover import ROVER, TwoLevelROVER
@@ -57,6 +18,32 @@ print(TwoLevelROVER(align="right")(["123", "120", "123"]))
 123
 123
 ```
+
+All three readings differ, so plain `ROVER` takes the first, `23`. This class votes digit by digit and gets `123`. When two sources agree, their word wins.
+
+## When to use it
+
+- Use it when the sources often all differ on a word but each has part of it right, as with numbers.
+- Do not use it when the sources share the same wrong letters (use [ROVER](ROVER.md)).
+- Do not use it when the sources are speech transcripts from crowd workers: the class had more word errors than `ROVER` there.
+
+**Label: special case.** In a simulation with character errors, `TwoLevelROVER` with `contested="tie"` had fewer errors than `ROVER`, but it had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts, and a higher mean character error rate in both settings of the OCR simulation (exploratory) ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps), [crowd answers](../domains/crowd.md#results), [OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A slot is one word position after the sources are lined up, a candidate is one word proposed for it, and the null is the answer that the position is empty. Other words are in the [glossary](../concepts.md#glossary).
+
+`TwoLevelROVER` votes on words first. In each slot that the word vote leaves open, the sources vote again, character by character. The winner can be a word that no source wrote.
+
+The procedure is a choice of pyrover. The nearest source is Correia and Luck (2022, section 3.2.1). The paper gives a worked example, not a formal algorithm. Three OCR engines read the number 123 as 23, 120 and 153. "Here, no single value wins the vote, so we can right-align the values and have the engines vote at the character level". The engines vote among blank, 1 and 1 for the first digit, among 2, 2 and 5 for the second, and among 3, 0 and 3 for the third. The result is 123, a number that no engine read.
+
+## About the example
+
+The three engines of Correia and Luck. The word vote ties, and the first source wins it. The right-aligned character vote gives 123. When two engines agree, the word vote decides.
+
+## A longer example
 
 The three alignments can give three outputs. The sources are `xab`, `ab` and `abz`. Right-aligned, the first position holds the null character, `a` and `x`, a tie, and the first source writes `x`. Left-aligned, the first position gives `a`, the second gives `b`, and the third position (`b`, null, `z`) ties and the first source writes `b`. In the aligned network, `x` and `z` are in slots of one source each, and the null character wins both:
 
@@ -102,6 +89,39 @@ cot
 ```
 
 Give a key that returns a `str`. With a key of another type, such as a tuple, a word that no source proposed cannot be written, and `combine` raises `TypeError`.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `contested` | `"tie"` | `"tie"` or `"no_majority"`. |
+| `align` | `"aligned"` | `"aligned"`, `"right"` or `"left"`. |
+
+The other keyword arguments go to `ROVER`. A value that is not allowed for `contested` or `align` raises `ValueError`. Both parameters are keyword-only.
+
+## Steps
+
+1. Word vote. `ROVER` runs with the given keyword arguments (voter, aligner, order and the others). The policies run after step 4.
+2. Test. A slot is contested when `contested` says so:
+   - `contested="tie"`: the winner has the flag `tie`. This is the case of Correia and Luck: "no single value wins the vote".
+   - `contested="no_majority"`: the summed weight of the winner is not above half of the summed weight of the sources that vote in the slot. This option is a choice of pyrover.
+3. Character vote, in each contested slot. The forms of the cells of the slot vote. A source whose word the voter removed does not vote on the characters: `StackedVoter`, for example, drops a candidate with score 0. A null cell is the empty string. Each position votes by the summed source weight. The null character (no character) is a candidate as any other. A position where the null character wins gives no character. A slot where no candidate has a source keeps the word vote: `StackedVoter` can remove every word of the sources.
+4. Result. The string of step 3 becomes the key of the decision:
+   - When the string is the form of a candidate, that candidate wins, with its sources and flags.
+   - Otherwise the string is a new candidate with `sources=()` and `weight=0.0`. It goes at the end of `Decision.candidates`. The decision has the flag `unproposed`. The output token is `Token(string)`, with the times that the engine gives to a winner that no source proposed (see the contract, "unproposed").
+   - The empty string is the null decision.
+
+Each decision that step 3 decided has the flag `char_vote`, also when the character vote gives the word of the word vote. A policy that replaces the winner removes `char_vote` and `unproposed`. `Decision.score` is the score of the winner, 0.0 for a new candidate. `Decision.agreement` is the weight of the winner divided by the weight of all sources, 0.0 for a new candidate. `Decision.margin` is the score of the winner minus the score of the first other candidate.
+
+## Alignment of the characters
+
+| `align` | Rule |
+| :--- | :--- |
+| `"aligned"` (default) | A choice of pyrover. `ProgressiveAligner` aligns the strings with `align()`, in merge order, with the cost `ZeroOne`. |
+| `"right"` | The strings are right-aligned and padded on the left with the null character. This is the rule of Correia and Luck. |
+| `"left"` | The strings are left-aligned and padded on the right with the null character. The ISRI `vote` program pads in this way inside a region, but it also ends the region when the null candidate wins (see [ISRIVote](ISRIVote.md)). |
+
+A tie between two characters in one position goes to the character of the first source in merge order. A tie with the null character goes to the null character when its source is first.
 
 ## When it helps
 

@@ -1,22 +1,8 @@
 # TotPrecisionROVER
 
-**Label: alternative.** No difference shown: On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
-
-`TotPrecisionROVER` is the `TotPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i), its accuracy on a set that has references.
-
-## Algorithm
-
-S_i(tok) is the tag of source i for the token tok. V(tag, tok) is the vote for a tag. Figure 1 (PDF p. 4, journal p. 202) gives:
-
-V(tag, tok) = sum over i of: Prec(T_i) if S_i(tok) = tag, else 0
-
-The paper says (p. 203): "We will call the voting method where each tagger is weighted by its general quality TotPrecision, i.e., each tagger votes its overall precision." The voter is `pyrover.labels.TotPrecisionVoter`. The candidate with the highest V wins the slot.
-
-The class is a subclass of [LabelROVER](LabelROVER.md). That page gives the alignment, [the qualities](LabelROVER.md#the-qualities) and `fit`, [the ties](LabelROVER.md#ties) and [the parameters](LabelROVER.md#parameters). The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
+**In short.** `TotPrecisionROVER` is a vote on tags in which a better tagger counts for more. Each tagger votes with its share of right tags on practice data that has the correct tags.
 
 ## Example
-
-Three taggers, two sentences of four tokens for `fit`. The tags are invented. The accuracies of the three taggers on these sentences are 0.75, 0.75 and 0.625.
 
 ```python
 from pyrover import TotPrecisionROVER
@@ -37,7 +23,40 @@ print({d.key: round(d.score, 3) for d in result.decisions[0].candidates})
 {'V': 1.375, 'N': 0.75}
 ```
 
+The class learns from two tagged sentences and then tags three words. In the first word, two taggers that say `V` together outweigh the one that says `N`. In the other words all three differ, and the best tagger wins. Here a plain majority gives the same tags.
+
+## When to use it
+
+- Use it when you have data with correct tags, and some taggers are better than others overall.
+- Do not use it when you have no correct tags (use [LabelROVER](LabelROVER.md)).
+- Do not use it when a tagger is good on some tags and weak on others (use [PrecisionRecallROVER](PrecisionRecallROVER.md)).
+- Do not use it when the sources split the text into different words (use [ROVER](ROVER.md)).
+
+**Label: alternative.** No difference shown: On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+Precision (here `Prec`) is a share of right answers. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
+
+`TotPrecisionROVER` is the `TotPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i), its accuracy on a set that has references.
+
+## About the example
+
+Three taggers, two sentences of four tokens for `fit`. The tags are invented. The accuracies of the three taggers on these sentences are 0.75, 0.75 and 0.625.
+
 In the first slot, N has the accuracy 0.75 of the first tagger. V has 0.75 + 0.625 = 1.375 from the two others. In the second and the third slot, the first and the second tagger both have 0.75, so the first one wins the tie.
+
+## Algorithm
+
+S_i(tok) is the tag of source i for the token tok. V(tag, tok) is the vote for a tag. Figure 1 (PDF p. 4, journal p. 202) gives:
+
+V(tag, tok) = sum over i of: Prec(T_i) if S_i(tok) = tag, else 0
+
+The paper says (p. 203): "We will call the voting method where each tagger is weighted by its general quality TotPrecision, i.e., each tagger votes its overall precision." The voter is `pyrover.labels.TotPrecisionVoter`. The candidate with the highest V wins the slot.
+
+The class is a subclass of [LabelROVER](LabelROVER.md). That page gives the alignment, [the qualities](LabelROVER.md#the-qualities) and `fit`, [the ties](LabelROVER.md#ties) and [the parameters](LabelROVER.md#parameters). The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
 
 ## Measurement
 

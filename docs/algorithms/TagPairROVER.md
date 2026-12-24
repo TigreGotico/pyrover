@@ -1,10 +1,67 @@
 # TagPairROVER
 
+**In short.** `TagPairROVER` learns what each pair of answers from two taggers usually means. It learns from data with correct tags. So it can give a tag that no tagger wrote.
+
+## Example
+
+```python
+from pyrover import TagPairROVER
+
+reference = [["A", "A", "C", "C", "B", "C", "C"]]
+items = [[["A", "A", "A", "A", "Q", "R", "R"], ["Y", "Y", "Z", "Z", "B", "B", "B"]]]
+rover = TagPairROVER().fit(items, reference)
+result = rover.combine([["A", "A"], ["B", "Y"]])
+print(result.values)
+print(sorted(result.decisions[0].flags))
+print({c.key: round(c.score, 3) for c in result.decisions[0].candidates})
+print(result.decisions[1].key, result.decisions[1].score)
+```
+
+```text
+['C', 'A']
+['unproposed']
+{'C': 0.583, 'A': 0.25, 'B': 0.167}
+A 1.0
+```
+
+In the first word the taggers say `A` and `B`, and the class gives `C`: in the practice data, those tags often stood where the correct tag was `C`. A plain vote can only choose `A` or `B`.
+
+## When to use it
+
+- Use it when you have data with correct tags, and the taggers make the same mistakes again and again.
+- Do not use it when you have no correct tags (use [LabelROVER](LabelROVER.md)).
+- Do not use it when the practice data is small: most pairs of tags then occur too rarely to teach anything.
+- Do not use it when the sources split the text into different words (use [ROVER](ROVER.md)).
+
 **Label: alternative.** No difference shown: On real tags, `TagPairROVER` shows no difference from `WPDVROVER` (exploratory), the later stacked vote of the same paper ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A stacked vote is a second model that learns from the answers of the sources. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
 
 `TagPairROVER` combines label sequences that are already aligned, as [LabelROVER](LabelROVER.md) does. It is a stacked vote: a model, trained on data with references, gives the probability of each tag when the sources propose a given pair of tags. Thus the winner can be a tag that no source proposed. The class is for taggers that can share an error in a systematic way, for example two taggers that both label a tag C as A or B.
 
 The alignment is `PositionalAligner`. Sources with different token counts raise `ValueError`.
+
+## About the example
+
+Two taggers and one training sentence of seven tokens. The tags are invented. The pair (A, B) never occurs in the training data, so the vote of the pair falls back on the single probabilities.
+
+In the first slot, the first tagger proposes A and the second proposes B. In the training data, the first tagger says A on four tokens, and the reference of two of them is A and of the other two is C. The second tagger says B on three tokens, and the reference of one is B and of the other two is C. Each probability counts for 1/2, so:
+
+- A: 1/2 x 1/2 = 1/4.
+- B: 1/2 x 1/3 = 1/6.
+- C: 1/2 x 1/2 + 1/2 x 2/3 = 7/12.
+
+C wins, and no tagger proposed it. In the second slot the pair (A, Y) occurs twice, both times with the reference A, so A has the score 1.
+
+## Parameters
+
+`TagPairROVER(**rover_kwargs)` has no parameter of its own. The keyword arguments go to `ROVER`, for example `normalizer`. The class sets its own voter and aligner, and it takes no `weights`, `order`, `cost` or `gaps`.
+
+`fit(items, references)` returns the rover. `items[j]` is a list of one label sequence for each source, and `references[j]` is the reference of the same length. The normalizer of the rover applies to the training tags and to the tags of a vote. The checks and the error texts are those of `LabelROVER.fit`. `combine` before `fit` raises `ValueError("call fit() first")`. A vote with another number of sources than `fit` saw raises `ValueError`.
 
 ## Algorithm
 
@@ -46,44 +103,6 @@ The decision has the flag `tie` when the two best scores are equal. The shares a
 A candidate that no source proposed has `sources=()` and `weight=0.0`. When it wins, the decision has the flag `unproposed`, `agreement` is 0.0, and the output token is `Token(tag)`.
 
 The times follow the rule of the engine for a slot with no supporter. The token takes the times of the timed cell with the largest source weight, and the decision has the flag `time_borrowed`. When no cell of the slot has times, the token has none, and the later steps of the engine can interpolate them. See [times](../times.md).
-
-## Parameters
-
-`TagPairROVER(**rover_kwargs)` has no parameter of its own. The keyword arguments go to `ROVER`, for example `normalizer`. The class sets its own voter and aligner, and it takes no `weights`, `order`, `cost` or `gaps`.
-
-`fit(items, references)` returns the rover. `items[j]` is a list of one label sequence for each source, and `references[j]` is the reference of the same length. The normalizer of the rover applies to the training tags and to the tags of a vote. The checks and the error texts are those of `LabelROVER.fit`. `combine` before `fit` raises `ValueError("call fit() first")`. A vote with another number of sources than `fit` saw raises `ValueError`.
-
-## Example
-
-Two taggers and one training sentence of seven tokens. The tags are invented. The pair (A, B) never occurs in the training data, so the vote of the pair falls back on the single probabilities.
-
-```python
-from pyrover import TagPairROVER
-
-reference = [["A", "A", "C", "C", "B", "C", "C"]]
-items = [[["A", "A", "A", "A", "Q", "R", "R"], ["Y", "Y", "Z", "Z", "B", "B", "B"]]]
-rover = TagPairROVER().fit(items, reference)
-result = rover.combine([["A", "A"], ["B", "Y"]])
-print(result.values)
-print(sorted(result.decisions[0].flags))
-print({c.key: round(c.score, 3) for c in result.decisions[0].candidates})
-print(result.decisions[1].key, result.decisions[1].score)
-```
-
-```text
-['C', 'A']
-['unproposed']
-{'C': 0.583, 'A': 0.25, 'B': 0.167}
-A 1.0
-```
-
-In the first slot, the first tagger proposes A and the second proposes B. In the training data, the first tagger says A on four tokens, and the reference of two of them is A and of the other two is C. The second tagger says B on three tokens, and the reference of one is B and of the other two is C. Each probability counts for 1/2, so:
-
-- A: 1/2 x 1/2 = 1/4.
-- B: 1/2 x 1/3 = 1/6.
-- C: 1/2 x 1/2 + 1/2 x 2/3 = 7/12.
-
-C wins, and no tagger proposed it. In the second slot the pair (A, Y) occurs twice, both times with the reference A, so A has the score 1.
 
 ## Simulation
 

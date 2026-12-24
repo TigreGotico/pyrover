@@ -1,10 +1,53 @@
 # CharROVER
 
+**In short.** `CharROVER` takes several versions of a text and votes letter by letter, not word by word. So it can write a word correctly even when no version has it right.
+
+## Example
+
+Three sources. Each has one wrong character, in another place. No source has the word:
+
+```python
+from pyrover import CharROVER, ROVER
+
+sources = ["it was wxnderful", "it was wonderfal", "it was wondertul"]
+print(ROVER()(sources))      # it was wxnderful
+print(CharROVER()(sources))  # it was wonderful
+```
+
+The word vote has three words with one vote each, and the first source wins. Each character column has a majority.
+
+```text
+it was wxnderful
+it was wonderful
+```
+
+Plain `ROVER` sees three different words and takes the first one. `CharROVER` takes the majority letter at each place and gets `wonderful`, which no source wrote.
+
+## When to use it
+
+- Use it when the sources make separate spelling mistakes, as different OCR engines can.
+- Do not use it when the sources often share the same mistake (use [ROVER](ROVER.md)).
+- Do not use it when the sources are speech transcripts from crowd workers: the class had more word errors than `ROVER` there.
+
 **Label: recommended.** In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A token here is one character. A slot is one position after the texts are lined up, and the null is the answer that a position is empty. Other words are in the [glossary](../concepts.md#glossary).
 
 `CharROVER` votes on characters. The tokens are the characters of the sources, the space included. A text that no source wrote can win, because each character is a decision. The output word can differ from every source. This is the use for OCR: Wemhoener, Yalniz and Manmatha (2013) write that "it is not necessary for a word to be correct in any of the sequences".
 
 The class is `ROVER` on character tokens: it aligns the characters, then votes in each slot. Any voter works. [ISRIVote](ISRIVote.md) is the region vote of the ISRI `vote` program on the same characters.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `word_conf` | `True` | A character takes the confidence of its word. |
+
+Other keyword arguments go to `ROVER`, for example `voter`, `order`, `cost`, `policies` and `weights`. `CharROVER` sets `tokenizer` and `detokenizer` itself, and a value for them raises `TypeError`.
 
 ## Characters
 
@@ -31,33 +74,6 @@ A source that is a list of `Token` objects gives the characters with their own t
 The aligner builds a network of characters. Each slot votes alone, as in [ROVER](ROVER.md). With `order="centroid"`, the method is close to the pivot method of Wemhoener et al. (2013). It is not the same. Their method aligns each text with one pivot text (a centre-star alignment). The aligner of pyrover merges the sources one by one into the network (a progressive alignment).
 
 A slot where the winner is the null candidate gives no character. A character that only one source has, for example an inserted character, loses to the null candidate when most of the other sources have no character in that slot.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `word_conf` | `True` | A character takes the confidence of its word. |
-
-Other keyword arguments go to `ROVER`, for example `voter`, `order`, `cost`, `policies` and `weights`. `CharROVER` sets `tokenizer` and `detokenizer` itself, and a value for them raises `TypeError`.
-
-## Examples
-
-Three sources. Each has one wrong character, in another place. No source has the word:
-
-```python
-from pyrover import CharROVER, ROVER
-
-sources = ["it was wxnderful", "it was wonderfal", "it was wondertul"]
-print(ROVER()(sources))      # it was wxnderful
-print(CharROVER()(sources))  # it was wonderful
-```
-
-The word vote has three words with one vote each, and the first source wins. Each character column has a majority.
-
-```text
-it was wxnderful
-it was wonderful
-```
 
 ## When it helps
 

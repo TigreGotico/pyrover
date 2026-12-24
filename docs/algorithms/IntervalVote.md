@@ -1,6 +1,60 @@
 # IntervalVote
 
+**In short.** Several people mark stretches of the same line, such as a timeline, and name each stretch. The class gives one marking: at each place, the name that wins the vote. All of them must use the same names.
+
+## Example
+
+Three inspectors mark stretches of a rail of 100 m with a defect class. The classes are in one space.
+
+```python
+from pyrover import IntervalVote
+
+a = [(0, 30, "wear"), (30, 60, "crack"), (70, 100, "wear")]
+b = [(0, 28, "wear"), (28, 62, "crack"), (62, 100, "wear")]
+c = [(5, 35, "wear"), (35, 60, "crack"), (75, 100, "wear")]
+result = IntervalVote().combine([a, b, c])
+for i in result.intervals:
+    print(i.start, i.end, i.label)
+# 0 30 wear
+# 30 60 crack
+# 70 100 wear
+```
+
+Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, which is less than half, so no label is kept. From 62 to 70 B is alone again, so the output has a gap from 60 to 70. From 70 to 75 A and B give `wear` (2 of 3), and the output continues to 100.
+
+## When to use it
+
+- Use it when all sources use the same set of names, such as types of sound or types of damage.
+- Do not use it when each source invents its own names, such as speaker 1 and speaker 2 (use [DOVER](DOVER.md)).
+
 **Label: recommended.** Not measured on real data: in a simulation, `IntervalVote` had lower error than the best source ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` | One weight for each source, finite and greater than 0. It multiplies `Labelling.weight`. `None` keeps the weights of the labellings, 1.0 by default. |
+| `speech` | `"total"` | `"total"` or `"winner"`. |
+| `tie` | `"first"` | The only value. A tie goes to the earliest supporter. |
+
+`combine(labellings)` takes a list. Each item is a `Labelling`, or an iterable of `Interval` or `(start, end, label)` tuples. The intervals of one source must not overlap. Touching intervals are valid. A source with overlapping intervals raises `ValueError`.
+
+## Result
+
+`IntervalResult` has these fields:
+
+| Field | Content |
+| :--- | :--- |
+| `intervals` | The output `Interval` objects, sorted |
+| `regions` | One `RegionVote` for each region: `start`, `end`, `tally` (label and summed weight, in order of first support), `winner`, `tie`, `speech_weight` and `label` (the output label, or `None`) |
+| `mapping` | Empty for `IntervalVote` |
+| `order`, `weights` | The order of the sources and their weights |
+
+## Algorithm
 
 `IntervalVote` combines several labellings of one axis, for example time, into one. Each source marks intervals and gives each interval a label. The vote runs region by region. A region is a segment between two consecutive boundaries of any source. In each region the label with the highest summed weight wins.
 
@@ -8,7 +62,8 @@ The labels of all sources must be in one space, for example event classes. For a
 
 `IntervalVote` is the voting step of DOVER (Stolcke and Yoshioka 2019, section 2.2), without the label mapping: "The combined (or consensus) labeling is then obtained by stringing the majority labels for all regions together."
 
-## Algorithm
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A region is a stretch with no start or end of any source inside it. The tally of a label is the summed weight of the sources that give it.
 
 1. Take all starts and ends of all sources. Sort them. The segments between consecutive values are the regions. The regions cover the axis from the first start to the last end. A gap that no source labels is a region too.
 2. In each region, add up the weight of each label over the sources that have it. The labels are in the order of the first source that supports them.
@@ -34,47 +89,6 @@ The example of section 2.3 (PDF p. 2) has a region where "each of the labels "A1
 | `"winner"` | The tally of the winner is at least half of the total weight | Figure 1 |
 
 pyrover chooses the text rule as the default, because only it gives the example of the paper. The option `"winner"` gives Figure 1.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `weights` | `None` | One weight for each source, finite and greater than 0. It multiplies `Labelling.weight`. `None` keeps the weights of the labellings, 1.0 by default. |
-| `speech` | `"total"` | `"total"` or `"winner"`. |
-| `tie` | `"first"` | The only value. A tie goes to the earliest supporter. |
-
-`combine(labellings)` takes a list. Each item is a `Labelling`, or an iterable of `Interval` or `(start, end, label)` tuples. The intervals of one source must not overlap. Touching intervals are valid. A source with overlapping intervals raises `ValueError`.
-
-## Result
-
-`IntervalResult` has these fields:
-
-| Field | Content |
-| :--- | :--- |
-| `intervals` | The output `Interval` objects, sorted |
-| `regions` | One `RegionVote` for each region: `start`, `end`, `tally` (label and summed weight, in order of first support), `winner`, `tie`, `speech_weight` and `label` (the output label, or `None`) |
-| `mapping` | Empty for `IntervalVote` |
-| `order`, `weights` | The order of the sources and their weights |
-
-## Example
-
-Three inspectors mark stretches of a rail of 100 m with a defect class. The classes are in one space.
-
-```python
-from pyrover import IntervalVote
-
-a = [(0, 30, "wear"), (30, 60, "crack"), (70, 100, "wear")]
-b = [(0, 28, "wear"), (28, 62, "crack"), (62, 100, "wear")]
-c = [(5, 35, "wear"), (35, 60, "crack"), (75, 100, "wear")]
-result = IntervalVote().combine([a, b, c])
-for i in result.intervals:
-    print(i.start, i.end, i.label)
-# 0 30 wear
-# 30 60 crack
-# 70 100 wear
-```
-
-Between 60 and 62 only inspector B has a label. The summed weight is 1 of 3, which is less than half, so no label is kept. From 62 to 70 B is alone again, so the output has a gap from 60 to 70. From 70 to 75 A and B give `wear` (2 of 3), and the output continues to 100.
 
 ## Run on simulated data
 

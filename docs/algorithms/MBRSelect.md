@@ -1,10 +1,48 @@
 # MBRSelect
 
+**In short.** You give it several versions of a text. It gives back the version that is closest to all the others: the one that needs the fewest word changes to turn into the rest. It never writes a new text.
+
+## Example
+
+```python
+from pyrover import MBRSelect
+
+texts = ["a b c", "a d x", "a d y"]
+selection = MBRSelect().combine(texts, weights=[4, 3, 3])
+print(selection.text, selection.index, selection.scores)
+# a d x 1 (-1.2, -1.1, -1.1)
+```
+
+"a d x" and "a d y" are equally close to the rest, with 1.1 expected word changes, and the first of them wins. Plain `ROVER()` with the same weights votes word by word, and gives "a d c", a text that no source wrote.
+
+## When to use it
+
+- Use it when the outputs are sentences that are rarely equal as a whole, and you want one of them as it is.
+- Do not use it when you want to repair errors by mixing the outputs (use [ROVER](ROVER.md)).
+- Do not use it when you want the published method that can also build a new text (use [MBRDecoding](MBRDecoding.md)).
+
 **Label: special case.** On crowd transcripts, where whole answers rarely match, `MBRSelect` had far fewer errors than `MajoritySelect` (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `distance` | `None` | `distance(values_a, values_b)` for another distance. It is called once for each ordered pair of different sources, with W first. It can be asymmetric. `None` uses the word edit distance, computed once for each pair. |
+| `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
+
+`combine` returns a `Selection`: `index` (the chosen source), `hypothesis`, `score`, `scores` (one for each source), `sources`, `text`, `tokens` and `values`. The chosen tokens are the tokens of the source after the `normalizer`, with their times and `meta`. Calling the object returns the text.
+
+## Algorithm
 
 `MBRSelect` returns the source with the lowest expected edit distance to all sources. It is minimum Bayes risk decoding on an N-best list: the sources are the list, and the weights are the probabilities. It builds no network and changes no word.
 
-## Algorithm
+
+A source is one output that takes part in the vote, and the null is "no word here" ([glossary](../concepts.md#glossary)). An N-best list is the list of the N best outputs of one system.
 
 The paper (equation 3, p. 3): "The Bayes Risk with respect to the Levenshtein distance may be written as: R(W) = sum over W' of P(W'|X) L(W, W')". Equation 4: W* is the W with the lowest risk, "where the values of W and W' are generally constrained to a finite set covered by an N-best sentence list or a lattice."
 
@@ -19,27 +57,6 @@ score(W) = -R(W)
 `L` is the word edit distance (insert, delete, substitute, cost 1) between the token values. `L(W, W) = 0`. The source with the highest score is the output. Scores within 1e-12 of the highest are ties (above 1, within 1e-12 times the score), because the rounding of a sum depends on the order of the sources. Ties go to the higher weight, then to the first source in the order of the caller. A score that is not finite raises `ValueError`. These rules are the same for all `pyrover.selection.Select` classes. Every `Select` class raises `ValueError` when it gets no source. The message is "no source to choose from", but a class can check another thing first: `WeightedWordVote` with a ranking reports the length of the ranking.
 
 The sum is over the sources only. In Figure 1 of the paper (p. 4), "A B C" (0.4), "A D X" (0.3) and "A D Y" (0.3) have the expected word errors 1.2, 1.1 and 1.1. The string "A D C" is in no source and has 1.0. `MBRSelect` cannot return it, because the chosen set is the set of the sources. [MBRDecoding](MBRDecoding.md) is the algorithm of the paper that builds such a string. `WeightedROVER` with the weights 4, 3, 3 also gives "A D C".
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `distance` | `None` | `distance(values_a, values_b)` for another distance. It is called once for each ordered pair of different sources, with W first. It can be asymmetric. `None` uses the word edit distance, computed once for each pair. |
-| `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
-| `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
-
-`combine` returns a `Selection`: `index` (the chosen source), `hypothesis`, `score`, `scores` (one for each source), `sources`, `text`, `tokens` and `values`. The chosen tokens are the tokens of the source after the `normalizer`, with their times and `meta`. Calling the object returns the text.
-
-## Example
-
-```python
-from pyrover import MBRSelect
-
-texts = ["a b c", "a d x", "a d y"]
-selection = MBRSelect().combine(texts, weights=[4, 3, 3])
-print(selection.text, selection.index, selection.scores)
-# a d x 1 (-1.2, -1.1, -1.1)
-```
 
 ## Run on N-best lists
 

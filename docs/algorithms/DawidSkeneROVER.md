@@ -1,10 +1,51 @@
 # DawidSkeneROVER
 
+**In short.** `DawidSkeneROVER` learns how each source mixes up a few fixed answers, such as `spam` and `ham`. It needs no correct answers, only many items from the same sources. A filter that often misses spam but never blocks a good message is then believed when it says `spam`.
+
+## Example
+
+```python
+from pyrover import ROVER, DawidSkeneROVER, OneCoinROVER
+
+items = (
+    [["spam", "spam", "spam"]] * 3 + [["spam", "spam", "ham"]] * 5 + [["ham", "ham", "ham"]] * 8
+    + [["ham", "spam", "ham"], ["spam", "ham", "ham"]]
+)
+rover = DawidSkeneROVER().fit(items)
+for true, row in rover.error_rates[2].items():
+    print(true, {key: round(p, 2) for key, p in row.items()})
+# spam {'spam': 0.38, 'ham': 0.62}
+# ham {'ham': 1.0}
+
+message = ["ham", "ham", "spam"]
+print(ROVER()(message), OneCoinROVER().fit(items)(message), rover(message))  # ham ham spam
+```
+
+Two filters say `ham` and one says `spam`. Plain `ROVER` and `OneCoinROVER` give `ham`. This class gives `spam`, because it learnt that the third filter often says `ham` for spam and never says `spam` for ham.
+
+## When to use it
+
+- Use it when the answers come from a small fixed set, such as tags, yes and no, or multiple choice, and each source answers many items.
+- Use it when a source confuses the answers in one direction.
+- Do not use it when the sources write ordinary words, as in a transcript (use [OneCoinROVER](OneCoinROVER.md)).
+- Do not use it when a source answers only a few items: the result can be wrong and can overrule all the other sources, even when they all agree (use [OneCoinROVER](OneCoinROVER.md)).
+- Do not use it when you have correct answers (use [NaiveBayesROVER](NaiveBayesROVER.md)).
+
 **Label: alternative.** Higher error: `DawidSkeneROVER` had higher error than `OneCoinROVER(labels=3)` on crowd labels, with one dominant answer in some task sets, and its case, sources that confuse a small set of labels in one direction, is not measured ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A key is the value that identifies an answer. EM is a method that estimates numbers in repeated rounds. The prior of a key is how often the key is the true one. Other words are in the [glossary](../concepts.md#glossary).
 
 `DawidSkeneROVER` is a ROVER whose vote uses a full table of error rates for each source. The table holds the probability that the source gives the key l when the true key is j. The class learns the tables without references, with the EM algorithm of Dawid and Skene (1979).
 
-## When to use it
+## About the example
+
+The data is invented. Source 2 writes "ham" for many spam messages. It never writes "spam" for ham. The last item has one "spam", from source 2.
+
+## Which data it fits
 
 Use it for a small, closed set of keys that comes back in many slots: class labels, tags, yes and no, or the answers of a multiple choice question. It is for sources that confuse the keys in one direction, for example a filter that lets spam pass but never blocks a good message. One accuracy for each source, as in [OneCoinROVER](OneCoinROVER.md), cannot state this.
 
@@ -16,6 +57,23 @@ Do not use it for the words of a transcript. Each word is then a key with its ow
 Give each source many items of each key. One item is enough for a row of a table to count, and one worker can then overrule all others, also a unanimous answer. Example: six workers have 30 items each, and each of them answers "y" for a different "n" item. A seventh worker has 22 of the items: 20 right "n", one "n" item answered "y", and one "y" item answered "n". When all seven then answer "y", the output is "n" with the score 1.0. The seventh worker never answered "y" for a true "y", which rules out "y", and the slips of the others keep "n" possible. Without those slips, the output is "y". This is exact Eq. 2.5. A larger `min_items` asks for more items: with `min_items=2`, the output is "y".
 
 For words, use [OneCoinROVER](OneCoinROVER.md), which learns one number for each source from all slots. With references, [NaiveBayesROVER](NaiveBayesROVER.md) counts the same tables and smooths them.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `by` | `"index"` | The key of a table: `"index"`, the place in the list of the caller, or `"source"`, the name `Hypothesis.source`. |
+| `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
+| `tol` | 1e-6 | The change that stops the loop. A finite number of at least 0. |
+| `min_items` | 0.5 | A row of a table with fewer expected slots has no data. A finite number of at least 0. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter and takes no `weights`: both raise `TypeError`. `combine` before `fit` raises `ValueError`.
+
+Use `by="source"` when the sources of one item are not those of the next, as with [crowd workers](../domains/crowd.md). The items may then have different numbers of sources. Two sources of one item with the same name raise `ValueError`, and so does a name that the fit does not hold.
+
+`pyrover.dawid_skene.DawidSkeneVoter(marginals, error_rates)` is the vote alone, for tables that you know. `ROVER(voter=DawidSkeneVoter(...))` uses it, without the flag `vote_shares`. A missing or empty row is a row with no data.
+
+For sequences of labels of equal length, give `aligner=PositionalAligner()`: label j of each source goes to slot j.
 
 ## Algorithm
 
@@ -77,44 +135,6 @@ After `fit`, these attributes hold the outcome. They are `None` before.
 | `log_likelihood` | The logarithm of the likelihood (Eq. 2.7, p. 23). |
 
 A second `fit` replaces them. `fit` raises `ValueError` when the list is empty, when no source has a cell, and, by index, when the items differ in their number of sources or when a source has no cell.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `by` | `"index"` | The key of a table: `"index"`, the place in the list of the caller, or `"source"`, the name `Hypothesis.source`. |
-| `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
-| `tol` | 1e-6 | The change that stops the loop. A finite number of at least 0. |
-| `min_items` | 0.5 | A row of a table with fewer expected slots has no data. A finite number of at least 0. |
-
-The other keyword arguments go to `ROVER`. The class sets its own voter and takes no `weights`: both raise `TypeError`. `combine` before `fit` raises `ValueError`.
-
-Use `by="source"` when the sources of one item are not those of the next, as with [crowd workers](../domains/crowd.md). The items may then have different numbers of sources. Two sources of one item with the same name raise `ValueError`, and so does a name that the fit does not hold.
-
-`pyrover.dawid_skene.DawidSkeneVoter(marginals, error_rates)` is the vote alone, for tables that you know. `ROVER(voter=DawidSkeneVoter(...))` uses it, without the flag `vote_shares`. A missing or empty row is a row with no data.
-
-For sequences of labels of equal length, give `aligner=PositionalAligner()`: label j of each source goes to slot j.
-
-## Example
-
-The data is invented. Source 2 writes "ham" for many spam messages. It never writes "spam" for ham. The last item has one "spam", from source 2.
-
-```python
-from pyrover import ROVER, DawidSkeneROVER, OneCoinROVER
-
-items = (
-    [["spam", "spam", "spam"]] * 3 + [["spam", "spam", "ham"]] * 5 + [["ham", "ham", "ham"]] * 8
-    + [["ham", "spam", "ham"], ["spam", "ham", "ham"]]
-)
-rover = DawidSkeneROVER().fit(items)
-for true, row in rover.error_rates[2].items():
-    print(true, {key: round(p, 2) for key, p in row.items()})
-# spam {'spam': 0.38, 'ham': 0.62}
-# ham {'ham': 1.0}
-
-message = ["ham", "ham", "spam"]
-print(ROVER()(message), OneCoinROVER().fit(items)(message), rover(message))  # ham ham spam
-```
 
 ## Run on crowd labels
 

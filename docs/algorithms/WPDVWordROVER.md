@@ -1,39 +1,8 @@
 # WPDVWordROVER
 
-**Label: alternative.** No difference shown: Against `WPDVROVER`, `WPDVWordROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
-
-`WPDVWordROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with one more feature: the word that the sources gave the tags to. Thus the model can learn that a pair of tags means another thing for one word than for the others.
-
-Use it when the words are known, and the same words occur in the training data and in the data to combine. A word that the training data has fewer than `threshold` times adds nothing.
-
-## Algorithm
-
-The system WPDV(Tags+Word) of van Halteren et al. (2001). The vote is Figure 3 (PDF p. 6, journal p. 204), and [WPDVROVER](WPDVROVER.md#algorithm) explains it: each subset of the features of a token gives the probability of each tag, with the weight n! for n features.
-
-The features are in Figure 4 (PDF p. 7, journal p. 205): the tags of the sources, and "The focus token, used by stacked classifiers at level Tags+Word". The text says: "In the more advanced versions, we add information about the word in question (Tags+Word)".
-
-For m sources, a token has m + 1 features and 2^(m + 1) subsets. For one source, the four subsets are the empty one, the tag, the word, and both, with the weights 1, 1, 1 and 2.
-
-The choices of pyrover for `WPDVROVER` apply: [the empty subset, the ties and the tags that no source proposed](WPDVROVER.md#choices-of-pyrover).
-
-## Parameters and input
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `threshold` | 5 | The least number of training tokens that a subset needs. In the paper it is always 5. |
-
-The other keyword arguments are those of `WPDVROVER`.
-
-- `fit(items, references, words)`: `words[j]` holds the words of item j, one for each token of its reference.
-- `combine(sources, words)`: one word for each token of a source.
-
-The words of an item are a string, which the tokenizer of the rover splits, or a list of hashable values. The normalizer changes the tags and not the words. To ignore the case of the words, change them before the call. Another number of words than tokens raises `ValueError`.
-
-`vote(network, words)` takes the words too.
+**In short.** `WPDVWordROVER` is like `WPDVROVER`, and it also looks at the word that is tagged. So it can learn that the same tags mean one thing for one word and another thing for a different word.
 
 ## Example
-
-One tagger, which gives the tag a to two kinds of word.
 
 ```python
 from pyrover import WPDVROVER, WPDVWordROVER
@@ -52,6 +21,30 @@ P Q
 P P
 ```
 
+The tagger says `a` for both words. This class gives `P` for the word `u` and `Q` for the word `v`. `WPDVROVER`, which does not see the words, gives `P` for both.
+
+## When to use it
+
+- Use it when you have data with correct tags, you have the words, and the same words come back.
+- Do not use it when you have no words next to the tags (use [WPDVROVER](WPDVROVER.md)).
+- Do not use it when you want the smaller model: on real tags this class showed no difference from [WPDVROVER](WPDVROVER.md).
+
+**Label: alternative.** No difference shown: Against `WPDVROVER`, `WPDVWordROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A feature is one piece of information that the model reads about a token, such as a tag or the word. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
+
+`WPDVWordROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with one more feature: the word that the sources gave the tags to. Thus the model can learn that a pair of tags means another thing for one word than for the others.
+
+Use it when the words are known, and the same words occur in the training data and in the data to combine. A word that the training data has fewer than `threshold` times adds nothing.
+
+## About the example
+
+One tagger, which gives the tag a to two kinds of word.
+
 The second token has the tag a and the word v:
 
 | Subset | n! | Tokens | P(P \| subset) | P(Q \| subset) |
@@ -62,6 +55,31 @@ The second token has the tag a and the word v:
 | tag a, word v | 2 | 1 | 0 | 1 |
 
 W_norm is 5, so P(Q) = (1/2 + 1/3 + 1 + 2) / 5 = 0.767. Without the word, both tokens have the same features, and P wins.
+
+## Parameters and input
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `threshold` | 5 | The least number of training tokens that a subset needs. In the paper it is always 5. |
+
+The other keyword arguments are those of `WPDVROVER`.
+
+- `fit(items, references, words)`: `words[j]` holds the words of item j, one for each token of its reference.
+- `combine(sources, words)`: one word for each token of a source.
+
+The words of an item are a string, which the tokenizer of the rover splits, or a list of hashable values. The normalizer changes the tags and not the words. To ignore the case of the words, change them before the call. Another number of words than tokens raises `ValueError`.
+
+`vote(network, words)` takes the words too.
+
+## Algorithm
+
+The system WPDV(Tags+Word) of van Halteren et al. (2001). The vote is Figure 3 (PDF p. 6, journal p. 204), and [WPDVROVER](WPDVROVER.md#algorithm) explains it: each subset of the features of a token gives the probability of each tag, with the weight n! for n features.
+
+The features are in Figure 4 (PDF p. 7, journal p. 205): the tags of the sources, and "The focus token, used by stacked classifiers at level Tags+Word". The text says: "In the more advanced versions, we add information about the word in question (Tags+Word)".
+
+For m sources, a token has m + 1 features and 2^(m + 1) subsets. For one source, the four subsets are the empty one, the tag, the word, and both, with the weights 1, 1, 1 and 2.
+
+The choices of pyrover for `WPDVROVER` apply: [the empty subset, the ties and the tags that no source proposed](WPDVROVER.md#choices-of-pyrover).
 
 ## Measurement
 

@@ -1,34 +1,8 @@
 # AgreementROVER
 
-**Label: special case.** With one accuracy for each crowd worker, `AgreementROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). The class is original to pyrover. [The three labels](../labels.md).
-
-`AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies until the consensus stops changing.
-
-Original to pyrover. The class is a hard-consensus analogue of [OneCoinROVER](OneCoinROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by at most `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
-
-## Algorithm
-
-1. Round 0: the consensus of each item is the output of `ROVER(**rover_kwargs)` with equal weights. It has the aligner, the costs and the gaps of the class. The `weight` of a `Hypothesis` has no effect on round 0. `fit` applies the `normalizer` to each source once, and the consensus is not normalised again.
-2. For each source i, `slots_i` is the number of slots where the source has a cell, over all slots of all items, and `agree_i` is the number of those slots where the key of the source is the key of the consensus. The consensus is aligned with the sources as the reference of [BayesROVER](BayesROVER.md) is, so the counting is the same code. A source that a `MemberGaps` rule silences in a slot has no cell there.
-3. The accuracy is `(agree_i + 1) / (slots_i + 2)`. A source that equals the consensus everywhere gets (n + 1) / (n + 2), not 1.
-4. The class votes again with these accuracies (`pyrover.reliability.ReliabilityVoter`). The output of each item is the new consensus.
-5. Steps 2 to 4 repeat until no consensus changes, or until `rounds` rounds have run.
-
-After `fit`, `rounds_run` is the number of rounds, and `converged` is `True` when the last vote changed no consensus. When it is `False`, the accuracies are those that the last round counted. The accuracies do not depend on the order of the items. They follow the sources in any order of the sources when the aligner gives the same cells. The counting uses no iteration over a set.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
-| `rounds` | 10 | The largest number of rounds. An integer of at least 1. |
-| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. See [BayesROVER](BayesROVER.md). |
-
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`: "the accuracies are the weights". With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item.
+**In short.** `AgreementROVER` gives more say to the sources that agree with the group most often. It needs no correct answers, only many items from the same sources. It is like trusting the classmate whose answers usually match what the class settled on.
 
 ## Example
-
-Three sources, seven items. The first source agrees with the vote most often. With three labels, a source that is nearly always right wins against two weaker sources that agree.
 
 ```python
 from pyrover import ROVER, AgreementROVER
@@ -44,7 +18,53 @@ print(ROVER()(["x", "y", "y"]))                  # y
 print(rover(["x", "y", "y"]))                    # x
 ```
 
+The last item has one `x` and two `y`, so plain `ROVER` gives `y`. This class gives `x`, because the first source agreed with the group on the earlier items far more than the others did.
+
+## When to use it
+
+- Use it when you have no correct answers, at least three sources, and many items from them.
+- Use it when the sources make their mistakes on their own.
+- Do not use it when the sources share mistakes: the class then trusts the sources that share them (see the [simulation](#simulation)).
+- Do not use it when you have only two sources (use [ROVER](ROVER.md)).
+- Do not use it when you have correct answers (use [BayesROVER](BayesROVER.md)).
+
+**Label: special case.** With one accuracy for each crowd worker, `AgreementROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). The class is original to pyrover. [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+The consensus is the answer that the vote of all sources gives. The posterior is the probability of an answer after the class sees the votes. EM is a method that estimates numbers in repeated rounds. Other words are in the [glossary](../concepts.md#glossary).
+
+`AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies until the consensus stops changing.
+
+Original to pyrover. The class is a hard-consensus analogue of [OneCoinROVER](OneCoinROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by at most `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
+
+## About the example
+
+Three sources, seven items. The first source agrees with the vote most often. With three labels, a source that is nearly always right wins against two weaker sources that agree.
+
 By hand: round 0 votes y on the last item, so the first source agrees on 6 of 7 slots, and 7/9. The others agree on 4 of 7, and 5/9. With these accuracies, x has 7/9 * (2/9)^2 and y has (5/9)^2 * 1/9, so x wins, and round 2 counts 8/9, 4/9 and 4/9. The vote then keeps x.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
+| `rounds` | 10 | The largest number of rounds. An integer of at least 1. |
+| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. See [BayesROVER](BayesROVER.md). |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`: "the accuracies are the weights". With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item.
+
+## Algorithm
+
+1. Round 0: the consensus of each item is the output of `ROVER(**rover_kwargs)` with equal weights. It has the aligner, the costs and the gaps of the class. The `weight` of a `Hypothesis` has no effect on round 0. `fit` applies the `normalizer` to each source once, and the consensus is not normalised again.
+2. For each source i, `slots_i` is the number of slots where the source has a cell, over all slots of all items, and `agree_i` is the number of those slots where the key of the source is the key of the consensus. The consensus is aligned with the sources as the reference of [BayesROVER](BayesROVER.md) is, so the counting is the same code. A source that a `MemberGaps` rule silences in a slot has no cell there.
+3. The accuracy is `(agree_i + 1) / (slots_i + 2)`. A source that equals the consensus everywhere gets (n + 1) / (n + 2), not 1.
+4. The class votes again with these accuracies (`pyrover.reliability.ReliabilityVoter`). The output of each item is the new consensus.
+5. Steps 2 to 4 repeat until no consensus changes, or until `rounds` rounds have run.
+
+After `fit`, `rounds_run` is the number of rounds, and `converged` is `True` when the last vote changed no consensus. When it is `False`, the accuracies are those that the last round counted. The accuracies do not depend on the order of the items. They follow the sources in any order of the sources when the aligner gives the same cells. The counting uses no iteration over a set.
 
 ## Worker key
 
