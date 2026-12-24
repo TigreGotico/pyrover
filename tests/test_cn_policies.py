@@ -96,6 +96,42 @@ def test_keep_anchor_has_the_times_of_its_bin_or_borrows_them():
     assert borrowed.flags == {"kept_anchor", "time_borrowed"}
 
 
+def test_a_kept_word_keeps_the_mark_of_times_that_are_not_its_own():
+    keep = Abstain(1.0, outcome="keep_anchor", anchor=0)
+    token = combine(keep, [Bin({"a": 0.5, "b": 0.5}, 1.0, 2.0, own_times=False)], [{"b": 1}]).tokens[0]
+    assert (token.value, token.start, token.own_times) == ("a", 1.0, False)
+
+
+SWITCHES = pytest.mark.parametrize("switch", [
+    Protect({"negation": {"not"}}, "keep_anchor", anchor=0), Blend(lambda decision, network: {"not": 9.0, "now": 0.0}),
+])
+
+
+@BOTH
+@SWITCHES
+def test_a_switched_word_has_the_times_of_its_largest_weighted_posterior(make, switch):
+    # not: 1 * .75, 2 * .5 = 1, 3 * .25 = .75, so the second bin, which has neither the top weight nor the top posterior
+    result = combine(
+        switch,
+        cn([Bin({"not": 0.75, "now": 0.25}, 0.0, 1.0)], weight=1),
+        cn([Bin({"not": 0.5, "now": 0.5}, 2.0, 3.0)], weight=2),
+        cn([Bin({"not": 0.25, "now": 0.75}, 4.0, 5.0)], weight=3),
+        make=make,
+    )
+    token, decision = result.tokens[0], result.decisions[0]
+    assert (token.value, token.start, token.end, decision.time_source) == ("not", 2.0, 3.0, 1)
+
+
+@BOTH
+@SWITCHES
+def test_a_switched_word_with_no_timed_supporter_borrows_no_times(make, switch):
+    timed = cn([Bin({"now": 1}, 1.0, 2.0)], weight=1.5)
+    result = combine(switch, cn([{"not": 1}], weight=2), timed, timed, make=make)
+    token, decision = result.tokens[0], result.decisions[0]
+    assert (token.value, token.start, token.end, decision.time_source) == ("not", None, None, None)
+    assert "time_borrowed" not in decision.flags
+
+
 def test_a_mask_spans_the_timed_bins_of_the_slot():
     result = combine(Abstain(), [Bin({None: 0.5, "a": 0.5}, 1.0, 2.0)], [Bin({None: 0.5, "a": 0.5}, 1.5, 3.0)])
     assert [(t.value, t.start, t.end) for t in result.tokens] == [("<?>", 1.0, 3.0)]

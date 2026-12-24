@@ -147,7 +147,7 @@ class Result:
     def text(self) -> str:
         return self.detokenizer([str(v) for v in self.values])
 
-    # A policy reads the words of cells and candidates only through these three methods.
+    # A policy reads the words of cells and candidates through these three methods.
     # The defaults are for tokens whose value is a word.
 
     def _words(self, tokens: tuple[Token, ...]) -> tuple[Token, ...]:

@@ -361,7 +361,8 @@ A candidate is a word, or the null word, with a posterior above 0 in one bin of 
 | :--- | :--- |
 | Contested slot (`Abstain`, `Arbitrate`) | `w1` and `w2` are posterior sums. `(w1 - w2) / T` is the difference of the two largest mean posteriors, and `min_agreement` is a limit for the largest one. |
 | `Abstain` with `"keep_anchor"` | The decision gets the best word of the anchor's bin, with its posterior as confidence. |
-| Times of a mask, borrowed times | A bin with times counts as a timed cell, also when its best word is null. |
+| Times of a mask, of `Abstain` with `"keep_anchor"` and of `Arbitrate` | A bin with times counts as a timed cell, also when its best word is null. |
+| Times after a switch by `Protect` or `Blend` | As in the vote of the class: the times of the bin of the supporter with the largest weight times posterior, among the bins with times. When no supporter has times, the token has none, and nothing is borrowed. |
 | `Arbitrate`: the forms | A form is the best words of the bins of one source over the span. `weight` is the summed source weight. |
 | `Protect`: in dispute | A slot with two or more candidates, one of them protected. |
 | `Protect`: reference cell, `"keep_anchor"` | The best word of the bin of the reference source. A switch gives this word with its score in the vote as confidence. |
