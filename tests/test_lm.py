@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import hook_cases
+from helpers import assert_prints_its_comments, docs_section, fenced
 from pyrover import ROVER, Abstain, ArpaLM, LMNetworkROVER, LMROVER, LMSearchROVER, ProgressiveAligner, describe
 from pyrover.reliability import ReliabilityVoter
 from pyrover.splitmerge import SplitMergeCost
@@ -484,7 +485,8 @@ def test_lm_choice_flag_is_dropped_when_a_policy_replaces_the_decision():
 
 
 def test_the_example_of_the_docs_runs_as_written():
-    page = (ROOT / "docs" / "algorithms" / "LMROVER.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/LMROVER.md", "Example"))[0])
+    page = docs_section("algorithms/LMROVER.md", "A longer example")
     namespace = {}
     exec(page.split("```python\n")[1].split("```")[0], namespace)
     lm = namespace["lm"]

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import assert_prints_its_comments, docs_section, fenced
 from pyrover import Hypothesis, ProgressiveAligner, StarAligner, StarROVER, TimeCost, Token, ZeroOne, edit_counts
 from pyrover.align import Step
 from pyrover.metrics import sum_of_pairs
@@ -331,7 +332,8 @@ def test_the_text_changes_under_a_permutation_in_some_cases_and_in_a_minority():
 
 
 def test_the_example_of_the_docs_page_prints_what_the_page_shows():
-    page = (ROOT / "docs" / "algorithms" / "StarROVER.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/StarROVER.md", "Example"))[0])
+    page = docs_section("algorithms/StarROVER.md", "A longer example")
     code = page.split("```python\n")[1].split("```")[0]
     shown = page.split("```text\n")[1].split("```")[0]
     import contextlib
