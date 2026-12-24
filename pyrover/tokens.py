@@ -48,9 +48,7 @@ def _refuse_unordered(data, what: str) -> None:
 
 def _check_weight_list(weights, n: int, each: str = "source", name: str = "weights") -> None:
     """`weights` is read by index: one number for each source. `name` is the argument of the caller."""
-    if type(weights) not in (list, tuple) and (  # the common cases, without the checks below
-        isinstance(weights, (str, bytes, Mapping, Number)) or not hasattr(type(weights), "__getitem__")
-    ):
+    if isinstance(weights, (str, Mapping, Number)) or not hasattr(type(weights), "__getitem__"):
         raise TypeError(f"{name} takes a list with one number for each {each}, not a {type(weights).__name__}")
     if len(weights) != n:
         raise ValueError(f"{len(weights)} {name.replace('_', ' ')} for {n} {each}s")

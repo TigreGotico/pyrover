@@ -132,7 +132,7 @@ def test_a_product_of_fractions_that_is_0_as_a_float(make):
 ])
 def test_doverlap_weights_that_become_0(weights):
     sources = [[(0, 1, "A")]] * len(weights)
-    with pytest.raises(ValueError, match="too small for a float"):
+    with pytest.raises(ValueError, match="its share of the votes is 0"):
         DOVERLap(weights=weights).combine(sources)
 
 
