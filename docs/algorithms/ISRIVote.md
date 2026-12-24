@@ -30,7 +30,7 @@ Inside a disagreement region, the vote goes round by round from the left:
 
 A source keeps its place in its own text. Thus the vote is left-aligned inside the region and does not follow the slots of the network. The same region can give another output than [CharROVER](CharROVER.md).
 
-The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). Suspect characters have [their own section](#suspect-characters). The `-O` option of the ISRI tool is not supported, because the guide does not state its rule. It says only that the option "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15).
+The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). Suspect characters have [their own section](#suspect-characters). The choice of the voters, `-O`, has [its own section](#the-nearest-texts) too.
 
 With `reject` set, a source that gives the reject character in a round gives no vote. When every source gives the reject character in one round, the output is the reject character, as `winner()` does when `num_candidates` is 0.
 
@@ -47,7 +47,10 @@ The guide does not say what these cases do, so the rules are pyrover's:
 
 - A marker with no character after it is dropped.
 - The markers are read after the `normalizer`.
+- A reject character of the output has no flag, as in the ISRI program (`isri_vote`, line 278).
 - The output has no markers. A decision under the limit has the flag `suspect`, and a policy that replaces the character removes it. The second example shows how to write the markers.
+
+The votes are floats. With int weights and a `Fraction` as `suspect_weight`, ties are exact.
 
 Two sources of three mark their "v", and the third reads "w". With a full vote for each, "v" wins. With a third of a vote, "v" has 2/3 of a vote and "w" has 1:
 
@@ -77,6 +80,41 @@ print("".join("^" * ("suspect" in d.flags) + t.value for d in result.decisions f
 Ne^wada
 ```
 
+## The nearest texts
+
+With many texts, bad ones can win a vote. `nearest=3` lets only the three most typical texts vote. This is the option `-O` of the ISRI program. The user guide says only that it "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15). It does not state the rule or the number of texts. The program does (`isri_vote`, lines 130 to 243):
+
+1. In each text, count each pair of neighbouring characters.
+2. For each pair, take the median of its counts over all texts. A pair with a reject character has the median 0.
+3. The distance of a text is the sum over the pairs of the difference between its count and the median.
+4. Sort the texts by distance. Equal distances keep the order of the caller.
+5. Only the first three texts vote. The nearest text comes first, so it wins a tie.
+
+The program has the fixed number 3, and `nearest` takes any number from 1. When there are no more texts than that, all of them vote, and only the order changes. For `suspect_limit`, the possible votes are those of the voting texts.
+
+These rules are pyrover's:
+
+- All texts are aligned, and the others leave the network after the alignment. `Result.network` holds the voting texts, in the order of the caller, and `Result.dropped` the others.
+- With an even number of texts, the median is the mean of the two middle counts.
+- The pairs are counted without the suspect markers. The weights of the sources have no part in the distance.
+
+Two of these five texts are bad, but they start like the first one. So "1" has three votes of five:
+
+```python
+texts = ["1bcd", "1xxxx", "2bcd", "1yyyy", "2bcd"]
+print(ISRIVote()(texts)[0])
+print(ISRIVote(nearest=3)(texts))
+```
+
+```text
+1
+2bcd
+```
+
+The pairs "bc" and "cd" have the median 1, and each other pair has 0. The distance of the three good texts is 1, and that of the two bad ones is 6.
+
+No run of pyrover measures `nearest` or the suspect options.
+
 ## Decisions
 
 `ISRIVote` builds its own network. `Result.network` holds the agreement slots of the aligned network and one slot for each round of each region. A slot of a round holds, for each source, the token of that round, or no token. Thus each output character is one `Decision`, and `Decision.cells` maps it to the characters that the sources gave in that round.
@@ -99,6 +137,7 @@ Each output character is a character that a source proposed in that round. The o
 | `suspect` | `None` | The marker in front of a suspect character of a source, one character other than `reject`. The ISRI tools use `^`. |
 | `suspect_weight` | 1.0 | The fraction of a vote of a suspect character, from 0 to 1. Another value than 1 needs `suspect`. |
 | `suspect_limit` | `None` | From 0 to 1. A character of the output with no more than this share of the votes gets the flag `suspect`. |
+| `nearest` | `None` | How many texts vote, an integer of at least 1. `None` lets all vote. The ISRI program has 3. |
 | `word_conf` | `True` | A character takes the confidence of its word. |
 
 Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` or a `suspect` that is not one character, and for one character in both. `TimeCost` needs characters with [their own times](CharROVER.md#times).
@@ -179,7 +218,7 @@ The engines delete and insert characters, and `CharVote` and `WeightedCharVote` 
 
 ## Source
 
-Keys `rice1996` and `isri_vote` (the region vote), and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).
+Keys `rice1996` and `isri_vote` (the region vote, the suspect characters and the nearest texts), and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).
 
 ---
 [← CharROVER](CharROVER.md) · [Home](../index.md) · [CharVote →](CharVote.md)

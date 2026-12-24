@@ -278,6 +278,11 @@ def test_without_rank_weights_by_hand():
     assert [vote.tally for vote in result.regions] == [(("0:a", 1.0),), (("0:a", 0.5), ("1:y", 0.5))]
 
 
+def test_without_rank_weights_the_order_is_that_of_the_caller():
+    assert DOVERLap(rank="none").combine(RANK_SOURCES[::-1]).order == (0, 1, 2)
+    assert DOVERLap(rank="none").combine(RANK_SOURCES).order == (0, 1, 2)
+
+
 def test_without_rank_weights_the_weights_of_the_caller_stay():
     sources = [L((0, 10, "a")), L((0, 6, "x"), (6, 10, "y"))]
     result = DOVERLap(rank="none", weights=[1, 3]).combine(sources)

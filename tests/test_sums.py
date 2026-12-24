@@ -82,6 +82,9 @@ ALLOWED = {
         'sum(labels)': (2, COUNT),
         'sum((labels[i] for i in members))': (1, COUNT),
     },
+    "chars.py": {
+        'sum((abs(c[pair] - n) for pair, n in middle.items()))': (1, "integers and halves: exact in floats"),
+    },
     "cli.py": {
         'sum((c for _, c in rows), EditCounts(0, 0, 0, 0))': (1, "EditCounts of integers"),
         'sum(map(len, alone))': (1, COUNT),

@@ -606,6 +606,8 @@ class TreeAligner:
         base = ProgressiveAligner() if base is None else base
         if isinstance(base, PositionalAligner):
             raise ValueError("a realignment moves the tokens of PositionalAligner to other slots: use another base")
+        if isinstance(base, type) or not hasattr(base, "build"):
+            raise TypeError(f"base takes an object with a build method, for example ProgressiveAligner(), not {base!r}")
         if rounds is not None and (isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 0):
             raise ValueError("rounds must be None or an integer of 0 or more")
         self.base = base

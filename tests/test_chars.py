@@ -315,6 +315,7 @@ def test_isri_a_suspect_marker_is_not_a_character_of_the_text():
     # the example of section 1.2
     assert ISRIVote(suspect="^")(["Ne^vada"]) == "Nevada"
     assert ISRIVote()(["Ne^vada"]) == "Ne^vada"
+    assert ISRIVote(suspect="^", suspect_weight=0)(["^ab", "xb"]) == "xb"  # on the first character
     # a marker at the end, a marked marker, and the words of a hypothesis
     assert ISRIVote(suspect="^")(["a^"]) == "a"
     assert ISRIVote(suspect="^")(["a^^"]) == "a^"
@@ -342,12 +343,77 @@ def test_isri_a_character_with_no_more_than_the_limit_is_suspect():
     assert [d.flags for d in ISRIVote(suspect_limit=limit).combine(["aBz", "aCz", "aDz"]).decisions] == [set(), {"tie", "suspect"}, set()]
     assert [d.flags for d in ISRIVote(suspect_limit=limit).combine(["aXz", "aXz", "aDz"]).decisions] == [set(), set(), set()]
     assert "suspect" in ISRIVote(suspect_limit=Fraction(2, 3)).combine(["aXz", "aXz", "aDz"]).decisions[1].flags
+    # floats and fractions meet at the boundary: 1 of 5 votes, 4 of 5, and 1/3 of a vote of 1
+    assert "suspect" in ISRIVote(suspect_limit=Fraction(1, 5)).combine(["aQz", "aWz", "aEz", "aRz", "aTz"]).decisions[1].flags
+    assert "suspect" in ISRIVote(suspect_limit=Fraction(4, 5)).combine(["aXz"] * 4 + ["aBz"]).decisions[1].flags
+    third = ISRIVote(suspect="^", suspect_weight=Fraction(1, 3), suspect_limit=1 / 3)
+    assert "suspect" in third.combine(["a^X"], weights=[1]).decisions[1].flags
     # three marked votes of 1/4 are a quarter of the possible votes, also where all sources agree
     result = ISRIVote(suspect="^", suspect_weight=0.25, suspect_limit=0.25).combine(["a^b"] * 3)
     assert [d.flags for d in result.decisions] == [set(), {"suspect"}]
     # no character, no mark
     null = ISRIVote(suspect_limit=1).combine(["az", "az", "aXz"]).decisions[1]
     assert null.key is None and null.flags == set()
+
+
+def test_isri_the_result_has_no_trace_of_the_markers():
+    marked, plain = ISRIVote(suspect="^").combine(["Ne^vada", "Newada"]), ISRIVote().combine(["Nevada", "Newada"])
+    assert marked.tokens == plain.tokens
+    assert marked.network.sources == plain.network.sources
+    assert all(type(t) is Token for h in marked.network.sources for t in h.tokens)
+
+
+def test_isri_a_reject_character_of_the_output_is_not_suspect():
+    engine = ISRIVote(suspect="^", reject="~", suspect_weight=0.5, suspect_limit=0.5)
+    result = engine.combine(["a^~z", "a^~z"])
+    assert result.text == "a~z" and result.decisions[1].flags == set()
+
+
+# The option -O (isri_vote, lines 130 to 243): the texts whose counts of character pairs are nearest to the median vote.
+# The pairs bc and cd are in three of five texts: median 1. Each other pair is in two texts or fewer: median 0.
+# The distances: 1b, 2b and 2b are 1 each. 1x, xx (3 times), and no bc and no cd are 6. So are 1y, yy and the rest.
+PAIRS = ["1bcd", "1xxxx", "2bcd", "1yyyy", "2bcd"]
+
+
+def test_isri_only_the_texts_nearest_to_the_median_vote():
+    assert ISRIVote()(PAIRS)[0] == "1"  # 3 votes to 2
+    result = ISRIVote(nearest=3).combine([Hypothesis((Token(t),), source=f"s{i}") for i, t in enumerate(PAIRS)])
+    assert result.text == "2bcd"
+    assert [h.source for h in result.network.sources] == ["s0", "s2", "s4"]
+    assert [h.source for h in result.dropped] == ["s1", "s3"]
+    assert [(c.key, c.sources) for c in result.decisions[0].candidates] == [("2", (1, 2)), ("1", (0,))]
+
+
+def test_isri_the_votes_of_the_nearest_texts_are_the_base_of_the_limit():
+    # "2" has 2 of 3 votes. Of five votes, 2 are 0.4.
+    assert "suspect" not in ISRIVote(nearest=3, suspect_limit=0.5).combine(PAIRS).decisions[0].flags
+    assert "suspect" in ISRIVote(nearest=3, suspect_limit=Fraction(2, 3)).combine(PAIRS).decisions[0].flags
+
+
+def test_isri_the_nearest_text_wins_a_tie():
+    # bc is in 3 texts and cd in 2: median 1. The first text has 1b and cx and lacks cd: 3. The others have 2b or 3b: 1.
+    texts = ["1bcx", "2bcd", "3bcd"]
+    assert ISRIVote()(texts) == "1bcd"
+    assert ISRIVote(nearest=3)(texts) == "2bcd"
+    assert ISRIVote(nearest=1)(texts) == "2bcd"
+
+
+def test_isri_a_pair_with_a_reject_character_has_the_median_0():
+    # ~b has the counts 0, 1, 1. With the median 0, each text has the distance 1, and the first one is taken.
+    # With the median 1, the first text has 2, and the second 0.
+    assert ISRIVote(nearest=1, reject="~")(["ab", "~b", "~b"]) == "ab"
+    assert ISRIVote(nearest=1)(["ab", "~b", "~b"]) == "~b"
+
+
+def test_isri_the_median_of_an_even_number_of_texts():
+    # aa has the counts 0, 1, 2 and 9: the median 1.5 is nearest to 1 and 2. All other pairs are 0.
+    assert ISRIVote(nearest=2).combine(["a", "aa", "aaa", "a" * 10]).network.sources[1].tokens == Hypothesis.of("aaa", tokenizer=list).tokens
+
+
+@pytest.mark.parametrize("nearest", [0, 2.0, True, "3"])
+def test_isri_a_wrong_number_of_voters(nearest):
+    with pytest.raises(ValueError, match="nearest must be None or an integer of at least 1"):
+        ISRIVote(nearest=nearest)
 
 
 @pytest.mark.parametrize("options, error, text", [

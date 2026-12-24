@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import dataclasses
+from collections import Counter
+from statistics import median
 
 from pyrover.align import ProgressiveAligner
 from pyrover.network import Network, Slot, Span, default_key
@@ -56,13 +58,20 @@ class _Suspect(Token):
     """A character that has a suspect marker in front of it. The marker is not a token."""
 
 
+def _without_marks(tokens: tuple[Token, ...]) -> tuple[Token, ...]:
+    return tuple(Token(t.value, t.start, t.end, t.conf, t.meta, t.own_times) if isinstance(t, _Suspect) else t for t in tokens)
+
+
 class ISRIVote(_CharacterEngine):
     """The region vote of the ISRI `vote` program: inside each disagreement region of the aligned characters, the
     sources vote round by round from the left.
 
     `suspect` is the marker in front of a suspect character of a source, and `suspect_weight` the fraction of a vote of
     such a character. A character of the output with no more than the share `suspect_limit` of all votes gets the flag
-    `suspect`."""
+    `suspect`.
+
+    With `nearest=n`, only n sources vote: those whose counts of neighbouring character pairs are nearest to the median
+    counts of all sources, the nearest first. The ISRI program has n = 3 (its option -O)."""
 
     def __init__(
         self,
@@ -71,6 +80,7 @@ class ISRIVote(_CharacterEngine):
         suspect: str | None = None,
         suspect_weight: float = 1.0,
         suspect_limit: float | None = None,
+        nearest: int | None = None,
         word_conf: bool = True,
         **rover_kwargs,
     ):
@@ -86,11 +96,14 @@ class ISRIVote(_CharacterEngine):
                 raise ValueError(f"{name} must be a number in [0, 1], got {x!r}")
         if suspect_weight != 1 and suspect is None:
             raise TypeError("suspect_weight needs suspect, the marker in front of a suspect character")
+        if nearest is not None and (isinstance(nearest, bool) or not isinstance(nearest, int) or nearest < 1):
+            raise ValueError(f"nearest must be None or an integer of at least 1, got {nearest!r}")
         super().__init__(voter=FrequencyVoter(), word_conf=word_conf, **rover_kwargs)
         self.reject = reject
         self.suspect = suspect
         self.suspect_weight = suspect_weight
         self.suspect_limit = suspect_limit
+        self.nearest = nearest
 
     def _sources(self, hyps, weights):
         sources = super()._sources(hyps, weights)
@@ -109,7 +122,33 @@ class ISRIVote(_CharacterEngine):
                 out.append(t)
         return tuple(out)
 
+    def _ranked(self, network: Network) -> list[int]:
+        """The sources by the distance of their counts of character pairs from the median counts, then by index."""
+        counts = []
+        for h in network.sources:
+            text = [t.value for t in h.tokens]
+            counts.append(Counter(zip(text, text[1:])))
+        # a pair with a reject character is an error in each text that has it
+        middle = {pair: 0 if self.reject in pair else median(c[pair] for c in counts) for pair in set().union(*counts)}
+        far = [sum(abs(c[pair] - n) for pair, n in middle.items()) for c in counts]
+        return sorted(network.order, key=lambda s: (far[s], s))
+
+    @staticmethod
+    def _only(network: Network, voters: list[int]) -> Network:
+        """The network without the other sources. The order of `voters` is the merge order."""
+        kept = sorted(voters)
+        out = Network([network.sources[s] for s in kept], network.key)
+        out.order = tuple(kept.index(s) for s in voters)
+        out.approximate = network.approximate
+        out.dropped = tuple(h for s, h in enumerate(network.sources) if s not in voters)
+        slots = [Slot({i: slot.cells[s] for i, s in enumerate(kept)}) for slot in network.slots]
+        out.slots = [slot for slot in slots if any(slot.cells.values())]
+        out._reweigh()
+        return out
+
     def _decide(self, network: Network) -> Result:
+        if self.nearest is not None:
+            network = self._only(network, self._ranked(network)[: self.nearest])
         rounds, region_of = self._rounds(network)
         result = super()._decide(rounds)
         # a region ends in the round where the null candidate wins; the later rounds are not voted
@@ -125,8 +164,12 @@ class ISRIVote(_CharacterEngine):
         result.decisions = [result.decisions[j] for j in keep]
         for i, d in enumerate(result.decisions):
             d.index = i
-            if self.suspect_limit is not None and d.key is not None and d.agreement <= self.suspect_limit:
-                d.flags.add("suspect")
+            d.tokens = _without_marks(d.tokens)
+            # floats on both sides: a float is not equal to the Fraction 1/5
+            if self.suspect_limit is not None and d.tokens and float(d.agreement) <= float(self.suspect_limit):
+                if d.tokens[0].value != self.reject:
+                    d.flags.add("suspect")
+        rounds.sources = tuple(dataclasses.replace(h, tokens=_without_marks(h.tokens)) for h in rounds.sources)
         return result
 
     @staticmethod

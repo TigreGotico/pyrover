@@ -13,7 +13,7 @@ Progressive alignment depends on the merge order. A merge order that comes from 
 
 The edit distance of `"centroid"` is the number of substitutions, deletions and insertions of `edit_counts` on the token values. A source with a small sum is close to all other sources, so it seeds the network. `repr` gives a string order, so `10` comes before `9`.
 
-`StarAligner` takes no `order`: the centre merges first, and the other sources merge in caller order. `IterativeAligner` keeps the merge order of its base: after a cycle, `network.order` is the merge order of the start network, so each cycle leaves the tie rule of the vote as it was.
+`StarAligner` takes no `order`: the centre merges first, and the other sources merge in caller order. `TreeAligner` keeps the merge order of its base. `IterativeAligner` does too: after a cycle, `network.order` is the merge order of the start network, so each cycle leaves the tie rule of the vote as it was.
 
 Use `ROVER(order=...)` or `CrowdKitROVER(..., order=...)`. `ROVER` raises `ValueError` when it gets both `aligner` and an `order` other than `"given"`: put the order in the aligner then.
 

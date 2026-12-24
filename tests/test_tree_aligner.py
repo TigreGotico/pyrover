@@ -60,6 +60,13 @@ def test_the_edges_go_from_the_leaves_to_the_root():
     assert _tree_groups(columns("a", "b"), (1, 0)) == [(1,)]
 
 
+def test_a_slot_where_both_are_silent_does_not_count():
+    # 0-1 2/2, 0-2 2/2, 0-3 1/1, 1-2 1/2, 1-3 1/2, 2-3 1/2. The first of the smallest shares is 1-2.
+    # With the silent slot, 0-3 has 1/2 and comes first.
+    rows = columns("* b", "b a", "a a", "* a")
+    assert _tree_groups(rows, (0, 1, 2, 3)) == [(0,), (1,), (2,), (3,), (1, 2)]
+
+
 def test_upgma_takes_the_mean_over_the_sources_of_a_group():
     # 10 slots. 0-1 1. The distance of 2 to 0 and 1 is 3 and 4: mean 3.5. That of 3 to 0 and 1 is 4 and 5, and to 2 is 4.
     # After (0, 1), the pair (0, 1)-2 with 3.5 comes before 2-3 with 4.
@@ -71,6 +78,14 @@ def test_upgma_takes_the_mean_over_the_sources_of_a_group():
     )
     groups = _tree_groups(rows, (0, 1, 2, 3))
     assert groups == [(0,), (1,), (2,), (3,), (0, 1)]  # 3 is the other edge at the root
+
+
+def test_the_mean_counts_each_source_of_a_group():
+    # Of 4 slots: 0-1 3, 0-2 3, 0-3 3, 0-4 4, 0-5 2, 1-2 3, 1-3 3, 1-4 3, 1-5 3, 2-3 3, 2-4 1, 2-5 1, 3-4 2, 3-5 3, 4-5 2.
+    # First 2-4 with 1, then 5-(2, 4) with (1 + 2) / 2 = 1.5. Then the source 3 has (3 + 3 + 2) / 3 = 8/3 to that group,
+    # and 0 has (2 + 3 + 4) / 3 = 3. A mean of the two parts gives 0 and 3 the same: (2 + 3.5) / 2 and (3 + 2.5) / 2.
+    rows = columns("c c c b", "c a b a", "a b b b", "a a c c", "a b b c", "a c b b")
+    assert _tree_groups(rows, (0, 1, 2, 3, 4, 5))[6:] == [(2, 4), (5, 2, 4), (3, 5, 2, 4)]
 
 
 def fewest(xs, ys, a, b):
@@ -180,6 +195,12 @@ def test_small_inputs():
 def test_wrong_rounds(rounds):
     with pytest.raises(ValueError, match="rounds must be None or an integer of 0 or more"):
         TreeAligner(rounds=rounds)
+
+
+@pytest.mark.parametrize("base", ["x", ProgressiveAligner])
+def test_a_base_that_is_no_aligner(base):
+    with pytest.raises(TypeError, match="base takes an object with a build method"):
+        TreeAligner(base)
 
 
 def test_a_positional_base():
