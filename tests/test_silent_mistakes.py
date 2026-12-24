@@ -198,3 +198,11 @@ def test_the_product_of_two_int_weights_too_large_for_a_float():
     source = Labelling.of([Interval(0, 1, "A")], weight=10**200)
     with pytest.raises(ValueError, match="too large for a float"):
         IntervalVote(weights=[10**200] * 2).combine([source] * 2)
+
+
+@pytest.mark.parametrize("make", [IntervalVote, DOVER, MultiAnchorDOVER, GlobalMappingDOVER, DOVERLap])
+def test_the_product_of_two_weights_too_small_for_a_float(make):
+    sources = [Labelling.of([Interval(0, 1, "A")], weight=1e-200)] * 2
+    with pytest.raises(ValueError, match="too small for a float"):
+        make(weights=[1e-200] * 2).combine(sources)
+    assert len(make(weights=[1e-100] * 2).combine(sources).intervals) == 1
