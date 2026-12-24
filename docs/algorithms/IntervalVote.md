@@ -39,7 +39,7 @@ pyrover chooses the text rule as the default, because only it gives the example 
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `weights` | `None` | One weight for each source, finite and greater than 0. It multiplies `Labelling.weight`. `None` keeps the weights of the labellings, 1.0 by default. |
+| `weights` | `None` | One weight for each source, finite and greater than 0. It multiplies `Labelling.weight`. `None` keeps the weights of the labellings, 1.0 by default. A product that is 0 as a float raises `ValueError`. |
 | `speech` | `"total"` | `"total"` or `"winner"`. |
 | `tie` | `"first"` | The only value. A tie goes to the earliest supporter. |
 

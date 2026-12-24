@@ -27,6 +27,9 @@ class LM(Protocol):
         """log10 P(value | context), a finite number. The context holds the last `order - 1` values, fewer at the start, and begins with `bos`."""
 
 
+_BYTES = "ArpaLM.parse takes the lines of the file as str, not bytes: decode them, or call ArpaLM.read(path)"
+
+
 class ArpaLM:
     """A back-off n-gram model in ARPA format, read into memory."""
 
@@ -47,6 +50,8 @@ class ArpaLM:
     def parse(cls, lines: Iterable[str], *, unk_logprob: float = -99.0) -> ArpaLM:
         if isinstance(lines, (str, os.PathLike)):
             raise TypeError("ArpaLM.parse takes the lines of the file; for a path, call ArpaLM.read(path)")
+        if isinstance(lines, (bytes, bytearray)):
+            raise TypeError(_BYTES)
         counts: dict[int, int] = {}
         found: dict[int, int] = {}
         probs: dict[tuple, float] = {}
@@ -59,6 +64,8 @@ class ArpaLM:
                 continue
             head = fields[0]
             if not in_data:  # any text can precede the header
+                if isinstance(line, (bytes, bytearray)):  # no line of bytes is equal to the header
+                    raise TypeError(_BYTES)
                 in_data = head == "\\data\\"
             elif head == "\\end\\":
                 break

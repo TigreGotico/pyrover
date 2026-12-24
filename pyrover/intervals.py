@@ -11,7 +11,7 @@ from functools import partial
 from operator import itemgetter
 from typing import Any, NamedTuple
 
-from pyrover.tokens import _check_total, _is_number, _plain, _refuse_mapping, _source_list
+from pyrover.tokens import _check_total, _check_weight_list, _is_number, _plain, _refuse_mapping, _source_list
 from pyrover.voting import TIE, _add
 
 __all__ = [
@@ -485,18 +485,20 @@ def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelli
     return sources
 
 
+_TOO_SMALL = "the weight of a source, times its weight in `weights` when given, is too small for a float"
+
+
 def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | None) -> list[float]:
     """The weight of each labelling times the weight the caller gives it."""
     out = [_plain(s.weight) for s in sources]
     if weights is not None:
-        if len(weights) != len(sources):
-            raise ValueError(f"{len(weights)} weights for {len(sources)} sources")
+        _check_weight_list(weights, len(sources))
         for w in weights:
             _check_weight(w, "a weight")
         out = [own * _plain(w) for own, w in zip(out, weights)]
-        if not all(out):
-            raise ValueError("the weight of a source times its weight in `weights` is too small for a float")
     _check_total(out)
+    if not all(map(float, out)):  # a Fraction above 0 can be 0 as a float
+        raise ValueError(_TOO_SMALL)
     return out
 
 
@@ -952,7 +954,11 @@ class DOVERLap:
         rank_weights = [0.0] * len(sources)
         for rank, s in enumerate(order, 1):
             rank_weights[s] = rank**-RANK_EXPONENT
-        weights = _normalised([b * w for b, w in zip(base, _normalised(rank_weights))])
+        weights = [b * w for b, w in zip(base, _normalised(rank_weights))]
+        if any(weights):  # else the sum is 0
+            weights = _normalised(weights)
+        if not all(weights):  # the product, or the share of a sum much larger than the weight
+            raise ValueError(_TOO_SMALL)
         relabelled = [_relabel(source, names) for source, names in zip(sources, mapping)]
         intervals, votes = _vote_overlap(relabelled, weights, self.tie, common)
         return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), tuple(weights))
