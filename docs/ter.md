@@ -148,3 +148,6 @@ The beam matters for 1 pair (a hypothesis of 104 words and a reference of 106): 
 ## Source
 
 The code of tercom (key `tercom_code` in [sources](sources.md), `jhclark_tercom_e413d07_TerScorer.java`, LGPL-2.1) is the source of the rules above and of the defaults of 10 words (`MAX_SHIFT_SIZE`, line 717) and 50 positions (`MAX_SHIFT_DIST`, line 718). The code of pyrover is not a copy: it states the rules in its own form and holds no code of that file.
+
+---
+[← Metrics](metrics.md) · [Home](index.md) · [Confidence intervals →](evaluation.md)

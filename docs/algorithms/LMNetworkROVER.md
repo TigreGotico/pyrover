@@ -1,5 +1,7 @@
 # LMNetworkROVER
 
+**Label: alternative.** Higher error: `LMNetworkROVER` had 18.9 points more errors than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `LMNetworkROVER` lets an n-gram model choose the word sequence from the whole network. The counts of the votes decide only when the scores of the model tie. It is the comparison method of section 5 of Schwenk and Gauvain (2000): "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily".
 
 The paper gives this method as a comparison, not as a recommendation. [LMROVER](LMROVER.md) is the method of the paper: the model chooses only among tied words.
@@ -67,3 +69,6 @@ The class has 18.91 points more errors than `ROVER()`. Do not use it on transcri
 ## Source
 
 Key `schwenk2000` in [sources](../sources.md): section 5, PDF p. 5.
+
+---
+[← LMROVER](LMROVER.md) · [Home](../index.md) · [LMSearchROVER →](LMSearchROVER.md)

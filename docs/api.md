@@ -423,3 +423,6 @@ Give policies to `ROVER(policies=[...])`.
 | [`simulate`](shared-errors.md#method) | Makes synthetic sources from a reference |
 | [`corrupt`](algorithms/alignment-compared.md) | Makes one synthetic source from a reference |
 | [`Channel`](calibration.md#simulation) | The error rates and the kind of confidence of a synthetic source |
+
+---
+[← Robustness](robustness.md) · [Home](index.md) · [Design and promises →](design.md)

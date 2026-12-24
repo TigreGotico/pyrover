@@ -1,5 +1,7 @@
 # FrameROVER
 
+**Label: special case.** In a simulation, `FrameROVER` had fewer errors than `ROVER` in 5 of 12 rows and more in 4 ([simulation](../algorithms/FrameROVER.md#simulation)). [The three labels](../labels.md).
+
 `FrameROVER` combines sources with word times, and it aligns nothing. Time is cut into frames of equal length. In each frame, each source votes for the word that it has there, or for no word. The output is the path from the first frame to the last that has the lowest frame word error. A path is made of the words of the sources.
 
 Use it when all of these hold: you have three or more sources, their word times come from the same audio, and the error of a word boundary is about 10 ms or less (standard deviation). In the [simulation](#simulation) with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. With 20 ms, there is no measurable difference for words of 170 ms or more, and `FrameROVER` is worse for words of 110 ms. With 50 ms, it is worse for each word length. Use `ROVER` then, and when you do not know how good the times are. The simulation has three sources, and no words with a median below 110 ms: for shorter words and for more sources there is no result.
@@ -247,3 +249,6 @@ The paper found no gain over ROVER on real recognisers: "For the first experimen
 ## Source
 
 Key `hoffmeister2006`: equations 4, 5 and 6, p. 538. Key `hoffmeister2011`: the thesis of the first author, which calls the decoder "min.hyp-nFE". See [sources](../sources.md).
+
+---
+[← SystemWeightedConfidenceROVER](SystemWeightedConfidenceROVER.md) · [Home](../index.md) · [AcousticROVER →](AcousticROVER.md)

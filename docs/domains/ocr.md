@@ -47,7 +47,7 @@ print(TwoLevelROVER()(["the 1ong road", "the long r0ad", "the long road"]))   # 
 
 Preiß (2022) ranks the engines on a validation set. The best of k engines gives k points, the second k - 1 and the last 1 (section 4.3.3, printed pp. 15 and 16). The thesis has two votes with these points, and a third vote with no points.
 
-**Whole predictions.** `WeightedWordVote` adds the points of all equal predictions, and the prediction with the most points wins. The output is always the text of one engine. Use it for short texts, such as one word or one number. On sentences of speech it has more errors than `ROVER()`, with an interval above 0, on three of six sets. See [WeightedWordVote](../algorithms/WeightedWordVote.md#measurement).
+**Whole predictions.** `WeightedWordVote` adds the points of all equal predictions, and the prediction with the most points wins. The output is always the text of one engine. For whole predictions, start with `MajoritySelect`. On sentences of speech, `WeightedWordVote` has more errors than `ROVER()`, with an interval above 0, on three of six sets, and on Common Voice 17 it has more errors than `MajoritySelect`. See [WeightedWordVote](../algorithms/WeightedWordVote.md#measurement).
 
 ```python
 from pyrover import WeightedWordVote
@@ -251,3 +251,6 @@ Per seed:
 ## Sources
 
 Key `boschetti2009`: Boschetti et al. (2009), the naive Bayes vote. Key `preiss2022`: Preiß (2022), the rank weights. Key `wemhoener2013`, `rice1996`, `isri_vote` and `correia2022`: the character vote, the region vote and the two-level vote, in [CharROVER](../algorithms/CharROVER.md), [ISRIVote](../algorithms/ISRIVote.md) and [TwoLevelROVER](../algorithms/TwoLevelROVER.md). See [sources](../sources.md).
+
+---
+[← Readers and joins](../io.md) · [Home](../index.md) · [Grapheme-to-phoneme →](g2p.md)

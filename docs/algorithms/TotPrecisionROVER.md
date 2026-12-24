@@ -1,5 +1,7 @@
 # TotPrecisionROVER
 
+**Label: alternative.** No difference shown: On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
+
 `TotPrecisionROVER` is the `TotPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i), its accuracy on a set that has references.
 
 ## Algorithm
@@ -61,3 +63,6 @@ A comparison of the four classes on simulated taggers is in [LabelROVER](LabelRO
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203.
+
+---
+[← LabelROVER](LabelROVER.md) · [Home](../index.md) · [TagPrecisionROVER →](TagPrecisionROVER.md)

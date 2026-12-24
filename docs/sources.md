@@ -86,3 +86,6 @@ Each algorithm page cites a source by its key in this table. "Checked" means tha
 | `original` | `MinRiskROVER`, `SplitMergeROVER`, `AcousticROVER`, `MaxPosteriorCombination`, `LMSearchROVER`, `BayesROVER`, `ClassAwareROVER`, `AgreementROVER`, `HybridSelect` | Original to pyrover. | — | — |
 
 The saved copies are in the maintainer's papers library. The library is not part of this repository.
+
+---
+[← Architecture contract](contract.md) · [Home](index.md) · [Class labels →](labels.md)

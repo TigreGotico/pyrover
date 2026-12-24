@@ -1,0 +1,406 @@
+{
+ "ROVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "benchmark.md#result",
+  "sentence": "`ROVER()` had a lower word error rate than the best single source on all six public speech sets (exploratory on five of them) ([benchmark](../benchmark.md#result))."
+ },
+ "SCTKROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|SCTKROVER",
+  "sentence": "In a simulation with confidences, `SCTKROVER` had lower error than `AvgConfidenceROVER()` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "WeightedROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#classes-against-rover|WeightedROVER",
+  "sentence": "No 95 % interval of `WeightedROVER` against `ROVER()` excludes 0 on the six public speech sets (exploratory) ([benchmark](../benchmark.md#classes-against-rover))."
+ },
+ "MinRiskROVER": {
+  "label": "alternative",
+  "finding": "higher error (exploratory)",
+  "original": true,
+  "evidence": "benchmark.md#classes-against-rover|MinRiskROVER",
+  "sentence": "Against `ROVER()`, `MinRiskROVER` had more errors on two of six public speech sets and fewer on none ([benchmark](../benchmark.md#classes-against-rover))."
+ },
+ "CrowdKitROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "domains/crowd.md#results|CrowdKitROVER",
+  "sentence": "On crowd transcripts, `CrowdKitROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results))."
+ },
+ "SplitMergeROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": true,
+  "evidence": "algorithms/SplitMergeROVER.md#when-it-helps-and-hurts",
+  "sentence": "The repair of this class gave no clear gain over `CrowdKitROVER` on six public speech sets (exploratory, no interval) ([when it helps and hurts](../algorithms/SplitMergeROVER.md#when-it-helps-and-hurts))."
+ },
+ "LVROVER": {
+  "label": "alternative",
+  "finding": "higher error (exploratory)",
+  "original": false,
+  "evidence": "benchmark.md#classes-against-rover|LVROVER",
+  "sentence": "Against `ROVER()`, `LVROVER` had more errors on four of six public speech sets and fewer on one ([benchmark](../benchmark.md#classes-against-rover))."
+ },
+ "StarROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "algorithms/alignment-compared.md#public-speech|StarROVER",
+  "sentence": "`StarROVER` had an interval above 0 against `ROVER` on one of six public speech sets, VoxPopuli, and one below 0 on one, mTEDx, which has too few talks (exploratory) ([alignment compared](../algorithms/alignment-compared.md#public-speech))."
+ },
+ "IterativeROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/alignment-compared.md#insertions|IterativeROVER",
+  "sentence": "For sources that insert words, `IterativeROVER` had fewer errors than `ROVER` in a simulation, and no public speech set shows a difference ([alignment compared](../algorithms/alignment-compared.md#insertions))."
+ },
+ "POAROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/alignment-compared.md#deletions|POAROVER",
+  "sentence": "For sources that drop many words, `POAROVER` had fewer errors than `ROVER` in a simulation, but it was worse on two public speech sets (exploratory) ([alignment compared](../algorithms/alignment-compared.md#deletions))."
+ },
+ "TimeROVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "algorithms/FrameROVER.md#simulation",
+  "sentence": "Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation))."
+ },
+ "AvgConfidenceROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/AvgConfidenceROVER.md#run-on-simulated-data|AvgConfidenceROVER",
+  "sentence": "In a simulation with informative confidences, `AvgConfidenceROVER` had fewer errors than `ROVER` (exploratory), and `SCTKROVER` had lower error than it in the planned comparison ([planned comparisons](../benchmark.md#planned-comparisons)) ([simulated data](../algorithms/AvgConfidenceROVER.md#run-on-simulated-data))."
+ },
+ "MaxConfidenceROVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "shared-errors.md#all-classes|one good/weak",
+  "sentence": "Not measured on real data: in a simulation with informative confidences and chosen settings, `MaxConfidenceROVER` had a lower word error rate than `ROVER` in all 15 cases ([shared errors](../shared-errors.md#all-classes))."
+ },
+ "SystemWeightedConfidenceROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/SystemWeightedConfidenceROVER.md#measurement",
+  "sentence": "In a simulation with one good source, the system weights lowered the error against unit weights at correlations 0.2 and 0.5, and the main comparison of that run, against `MaxConfidenceROVER` with two noisy sources, shows no difference ([measurement](../algorithms/SystemWeightedConfidenceROVER.md#measurement))."
+ },
+ "FrameROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/FrameROVER.md#simulation",
+  "sentence": "In a simulation, `FrameROVER` had fewer errors than `ROVER` in 5 of 12 rows and more in 4 ([simulation](../algorithms/FrameROVER.md#simulation))."
+ },
+ "AcousticROVER": {
+  "label": "special case",
+  "original": true,
+  "evidence": "not measured",
+  "sentence": "This class is not measured: it needs a scorer of the audio, and no benchmark of pyrover has one."
+ },
+ "ConfusionNetworkCombination": {
+  "label": "special case",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|MaxPosteriorCombination",
+  "sentence": "In a simulation with posteriors, `MaxPosteriorCombination` had higher error than this class ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "MaxPosteriorCombination": {
+  "label": "alternative",
+  "finding": "higher error (simulation)",
+  "original": true,
+  "evidence": "benchmark.md#planned-comparisons|MaxPosteriorCombination",
+  "sentence": "In a simulation, `MaxPosteriorCombination` had higher error than `ConfusionNetworkCombination()` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "NBestROVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|NBestROVER",
+  "sentence": "No gain shown: on the lists of one recogniser, `NBestROVER` had 0.071 points more errors than the first hypothesis [+0.000, +0.148], and it is the class to start with for N-best lists, those of one recogniser included ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "MBRDecoding": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|MBRDecoding",
+  "sentence": "the planned comparison with `ROVER()` on Common Voice shows none, and exploratory runs had more errors on crowd transcripts and fewer on mTEDx and VoxPopuli ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "LMROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|LMROVER",
+  "sentence": "With a language model, `LMROVER` had lower error than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "LMNetworkROVER": {
+  "label": "alternative",
+  "finding": "higher error",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|LMNetworkROVER",
+  "sentence": "`LMNetworkROVER` had 18.9 points more errors than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "LMSearchROVER": {
+  "label": "special case",
+  "original": true,
+  "evidence": "benchmark.md#planned-comparisons|LMSearchROVER",
+  "sentence": "With a language model, `LMSearchROVER` had lower error than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "OracleROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "benchmark.md#bounds",
+  "sentence": "`OracleROVER` needs the reference, so it is a bound and not a combiner ([bounds](../benchmark.md#bounds))."
+ },
+ "BayesROVER": {
+  "label": "special case",
+  "original": true,
+  "evidence": "domains/crowd.md#worker-keyed-classes|BayesROVER",
+  "sentence": "With one accuracy for each crowd worker, `BayesROVER` had fewer errors than `ROVER()` on three splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes))."
+ },
+ "ClassAwareROVER": {
+  "label": "special case",
+  "original": true,
+  "evidence": "algorithms/ClassAwareROVER.md#simulation|ClassAwareROVER",
+  "sentence": "In a simulation in which the accuracy of a source depends on the class of the word, `ClassAwareROVER` had fewer errors than `ROVER` ([simulation](../algorithms/ClassAwareROVER.md#simulation))."
+ },
+ "NaiveBayesROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "domains/ocr.md#result|NaiveBayesROVER",
+  "sentence": "In a simulation of OCR engines, `NaiveBayesROVER` with `smoothing=1` had fewer errors than `ROVER` ([OCR result](../domains/ocr.md#result))."
+ },
+ "IROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/IROVER.md#simulation|IROVER",
+  "sentence": "In a simulation with informative confidences, `IROVER` had fewer errors than `ROVER` ([simulation](../algorithms/IROVER.md#simulation))."
+ },
+ "AgreementROVER": {
+  "label": "special case",
+  "original": true,
+  "evidence": "domains/crowd.md#worker-keyed-classes|AgreementROVER",
+  "sentence": "With one accuracy for each crowd worker, `AgreementROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes))."
+ },
+ "OneCoinROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "domains/crowd.md#worker-keyed-classes|OneCoinROVER",
+  "sentence": "With one accuracy for each crowd worker, `OneCoinROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes))."
+ },
+ "DawidSkeneROVER": {
+  "label": "alternative",
+  "finding": "higher error",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|DawidSkeneROVER",
+  "sentence": "`DawidSkeneROVER` had higher error than `OneCoinROVER(labels=3)` on crowd labels, with one dominant answer in some task sets, and its case, sources that confuse a small set of labels in one direction, is not measured ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "LabelROVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "algorithms/WPDVROVER.md#run-on-real-tags|LabelROVER",
+  "sentence": "On real part-of-speech tags, `LabelROVER` had fewer errors than the best tagger (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags))."
+ },
+ "TotPrecisionROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "algorithms/LabelROVER.md#simulation",
+  "sentence": "On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation))."
+ },
+ "TagPrecisionROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "algorithms/WPDVROVER.md#run-on-real-tags|TagPrecisionROVER",
+  "sentence": "On real tags, one data set, the interval of `TagPrecisionROVER` against `WPDVROVER` is above 0 (exploratory), and `PrecisionRecallROVER` of the same paper had a lower mean error in a simulation ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags))."
+ },
+ "PrecisionRecallROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/LabelROVER.md#simulation",
+  "sentence": "In a simulation in which the quality of a source differs by tag, `PrecisionRecallROVER` had fewer errors than `LabelROVER` ([simulation](../algorithms/LabelROVER.md#simulation))."
+ },
+ "TagPairROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "algorithms/WPDVROVER.md#run-on-real-tags|TagPairROVER",
+  "sentence": "On real tags, `TagPairROVER` shows no difference from `WPDVROVER` (exploratory), the later stacked vote of the same paper ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags))."
+ },
+ "WPDVROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/WPDVROVER.md#simulation",
+  "sentence": "In a simulation with taggers that confuse one tag, `WPDVROVER` had fewer errors than `PrecisionRecallROVER` ([simulation](../algorithms/WPDVROVER.md#simulation))."
+ },
+ "WPDVWordROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|WPDVWordROVER",
+  "sentence": "Against `WPDVROVER`, `WPDVWordROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "WPDVContextROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|WPDVContextROVER",
+  "sentence": "Against `WPDVROVER`, `WPDVContextROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "MemoryBasedROVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|MemoryBasedROVER",
+  "sentence": "Against `WPDVROVER`, `MemoryBasedROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "CharROVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "algorithms/CharROVER.md#run-on-simulated-data|CharROVER",
+  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results))."
+ },
+ "ISRIVote": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "algorithms/CharROVER.md#when-it-helps|ISRIVote",
+  "sentence": "In a simulation with independent errors, `ISRIVote` had a higher mean word error rate than `CharROVER` in all five seeds, and with shared errors a lower one (no interval) ([when it helps](../algorithms/CharROVER.md#when-it-helps))."
+ },
+ "CharVote": {
+  "label": "alternative",
+  "finding": "higher error (simulation)",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|CharVote",
+  "sentence": "In a simulation, `CharVote` had higher error than `CharROVER()` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "WeightedCharVote": {
+  "label": "alternative",
+  "finding": "higher error (simulation)",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|WeightedCharVote",
+  "sentence": "In a simulation, `WeightedCharVote` had higher error than `CharVote()` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "TwoLevelROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/TwoLevelROVER.md#when-it-helps|TwoLevelROVER",
+  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER`, but it had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts, and a higher mean character error rate in both settings of the OCR simulation (exploratory) ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps), [crowd answers](../domains/crowd.md#results), [OCR result](../domains/ocr.md#result))."
+ },
+ "ConsensusMT": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "algorithms/ConsensusMT.md#simulation",
+  "sentence": "Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower TER than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation))."
+ },
+ "MultiSkeletonMT": {
+  "label": "special case",
+  "original": false,
+  "evidence": "algorithms/ConsensusMT.md#simulation",
+  "sentence": "In a simulation, `MultiSkeletonMT` had a lower TER than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation))."
+ },
+ "MajoritySelect": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "benchmark.md#all-classes|MajoritySelect",
+  "sentence": "On six public speech sets, `MajoritySelect` had fewer errors than the best single system on five (exploratory), and `WeightedWordVote` had higher error than it on Common Voice 17 ([all classes](../benchmark.md#all-classes))."
+ },
+ "WeightedSumSelect": {
+  "label": "special case",
+  "original": false,
+  "evidence": "domains/llm.md#measurement",
+  "sentence": "In a simulation, for `WeightedSumSelect` with normalized weights, the 95 % interval of its accuracy against the majority vote was above 0 in 28 of 30 runs of the two settings with informative weights and in 1 of 15 runs without information, and with unnormalized weights it was below 0 in all 15 runs of each of two settings (exploratory) ([measurement](../domains/llm.md#measurement))."
+ },
+ "WeightedAverageSelect": {
+  "label": "alternative",
+  "finding": "higher error (simulation)",
+  "original": false,
+  "evidence": "domains/llm.md#measurement",
+  "sentence": "In a simulation, `WeightedAverageSelect` had lower accuracy than the majority vote, with the interval below 0 in 31 of 45 runs with normalized weights and in 41 of 45 with unnormalized weights, and above 0 in 2 runs ([measurement](../domains/llm.md#measurement))."
+ },
+ "MBRSelect": {
+  "label": "special case",
+  "original": false,
+  "evidence": "domains/crowd.md#results|MBRSelect",
+  "sentence": "On crowd transcripts, where whole answers rarely match, `MBRSelect` had far fewer errors than `MajoritySelect` (exploratory) ([crowd answers](../domains/crowd.md#results))."
+ },
+ "ConfidenceSelect": {
+  "label": "special case",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|ConfidenceSelect",
+  "sentence": "In a simulation with equal sources and informative confidences, `ConfidenceSelect` had lower error than the best source, but it had 6.9 to 9.8 points more errors than `ROVER` in all three scenarios, and 3.2 points more than the best source with one good source (exploratory) ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "WeightedWordVote": {
+  "label": "alternative",
+  "finding": "higher error",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|WeightedWordVote",
+  "sentence": "On Common Voice 17, `WeightedWordVote` had higher error than `MajoritySelect` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "SequenceMajorityVoting": {
+  "label": "alternative",
+  "finding": "higher error (exploratory)",
+  "original": false,
+  "evidence": "domains/crowd.md#embedding-classes|SequenceMajorityVoting",
+  "sentence": "On crowd transcripts, with character pairs as the embedding, `SequenceMajorityVoting` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes))."
+ },
+ "SequenceMaximumSimilarity": {
+  "label": "alternative",
+  "finding": "higher error (exploratory)",
+  "original": false,
+  "evidence": "domains/crowd.md#embedding-classes|SequenceMaximumSimilarity",
+  "sentence": "On crowd transcripts, with character pairs as the embedding, `SequenceMaximumSimilarity` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes))."
+ },
+ "RASA": {
+  "label": "alternative",
+  "finding": "higher error (exploratory)",
+  "original": false,
+  "evidence": "domains/crowd.md#embedding-classes|RASA",
+  "sentence": "On crowd transcripts, with character pairs as the embedding, `RASA` had more errors than `ROVER()` on three of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes))."
+ },
+ "HybridSelect": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": true,
+  "evidence": "benchmark.md#classes-against-rover|HybridSelect",
+  "sentence": "`HybridSelect` had the word error rate of `ROVER()` on the six public speech sets (exploratory) ([benchmark](../benchmark.md#classes-against-rover))."
+ },
+ "OracleSelect": {
+  "label": "special case",
+  "original": false,
+  "evidence": "benchmark.md#bounds",
+  "sentence": "`OracleSelect` needs the reference, so it is a bound and not a combiner ([bounds](../benchmark.md#bounds))."
+ },
+ "IntervalVote": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|IntervalVote",
+  "sentence": "Not measured on real data: in a simulation, `IntervalVote` had lower error than the best source ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "DOVER": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "algorithms/DOVER.md#run-on-ami|DOVER",
+  "sentence": "On three diarization outputs of AMI meetings with one label in each overlap, `DOVER` had fewer errors than each of them (exploratory), but it had 3.06 points more errors than the best output as it is, and the planned comparison with `MultiAnchorDOVER` shows no difference ([run on AMI](../algorithms/DOVER.md#run-on-ami)). `DOVER` refuses input with overlapping speech. For overlapping speech, use `DOVERLap`."
+ },
+ "MultiAnchorDOVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|MultiAnchorDOVER",
+  "sentence": "On AMI meetings, there is no difference shown between `MultiAnchorDOVER` and `DOVER()` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "GlobalMappingDOVER": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "benchmark.md#planned-comparisons|GlobalMappingDOVER",
+  "sentence": "On AMI meetings, there is no difference shown between `GlobalMappingDOVER` and `DOVER()` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "DOVERLap": {
+  "label": "recommended",
+  "original": false,
+  "evidence": "algorithms/DOVER.md#run-on-ami|DOVERLap",
+  "sentence": "On AMI meetings, which have overlapping speech, `DOVERLap` had fewer errors than `DOVER` and than the best single output (exploratory) ([run on AMI](../algorithms/DOVER.md#run-on-ami))."
+ }
+}

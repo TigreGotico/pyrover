@@ -225,3 +225,6 @@ It hurts when one source has shifted or bad times, such as a constant offset bet
 | :--- | :--- | :--- |
 | 5 sources of 30 tokens | 504 combines per second | 242 combines per second |
 | 5 sources of 2,000 tokens | 2.78 s | 9.29 s |
+
+---
+[← Alignment compared](algorithms/alignment-compared.md) · [Home](index.md) · [DistanceCost →](algorithms/DistanceCost.md)

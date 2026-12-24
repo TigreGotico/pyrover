@@ -103,3 +103,6 @@ for decision in result.decisions:
 - `agreement` counts hits of one optimal alignment per pair, not of the network. It is not the agreement of the slots of a vote.
 - `contested` counts decisions, not words. A decision with a joined span is one decision.
 - A word error counts the same for every word. The numbers do not weigh rare or long words.
+
+---
+[← Confidence intervals](evaluation.md) · [Home](index.md) · [Benchmark →](benchmark.md)

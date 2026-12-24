@@ -1,5 +1,7 @@
 # AvgConfidenceROVER
 
+**Label: special case.** In a simulation with informative confidences, `AvgConfidenceROVER` had fewer errors than `ROVER` (exploratory), and `SCTKROVER` had lower error than it in the planned comparison ([planned comparisons](../benchmark.md#planned-comparisons)) ([simulated data](../algorithms/AvgConfidenceROVER.md#run-on-simulated-data)). [The three labels](../labels.md).
+
 `AvgConfidenceROVER` mixes the share of votes with the average confidence of the supporters. A null cell takes a fixed confidence.
 
 ## Formula
@@ -74,3 +76,6 @@ The grid of `alpha` is 0.2, 0.5 and 0.8, and that of `null_conf` is 0, 0.3 and 0
 ## Source
 
 Key `fiscus1997`, section 2.2.2: the trained values are `alpha = 0.2` and `null_conf = 0.8`. See [sources](../sources.md).
+
+---
+[← TimeROVER](TimeROVER.md) · [Home](../index.md) · [MaxConfidenceROVER →](MaxConfidenceROVER.md)

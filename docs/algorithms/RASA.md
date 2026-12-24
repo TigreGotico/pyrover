@@ -1,5 +1,7 @@
 # RASA
 
+**Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `RASA` had more errors than `ROVER()` on three of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
+
 `RASA` (Reliability Aware Sequence Aggregation) returns the source whose embedding is closest to a weighted mean embedding. The weight of a source is its reliability. The class learns the reliabilities from many items, without references. The caller gives the embedding function. The class builds no network and changes no word.
 
 ## Algorithm
@@ -154,3 +156,6 @@ On the four splits of CrowdSpeech, with counts of character pairs as the embeddi
 ## Source
 
 Key `li2019`: Li and Fukumoto 2019, section 3.3, pp. 26 and 27, and the code of the authors for the quantile and the stop rule. Key `li2014`: Li et al. 2014, Eq. 5 and Table 5 (p. 429) and Eq. 7 (p. 430). Key `crowdkit_rasa`: Crowd-Kit, for the floor. pyrover copies no code from either program. See [sources](../sources.md).
+
+---
+[← SequenceMaximumSimilarity](SequenceMaximumSimilarity.md) · [Home](../index.md) · [HybridSelect →](HybridSelect.md)

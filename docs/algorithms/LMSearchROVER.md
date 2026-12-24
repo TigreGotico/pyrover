@@ -1,5 +1,7 @@
 # LMSearchROVER
 
+**Label: special case.** With a language model, `LMSearchROVER` had lower error than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons)). The class is original to pyrover. [The three labels](../labels.md).
+
 `LMSearchROVER` chooses the word sequence by the votes and an n-gram model together. Every candidate of every slot is an option. Original to pyrover: no source defines this score or its weight.
 
 ## Algorithm
@@ -62,3 +64,6 @@ The class has 0.43 points fewer errors than `ROVER()`. The development part chos
 ## Source
 
 Original to pyrover (`original` in [sources](../sources.md)). Background: Matusov et al. (2006, `matusov2006`, section 3.4, p. 37) rescore an N-best list of their combined network with a language model and other models. This class scores every path of the network, with the votes and one n-gram model.
+
+---
+[← LMNetworkROVER](LMNetworkROVER.md) · [Home](../index.md) · [OracleROVER →](OracleROVER.md)

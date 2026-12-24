@@ -1,5 +1,7 @@
 # SplitMergeROVER
 
+**Label: alternative.** No difference shown: The repair of this class gave no clear gain over `CrowdKitROVER` on six public speech sets (exploratory, no interval) ([when it helps and hurts](../algorithms/SplitMergeROVER.md#when-it-helps-and-hurts)). The class is original to pyrover. [The three labels](../labels.md).
+
 `SplitMergeROVER` is `CrowdKitROVER` with a repair step for split and merged words. Different sources write "go on" and "goon" for the same word. Without repair, the two forms are two candidates in two slots. With repair, they vote in one slot.
 
 ## Part 1: join the splits
@@ -150,3 +152,6 @@ The repair joins "a b" into "ab" only when another source wrote "ab", or when th
 ## Source
 
 Key `original`: original to pyrover. See [sources](../sources.md).
+
+---
+[← CrowdKitROVER](CrowdKitROVER.md) · [Home](../index.md) · [LVROVER →](LVROVER.md)

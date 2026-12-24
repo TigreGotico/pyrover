@@ -1,5 +1,7 @@
 # SequenceMajorityVoting
 
+**Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `SequenceMajorityVoting` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
+
 `SequenceMajorityVoting` returns the source whose embedding is closest to the mean embedding of all sources. The caller gives the embedding function. The class builds no network and changes no word.
 
 ## Algorithm
@@ -55,3 +57,6 @@ print(SequenceMajorityVoting(letters)(["the red cup", "the red cap", "a bed cup"
 ## Source
 
 Key `li2019`: Li and Fukumoto 2019, section 3.1, p. 26. See [sources](../sources.md).
+
+---
+[← WeightedWordVote](WeightedWordVote.md) · [Home](../index.md) · [SequenceMaximumSimilarity →](SequenceMaximumSimilarity.md)

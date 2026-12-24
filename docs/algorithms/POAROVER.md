@@ -7,6 +7,8 @@ verify: .venv/bin/python -m pytest tests/test_poa.py -q
 see: alignment-compared.md
 -->
 
+**Label: special case.** For sources that drop many words, `POAROVER` had fewer errors than `ROVER` in a simulation, but it was worse on two public speech sets (exploratory) ([alignment compared](../algorithms/alignment-compared.md#deletions)). [The three labels](../labels.md).
+
 `POAROVER` aligns the sources to a partial order graph, and its output is a path through that graph. `ROVER` votes in each slot alone. `POAROVER` follows the links between neighbouring tokens, so it never joins two tokens that no source has side by side.
 
 **On real speech, `POAROVER` is worse than `ROVER` in two of six public sets, and it is not shown to be better in any of them. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** The word error rate is 0.5 points higher on MINDS-14 and 1.1 points higher on VoxPopuli. See [Alignment compared](alignment-compared.md#public-speech). Use `ROVER` for the outputs of speech recognisers.
@@ -117,4 +119,4 @@ Keys `lee2002` and `lee2003`. The graph, the fusion and the dynamic program come
 The rule of the heaviest link comes from a quoted sentence of the POA program of Lee. No code of that program is used. The tie rule after the path weight, the weighted start and end, the slots and the flag are pyrover's own. See [sources](../sources.md).
 
 ---
-[← IterativeROVER](IterativeROVER.md) · [Home](../index.md) · [MinRiskROVER →](MinRiskROVER.md)
+[← IterativeROVER](IterativeROVER.md) · [Home](../index.md) · [TimeROVER →](TimeROVER.md)

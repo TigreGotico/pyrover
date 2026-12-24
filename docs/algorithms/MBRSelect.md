@@ -1,5 +1,7 @@
 # MBRSelect
 
+**Label: special case.** On crowd transcripts, where whole answers rarely match, `MBRSelect` had far fewer errors than `MajoritySelect` (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+
 `MBRSelect` returns the source with the lowest expected edit distance to all sources. It is minimum Bayes risk decoding on an N-best list: the sources are the list, and the weights are the probabilities. It builds no network and changes no word.
 
 ## Algorithm
@@ -64,3 +66,6 @@ The factor of the score is 50, the largest value of the grid. A wider grid can g
 ## Source
 
 Key `xu2011`: Xu et al. 2011, equations 3 and 4 (p. 3) and Figure 1 (p. 4). `goel2000` is the origin of the idea (hypothesis-level MBR); it is not read. See [sources](../sources.md).
+
+---
+[← WeightedAverageSelect](WeightedAverageSelect.md) · [Home](../index.md) · [ConfidenceSelect →](ConfidenceSelect.md)

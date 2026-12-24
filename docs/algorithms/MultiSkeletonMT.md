@@ -1,5 +1,7 @@
 # MultiSkeletonMT
 
+**Label: special case.** In a simulation, `MultiSkeletonMT` had a lower TER than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+
 `MultiSkeletonMT` combines machine translation outputs. Each hypothesis takes the role of the skeleton once. The class builds and votes one network for each, and returns the consensus that is closest to the sources. [ConsensusMT](ConsensusMT.md) chooses one skeleton before it builds one network.
 
 The idea follows Matusov et al. (2006, `matusov2006`, section 2): "we let every hypothesis play the role of the primary translation once, and thus align all pairs of hypotheses".
@@ -67,3 +69,6 @@ A comparison with `ROVER` and `ConsensusMT` on simulated systems is in [Consensu
 ## Source
 
 Key `matusov2006` in [sources](../sources.md): section 2. The primary translation is on p. 34 (PDF p. 2), the lattice on p. 35 (PDF p. 3) and the arcs of the primary translation on p. 36 (PDF p. 4).
+
+---
+[← ConsensusMT](ConsensusMT.md) · [Home](../index.md) · [MajoritySelect →](MajoritySelect.md)

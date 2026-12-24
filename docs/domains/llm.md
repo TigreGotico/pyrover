@@ -120,3 +120,6 @@ Each cell gives the mean accuracy over the 5 seeds. For a method other than the 
 ## Source
 
 Key `wang2022`: Wang et al. 2022, p. 3 (the majority vote, Eq. 1 and Table 1). See [sources](../sources.md).
+
+---
+[← Grapheme-to-phoneme](g2p.md) · [Home](../index.md) · [Crowd answers →](crowd.md)

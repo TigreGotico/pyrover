@@ -1,5 +1,7 @@
 # TimeROVER
 
+**Label: recommended.** Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation)). [The three labels](../labels.md).
+
 `TimeROVER` is `ROVER` with the time distance of the SCTK `rover -T` option. It aligns each source with the words that stand at the same times, and then picks the most frequent candidate in each slot.
 
 ## Formula
@@ -58,3 +60,6 @@ b *
 ## Source
 
 Keys `sctk_time_distance` and `sctk_net_dp`: the function `wwd_time_WORD` of the SCTK file `src/sclite/word.c` and the section "Time-Mediated Alignment" of `doc/sclite.htm`. The file `src/sclite/net_dp.c` of the same commit holds the network alignment: its cells are pairs of arcs, and it takes the minimum over the arcs that enter the from node of an arc. The minimum over the cells of a slot in `TimeCost` gives the same total cost for a slot of parallel arcs. The proof and its limits are in [costs](../costs.md), section "Relation to the SCTK network alignment". See [sources](../sources.md).
+
+---
+[← POAROVER](POAROVER.md) · [Home](../index.md) · [AvgConfidenceROVER →](AvgConfidenceROVER.md)

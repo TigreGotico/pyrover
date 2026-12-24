@@ -1,5 +1,7 @@
 # SCTKROVER
 
+**Label: special case.** In a simulation with confidences, `SCTKROVER` had lower error than `AvgConfidenceROVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `SCTKROVER` follows the scoring methods of the SCTK `rover` program, with the SCTK defaults. The formulas are those of the function `print_linear` in `src/sclite/rover.c`.
 
 ## Formula
@@ -126,3 +128,6 @@ The grid of `alpha` is 0.2, 0.5 and 0.8, and that of `null_conf` is 0, 0.3 and 0
 ## Source
 
 Key `sctk_rover`: the options `-m` (methods), `-a` (alpha, default 1.0) and `-c` (null confidence, default 0.0). See [sources](../sources.md).
+
+---
+[← ROVER](ROVER.md) · [Home](../index.md) · [WeightedROVER →](WeightedROVER.md)

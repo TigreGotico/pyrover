@@ -552,3 +552,6 @@ HybridSelect                 original
 `LabelROVER` is the majority vote. Its weighted subclasses need a fit, so only `tune` runs them. For `LabelROVER`, each system must have every item, and the items must have the same number of words in every system. `LabelROVER`, `MajoritySelect` and `CharVote` take no `--weights`. `WeightedSumSelect` is the majority vote with weights.
 
 An error for a refused class names its needs and lists the accepted classes. The error for a class name that does not exist names the closest class, when one is close.
+
+---
+[← Measure](measure.md) · [Home](index.md) · [Readers and joins →](io.md)

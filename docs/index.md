@@ -60,6 +60,8 @@ The rows are in reading order.
 
 ### Classes by family
 
+Each class has a [label](labels.md).
+
 **Start with `ROVER`, the first row.** [Choose a class](choose.md) tells when another class fits your input. `pyrover.catalogue()` holds the same groups, and `pyrover classes` prints them.
 
 "Needs" names what the class cannot work without. A class with no needs takes plain strings. Some classes also take what a fit learns as an argument, for example the `accuracies` of `BayesROVER`.
@@ -252,3 +254,4 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [Design and promises](design.md) | What you can rely on: values, order, ties, text comparison and errors |
 | [Architecture contract](contract.md) | The data model, the stage protocols and the fixed rules |
 | [Sources](sources.md) | The papers and programs that the algorithm pages cite |
+| [Class labels](labels.md) | The label of each class (recommended, special case or alternative) and its evidence |

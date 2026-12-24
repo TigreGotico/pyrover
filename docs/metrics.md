@@ -116,3 +116,6 @@ The oracle is a lower bound for every output that takes one cell form per slot. 
 Tie rule: from the last slot backwards, the form that comes first in the [first-support order](contract.md#25-slot-pyrovernetworkpy) of its slot wins. Inside one form, equal costs prefer the pair, then the insertion of a form token, then the deletion of a reference token. The choice inside a form also fixes the reference position where the earlier slot ends, before that slot is chosen. For example, if the last slot can either replace the one reference word or insert after it, the pair wins, so the earlier slots end with no reference word consumed and choose the empty form.
 
 Cost: the work grows with the reference length times the number of form tokens in the network. The memory grows with slots times forms times reference length. A reference of 500 words on 543 slots takes 0.1 seconds and 28 MB. A reference of 1,500 words takes 0.9 seconds and 127 MB. A reference of 3,000 words on 3,300 slots takes 3.8 seconds and 464 MB (peak process memory, three sources with 20% errors).
+
+---
+[← Cross-scoring](cross-scoring.md) · [Home](index.md) · [Translation edit rate →](ter.md)

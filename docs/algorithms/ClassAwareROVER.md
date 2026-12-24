@@ -1,5 +1,7 @@
 # ClassAwareROVER
 
+**Label: special case.** In a simulation in which the accuracy of a source depends on the class of the word, `ClassAwareROVER` had fewer errors than `ROVER` ([simulation](../algorithms/ClassAwareROVER.md#simulation)). The class is original to pyrover. [The three labels](../labels.md).
+
 `ClassAwareROVER` is a ROVER whose vote weighs each source by its accuracy on the class of the word. A source can be good on numbers and weak on short words. The class counts one accuracy for each source and class on a development set that has a reference for each item.
 
 Original to pyrover: one accuracy for each source and class, the shrinkage toward the accuracy of the source, and the counting on a development set. The vote is Eq. 14 of Zhang et al. (2016) with an accuracy that depends on the class of the candidate. See [BayesROVER](BayesROVER.md) for the one-accuracy form.
@@ -120,3 +122,6 @@ The interval is below 0 on MINDS-14 only. It is above 0 on Common Voice 17 and o
 ## Source
 
 Key `original`. The vote is Eq. 14 of Zhang et al. (2016), key `zhang2016` in [sources](../sources.md), p. 14. The class of a word, the accuracy of each class and the shrinkage are original to pyrover.
+
+---
+[← BayesROVER](BayesROVER.md) · [Home](../index.md) · [NaiveBayesROVER →](NaiveBayesROVER.md)

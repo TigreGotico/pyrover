@@ -1,5 +1,7 @@
 # WeightedCharVote
 
+**Label: alternative.** Higher error (simulation): In a simulation, `WeightedCharVote` had higher error than `CharVote()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `WeightedCharVote` is the vote of [CharVote](CharVote.md) with the points of [WeightedWordVote](WeightedWordVote.md). The best of k sources gives k points to each of its characters, the second gives k - 1, and the last gives 1.
 
 ## Algorithm
@@ -93,3 +95,6 @@ On simulated data, `WeightedCharVote` had 0.516 points more errors than `CharVot
 ## Source
 
 Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 16 (PDF p. 30), and section 6.2.4, printed p. 36 (PDF p. 50). See [sources](../sources.md).
+
+---
+[← CharVote](CharVote.md) · [Home](../index.md) · [TwoLevelROVER →](TwoLevelROVER.md)

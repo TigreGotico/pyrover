@@ -1,5 +1,7 @@
 # IntervalVote
 
+**Label: recommended.** Not measured on real data: in a simulation, `IntervalVote` had lower error than the best source ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `IntervalVote` combines several labellings of one axis, for example time, into one. Each source marks intervals and gives each interval a label. The vote runs region by region. A region is a segment between two consecutive boundaries of any source. In each region the label with the highest summed weight wins.
 
 The labels of all sources must be in one space, for example event classes. For anonymous labels use [DOVER](DOVER.md), which maps the labels first.
@@ -106,3 +108,6 @@ On simulated data, `IntervalVote` had 17.362 points fewer errors than the best s
 ## Source
 
 Key `stolcke2019`: Stolcke and Yoshioka 2019, sections 2.2 and 2.3 and Figure 1 (PDF pp. 2 and 3), the vote, the speech rule and the tie rule. The use on labels that are in one space from the start is a choice of pyrover. See [sources](../sources.md).
+
+---
+[← OracleSelect](OracleSelect.md) · [Home](../index.md) · [DOVER →](DOVER.md)

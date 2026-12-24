@@ -1,5 +1,7 @@
 # WPDVWordROVER
 
+**Label: alternative.** No difference shown: Against `WPDVROVER`, `WPDVWordROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `WPDVWordROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with one more feature: the word that the sources gave the tags to. Thus the model can learn that a pair of tags means another thing for one word than for the others.
 
 Use it when the words are known, and the same words occur in the training data and in the data to combine. A word that the training data has fewer than `threshold` times adds nothing.
@@ -87,3 +89,6 @@ On these tags, the run gives no reason to take this class in place of [WPDVROVER
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figures 3 and 4, pp. 204 and 205.
+
+---
+[← WPDVROVER](WPDVROVER.md) · [Home](../index.md) · [WPDVContextROVER →](WPDVContextROVER.md)

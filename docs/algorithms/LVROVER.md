@@ -1,5 +1,7 @@
 # LVROVER
 
+**Label: alternative.** Higher error (exploratory): Against `ROVER()`, `LVROVER` had more errors on four of six public speech sets and fewer on one ([benchmark](../benchmark.md#classes-against-rover)). [The three labels](../labels.md).
+
 `LVROVER` is the LV-ROVER of Stuner, Chatelain and Paquet (2017). It combines many sources that have no language model. It first drops the sources that have a minority token count. It then aligns the rest by position and votes on each slot with a lexicon check.
 
 ## Steps
@@ -59,3 +61,6 @@ It hurts when the token counts differ because of a split or a merged word: the c
 ## Source
 
 Key `stuner2017`: Stuner, Chatelain and Paquet 2017, section 3 (PDF pages 3 to 5), Algorithm 1 (p. 4) and Algorithm 2 (p. 6). See [sources](../sources.md).
+
+---
+[← SplitMergeROVER](SplitMergeROVER.md) · [Home](../index.md) · [StarROVER →](StarROVER.md)

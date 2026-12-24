@@ -1,5 +1,7 @@
 # ConsensusMT
 
+**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower TER than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+
 `ConsensusMT` combines machine translation outputs. Translations differ in word order, and a monotone alignment (as in [ROVER](ROVER.md)) puts a moved phrase into slots of one source each, where the null candidate wins. `ConsensusMT` reorders each hypothesis to a skeleton with [TER](../ter.md) shifts, then aligns and votes as `ROVER` does.
 
 The method follows Rosti et al. (2007, section 5, `rosti2007`), who extend Sim et al. (2007, `sim2007`; cited by Rosti et al., not read). [MultiSkeletonMT](MultiSkeletonMT.md) uses every hypothesis as the skeleton.
@@ -138,3 +140,6 @@ TER (per cent):
 | mean | 16.61 | 5.25 | 3.70 | 18.52 |
 
 Each system moves a block in 4 of 5 sentences, and `ROVER` has a WER of 22 to 25 %. `ConsensusMT` has a lower WER and TER than `ROVER` in every seed. The WER interval excludes 0 in seeds 3 and 4 only, and the TER interval excludes 0 in every seed. `MultiSkeletonMT` has the whole interval below 0 for both rates in every seed. The best single system is worse than every combination in both settings. In the hard setting its TER interval against `ROVER` includes 0 in seeds 2 to 4.
+
+---
+[← TwoLevelROVER](TwoLevelROVER.md) · [Home](../index.md) · [MultiSkeletonMT →](MultiSkeletonMT.md)

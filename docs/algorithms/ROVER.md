@@ -1,5 +1,7 @@
 # ROVER
 
+**Label: recommended.** `ROVER()` had a lower word error rate than the best single source on all six public speech sets (exploratory on five of them) ([benchmark](../benchmark.md#result)). [The three labels](../labels.md).
+
 `ROVER` aligns the sources into a network of slots and picks the most frequent candidate in each slot. Fiscus 1997 calls this voting by frequency of occurrence.
 
 ## Formula
@@ -34,3 +36,6 @@ print(ROVER()(["the cat sat", "the cat sad", "a cat sat"]))  # the cat sat
 ## Source
 
 Key `fiscus1997`: progressive alignment into a word transition network (section 2.1) and the frequency vote, which is `Score(w) = α·N(w,i)/Ns + (1−α)·C(w,i)` with `α = 1` (section 2.2). See [sources](../sources.md).
+
+---
+[← Classes](../index.md#classes-by-family) · [Home](../index.md) · [SCTKROVER →](SCTKROVER.md)

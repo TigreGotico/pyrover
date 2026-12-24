@@ -1,5 +1,7 @@
 # SequenceMaximumSimilarity
 
+**Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `SequenceMaximumSimilarity` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
+
 `SequenceMaximumSimilarity` returns the source whose embedding has the largest sum of similarities to the other sources. The caller gives the embedding function. The class builds no network and changes no word.
 
 ## Algorithm
@@ -51,3 +53,6 @@ With vectors of length 1 and equal weights, the two classes make the same choice
 ## Source
 
 Key `li2019`: Li and Fukumoto 2019, section 3.2, p. 26. See [sources](../sources.md).
+
+---
+[← SequenceMajorityVoting](SequenceMajorityVoting.md) · [Home](../index.md) · [RASA →](RASA.md)

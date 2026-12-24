@@ -1,5 +1,7 @@
 # AgreementROVER
 
+**Label: special case.** With one accuracy for each crowd worker, `AgreementROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). The class is original to pyrover. [The three labels](../labels.md).
+
 `AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies until the consensus stops changing.
 
 Original to pyrover. The class is a hard-consensus analogue of [OneCoinROVER](OneCoinROVER.md): each slot has one consensus label, where EM keeps a posterior over the labels. The two classes differ also in three other points. The consensus is the aligned vote of the sources. The count adds 1 to the agreements and 2 to the slots. The rounds stop when no consensus changes, and EM stops when the accuracies change by at most `tol`. The vote is Eq. 14 of Zhang et al. (2016), as in [BayesROVER](BayesROVER.md).
@@ -133,3 +135,6 @@ The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a
 ## Source
 
 Key `original`: the counting against the consensus and the repeated vote are original to pyrover. The vote is Eq. 14 of Zhang et al. (2016), key `zhang2016` in [sources](../sources.md), p. 14.
+
+---
+[← IROVER](IROVER.md) · [Home](../index.md) · [OneCoinROVER →](OneCoinROVER.md)

@@ -1,5 +1,7 @@
 # PrecisionRecallROVER
 
+**Label: special case.** In a simulation in which the quality of a source differs by tag, `PrecisionRecallROVER` had fewer errors than `LabelROVER` ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
+
 `PrecisionRecallROVER` is the `Precision-Recall` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. A source votes for its tag with its precision on that tag. It also adds 1 - Rec(T_i, tag) to the vote of each other candidate.
 
 ## Algorithm
@@ -81,3 +83,6 @@ A comparison of the four classes on simulated taggers is in [LabelROVER](LabelRO
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203.
+
+---
+[← TagPrecisionROVER](TagPrecisionROVER.md) · [Home](../index.md) · [TagPairROVER →](TagPairROVER.md)

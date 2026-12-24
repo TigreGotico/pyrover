@@ -1,5 +1,7 @@
 # NBestROVER
 
+**Label: recommended.** No gain shown: on the lists of one recogniser, `NBestROVER` had 0.071 points more errors than the first hypothesis [+0.000, +0.148], and it is the class to start with for N-best lists, those of one recogniser included ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `NBestROVER` is the N-best ROVER of Stolcke et al. (2000), section 5.2. Each system gives a list of hypotheses with log scores. All hypotheses of all systems vote in one network. The weight of a hypothesis is the weight of its system times its posterior in the list of its system.
 
 ## Algorithm
@@ -108,3 +110,6 @@ The factor of the score is 50, the largest value of the grid. A wider grid can g
 ## Source
 
 Key `stolcke2000`: Stolcke et al. 2000, section 5.2 (PDF p. 4). See [sources](../sources.md).
+
+---
+[← MaxPosteriorCombination](MaxPosteriorCombination.md) · [Home](../index.md) · [MBRDecoding →](MBRDecoding.md)

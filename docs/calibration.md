@@ -154,3 +154,6 @@ The calibrated vote wins in all five seeds. The gain is large because the simula
 - Isotonic regression is not built.
 
 See [sources](sources.md) for `siu1997`, `sctk_sclite_nce`, `guo2017`, `naeini2015`, `zadrozny2001` and `lin2007`.
+
+---
+[← Chunks](chunks.md) · [Home](index.md) · [Cross-scoring →](cross-scoring.md)

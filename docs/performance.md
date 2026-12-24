@@ -80,3 +80,6 @@ A separate test compares the exact DP with the Myers distance on 20 pairs of 300
 ```bash
 python bench/speed.py
 ```
+
+---
+[← Shared errors](shared-errors.md) · [Home](index.md) · [Robustness →](robustness.md)

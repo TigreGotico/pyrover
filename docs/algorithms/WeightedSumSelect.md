@@ -1,5 +1,7 @@
 # WeightedSumSelect
 
+**Label: special case.** In a simulation, for `WeightedSumSelect` with normalized weights, the 95 % interval of its accuracy against the majority vote was above 0 in 28 of 30 runs of the two settings with informative weights and in 1 of 15 runs without information, and with unnormalized weights it was below 0 in all 15 runs of each of two settings (exploratory) ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
+
 `WeightedSumSelect` returns a source with the answer that has the largest summed weight. It is [MajoritySelect](MajoritySelect.md) with one weight for each source.
 
 ## Algorithm
@@ -44,3 +46,6 @@ The answer 7 has 1.5 of 2.4, and 3 has 0.9 of 2.4.
 ## Source
 
 Key `wang2022`: Wang et al. 2022, p. 3 and Table 1. See [sources](../sources.md).
+
+---
+[← MajoritySelect](MajoritySelect.md) · [Home](../index.md) · [WeightedAverageSelect →](WeightedAverageSelect.md)

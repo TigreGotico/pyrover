@@ -79,4 +79,4 @@ An empty line is a source with no words, and it votes for no word. See [member g
 - A vote can be worse than the best source, when most sources share an error. See [shared errors](shared-errors.md).
 
 ---
-[Home](index.md)
+[← API reference](api.md) · [Home](index.md) · [Architecture contract →](contract.md)

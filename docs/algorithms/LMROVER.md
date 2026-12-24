@@ -1,5 +1,7 @@
 # LMROVER
 
+**Label: special case.** With a language model, `LMROVER` had lower error than `ROVER()` on crowd transcripts ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `LMROVER` is ROVER with a language model, after Schwenk and Gauvain (2000), section 4. The vote runs as in `ROVER`. Where words tie, an n-gram model chooses the word sequence that the model finds most likely.
 
 ## Algorithm
@@ -136,3 +138,6 @@ The class has 0.26 points fewer errors than `ROVER()`. The development part chos
 ## Source
 
 Key `schwenk2000`: Schwenk and Gauvain 2000, sections 4 and 5 (PDF p. 3 to 5). Keys `srilm_ngram_format`, `srilm_ngram_discount` and `srilm_ngram` for the ARPA format. See [sources](../sources.md).
+
+---
+[← MBRDecoding](MBRDecoding.md) · [Home](../index.md) · [LMNetworkROVER →](LMNetworkROVER.md)

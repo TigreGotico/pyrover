@@ -1,5 +1,7 @@
 # StarROVER
 
+**Label: alternative.** No difference shown: `StarROVER` had an interval above 0 against `ROVER` on one of six public speech sets, VoxPopuli, and one below 0 on one, mTEDx, which has too few talks (exploratory) ([alignment compared](../algorithms/alignment-compared.md#public-speech)). [The three labels](../labels.md).
+
 `StarROVER` is `ROVER` on a centre-star alignment. One source is the centre. Every other source is aligned to the centre alone, so the network holds an optimal pairwise alignment of each source with the centre. The vote is the frequency vote of [ROVER](ROVER.md).
 
 ## Algorithm
@@ -71,3 +73,6 @@ Each line is one source, and `*` is no token. Slots 0, 2 and 4 differ, with 3 di
 ## Source
 
 Key `shamir_lec05`: the centre, the algorithm, Definition 5.3 and Theorem 5.3. The gap choice and the vote on the star are pyrover's own. See [sources](../sources.md).
+
+---
+[← LVROVER](LVROVER.md) · [Home](../index.md) · [IterativeROVER →](IterativeROVER.md)

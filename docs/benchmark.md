@@ -361,3 +361,6 @@ python bench/public.py --refs REFS --outputs OUTPUTS --work WORK --jobs 2
 | VoxPopuli, test | `wang2021` |
 
 See [sources](sources.md). The method of the intervals is `bisani2004`.
+
+---
+[← Diagnostics](diagnostics.md) · [Home](index.md) · [Shared errors →](shared-errors.md)

@@ -1,5 +1,7 @@
 # DOVERLap
 
+**Label: recommended.** On AMI meetings, which have overlapping speech, `DOVERLap` had fewer errors than `DOVER` and than the best single output (exploratory) ([run on AMI](../algorithms/DOVER.md#run-on-ami)). [The three labels](../labels.md).
+
 `DOVERLap` combines several labellings of one axis when the labels of each source are anonymous and a source can have more than one label at one place. Overlapping speech in speaker diarization is the main case. The class knows nothing about speech. A source is a list of intervals, and each interval has a label. Intervals of different labels can overlap.
 
 [DOVER](DOVER.md) keeps one label in each region. DOVERLap keeps as many labels as the sources have on average. It also maps the labels of all sources to one common space at once, and not one source after the other.
@@ -156,3 +158,6 @@ With one label in each overlap, each output has a higher error rate: VB 25.74 % 
 ## Source
 
 Key `raj2021`: Raj et al. 2021. Key `doverlap_code` for the reference code. Key `stolcke2019` for DOVER. See [sources](../sources.md).
+
+---
+[← GlobalMappingDOVER](GlobalMappingDOVER.md) · [Home](../index.md)

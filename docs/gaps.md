@@ -47,3 +47,6 @@ It helps when a source drops a whole phrase and the other sources agree on it. A
 It can hurt when the silence is right. A source that is silent over a long run can be the only one that is correct, for example when the other sources hallucinate text over noise. The gap then removes its only protection. A `single_support` winner is the weakest case: one source supports it and no other source confirms it. Check the flag before you trust the winner. The winner can be the null candidate.
 
 Use `min_len` larger than the longest silence that is normal for the sources.
+
+---
+[← Source order](order.md) · [Home](index.md) · [Output times →](times.md)

@@ -118,3 +118,6 @@ The best of the 5 sources alone has a word error rate of 11.76 %. Without weight
 ## Source
 
 Original to pyrover. `NBestList.posteriors` ([NBestROVER](algorithms/NBestROVER.md)) is the related case of one system that scores its own list.
+
+---
+[← Calibration](calibration.md) · [Home](index.md) · [Metrics →](metrics.md)

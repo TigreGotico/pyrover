@@ -362,3 +362,6 @@ print([t.value for t in answers["clip2"][0].tokens])  # ['say', '"hi"', 'to', 'y
 ```
 
 The recipe for CrowdSpeech is in [Crowd answers](domains/crowd.md).
+
+---
+[← Command line](cli.md) · [Home](index.md) · [OCR →](domains/ocr.md)

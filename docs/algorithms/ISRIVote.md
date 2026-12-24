@@ -1,5 +1,7 @@
 # ISRIVote
 
+**Label: alternative.** No difference shown: In a simulation with independent errors, `ISRIVote` had a higher mean word error rate than `CharROVER` in all five seeds, and with shared errors a lower one (no interval) ([when it helps](../algorithms/CharROVER.md#when-it-helps)). [The three labels](../labels.md).
+
 `ISRIVote` is the region vote of the ISRI `vote` program, for OCR text. The tokens are the characters of the sources, the space included. The sources are aligned, and inside each region of disagreement they vote round by round from the left.
 
 The vote follows `place_vote`, `winner` and `perform_vote` in the ISRI `vote` program (`isri_vote`, lines 246 to 307). Rice and Nartker (1996, section 2.8) describe it as: "The input files are first aligned so that agreements and disagreements among the page readers are evident. Then a majority vote is taken to resolve the disagreements."
@@ -132,3 +134,6 @@ The engines delete and insert characters, and `CharVote` and `WeightedCharVote` 
 ## Source
 
 Keys `rice1996` and `isri_vote` (the region vote), and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).
+
+---
+[← CharROVER](CharROVER.md) · [Home](../index.md) · [CharVote →](CharVote.md)

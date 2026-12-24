@@ -163,3 +163,23 @@ def test_the_commands_of_a_page_run_as_written(page, tmp_path):
         script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\n{commands}'
         run = subprocess.run(["bash", "-ec", script], cwd=tmp_path, capture_output=True, text=True)
         assert (run.returncode, run.stdout) == (0, shown), run.stderr
+
+
+def test_the_footers_chain_the_pages_in_the_order_of_the_index():
+    links = {}
+    for page in DOCS.rglob("*.md"):
+        footer = page.read_text().rstrip("\n").split("\n")[-1]
+        for text, target in re.findall(r"\[(←[^\]]*|[^\]]*→)\]\(([^)]+)\)", footer):
+            links[page, "prev" if text.startswith("←") else "next"] = (page.parent / target.split("#")[0]).resolve()
+    after = {page: target for (page, way), target in links.items() if way == "next"}
+    before = {page: target for (page, way), target in links.items() if way == "prev" and target != DOCS / "index.md"}
+    assert {target: page for page, target in after.items()} == before
+    rows = [DOCS / t for t in re.findall(r"^\| \[[^\]]*\]\(([\w/-]+\.md)\)", (DOCS / "index.md").read_text(), re.M)]
+    chained = []
+    for first in (DOCS / "quickstart.md", DOCS / "algorithms/ROVER.md"):
+        chain = [first]
+        while chain[-1] in after:
+            chain.append(after[chain[-1]])
+        assert [p for p in chain if p in rows] == [p for p in rows if p in chain]
+        chained += chain
+    assert sorted(chained) == sorted(p for p in DOCS.rglob("*.md") if p != DOCS / "index.md")

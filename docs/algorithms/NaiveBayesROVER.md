@@ -1,5 +1,7 @@
 # NaiveBayesROVER
 
+**Label: special case.** In a simulation of OCR engines, `NaiveBayesROVER` with `smoothing=1` had fewer errors than `ROVER` ([OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
+
 `NaiveBayesROVER` is a ROVER whose vote is the naive Bayes classifier of Boschetti et al. (2009). The class counts, on items that have a reference, how often each source gives the key c where the reference has the key x. In a slot, it chooses the key x that has the highest product of these probabilities and of the prior of x. The winner is always a key that at least one source gave.
 
 The paper votes on the characters of three OCR engines. The class takes any tokens.
@@ -113,3 +115,6 @@ For the slot b, b, a, both candidates have a zero factor, so all scores are `-in
 ## Source
 
 Key `boschetti2009`: Boschetti et al. (2009), section 3.3 (p. 5, Eq. 1), section 3.4 (pp. 5 to 7, Eq. 2 to 6) and section 3.5 (p. 7). Original to pyrover: the sum of logarithms, the null as a key, the smoothing, the margin 0.0, and the rule for a key that the references never held. See [sources](../sources.md).
+
+---
+[← ClassAwareROVER](ClassAwareROVER.md) · [Home](../index.md) · [IROVER →](IROVER.md)

@@ -1,5 +1,7 @@
 # OracleSelect
 
+**Label: special case.** `OracleSelect` needs the reference, so it is a bound and not a combiner ([bounds](../benchmark.md#bounds)). [The three labels](../labels.md).
+
 `OracleSelect` returns the source with the fewest word errors against a reference. It is a tool for evaluation: it gives the best result that any choice of one whole source can reach. It cannot run without a reference.
 
 ## Algorithm
@@ -35,3 +37,6 @@ print(selection.text, selection.index, selection.scores)
 ## Source
 
 Key `matusov2006`: Matusov et al. 2006, section 3.5, pp. 37 and 38. The paper has several references for a sentence, and the class takes one. The tie rule is a choice of pyrover. See [sources](../sources.md).
+
+---
+[← HybridSelect](HybridSelect.md) · [Home](../index.md) · [IntervalVote →](IntervalVote.md)

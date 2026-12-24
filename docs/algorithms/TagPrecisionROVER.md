@@ -1,5 +1,7 @@
 # TagPrecisionROVER
 
+**Label: alternative.** No difference shown: On real tags, one data set, the interval of `TagPrecisionROVER` against `WPDVROVER` is above 0 (exploratory), and `PrecisionRecallROVER` of the same paper had a lower mean error in a simulation ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)). [The three labels](../labels.md).
+
 `TagPrecisionROVER` is the `TagPrecision` vote of van Halteren et al. (2001, Figure 1) over label sequences that are already aligned. Each source votes for its tag with Prec(T_i, tag), its precision on that tag on a set that has references.
 
 ## Algorithm
@@ -61,3 +63,6 @@ A comparison of the four classes on simulated taggers is in [LabelROVER](LabelRO
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203.
+
+---
+[← TotPrecisionROVER](TotPrecisionROVER.md) · [Home](../index.md) · [PrecisionRecallROVER →](PrecisionRecallROVER.md)

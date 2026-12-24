@@ -1,5 +1,7 @@
 # GlobalMappingDOVER
 
+**Label: alternative.** No difference shown: On AMI meetings, there is no difference shown between `GlobalMappingDOVER` and `DOVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `GlobalMappingDOVER` combines several labellings of one axis when the labels of each source are anonymous. It is [DOVER](DOVER.md) with another label mapping: the one of [DOVERLap](DOVERLap.md), which looks at the labels of all sources at once.
 
 Use it when each place has one label at most, and the mapping must not depend on the order of the sources by their error. Use `DOVERLap` when the output can have more than one label at one place.
@@ -100,3 +102,6 @@ In the rows "other label names", each source has its own label names, which is t
 ## Source
 
 Key `raj2021` in [sources](../sources.md): section 2.3, Algorithm 1, section 3.3 and Table 1. Key `stolcke2019` for DOVER.
+
+---
+[← MultiAnchorDOVER](MultiAnchorDOVER.md) · [Home](../index.md) · [DOVERLap →](DOVERLap.md)

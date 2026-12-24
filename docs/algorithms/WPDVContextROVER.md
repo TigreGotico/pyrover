@@ -1,5 +1,7 @@
 # WPDVContextROVER
 
+**Label: alternative.** No difference shown: Against `WPDVROVER`, `WPDVContextROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `WPDVContextROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with two more features: the tags that the sources gave to the previous token, and those that they gave to the next token.
 
 Use it when the order of the tokens has a meaning and each item is one sequence, for example one sentence. The features come from the sources, so the class needs no more input than `WPDVROVER`.
@@ -69,3 +71,6 @@ On these tags, the run gives no reason to take this class in place of [WPDVROVER
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figures 3 and 4, pp. 204 and 205. The value at the edge of an item is a choice of pyrover.
+
+---
+[← WPDVWordROVER](WPDVWordROVER.md) · [Home](../index.md) · [MemoryBasedROVER →](MemoryBasedROVER.md)

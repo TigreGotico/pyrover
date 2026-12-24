@@ -1,5 +1,7 @@
 # WeightedWordVote
 
+**Label: alternative.** Higher error: On Common Voice 17, `WeightedWordVote` had higher error than `MajoritySelect` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `WeightedWordVote` ranks the k sources and lets each one vote for its whole prediction. The best source gives k points, the second gives k - 1, and the last gives 1. The prediction with the most points is the output. There is no alignment, and the output is always the prediction of a source.
 
 ## Algorithm
@@ -110,3 +112,6 @@ The items are single words, and the engines draw their errors for each character
 ## Source
 
 Key `preiss2022`: Preiß 2022, section 4.3.3, printed pp. 15 and 16 (PDF pp. 29 and 30). See [sources](../sources.md).
+
+---
+[← ConfidenceSelect](ConfidenceSelect.md) · [Home](../index.md) · [SequenceMajorityVoting →](SequenceMajorityVoting.md)

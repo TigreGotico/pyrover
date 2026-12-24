@@ -1,5 +1,7 @@
 # IterativeROVER
 
+**Label: special case.** For sources that insert words, `IterativeROVER` had fewer errors than `ROVER` in a simulation, and no public speech set shows a difference ([alignment compared](../algorithms/alignment-compared.md#insertions)). [The three labels](../labels.md).
+
 `IterativeROVER` is `ROVER` on a refined network. A base aligner builds the network. Then each source in turn is removed, aligned again with the network of the other sources, and merged back. The vote is the frequency vote of [ROVER](ROVER.md).
 
 ## Algorithm
@@ -106,3 +108,6 @@ On the simulated sources, with `ProgressiveAligner` as the base, the pooled WER 
 ## Source
 
 Key `barton1987`: the method, which is the refinement by realignment of each sequence, and the count of two iterations. Key `edgar2004`: the values `keep="better"` and `until="stable"` are taken from it, and its refinement is not in pyrover. The cost, the merge order after a cycle and the use on a vote are pyrover's own. See [sources](../sources.md).
+
+---
+[← StarROVER](StarROVER.md) · [Home](../index.md) · [POAROVER →](POAROVER.md)

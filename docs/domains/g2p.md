@@ -107,3 +107,6 @@ The table gives the phone error rate (PER) and the paired bootstrap against `ROV
 ## Source
 
 The distance cost is pyrover's own. It has no source. The paper `kheang2015` (ROVER for g2p with model priority) was not read, so this page does not describe its method. See [sources](../sources.md).
+
+---
+[← OCR](ocr.md) · [Home](../index.md) · [Language model samples →](llm.md)

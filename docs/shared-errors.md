@@ -197,3 +197,6 @@ The largest difference between the lowest and the highest WER is 0.15 points, in
 ## Reproduce
 
 `python bench/shared.py` writes `docs/data/shared.json`. The run takes about 15 minutes on one core. `bench/report_shared.py` prints the tables of this page, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
+
+---
+[← Benchmark](benchmark.md) · [Home](index.md) · [Performance →](performance.md)

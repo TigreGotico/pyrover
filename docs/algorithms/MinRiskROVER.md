@@ -1,5 +1,7 @@
 # MinRiskROVER
 
+**Label: alternative.** Higher error (exploratory): Against `ROVER()`, `MinRiskROVER` had more errors on two of six public speech sets and fewer on none ([benchmark](../benchmark.md#classes-against-rover)). The class is original to pyrover. [The three labels](../labels.md).
+
 `MinRiskROVER` picks the candidate with the lowest expected distance to the other candidates of the slot. It prefers a candidate that is close in form to the others, not only a frequent one.
 
 ## Formula
@@ -47,3 +49,6 @@ In the middle slot, `b` has risk 1.8, `x` has risk 2.8 and the null cell has ris
 Key `original`: original to pyrover. The risk form follows minimum Bayes risk decoding (see `xu2011` in [sources](../sources.md)), but the formula above is not from that paper.
 
 One special case is known, for candidates of one character. With `mbr=1`, `null_penalty=1` and equal weights, the winner is then the consensus character of Shamir (1999, `shamir_lec05`, Definition 5.5, PDF p. 5): "the consensus character in column i of M is the character that minimizes the summed distance to it from all the characters in column i." The definition is on single characters. A candidate here can be a word, and the distance is the character edit distance. The choice is limited to the candidates of the slot.
+
+---
+[← WeightedROVER](WeightedROVER.md) · [Home](../index.md) · [CrowdKitROVER →](CrowdKitROVER.md)

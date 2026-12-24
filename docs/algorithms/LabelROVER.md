@@ -1,5 +1,7 @@
 # LabelROVER
 
+**Label: recommended.** On real part-of-speech tags, `LabelROVER` had fewer errors than the best tagger (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)). [The three labels](../labels.md).
+
 `LabelROVER` is the majority vote over label sequences that are already aligned, such as the tags of several part-of-speech taggers for one sentence. Every source has the same number of tokens, and token j of each source is one slot. In each slot, each source has one vote for the tag that it proposes.
 
 Three classes are subclasses of `LabelROVER` and use a quality of each source as its weight: [TotPrecisionROVER](TotPrecisionROVER.md), [TagPrecisionROVER](TagPrecisionROVER.md) and [PrecisionRecallROVER](PrecisionRecallROVER.md). The four classes are the four votes of van Halteren et al. (2001, Figure 1). They share the alignment, the qualities, the ties, `fit` and the parameters that this page gives.
@@ -132,3 +134,6 @@ The tagger errors go to the other tags without a bias, so the taggers differ in 
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203. The tie rule extends that of Brill and Wu (1998), key `brill1998`, section 3.1, p. 194. The fallback of a tag with no count is a choice of pyrover.
+
+---
+[← DawidSkeneROVER](DawidSkeneROVER.md) · [Home](../index.md) · [TotPrecisionROVER →](TotPrecisionROVER.md)

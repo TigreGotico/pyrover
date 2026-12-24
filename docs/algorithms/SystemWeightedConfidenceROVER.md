@@ -1,5 +1,7 @@
 # SystemWeightedConfidenceROVER
 
+**Label: special case.** In a simulation with one good source, the system weights lowered the error against unit weights at correlations 0.2 and 0.5, and the main comparison of that run, against `MaxConfidenceROVER` with two noisy sources, shows no difference ([measurement](../algorithms/SystemWeightedConfidenceROVER.md#measurement)). [The three labels](../labels.md).
+
 `SystemWeightedConfidenceROVER` is the weighted ROVER of Hoffmeister et al. 2006. Each system has one weight, and the weight multiplies the confidence scores of that system. The vote count is not weighted by it.
 
 ## Source
@@ -117,3 +119,6 @@ A correction for the nine cells uses the errors of each seed: an exact two-sided
 ## Limits
 
 No public data set with confidences from several systems is part of these measurements. The paper reports word error rates on parliament speeches. On its evaluation sets, the weights lower the word error rate of ROVER with confidence scores by 0.1 to 0.4 points: from 12.0 % to 11.9 % (Table 3), from 11.2 % to 10.8 % with one external system (Table 4) and from 10.5 % to 10.4 % (Table 5), all on p. 540. pyrover does not reproduce these numbers.
+
+---
+[← MaxConfidenceROVER](MaxConfidenceROVER.md) · [Home](../index.md) · [FrameROVER →](FrameROVER.md)

@@ -1,5 +1,7 @@
 # MaxPosteriorCombination
 
+**Label: alternative.** Higher error (simulation): In a simulation, `MaxPosteriorCombination` had higher error than `ConfusionNetworkCombination()` ([planned comparisons](../benchmark.md#planned-comparisons)). The class is original to pyrover. [The three labels](../labels.md).
+
 `MaxPosteriorCombination` is [ConfusionNetworkCombination](ConfusionNetworkCombination.md) with another vote: the word with the largest single posterior wins, not the word with the largest sum. One sure system can win against several systems that are less sure.
 
 Original to pyrover. Hoffmeister et al. 2006 (`hoffmeister2006`, Eq. 3) add the posteriors.
@@ -87,3 +89,6 @@ On simulated data, `MaxPosteriorCombination` had 7.269 points more errors than `
 ## Source
 
 Key `original`: original to pyrover. See [sources](../sources.md).
+
+---
+[← ConfusionNetworkCombination](ConfusionNetworkCombination.md) · [Home](../index.md) · [NBestROVER →](NBestROVER.md)

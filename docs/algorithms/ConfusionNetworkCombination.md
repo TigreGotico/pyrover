@@ -1,5 +1,7 @@
 # ConfusionNetworkCombination
 
+**Label: special case.** In a simulation with posteriors, `MaxPosteriorCombination` had higher error than this class ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `ConfusionNetworkCombination` combines confusion networks. A confusion network is a list of bins. Each bin holds the words that a system considers for one position, with a posterior for each word. The class aligns the networks, adds the posteriors of each word over the systems, and takes the word with the largest sum in each bin.
 
 ## Input
@@ -167,3 +169,6 @@ The form of the posteriors is a choice of this study, and the size of the differ
 Key `hoffmeister2006`: Eq. 3, the sum. [MaxPosteriorCombination](MaxPosteriorCombination.md) takes the maximum, which is not in the paper. Mangu et al. 2000 (`mangu2000` in [sources](../sources.md)): "Given an alignment and posterior probabilities, it is easy to see that the hypothesis with the lowest expected word error is obtained by picking the word with the highest posterior at each position in the alignment. We call this the consensus hypothesis."
 
 Hoffmeister et al. 2006 (`hoffmeister2006`), section 3 "CNC": "A generalized ROVER algorithm is used to align the CNs derived from several systems [4]. The result is a new CN. The word posterior probabilities for the ith confusion set in the super CN can easily be calculated as the joint probability of the system specific posteriors": p(w|i) = sum over systems l of p(S_l|i) p(w|S_l, i). Section 4.2 of the same paper, about the frame-based combination: "The system priors p(S_l|t, x) are approximated by a system dependent constant λ_l." pyrover uses the same approximation for the system priors p(S_l|i) of the CNC formula. The weight of a source is `λ_l`; the sum is divided by the summed weight so that the scores add to 1.
+
+---
+[← AcousticROVER](AcousticROVER.md) · [Home](../index.md) · [MaxPosteriorCombination →](MaxPosteriorCombination.md)

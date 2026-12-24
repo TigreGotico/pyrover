@@ -395,3 +395,6 @@ result = rover.combine(["torta margherita", "torta margarita", "torta margarita"
 print(result.text)  # torta margherita
 print(sorted(result.decisions[1].flags))  # ['scorer_override']
 ```
+
+---
+[← Output times](times.md) · [Home](index.md) · [Chunks →](chunks.md)

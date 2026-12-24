@@ -1,5 +1,7 @@
 # MaxConfidenceROVER
 
+**Label: recommended.** Not measured on real data: in a simulation with informative confidences and chosen settings, `MaxConfidenceROVER` had a lower word error rate than `ROVER` in all 15 cases ([shared errors](../shared-errors.md#all-classes)). [The three labels](../labels.md).
+
 `MaxConfidenceROVER` mixes the share of votes with the highest confidence among the supporters.
 
 ## Formula
@@ -72,3 +74,6 @@ The grid of `alpha` is 0.2, 0.5 and 0.8, and that of `null_conf` is 0, 0.3 and 0
 ## Source
 
 Key `fiscus1997`, section 2.2.3: the trained values are `alpha = 0.7` and `null_conf = 0.6`. See [sources](../sources.md).
+
+---
+[← AvgConfidenceROVER](AvgConfidenceROVER.md) · [Home](../index.md) · [SystemWeightedConfidenceROVER →](SystemWeightedConfidenceROVER.md)

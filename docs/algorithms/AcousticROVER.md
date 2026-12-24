@@ -1,5 +1,7 @@
 # AcousticROVER
 
+**Label: special case.** This class is not measured: it needs a scorer of the audio, and no benchmark of pyrover has one. The class is original to pyrover. [The three labels](../labels.md).
+
 `AcousticROVER` mixes the share of votes with an outside score of each candidate. The caller gives the scorer. For speech, the scorer can force-align one window of audio with each candidate and return the log-likelihood ratio against a free phone loop. The class has no knowledge of audio: it reads only the numbers that the scorer returns.
 
 ## Formula
@@ -58,3 +60,6 @@ In the middle slot, `b` scores 0.5 x 1/3 + 0.5 x 0.881 = 0.607 and `x` scores 0.
 ## Source
 
 Original to pyrover. The design follows `hoffmeister2008` and `zhang2006`. See [sources](../sources.md).
+
+---
+[← FrameROVER](FrameROVER.md) · [Home](../index.md) · [ConfusionNetworkCombination →](ConfusionNetworkCombination.md)

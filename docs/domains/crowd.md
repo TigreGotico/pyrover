@@ -334,3 +334,6 @@ The model has one class prior for all items. This part of the data has task sets
 The data is CC BY 4.0 (Zenodo record 5574585). The recordings and transcriptions come from LibriSpeech, also CC BY 4.0. The repository holds no copy of the data.
 
 Pavlichenko, N., Stelmakh, I. and Ustalov, D. 2021. CrowdSpeech and VoxDIY: Benchmark Datasets for Crowdsourced Audio Transcription. NeurIPS Datasets and Benchmarks. arXiv:2107.01091. Key `pavlichenko2021` in [Sources](../sources.md).
+
+---
+[← Language model samples](llm.md) · [Home](../index.md) · [Aligners →](../aligners.md)

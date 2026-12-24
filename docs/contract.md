@@ -560,3 +560,6 @@ print(rasa.source, rasa.family, sorted(rasa.needs))  # li2019 selection ['embed'
 - Every module starts with `from __future__ import annotations`, except `__main__.py` and `version.py`.
 - Python 3.11 or later.
 - The package imports only the standard library.
+
+---
+[← Design and promises](design.md) · [Home](index.md) · [Sources →](sources.md)

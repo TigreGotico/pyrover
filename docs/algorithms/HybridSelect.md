@@ -1,5 +1,7 @@
 # HybridSelect
 
+**Label: alternative.** No difference shown: `HybridSelect` had the word error rate of `ROVER()` on the six public speech sets (exploratory) ([benchmark](../benchmark.md#classes-against-rover)). The class is original to pyrover. [The three labels](../labels.md).
+
 `HybridSelect` uses the vote of a `ROVER` when the sources agree, and the choice of a `pyrover.selection.Select` when they do not. A vote can build a string that no source has. When the sources differ much, such a string can be wrong in all slots, and a whole source is safer.
 
 ## Algorithm
@@ -48,3 +50,6 @@ The agreement of the three slots is 2/3 each. The vote "a b d" is in no source. 
 ## Source
 
 Key `original`: original to pyrover. See [sources](../sources.md).
+
+---
+[← RASA](RASA.md) · [Home](../index.md) · [OracleSelect →](OracleSelect.md)

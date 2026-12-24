@@ -1,5 +1,7 @@
 # CharVote
 
+**Label: alternative.** Higher error (simulation): In a simulation, `CharVote` had higher error than `CharROVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `CharVote` votes on each character position of the texts. There is no alignment: position i of one text votes with position i of every other text. Each source has one vote.
 
 ## Algorithm
@@ -150,3 +152,6 @@ On simulated data, `CharVote` had 0.171 points more errors than `CharROVER()` [+
 ## Source
 
 Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 15 (PDF p. 29), and section 6.2.4, printed p. 36 (PDF p. 50). See [sources](../sources.md).
+
+---
+[← ISRIVote](ISRIVote.md) · [Home](../index.md) · [WeightedCharVote →](WeightedCharVote.md)

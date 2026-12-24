@@ -1,5 +1,7 @@
 # WeightedAverageSelect
 
+**Label: alternative.** Higher error (simulation): In a simulation, `WeightedAverageSelect` had lower accuracy than the majority vote, with the interval below 0 in 31 of 45 runs with normalized weights and in 41 of 45 with unnormalized weights, and above 0 in 2 runs ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
+
 `WeightedAverageSelect` returns a source with the answer that has the largest mean weight. The number of sources with an answer does not count for it.
 
 ## Algorithm
@@ -52,3 +54,6 @@ print(selection.text, selection.scores)
 ## Source
 
 Key `wang2022`: Wang et al. 2022, p. 3 and Table 1. Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 16 (PDF p. 30), and section 6.2.4, printed p. 36 (PDF p. 50). See [sources](../sources.md).
+
+---
+[← WeightedSumSelect](WeightedSumSelect.md) · [Home](../index.md) · [MBRSelect →](MBRSelect.md)

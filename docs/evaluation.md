@@ -94,3 +94,6 @@ A segment can have `n_i = 0` (an empty reference). A sample that contains only s
 ## Speed
 
 One replication is one call to `random.choices` and one `sum` over packed integers.
+
+---
+[← Translation edit rate](ter.md) · [Home](index.md) · [Diagnostics →](diagnostics.md)

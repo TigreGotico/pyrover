@@ -93,3 +93,6 @@ A chunk is a new result of the same class as the parent:
 - `span` is `(s, b, t0, t1)`. `t0` is the smallest `start` and `t1` the largest `end` of the timed output tokens of the chunk, or `None` when it has none. An audio clip from `t0` to `t1` holds every timed output token of the chunk.
 
 `span` is `None` on a result that is not a chunk. The slots of `span` count from the start of the result that `chunks` was called on: a chunk of a chunk has slots relative to its own parent chunk. The spans of the chunks tile `[0, n)` without gap and without overlap, so the decisions of all chunks, in order, are the decisions of the parent.
+
+---
+[← Policies](policies.md) · [Home](index.md) · [Calibration →](calibration.md)

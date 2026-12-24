@@ -1,5 +1,7 @@
 # IROVER
 
+**Label: special case.** In a simulation with informative confidences, `IROVER` had fewer errors than `ROVER` ([simulation](../algorithms/IROVER.md#simulation)). [The three labels](../labels.md).
+
 `IROVER` is a ROVER whose choice in each slot comes from a classifier. The classifier learns on items that have a reference. It reads features of each candidate: the vote, the confidences and the source that supports it. The method is iROVER of Hillard et al. (2007). pyrover adapts it, because pyrover has no lattices and no dependency.
 
 ## Algorithm
@@ -250,3 +252,6 @@ The means are 3.89 % against 3.76 % for the equal sources, and 2.21 % against 2.
 ## Source
 
 Key `hillard2007`: Hillard et al. 2007, section 3.3 (p. 66) and section 3.4 (p. 67). See [sources](../sources.md). The candidate ranker, the logistic regression and the features of the network are original to pyrover.
+
+---
+[← NaiveBayesROVER](NaiveBayesROVER.md) · [Home](../index.md) · [AgreementROVER →](AgreementROVER.md)

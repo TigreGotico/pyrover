@@ -1,5 +1,7 @@
 # WPDVROVER
 
+**Label: special case.** In a simulation with taggers that confuse one tag, `WPDVROVER` had fewer errors than `PrecisionRecallROVER` ([simulation](../algorithms/WPDVROVER.md#simulation)). [The three labels](../labels.md).
+
 `WPDVROVER` combines label sequences that are already aligned, as [LabelROVER](LabelROVER.md) does. It is a stacked vote like [TagPairROVER](TagPairROVER.md), but it uses every subset of the source tags, not only the pairs. The probability of each tag comes from training data with references, and the winner can be a tag that no source proposed.
 
 The alignment is `PositionalAligner`. Sources with different token counts raise `ValueError`.
@@ -189,3 +191,6 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 3, p. 204, the text below it, and footnote 3. The empty subset, the rule that it is always used, the tie ranking and the unlimited number of sources are choices of pyrover.
+
+---
+[← TagPairROVER](TagPairROVER.md) · [Home](../index.md) · [WPDVWordROVER →](WPDVWordROVER.md)

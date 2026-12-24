@@ -1,5 +1,7 @@
 # CrowdKitROVER
 
+**Label: special case.** On crowd transcripts, `CrowdKitROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+
 `CrowdKitROVER` reproduces the ROVER of Crowd-Kit and adds source weights and a minimum-risk vote. With the default parameters, it gives the same text as Crowd-Kit.
 
 ## What differs from `ROVER`
@@ -69,3 +71,6 @@ Key `pavlichenko2021`. See [sources](../sources.md).
 `weights`, `mbr`, `null_penalty` and `key` are additions of pyrover: Crowd-Kit does not have them. With no `key`, each word is its own candidate, as in Crowd-Kit. With `mbr` above 0, the vote is that of [MinRiskROVER](MinRiskROVER.md).
 
 Behaviour of the ROVER class of Crowd-Kit (Apache-2.0, Copyright 2020 Crowd-Kit team authors); pyrover's code is its own.
+
+---
+[← MinRiskROVER](MinRiskROVER.md) · [Home](../index.md) · [SplitMergeROVER →](SplitMergeROVER.md)

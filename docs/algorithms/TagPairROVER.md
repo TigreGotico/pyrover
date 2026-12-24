@@ -1,5 +1,7 @@
 # TagPairROVER
 
+**Label: alternative.** No difference shown: On real tags, `TagPairROVER` shows no difference from `WPDVROVER` (exploratory), the later stacked vote of the same paper ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)). [The three labels](../labels.md).
+
 `TagPairROVER` combines label sequences that are already aligned, as [LabelROVER](LabelROVER.md) does. It is a stacked vote: a model, trained on data with references, gives the probability of each tag when the sources propose a given pair of tags. Thus the winner can be a tag that no source proposed. The class is for taggers that can share an error in a systematic way, for example two taggers that both label a tag C as A or B.
 
 The alignment is `PositionalAligner`. Sources with different token counts raise `ValueError`.
@@ -155,3 +157,6 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 2, p. 204, and the text of section 2.2, p. 203. The fall back for a tag that the training data never holds, the single-source case, the ranking of ties and the candidates with V > 0 are choices of pyrover.
+
+---
+[← PrecisionRecallROVER](PrecisionRecallROVER.md) · [Home](../index.md) · [WPDVROVER →](WPDVROVER.md)

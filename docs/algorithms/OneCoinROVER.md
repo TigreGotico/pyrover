@@ -1,5 +1,7 @@
 # OneCoinROVER
 
+**Label: special case.** With one accuracy for each crowd worker, `OneCoinROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). [The three labels](../labels.md).
+
 `OneCoinROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs EM on the one-coin model of Zhang et al. (2016) over the slots of many items: each source has one accuracy, for all keys. [DawidSkeneROVER](DawidSkeneROVER.md) has a full table of error rates for each source, for a small set of labels.
 
 ## Limit: sources that make the same errors
@@ -127,3 +129,6 @@ The class differs by design from the one-coin model of crowd-kit: it has a unifo
 ## Source
 
 Key `zhang2016`: Zhang, Chen, Zhou and Jordan (2016), section 6, Eq. 12 on p. 13 and Eq. 14 and 15 of Algorithm 2 on p. 14. Key `dawid1979`: Dawid and Skene (1979), pp. 21, 23 and 24. Key `ghahramani2003`: Ghahramani and Kim (2003), section 3, p. 5. See [sources](../sources.md).
+
+---
+[← AgreementROVER](AgreementROVER.md) · [Home](../index.md) · [DawidSkeneROVER →](DawidSkeneROVER.md)

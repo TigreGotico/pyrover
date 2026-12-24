@@ -1,5 +1,7 @@
 # MultiAnchorDOVER
 
+**Label: alternative.** No difference shown: On AMI meetings, there is no difference shown between `MultiAnchorDOVER` and `DOVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `MultiAnchorDOVER` combines several labellings of one axis when the labels of each source are anonymous, as [DOVER](DOVER.md) does. The label mapping of DOVER depends on the source that comes first. This class runs DOVER once with each source as the first one, and combines the outputs with DOVER again.
 
 Use it when no source is a clear choice for the anchor, and when the time for N + 1 runs is available. With `DOVER`, the anchor is the source with the lowest mean error against the others, or the first source of the caller.
@@ -121,3 +123,6 @@ In the rows "other label names", each source has its own label names, which is t
 ## Source
 
 Key `stolcke2019` in [sources](../sources.md): section 2.4.
+
+---
+[← DOVER](DOVER.md) · [Home](../index.md) · [GlobalMappingDOVER →](GlobalMappingDOVER.md)

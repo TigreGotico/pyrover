@@ -1,5 +1,7 @@
 # ConfidenceSelect
 
+**Label: special case.** In a simulation with equal sources and informative confidences, `ConfidenceSelect` had lower error than the best source, but it had 6.9 to 9.8 points more errors than `ROVER` in all three scenarios, and 3.2 points more than the best source with one good source (exploratory) ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognizers give and does not compare the sources with each other.
 
 ## Algorithm
@@ -68,3 +70,6 @@ With one good source, on simulated data, `ConfidenceSelect` had 3.227 points mor
 ## Source
 
 Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 16 (PDF p. 30). The mean over the tokens and the weight are original to pyrover. The AvgProb of the thesis is [WeightedAverageSelect](WeightedAverageSelect.md). See [sources](../sources.md).
+
+---
+[← MBRSelect](MBRSelect.md) · [Home](../index.md) · [WeightedWordVote →](WeightedWordVote.md)

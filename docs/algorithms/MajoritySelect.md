@@ -1,5 +1,7 @@
 # MajoritySelect
 
+**Label: recommended.** On six public speech sets, `MajoritySelect` had fewer errors than the best single system on five (exploratory), and `WeightedWordVote` had higher error than it on Common Voice 17 ([all classes](../benchmark.md#all-classes)). [The three labels](../labels.md).
+
 `MajoritySelect` returns a source with the answer that most sources give. Each source has one vote. The sources can differ in their words: the vote counts only the answer.
 
 ## Algorithm
@@ -68,3 +70,6 @@ The items are single words, and the engines draw their errors for each character
 ## Source
 
 Key `wang2022`: Wang et al. 2022, p. 3. Key `preiss2022`: Preiß 2022, section 4.3.3, printed p. 15 (WordVote). See [sources](../sources.md).
+
+---
+[← MultiSkeletonMT](MultiSkeletonMT.md) · [Home](../index.md) · [WeightedSumSelect →](WeightedSumSelect.md)

@@ -1,5 +1,7 @@
 # MBRDecoding
 
+**Label: alternative.** No difference shown: the planned comparison with `ROVER()` on Common Voice shows none, and exploratory runs had more errors on crowd transcripts and fewer on mTEDx and VoxPopuli ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `MBRDecoding` builds a word sequence with a low expected edit distance to all sources: the minimum Bayes risk decoding for system combination of Xu et al. (2011), section 7.4. It repeats an alignment and a vote until the vote changes nothing. The output need not be one of the sources.
 
 [MBRSelect](MBRSelect.md) has the same aim, but it only chooses one of the sources.
@@ -133,3 +135,6 @@ The factor of the score is 50, the largest value of the grid. A wider grid can g
 ## Source
 
 Key `xu2011`: Xu et al. (2011), Fig. 1 (p. 4), Fig. 4 and 5 (pp. 12 and 13), Fig. 6 (p. 15), Eq. 14 and 15 (p. 16). The page numbers are those of the preprint. See [sources](../sources.md).
+
+---
+[← NBestROVER](NBestROVER.md) · [Home](../index.md) · [LMROVER →](LMROVER.md)

@@ -1,5 +1,7 @@
 # DOVER
 
+**Label: recommended.** On three diarization outputs of AMI meetings with one label in each overlap, `DOVER` had fewer errors than each of them (exploratory), but it had 3.06 points more errors than the best output as it is, and the planned comparison with `MultiAnchorDOVER` shows no difference ([run on AMI](../algorithms/DOVER.md#run-on-ami)). `DOVER` refuses input with overlapping speech. For overlapping speech, use `DOVERLap`. [The three labels](../labels.md).
+
 `DOVER` combines several labellings of one axis when the labels of each source are anonymous. Speaker diarization is the main case: each system names its speakers in its own way. The class knows nothing about speech. A source is a list of intervals, and each interval has a label.
 
 DOVER first maps the labels of all sources to one common space. Then it votes in each region, as [IntervalVote](IntervalVote.md) does.
@@ -175,3 +177,6 @@ In the rows "other label names", each source has its own label names, which is t
 ## Source
 
 Key `stolcke2019`: Stolcke and Yoshioka 2019. Key `raj2021` for the Hungarian method and the edge weights. See [sources](../sources.md).
+
+---
+[← IntervalVote](IntervalVote.md) · [Home](../index.md) · [MultiAnchorDOVER →](MultiAnchorDOVER.md)

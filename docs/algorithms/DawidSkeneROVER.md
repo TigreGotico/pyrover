@@ -1,5 +1,7 @@
 # DawidSkeneROVER
 
+**Label: alternative.** Higher error: `DawidSkeneROVER` had higher error than `OneCoinROVER(labels=3)` on crowd labels, with one dominant answer in some task sets, and its case, sources that confuse a small set of labels in one direction, is not measured ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `DawidSkeneROVER` is a ROVER whose vote uses a full table of error rates for each source. The table holds the probability that the source gives the key l when the true key is j. The class learns the tables without references, with the EM algorithm of Dawid and Skene (1979).
 
 ## When to use it
@@ -166,3 +168,6 @@ Table 2 and Table 3 (p. 26) contradict each other for observer 2 and the true re
 ## Source
 
 Key `dawid1979`: Dawid and Skene (1979), Eq. 2.3 and 2.4 on p. 22, Eq. 2.5 and 2.7 on p. 23, the steps on pp. 23 and 24, Eq. 3.1 on p. 24, and the example on pp. 25 to 27. See [sources](../sources.md).
+
+---
+[← OneCoinROVER](OneCoinROVER.md) · [Home](../index.md) · [LabelROVER →](LabelROVER.md)

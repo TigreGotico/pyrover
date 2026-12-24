@@ -1,5 +1,7 @@
 # TwoLevelROVER
 
+**Label: special case.** In a simulation with character errors, `TwoLevelROVER` with `contested="tie"` had fewer errors than `ROVER`, but it had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts, and a higher mean character error rate in both settings of the OCR simulation (exploratory) ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps), [crowd answers](../domains/crowd.md#results), [OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
+
 `TwoLevelROVER` votes on words first. In each slot that the word vote leaves open, the sources vote again, character by character. The winner can be a word that no source wrote.
 
 The procedure is a choice of pyrover. The nearest source is Correia and Luck (2022, section 3.2.1). The paper gives a worked example, not a formal algorithm. Three OCR engines read the number 123 as 23, 120 and 153. "Here, no single value wins the vote, so we can right-align the values and have the engines vote at the character level". The engines vote among blank, 1 and 1 for the first digit, among 2, 2 and 5 for the second, and among 3, 0 and 3 for the third. The result is 123, a number that no engine read.
@@ -122,3 +124,6 @@ A paired bootstrap against `ROVER` (B = 2000, two-sided 95 %) puts the interval 
 ## Source
 
 Key `correia2022`: section 3.2.1 (journal pp. 16 and 17). `correia2022` right-aligns the values: use `align="right"` for the rule of the paper. The default `align="aligned"` is original to pyrover. The ISRI program votes from the left. The step-by-step procedure here is pyrover's. See [sources](../sources.md).
+
+---
+[← WeightedCharVote](WeightedCharVote.md) · [Home](../index.md) · [ConsensusMT →](ConsensusMT.md)

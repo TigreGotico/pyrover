@@ -90,3 +90,6 @@ The tests check the fuzz itself. A planted defect in the library fails them: a w
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
 - The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took about 30 s of CPU time on one input of the fuzz, with six sources of 44 to 52 tokens over two distinct words (issue #105, [limits](algorithms/MultiSkeletonMT.md#limits)).
 - Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.
+
+---
+[← Performance](performance.md) · [Home](index.md) · [API reference →](api.md)

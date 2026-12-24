@@ -1,5 +1,7 @@
 # BayesROVER
 
+**Label: special case.** With one accuracy for each crowd worker, `BayesROVER` had fewer errors than `ROVER()` on three splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). The class is original to pyrover. [The three labels](../labels.md).
+
 `BayesROVER` is a ROVER whose vote weighs each source by its accuracy. The class counts the accuracy of each source on a development set that has a reference for each item. The vote then follows the posterior probability of the one-coin model, Eq. 14 of Zhang et al. (2016).
 
 Original to pyrover: the rule of Eq. 14 with accuracies counted on a development set. BAYCOM (Sankar 2005) has a related aim. That paper was not read, and this class does not claim to be BAYCOM.
@@ -132,3 +134,6 @@ With `by="source"`:
 ## Source
 
 Key `original`: the vote is Eq. 14 of Zhang et al. (2016), key `zhang2016` in [sources](../sources.md), pages 13 and 14. The count on a development set and the add-one smoothing are original to pyrover. Background: Dawid and Skene (1979, `dawid1979`, Eq. 1.1, p. 21, and Case 1, pp. 22 and 23) count error rates on known answers and then use the theorem of Bayes, with one rate for each pair of a true and a given answer. This class has one accuracy for each source. [NaiveBayesROVER](NaiveBayesROVER.md) has a rate for each pair. BAYCOM is `sankar2005` (not read).
+
+---
+[← OracleROVER](OracleROVER.md) · [Home](../index.md) · [ClassAwareROVER →](ClassAwareROVER.md)

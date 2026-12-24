@@ -114,3 +114,6 @@ for order in ("canonical", "centroid"):
 # canonical the red door
 # centroid the red door
 ```
+
+---
+[← DistanceCost](algorithms/DistanceCost.md) · [Home](index.md) · [Member gaps →](gaps.md)

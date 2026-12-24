@@ -1,5 +1,7 @@
 # CharROVER
 
+**Label: recommended.** In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+
 `CharROVER` votes on characters. The tokens are the characters of the sources, the space included. A text that no source wrote can win, because each character is a decision. The output word can differ from every source. This is the use for OCR: Wemhoener, Yalniz and Manmatha (2013) write that "it is not necessary for a word to be correct in any of the sequences".
 
 The class is `ROVER` on character tokens: it aligns the characters, then votes in each slot. Any voter works. [ISRIVote](ISRIVote.md) is the region vote of the ISRI `vote` program on the same characters.
@@ -106,3 +108,6 @@ The engines delete and insert characters, and `CharVote` and `WeightedCharVote` 
 ## Source
 
 Keys `wemhoener2013` (pivot alignment and a majority vote for each character) and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).
+
+---
+[← MemoryBasedROVER](MemoryBasedROVER.md) · [Home](../index.md) · [ISRIVote →](ISRIVote.md)

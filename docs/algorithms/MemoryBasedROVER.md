@@ -1,5 +1,7 @@
 # MemoryBasedROVER
 
+**Label: alternative.** No difference shown: Against `WPDVROVER`, `MemoryBasedROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
 `MemoryBasedROVER` combines label sequences that are already aligned. It stores the tags that the sources gave to each training token, with the reference tag. For a token to combine, it finds the training tokens with the most similar source tags, and takes their most frequent reference tag. The winner can be a tag that no source proposed.
 
 Use it when training data with references is available and a vote must be easy to explain: each result comes from a set of training tokens. `fit` only counts, and the class has no parameter to choose.
@@ -105,3 +107,6 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 ## Source
 
 Key `vanhalteren2001` in [sources](../sources.md): section 2.3, p. 205.
+
+---
+[← WPDVContextROVER](WPDVContextROVER.md) · [Home](../index.md) · [CharROVER →](CharROVER.md)

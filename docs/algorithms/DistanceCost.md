@@ -51,3 +51,6 @@ The cost of `b` against a slot `{a}` is 2 * 0.25 = 0.5, less than the 2 of an in
 ## Source
 
 No source. The distance cost is pyrover's own. `CharCost` is its spelling case.
+
+---
+[← Alignment costs](../costs.md) · [Home](../index.md) · [Source order →](../order.md)

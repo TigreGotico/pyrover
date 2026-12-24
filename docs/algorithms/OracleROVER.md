@@ -1,5 +1,7 @@
 # OracleROVER
 
+**Label: special case.** `OracleROVER` needs the reference, so it is a bound and not a combiner ([bounds](../benchmark.md#bounds)). [The three labels](../labels.md).
+
 `OracleROVER` returns the path through the network that has the fewest word errors against a reference. It is a tool for evaluation: it shows the best output that any choice of one word form per slot can reach. It needs a reference, so it is not a combiner for use.
 
 ## What it adds
@@ -54,3 +56,6 @@ print([d.key for d in result.decisions])  # ['red', 'cat', 'jumps']
 ## Source
 
 Key `sctk_rover`: the option `-m`, method `oracle`. See [sources](../sources.md).
+
+---
+[← LMSearchROVER](LMSearchROVER.md) · [Home](../index.md) · [BayesROVER →](BayesROVER.md)

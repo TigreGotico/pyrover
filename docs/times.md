@@ -119,3 +119,6 @@ A decision that votes for the null has no tokens and no times.
 ## Limits
 
 The output starts do not always grow along the output. Rule 2 can copy the time of a cell that the alignment placed out of order with its neighbours. Sources with different clocks can give decreasing times through rule 1. Interpolation only reads the times from rules 1 and 2.
+
+---
+[← Member gaps](gaps.md) · [Home](index.md) · [Policies →](policies.md)
