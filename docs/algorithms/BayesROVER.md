@@ -1,10 +1,68 @@
 # BayesROVER
 
+**In short.** `BayesROVER` takes the answers of several sources and gives some sources more say than others. It learns how much from practice items that have the correct answer. A source that was right more often counts for more.
+
+## Example
+
+```python
+from pyrover import ROVER, BayesROVER
+
+dev = [["a", "a", "a"], ["b", "b", "b"], ["c", "c", "x"], ["d", "d", "d"], ["x", "e", "e"],
+       ["f", "f", "y"], ["y", "g", "g"], ["h", "h", "h"], ["z", "i", "i"], ["j", "x", "j"]]
+references = list("abcdefghij")
+
+rover = BayesROVER().fit(dev, references)
+print(rover.accuracies)                 # (0.6666666666666666, 0.8333333333333334, 0.75)
+print(ROVER()(["y", "x", "z"]))         # y
+print(rover(["y", "x", "z"]))           # x
+```
+
+The three sources disagree, so plain `ROVER` takes the word of the first source. `BayesROVER` takes the word of the second source, which was right most often on the practice items.
+
+## When to use it
+
+- Use it when you have items with correct answers, and some sources are clearly better than others.
+- Use it when crowd workers give the answers and the workers differ from item to item (see [Worker key](#worker-key)).
+- Do not use it when you have no correct answers (use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
+- Do not use it when the sources copy the same mistakes from each other: the vote counts each one as separate proof.
+
 **Label: special case.** With one accuracy for each crowd worker, `BayesROVER` had fewer errors than `ROVER()` on three splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). The class is original to pyrover. [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+The one-coin model has one number for each source: the chance that the source is right. The posterior is the probability of an answer after the class sees the votes. EM is a method that estimates such numbers in repeated rounds. Other words are in the [glossary](../concepts.md#glossary).
 
 `BayesROVER` is a ROVER whose vote weighs each source by its accuracy. The class counts the accuracy of each source on a development set that has a reference for each item. The vote then follows the posterior probability of the one-coin model, Eq. 14 of Zhang et al. (2016).
 
 Original to pyrover: the rule of Eq. 14 with accuracies counted on a development set. [BAYCOM](BAYCOM.md) has a related aim, but it chooses one whole hypothesis and reads the confidences.
+
+## About the example
+
+The development set has 10 items with 3 sources. The second source is the most accurate. The three sources disagree on the test item, so `ROVER` takes the word of the first source.
+
+By hand: the first source has 7 hits in 10 slots, and (7 + 1) / (10 + 2) = 2/3. The second has 9 hits, and (9 + 1) / 12 = 5/6. The third has 8 hits, and (8 + 1) / 12 = 3/4.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
+| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights". `combine` without a `fit` and without `accuracies` raises `ValueError`.
+
+### The value of `labels`
+
+The default `labels=10` is a choice of pyrover. No source gives it. The value changes the vote:
+
+- A small `labels` makes one good source win against two weak sources that agree. With `labels=3`, sources with the accuracies 0.9, 0.6 and 0.6 that say x, y and y give x. The score of x is 9/14.
+- A large `labels` makes an agreement strong evidence, because two sources that agree on one of many labels rarely do so by chance. With `labels=10`, the same sources give y.
+
+With an accuracy below 1 / k, the word of a source is evidence against that word. This follows from Eq. 14, and the limit moves with `labels`.
+
+Choose `labels` on a development set. Sources that share errors agree on a wrong word more often than the model expects, and a smaller `labels` gives such an agreement less weight.
 
 ## Algorithm
 
@@ -46,45 +104,6 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 With a `MemberGaps` rule, a source that is silent in a slot has no cell there, so the slot is not in its `n_i`. The reference is never silent. A word that only the reference has makes no slot in a vote, so it does not count in the length of a gap.
 
 With `TimeCost`, the reference needs times too, or the cost needs `untimed`. An error names the item and the untimed sequence, for example `the reference of item 0, token 0 ('a') has no times`.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
-| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
-
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights". `combine` without a `fit` and without `accuracies` raises `ValueError`.
-
-### The value of `labels`
-
-The default `labels=10` is a choice of pyrover. No source gives it. The value changes the vote:
-
-- A small `labels` makes one good source win against two weak sources that agree. With `labels=3`, sources with the accuracies 0.9, 0.6 and 0.6 that say x, y and y give x. The score of x is 9/14.
-- A large `labels` makes an agreement strong evidence, because two sources that agree on one of many labels rarely do so by chance. With `labels=10`, the same sources give y.
-
-With an accuracy below 1 / k, the word of a source is evidence against that word. This follows from Eq. 14, and the limit moves with `labels`.
-
-Choose `labels` on a development set. Sources that share errors agree on a wrong word more often than the model expects, and a smaller `labels` gives such an agreement less weight.
-
-## Example
-
-The development set has 10 items with 3 sources. The second source is the most accurate. The three sources disagree on the test item, so `ROVER` takes the word of the first source.
-
-```python
-from pyrover import ROVER, BayesROVER
-
-dev = [["a", "a", "a"], ["b", "b", "b"], ["c", "c", "x"], ["d", "d", "d"], ["x", "e", "e"],
-       ["f", "f", "y"], ["y", "g", "g"], ["h", "h", "h"], ["z", "i", "i"], ["j", "x", "j"]]
-references = list("abcdefghij")
-
-rover = BayesROVER().fit(dev, references)
-print(rover.accuracies)                 # (0.6666666666666666, 0.8333333333333334, 0.75)
-print(ROVER()(["y", "x", "z"]))         # y
-print(rover(["y", "x", "z"]))           # x
-```
-
-By hand: the first source has 7 hits in 10 slots, and (7 + 1) / (10 + 2) = 2/3. The second has 9 hits, and (9 + 1) / 12 = 5/6. The third has 8 hits, and (8 + 1) / 12 = 3/4.
 
 ## Worker key
 

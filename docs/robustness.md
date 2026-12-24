@@ -1,5 +1,23 @@
 # Robustness
 
+**In short.** This page says how pyrover is tested with large amounts of random input, to find crashes and broken results. You do not need this page to use ROVER.
+
+The main facts:
+
+- A program makes random inputs, also odd ones such as empty lists and emoji, and gives them to the classes.
+- It checks rules on each result, for example that the alignment keeps the words of each system. The exceptions are stated below.
+- In a run of 100,000 cases, no case failed. Some of the cases ended in an expected refusal of the input.
+- The run does not reach each class, and it does not check that the scores are right.
+
+## Common tasks
+
+- I want the outcome of the large run: [result](#result).
+- I want to know which rules are checked: [invariants](#invariants).
+- I want to know what is not tested: [not checked](#not-checked).
+- I want to run it: [command](#command), or [run the tests](#run-the-tests).
+
+## The fuzz test
+
 `bench/fuzz.py` feeds random sources to the engines and checks the invariants of the network. `tests/test_fuzz.py` runs the same generator and checks on 300 cases with a fixed seed.
 
 ## Command

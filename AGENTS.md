@@ -54,6 +54,7 @@ The default run is for your own work. CI is the full gate: it runs every test, t
 - `pyrover.__all__` holds the classes of `catalogue()` and the types that `tests/test_public_names.py` lists. Each module has a sorted `__all__`, and each docs example imports a name from a place that has it in `__all__`.
 - An `__all__` holds only names that a user needs: to call them, to extend the library (an own voter, cost, select class, aligner or policy), or to read a result. A name that only another module imports is not in it.
 - `docs/api.md` has one row with a link for each public name, and `docs/index.md` has one row for each docs page (`tests/test_entry_pages.py`).
+- Each docs page starts with a paragraph `**In short.**` in plain words (`tests/test_entry_pages.py`), then the smallest example or the main facts, then the detail. A class page has `## Example`, `## When to use it`, the label line and `## Details` in this order (`tests/test_class_labels.py`).
 - Every Python example of the docs runs, unless it is marked `no-run`, and its stated output is the real output (`tests/test_examples.py`).
 - Every algorithm class has a row in `pyrover/algorithms.py`, with needs that a run of the class confirms, a row in the same group of `docs/index.md`, and a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
 

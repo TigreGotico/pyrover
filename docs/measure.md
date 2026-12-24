@@ -7,6 +7,16 @@ verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands
 see: metrics.md
 -->
 
+**In short.** This page shows how to check that the combined text is better than your best single system. You need some items with the correct text. You do not need this page to use ROVER, but without it you do not know what the vote gained.
+
+```python
+from pyrover import wer
+
+print(round(wer(["the cat sat"], ["the cat sad"]), 2), wer(["the cat sat"], ["the cat sat"]))  # 0.33 0.0
+```
+
+`wer` is the word error rate: the number of wrong, missing and extra words, divided by the number of words in the correct text. The first text has one wrong word of three, and the second has none.
+
 Compare the combined output with your best single source, on items that did not choose any setting. Give the difference with an interval, because a small test set can favour either one by chance.
 
 ## The reference
@@ -59,14 +69,15 @@ groups                       4
 
 ## Files with times
 
-`pyrover score` reads the reference and the output in one format. With `--format ctm`, a reference in [CTM form](quickstart.md#files-with-times-and-confidences) (one timed word on each line) works. A CTM output cannot be scored against a text reference from the command line. In Python, `read_ctm` gives the words of each recording and channel, and `wer` takes them:
+`--format ctm` tells `pyrover score` that the output is in [CTM form](quickstart.md#files-with-times-and-confidences) (one timed word on each line). The reference is read in the same form, unless `--reference-format` gives another one. With `keyed`, each line of the reference has a key, `waveform:channel`, then the words:
 
 ```bash
 printf 'rec 1 0.00 0.40 light 0.30\n' > a.ctm
 printf 'rec 1 0.02 0.40 light 0.35\n' > b.ctm
 printf 'rec 1 0.01 0.40 night 0.95\n' > c.ctm
 pyrover combine a.ctm b.ctm c.ctm --format ctm --output out.ctm
-pyrover score a.ctm out.ctm --format ctm
+printf 'rec:1 light\n' > keyed.txt
+pyrover score keyed.txt out.ctm --format ctm --reference-format keyed
 ```
 
 ```text
@@ -78,6 +89,10 @@ reference words     1
 WER (%)          0.00
 ```
 
+`--reference-format text` takes a reference with the words only. Line N is then the reference of item N in the sorted order of the keys, so read [a reference in text lines](cli.md#a-reference-in-text-lines) before you use it. A CTM reference needs no option.
+
+In Python, `read_ctm` gives the words of each recording and channel, and `wer` takes them:
+
 ```python
 from pyrover import wer
 from pyrover.io import read_ctm
@@ -86,7 +101,7 @@ combined = read_ctm("out.ctm")
 print(wer(["light"], [combined[("rec", "1")]]))  # 0.0
 ```
 
-Score a CTM output with `--format ctm`. Without the option, a name that ends in `.ctm` is an error. With `--format text`, the command reads the CTM lines as text and prints a wrong number. A warning on stderr names the cause, but the command does not stop. An example is a WER of 500.00 for the text reference `light` against the one line of `out.ctm`. Here `a.ctm` stands in for a reference in CTM form. In Python, give one reference text for each recording, in the same order as the outputs.
+Without `--format ctm`, a name that ends in `.ctm` is an error. With `--format text`, the command reads the CTM lines as text and prints a wrong number. A warning on stderr names the cause, but the command does not stop. An example is a WER of 500.00 for the text reference `light` against the one line of `out.ctm`. In Python, give one reference text for each recording, in the same order as the outputs.
 
 ## From Python
 

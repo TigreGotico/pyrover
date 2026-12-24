@@ -14,6 +14,7 @@ import pytest
 
 align_module = importlib.import_module("pyrover.align")
 
+from helpers import assert_prints_its_comments, docs_section, fenced
 from pyrover import (
     Hypothesis, IterativeAligner, IterativeROVER, PositionalAligner, ProgressiveAligner, ROVER, StarAligner,
     CharCost, StarROVER, TimeCost, Token, ZeroOne,
@@ -415,7 +416,8 @@ def test_merge_without_at_appends():
 # ---- the docs page -----------------------------------------------------------------------------------
 
 def test_the_example_of_the_docs_page_prints_what_the_page_shows():
-    page = (ROOT / "docs" / "algorithms" / "IterativeROVER.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/IterativeROVER.md", "Example"))[0])
+    page = docs_section("algorithms/IterativeROVER.md", "A longer example")
     code = page.split("```python\n")[1].split("```")[0]
     shown = page.split("```text\n")[1].split("```")[0]
     buffer = io.StringIO()

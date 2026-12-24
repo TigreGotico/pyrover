@@ -7,7 +7,7 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_example
 see: choose.md
 -->
 
-This page explains ROVER for a reader who has never heard of it. Then it shows how the variants differ, so that you can find the one that fits your problem.
+**In short.** ROVER makes one text out of several versions of it, by a vote on each word. This page explains that from zero, and shows how the classes of pyrover differ, so that you can find yours.
 
 ## ROVER in three steps
 

@@ -1,13 +1,42 @@
 # Command line
 
-The `pyrover` command combines the outputs of several systems that are in files. It needs no Python code. It uses only the standard library. `python -m pyrover` does the same as `pyrover`.
+**In short.** The `pyrover` command makes one text from the text files of several systems, and you write no Python code. It is for people whose outputs are already in files. You do not need this page to use ROVER.
+
+## A first example
+
+```bash
+printf 'the cat sat\n' > a.txt
+printf 'the cat sad\n' > b.txt
+printf 'a cat sat\n' > c.txt
+pyrover combine a.txt b.txt c.txt
+```
+
+```text
+the cat sat
+```
+
+Two of the files have one wrong word each, at different places. At each place most files have the right word, and the command keeps it.
+
+## Common tasks
+
+- I want to combine files into one -> [combine](#combine)
+- I want to know how many errors an output has -> [score](#score)
+- I want to see the vote word by word -> [inspect](#inspect)
+- I want to use files that have word times or segment times -> [Formats](#formats)
+- I want to compare the systems with each other -> [diagnose](#diagnose)
+- I want to see which classes the command can run -> [classes](#classes)
+- I want to choose the systems and the settings -> [tune](#tune)
+
+## What the command does
+
+The command uses only the standard library. `python -m pyrover` does the same as `pyrover`.
 
 ```text
 pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,... | --name NAME...] [--format F] [--output PATH]
-pyrover score REF HYP [--format F] [--lower] [--per-item] [--interval] [--groups FILE]
+pyrover score REF HYP [--format F] [--reference-format R] [--lower] [--per-item] [--interval] [--groups FILE]
 pyrover inspect FILE... --item KEY [--class CLASS] [--param NAME=VALUE]... [--names N,N,... | --name NAME...] [--format F]
-pyrover diagnose FILE FILE... [--ref REF] [--names N,N,... | --name NAME...] [--format F]
-pyrover tune FILE FILE... --ref REF [--class CLASS] [--names N,N,... | --name NAME...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--param NAME=VALUE]... [--grid NAME=V,V,...]...
+pyrover diagnose FILE FILE... [--ref REF] [--reference-format R] [--names N,N,... | --name NAME...] [--format F]
+pyrover tune FILE FILE... --ref REF [--reference-format R] [--class CLASS] [--names N,N,... | --name NAME...] [--format F] [--groups FILE] [--folds N] [--ks K,K,...] [--subsets prefix|all] [--param NAME=VALUE]... [--grid NAME=V,V,...]...
 pyrover classes [--format F]
 pyrover --version
 ```
@@ -22,7 +51,7 @@ Ctrl-C prints the line `pyrover: interrupted` and ends the command by the signal
 
 ## Formats
 
-`--format` tells how to read the files. The default is `text`. Every file of one run has the same format.
+`--format` tells how to read the files. The default is `text`. Every file of one run has the same format, except a reference with [`--reference-format`](#a-reference-in-text-lines).
 
 A run without `--format` refuses a file whose name ends in `.ctm`, `.rttm` or `.stm`, because its lines are not one item each. The error names the file and the option. `--format ctm` reads a CTM file. No format of the command reads an RTTM or STM file: read RTTM from Python with `read_rttm`. If each line of the file is one item, give `--format text`.
 
@@ -36,7 +65,7 @@ The name of a system is the stem of its file. When two files have the same stem,
 
 `combine`, `inspect` and `tune` give a warning when one file is there twice, because that system then votes twice. To give a system more weight, use `combine --weights`. `inspect` and `tune` have no such option.
 
-Every file of one command has the one format of `--format`, the reference of `score`, `diagnose` and `tune` too. No option reads a text reference for CTM outputs: give a CTM reference, or call `pyrover.wer` in Python with one text for each item.
+Every file of one command has the one format of `--format`, the reference of `score`, `diagnose` and `tune` too, unless [`--reference-format`](#a-reference-in-text-lines) says that the reference has another form.
 
 Text files in which every line that has words looks like a segment record also give a warning, which names `--format segments`, also for one such file when another file has no such line. Such a line has 4 tab-separated fields or more, and the second and the third are numbers.
 
@@ -73,6 +102,68 @@ pyrover: warning: 2 of 2 items are in one file only, and every other system has 
 A `segments` or `ctm` file with no items is not an error, because a missing item is an empty output. It gives one warning that names the file, also for the only file and for the reference. An empty `text` file has no lines, so next to a file with lines it is an error.
 
 A key to name one item, for `inspect`, is the line number for `text`, `name@start` for `segments` (for example `kitchen@0.5`), and `waveform:channel` for `ctm`. The same keys label the rows of `score --per-item`.
+
+### A reference in text lines
+
+`score`, `diagnose` and `tune` take `--reference-format`. It gives the form of the reference only, for example a text reference for CTM outputs. Without the option, the reference has the format of `--format`.
+
+| `--reference-format` | One line of the reference | Which item a line is for |
+| :--- | :--- | :--- |
+| `text` | the words of one item | Line N is item N of the sorted keys. |
+| `keyed` | a key, white space, then the words | the item with that key |
+
+The sorted keys are the keys of all files of the systems, in the order of the rows of `score --per-item`. A `segments` key sorts by the name, then by the start as a number. A `ctm` key sorts by the waveform, then by the channel. Names sort as text, so `rec10` comes before `rec2`.
+
+A `text` reference needs one line for each item. A different number is an error that gives the number of lines and the number of items. A blank line is an item with no words. **The command cannot know whether your lines are in the sorted order.** A reference in another order with the correct number of lines gives a wrong score. A warning names each file of the systems that does not hold its own items in the sorted order. Use `keyed` when you are not sure of the order.
+
+A `ctm` file has no record for an empty output. An item that is empty in every file of the systems is thus not an item, and a `text` reference then has one line too many. Use `keyed` for such files.
+
+A `keyed` reference applies to `segments` and `ctm`. The key has the form of the rows of `score --per-item`: `name@start` for `segments` and `waveform:channel` for `ctm`. The start is read as a number, so `0.50` is the key `0.5`. The lines can be in any order. A blank line is skipped. A segment name or a CTM waveform name that holds white space cannot be written in this form. Give a `segments` (or `ctm`) reference for such files. A repeated key is an error. An item of a system that the reference does not have is an error. An item of the reference that no system has is an empty output, so all its words are deletions.
+
+The words of a reference in either form are those of the `text` format. So a no-break space separates two words in the reference, but not in a `segments` or `ctm` file. Before you score, replace it in both files with a character that is not white space, for example `_`. A plain space in a word of a `ctm` file splits the record.
+
+In this example the lines of `words.txt` are in the sorted order: `rec10:1`, then `rec2:1`.
+
+```text
+# file: out.ctm
+rec2 1 0.00 0.50 turn
+rec2 1 0.50 0.30 on
+rec10 1 0.00 0.40 stop
+```
+
+```text
+# file: words.txt
+stop
+turn off
+```
+
+```text
+# file: keyed.txt
+rec2:1 turn off
+rec10:1 stop
+```
+
+```text
+$ pyrover score words.txt out.ctm --format ctm --reference-format text --per-item
+item     hits  sub  del  ins  words   WER%
+rec10:1     1    0    0    0      1   0.00
+rec2:1      1    1    0    0      2  50.00
+total       2    1    0    0      3  33.33
+```
+
+```text
+pyrover: warning: the items of out.ctm are not in the sorted order of their keys, and line N of words.txt is the reference of item N in the sorted order (line 1: rec10:1); --reference-format keyed names each item
+```
+
+```text
+$ pyrover score keyed.txt out.ctm --format ctm --reference-format keyed
+hits                 2
+substitutions        1
+deletions            0
+insertions           0
+reference words      3
+WER (%)          33.33
+```
 
 ## combine
 

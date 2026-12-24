@@ -7,6 +7,30 @@ verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[d
 see: contract.md
 -->
 
+**In short.** You can change how pyrover combines texts with a few lines of your own Python code. This page is for programmers who want to do that. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER
+
+def report(result):
+    for decision in result.decisions:
+        if decision.agreement < 1:
+            print("check:", decision.key)
+
+print(ROVER(policies=[report])(["the cat sat", "the cot sat"]))
+```
+
+```text
+check: cat
+the cat sat
+```
+
+The function `report` ran after the vote and named the word on which the two sources disagree.
+
+## The parts that you can change
+
 A combination has [stages](contract.md#1-pipeline). You can give `ROVER` your own voter, aligner or policy. You can also write a class that sets these stages, or a class that chooses one whole source. This page gives the smallest protocol for each and one example. The examples run in the order of the page, and each uses the names of the examples before it. For a word that you do not know, see the [glossary](concepts.md#glossary).
 
 ## A voter

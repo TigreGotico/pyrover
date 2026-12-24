@@ -1,14 +1,56 @@
 # DOVERLap
 
+**In short.** Several programs say who speaks when in a recording, and two people can speak at the same time. Each program invents its own names for the speakers. The class first finds out which names mean the same speaker, then votes on how many people speak at each moment, and who they are.
+
+## Example
+
+```python
+from pyrover import DOVERLap
+
+a = [(0, 30, "Ann"), (20, 60, "Bob")]  # start and end in seconds, speaker
+b = [(0, 32, "spk1"), (22, 60, "spk2")]
+c = [(0, 29, "A"), (19, 60, "B")]
+for i in DOVERLap().combine([a, b, c]).intervals:
+    print(i.start, i.end, i.label)
+# 0 30 0:Ann
+# 20 60 0:Bob
+```
+
+The three programs agree on two speakers who overlap, but not on the exact seconds. The output keeps both speakers from 20 to 30. The `0:` before a name says that the name is that of the first source.
+
+## When to use it
+
+- Use it when each source has its own names and people can talk at the same time.
+- Do not use it when only one name can hold at one time (use [`DOVER`](DOVER.md)).
+- Do not use it when all sources use the same names (use [`IntervalVote`](IntervalVote.md)).
+
 **Label: recommended.** On AMI meetings, which have overlapping speech, `DOVERLap` had fewer errors than `DOVER` and than the best single output (exploratory) ([run on AMI](../algorithms/DOVER.md#run-on-ami)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. |
+| `overlap` | `"sum"` | The form of M_ij: `"sum"` or `"iou"`. |
+| `tie` | `"split"` | `"split"` or `"keep"`. |
+| `rank` | `"paper"` | `"paper"` or `"centroid"`. |
+| `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
+
+The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A weight that is 0 as a float after the multiplication or the division raises `ValueError`. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. See [Totals and costs that are tied](#totals-and-costs-that-are-tied). A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
+
+A source of `combine` is a `Labelling` or a list of `(start, end, label)`. A list can have overlap. Two intervals of one label must not overlap. The labels of one source must have different strings. A source with no interval takes no part in the mapping.
+
+## Algorithm
 
 `DOVERLap` combines several labellings of one axis when the labels of each source are anonymous and a source can have more than one label at one place. Overlapping speech in speaker diarization is the main case. The class knows nothing about speech. A source is a list of intervals, and each interval has a label. Intervals of different labels can overlap.
 
 [DOVER](DOVER.md) keeps one label in each region. DOVERLap keeps as many labels as the sources have on average. It also maps the labels of all sources to one common space at once, and not one source after the other.
 
 To read and write the labellings as files, see [RTTM files](../io.md#rttm-files).
-
-## Algorithm
 
 The paper is Raj et al. (2021), key `raj2021`. Page numbers are PDF pages. The reference code (MIT licence, commit 0166e2d) is key `doverlap_code`. The page says where pyrover follows the code and not the paper.
 
@@ -73,20 +115,6 @@ Totals and tuple costs are sums of rounded ratios of time differences, so two th
 
 Two tuple costs are compared with the larger of their two s. The values are taken in rank order. A value that is tied with the value before it is in its tie, so a chain of such neighbours is one tie, also when its two ends are further apart. Tied sources keep the order of the caller, and tied tuples keep the order of the label indexes.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. |
-| `overlap` | `"sum"` | The form of M_ij: `"sum"` or `"iou"`. |
-| `tie` | `"split"` | `"split"` or `"keep"`. |
-| `rank` | `"paper"` | `"paper"` or `"centroid"`. |
-| `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
-
-The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A weight that is 0 as a float after the multiplication or the division raises `ValueError`. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. See [Totals and costs that are tied](#totals-and-costs-that-are-tied). A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
-
-A source of `combine` is a `Labelling` or a list of `(start, end, label)`. A list can have overlap. Two intervals of one label must not overlap. The labels of one source must have different strings. A source with no interval takes no part in the mapping.
-
 ## Result
 
 `IntervalResult` as in [DOVER](DOVER.md), with these values:
@@ -97,7 +125,7 @@ A source of `combine` is a `Labelling` or a list of `(start, end, label)`. A lis
 - `order`: the indexes of the sources in rank order.
 - `weights`: the final weight of each source, in caller order.
 
-## Example
+## A longer example
 
 Three annotators mark the stretches of a wall of 60 m. Each uses its own names for the two kinds of mark. The marks of the first kind and the second kind can lie on the same stretch.
 

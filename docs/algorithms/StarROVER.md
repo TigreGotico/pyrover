@@ -1,10 +1,46 @@
 # StarROVER
 
+**In short.** `ROVER` lines up the outputs one after another. This class first picks the output that is most like all the others, and lines every other output up against that one only. Then it votes as `ROVER` does.
+
+## Example
+
+```python
+from pyrover import ROVER, StarROVER
+
+texts = ["meet at", "we will meet noon", "will meet at noon"]
+print(ROVER()(texts))      # will meet noon
+print(StarROVER()(texts))  # will meet at noon
+```
+
+The third output is the closest to the others, so the others are lined up against it. Both "at" then stand in one place and win. `ROVER` starts with the first output and puts them in two places.
+
+## When to use it
+
+- Use it when you want the output to depend less on the order of your sources.
+- Do not use it as your first choice (use [`ROVER`](ROVER.md)): it is not shown to be better on public speech sets, and on one of the six (VoxPopuli) it was worse.
+- Do not use it with a cost that joins or splits words: it raises `ValueError`.
+
 **Label: alternative.** No difference shown: `StarROVER` had an interval above 0 against `ROVER` on one of six public speech sets, VoxPopuli, and one below 0 on one, mTEDx, which has too few talks (exploratory) ([alignment compared](../algorithms/alignment-compared.md#public-speech)). [The three labels](../labels.md).
 
-`StarROVER` is `ROVER` on a centre-star alignment. One source is the centre. Every other source is aligned to the centre alone, so the network holds an optimal pairwise alignment of each source with the centre. The vote is the frequency vote of [ROVER](ROVER.md).
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `cost` | `None` | The alignment cost, `ZeroOne()` when `None`. It must have `span` 1: a cost that merges or splits tokens raises `ValueError`, because a merge has no place in the translation of the steps. |
+| `anchor`, `exact_cells` | 0, 4,000,000 | As in `ProgressiveAligner`. A long alignment can go through anchors and is then approximate. |
+| `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `gaps` | | As in [ROVER](ROVER.md). |
+
+`StarROVER` takes no `order` and no `aligner`: the centre and the caller order decide the merge. Giving one raises `TypeError`. `StarAligner(cost, key, anchor, exact_cells)` is the aligner. Use it with `ROVER(aligner=StarAligner())` for the other `ROVER` arguments, or call `StarAligner().build(hypotheses)` for the network.
+
+`sum_of_pairs(network)` gives the sum-of-pairs score of the lecture under unit cost: for each pair of sources, the [slots](../concepts.md#glossary) where their keys differ. A [null](../concepts.md#glossary) is a key, and a slot where both sources are null does not count.
 
 ## Algorithm
+
+`StarROVER` is `ROVER` on a centre-star alignment. One source is the centre. Every other source is aligned to the centre alone, so the network holds an optimal pairwise alignment of each source with the centre. The vote is the frequency vote of [ROVER](ROVER.md).
 
 Shamir (1999, lecture 5, printed pp. 2 and 3) defines the centre and the algorithm. The lecture is based in part on a scribe by Sariel Har-Peled and on Gusfield (1997, pp. 347 to 363), and it points to Gusfield pp. 348 to 350 for the algorithm:
 
@@ -26,19 +62,7 @@ pyrover follows these steps:
 
 Every slot in a gap is null for the centre. So any placement of the run in the gap keeps the alignment with the centre the same, and Definition 5.3 does not choose one. The choice is pyrover's: the run is aligned with `cost` and the exact DP against the slots that already exist in the gap, and a new slot opens only when the DP inserts. Two sources that insert the same word at the same place then share a slot and vote together. Without it, each source would open a slot of its own, and an insertion that two sources share would have one vote in each of two slots.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `cost` | `None` | The alignment cost, `ZeroOne()` when `None`. It must have `span` 1: a cost that merges or splits tokens raises `ValueError`, because a merge has no place in the translation of the steps. |
-| `anchor`, `exact_cells` | 0, 4,000,000 | As in `ProgressiveAligner`. A long alignment can go through anchors and is then approximate. |
-| `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `gaps` | | As in [ROVER](ROVER.md). |
-
-`StarROVER` takes no `order` and no `aligner`: the centre and the caller order decide the merge. Giving one raises `TypeError`. `StarAligner(cost, key, anchor, exact_cells)` is the aligner. Use it with `ROVER(aligner=StarAligner())` for the other `ROVER` arguments, or call `StarAligner().build(hypotheses)` for the network.
-
-`sum_of_pairs(network)` gives the sum-of-pairs score of the lecture under unit cost: for each pair of sources, the slots where their keys differ. A null is a key, and a slot where both sources are null does not count.
-
-## Example
+## A longer example
 
 Four sources. The distances are 1 between the first source and each other source. The sums are 3, 5, 5 and 5, so the first source is the centre. The fourth source pairs `x` with `b`, because one substitution costs less than a deletion and an insertion.
 

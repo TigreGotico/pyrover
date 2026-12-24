@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import assert_prints_its_comments, docs_section, fenced
 from pyrover import (
     ROVER, Abstain, BayesROVER, OneCoinROVER, Hypothesis, MemberGaps, PositionalAligner, Token, WeightedROVER,
     describe,
@@ -605,9 +606,9 @@ def test_weighted_rover_is_not_changed():
 # --- the examples of the docs ------------------------------------------------------------------
 
 
-def run_example(name):
-    """Run the first code block of a docs page; return the printed lines and the lines that the comments promise."""
-    code = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text().split("```python\n")[1].split("```")[0]
+def run_example(name, heading="Example"):
+    """Run the first code block of a section of a docs page; return the printed lines and the lines that the comments promise."""
+    code = fenced(docs_section(f"algorithms/{name}.md", heading))[0]
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         namespace = {}
@@ -624,7 +625,8 @@ def test_the_example_of_bayes_rover_runs_as_written():
 
 
 def test_the_example_of_the_one_coin_rover_runs_as_written():
-    printed, promised, ns = run_example("OneCoinROVER")
+    assert assert_prints_its_comments(fenced(docs_section("algorithms/OneCoinROVER.md", "Example"))[0]) == ["bus", "car"]
+    printed, promised, ns = run_example("OneCoinROVER", "A longer example")
     assert printed == promised == ["[0.829, 0.917, 0.829]", "8 True", "y", "x"]
     p = ns["rover"].accuracies
     assert p[0] == p[2] and p[1] > p[0]  # the first and the third source have the same counts
@@ -638,7 +640,7 @@ def test_the_labels_effect_of_the_docs():
 
 
 def test_the_accuracies_of_the_one_coin_example_match_a_plain_em():
-    _, _, ns = run_example("OneCoinROVER")
+    _, _, ns = run_example("OneCoinROVER", "A longer example")
     patterns = [tuple({w: n for n, w in enumerate(dict.fromkeys(row))}[w] for w in row) for row in ns["items"]]
     want = [float(x) for x in em_by_fractions(patterns, 10, 8, exact=False)]
     assert list(ns["rover"].accuracies) == pytest.approx(want, abs=1e-9)

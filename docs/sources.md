@@ -1,5 +1,20 @@
 # Sources
 
+**In short.** This page lists the papers and programs that pyrover follows, for readers who want to check a method. You do not need this page to use ROVER.
+
+The main facts:
+
+- Each source has a short key, such as `fiscus1997`, the paper that describes ROVER.
+- "Used for" says what pyrover takes from the source.
+- "Status" says whether a quote was checked in a copy of the source.
+
+## Common tasks
+
+- I want to find the source of a class: search its name in [the table](#the-table).
+- I want to know what the columns mean: [how to read the table](#how-to-read-the-table).
+
+## How to read the table
+
 Each algorithm page cites a source by its key in this table. "Checked" means that the quote was found in a copy of the source. "Not read" means that no open copy was found: a page that depends on such a source says so. The licences of the data sets are in [Data licences](benchmark.md#data-licences).
 
 "Used for" names the classes whose algorithm the source gives, as `pyrover.catalogue()` states them. Any other source has one of these words:
@@ -8,6 +23,8 @@ Each algorithm page cites a source by its key in this table. "Checked" means tha
 - **Background of**: an earlier or related work that the page of the class names.
 - **Metric**, **Tool**, **Format of** and **Data**: the source of a measure, of a function that is not an algorithm class, of a file format, or of a benchmark set.
 - **No class**: an algorithm that pyrover does not have. The issue gives the reason.
+
+## The table
 
 | Key | Used for | Source | Defines | Status |
 | :--- | :--- | :--- | :--- | :--- |

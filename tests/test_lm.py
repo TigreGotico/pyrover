@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import hook_cases
+from helpers import assert_prints_its_comments, docs_section, fenced
 from pyrover import ROVER, Abstain, ArpaLM, LMNetworkROVER, LMROVER, LMSearchROVER, ProgressiveAligner, describe
 from pyrover.reliability import ReliabilityVoter
 from pyrover.splitmerge import SplitMergeCost
@@ -484,7 +485,8 @@ def test_lm_choice_flag_is_dropped_when_a_policy_replaces_the_decision():
 
 
 def test_the_example_of_the_docs_runs_as_written():
-    page = (ROOT / "docs" / "algorithms" / "LMROVER.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/LMROVER.md", "Example"))[0])
+    page = docs_section("algorithms/LMROVER.md", "A longer example")
     namespace = {}
     exec(page.split("```python\n")[1].split("```")[0], namespace)
     lm = namespace["lm"]
@@ -530,6 +532,9 @@ def test_hook_gives_the_output_of_origin_dev_on_200_cases():
         for i in range(200):
             result = hook_cases.run(name, hook_cases.make_case(i))
             assert result.pop("lost_words") == []  # the stored records have no such field, and no policy runs
+            if name == "ConfusionNetworkCombination":  # the stored records have the source weight as the support
+                for candidate in (c for d in result["decisions"] for c in d["candidates"]):
+                    candidate["vote_weight"] = candidate["weight"]
             record = json.dumps(result, sort_keys=True)
             assert hashlib.sha256(record.encode()).hexdigest()[:16] == stored[name][i], (name, i)
 

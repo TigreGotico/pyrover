@@ -203,6 +203,49 @@ def _read(path: str, fmt: str) -> dict:
     return read_segments(path) if fmt == "segments" else read_ctm(path)
 
 
+def _read_keyed(path: str, fmt: str) -> dict:
+    """A reference in lines of a key and its words. The key has the form of `_label`."""
+    sep, form = (":", "waveform:channel") if fmt == "ctm" else ("@", "name@start")
+    items: dict = {}
+    for number, line in enumerate(_lines(path), 1):
+        fields = line.split(maxsplit=1)
+        if not fields:
+            continue
+        name, found, rest = fields[0].rpartition(sep)
+        try:
+            if not found:
+                raise ValueError
+            key = (name, rest if fmt == "ctm" else float(rest))
+            if fmt == "segments" and not math.isfinite(key[1]):
+                raise ValueError
+        except ValueError:
+            raise CliError(f"{path}, line {number}: the line must start with the key of an item, {form}, got {fields[0]!r}") from None
+        if key in items:
+            raise CliError(f"{path}, line {number}: repeated key {fields[0]!r}")
+        items[key] = Hypothesis.of(fields[1] if len(fields) > 1 else "")
+    return items
+
+
+def _by_position(paths: list[str], files: list[dict], fmt: str) -> dict:
+    """The lines of the text reference `files[0]`, each with the key of one item, in the sorted order of the keys."""
+    keys = sorted({k for f in files[1:] for k in f})
+    if len(files[0]) != len(keys):
+        more = len(files[0]) - len(keys)
+        hint = f"; the last line of {paths[0]} is blank: if it is not an item, remove it" if more == 1 and not files[0][len(files[0])].tokens else ""
+        if more > 0 and fmt == "ctm":
+            hint += "; an item that is empty in every ctm file has no record, and is not counted"
+        raise CliError(
+            f"the reference {paths[0]} has {len(files[0])} lines, and the files {', '.join(paths[1:])} have {len(keys)} items: "
+            f"a text reference needs one line for each item{hint}; --reference-format keyed names each item"
+        )
+    if unsorted := [p for p, f in zip(paths[1:], files[1:]) if list(f) != sorted(f)]:
+        _warn(
+            f"the items of {', '.join(unsorted)} are not in the sorted order of their keys, and line N of {paths[0]} "
+            f"is the reference of item N in the sorted order (line 1: {_label(keys[0], fmt)}); --reference-format keyed names each item"
+        )
+    return dict(zip(keys, files[0].values()))
+
+
 def _label(key, fmt: str) -> str:
     if fmt == "text":
         return str(key)
@@ -299,19 +342,25 @@ def _warn_twice(paths: list[str]) -> None:
             first[real] = path
 
 
-def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = False) -> list[tuple]:
-    """`[(key, [Hypothesis for each path])]`. With `reference`, `paths[0]` is the reference and sets the items."""
+def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = False, ref_format: str | None = None) -> list[tuple]:
+    """`[(key, [Hypothesis for each path])]`. With `reference`, `paths[0]` is the reference and sets the items.
+    `ref_format` is the value of `--reference-format`."""
+    if ref_format == "keyed" and fmt == "text":
+        raise CliError("--reference-format keyed needs --format segments or ctm: the key of a text item is its line number")
     files = []
     for i, p in enumerate(paths):
+        form = ref_format or fmt if reference and i == 0 else fmt
         try:
-            files.append(_read(p, fmt))
+            files.append(_read_keyed(p, fmt) if form == "keyed" else _read(p, form))
         except ValueError as e:
-            if not (reference and i == 0 and fmt != "text" and "fields" in str(e)):
+            if not (reference and i == 0 and form == fmt != "text" and "fields" in str(e)):
                 raise
             raise CliError(
-                f"{e}; --format {fmt} reads every file as {fmt}, the reference too: "
-                f"give a {fmt} reference, or call pyrover.wer in Python with one text for each item"
+                f"{e}; without --reference-format the reference is read as {fmt} too: "
+                f"for a reference in text lines, give --reference-format text or keyed"
             ) from None
+    if reference and ref_format == "text" and fmt != "text":
+        files[0] = _by_position(paths, files, fmt)
     if fmt == "text":
         if len({len(f) for f in files}) > 1:
             hint = _other_format(paths, files)[0]
@@ -473,7 +522,7 @@ def _score(args) -> str:
     if args.groups and not args.interval:
         raise CliError("--groups needs --interval")
     names = ["reference", "hypothesis"]
-    items = _load([args.ref, args.hyp], args.format, names, reference=True)
+    items = _load([args.ref, args.hyp], args.format, names, reference=True, ref_format=args.reference_format)
     rows = [(_label(key, args.format), edit_counts(_values(r), _values(h), lower=args.lower)) for key, (r, h) in items]
     total = sum((c for _, c in rows), EditCounts(0, 0, 0, 0))
     interval = "\n" + _interval(args, items, [c for _, c in rows]) + "\n" if args.interval else ""
@@ -514,8 +563,10 @@ def _diagnose(args) -> str:
     if len(args.files) < 2:
         raise CliError("diagnose needs at least 2 files")
     names = _names(args, args.files)
+    if args.reference_format and not args.ref:
+        raise CliError("--reference-format needs --ref")
     if args.ref:
-        items = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True)
+        items = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True, ref_format=args.reference_format)
         references = [hyps[0] for _, hyps in items]
         sources = [hyps[1:] for _, hyps in items]
     else:
@@ -677,7 +728,7 @@ def _tune(args) -> str:
             )
     if twice := sorted(fixed.keys() & grid.keys()):
         raise CliError(f"give {', '.join(twice)} once: --param or --grid")
-    loaded = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True)
+    loaded = _load([args.ref] + args.files, args.format, ["reference"] + names, reference=True, ref_format=args.reference_format)
     _warn_twice(args.files)
     groups = _groups(args, [key for key, _ in loaded])
     if ks is None and len(args.files) < 3:
@@ -743,6 +794,13 @@ def _parser() -> argparse.ArgumentParser:
             p.add_argument("files", nargs="+", metavar="FILE", help=files)
         p.add_argument("--format", choices=FORMATS, help="file format (default text; a file name that ends in .ctm, .rttm or .stm needs the option)")
 
+    def reference_format(p):
+        p.add_argument(
+            "--reference-format", choices=("text", "keyed"),
+            help="the format of the reference (default: that of --format). text: one line for each item, in the sorted order of "
+            "the item keys. keyed, for segments and ctm: each line is the key of an item and its words",
+        )
+
     def class_option(p, needs: str, classes):
         p.add_argument(
             "--class", dest="cls", default="ROVER", metavar="CLASS",
@@ -769,6 +827,7 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("ref", metavar="REF")
     p.add_argument("hyp", metavar="HYP")
     common(p, files="")
+    reference_format(p)
     p.add_argument("--lower", action="store_true", help="compare in lower case")
     p.add_argument("--per-item", action="store_true", help="one row for each item")
     p.add_argument("--interval", action="store_true", help="add the 95 %% bootstrap interval of the WER")
@@ -785,13 +844,15 @@ def _parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("diagnose", help="agreement of each pair of systems, and with --ref the overlap of their errors", epilog=format_help)
     common(p, "2 files or more, one for each system")
-    p.add_argument("--ref", metavar="REF", help="a reference file in the same format")
+    p.add_argument("--ref", metavar="REF", help="a reference file, in the same format or in that of --reference-format")
+    reference_format(p)
     _name_options(p)
     p.set_defaults(run=_diagnose)
 
     p = sub.add_parser("tune", help="choose the sources, their number and the parameters of a vote by cross-validation", epilog=format_help)
     common(p, "2 files or more, one for each system")
-    p.add_argument("--ref", required=True, metavar="REF", help="the reference file in the same format; it sets the items")
+    p.add_argument("--ref", required=True, metavar="REF", help="the reference file, in the same format or in that of --reference-format; it sets the items")
+    reference_format(p)
     def ctm_only(classes) -> str:
         return ", ".join(name for name in classes("ctm") if name not in classes("text"))
 

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import docs_section, fenced, run_printed
 from pyrover import LVROVER, ROVER, Abstain, Hypothesis, edit_counts
 from pyrover.diagnostics import Contest, agreement, contested, error_overlap
 from pyrover.metrics import alignment
@@ -309,7 +310,9 @@ def test_output_is_identical_for_two_hash_seeds():
 # ---------------------------------------------------------------- the docs
 
 def test_the_example_of_the_docs_prints_the_output_that_the_page_shows(capsys):
-    page = (ROOT / "docs" / "diagnostics.md").read_text()
+    quick = docs_section("diagnostics.md", "Quick example")
+    assert run_printed(fenced(quick)[0]) == fenced(quick, "text")[0]
+    page = docs_section("diagnostics.md", "Example")
     code = page.split("```python\n")[1].split("```")[0]
     shown = page.split("```text\n")[1].split("```")[0]
     exec(code, {})

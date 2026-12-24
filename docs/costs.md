@@ -1,5 +1,36 @@
 # Alignment costs
 
+**In short.** Before the vote, pyrover puts the versions side by side and decides which word goes with which. An alignment cost is the rule that gives a price to each way to do this, and the lowest price wins. The default rule needs no setting. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import CharCost, ROVER
+
+sources = ["strada bella destra", "strada destra lunga"]
+print(ROVER().align(sources).pretty())
+print(ROVER(cost=CharCost()).align(sources).pretty())
+```
+
+```text
+strada bella  destra
+strada destra lunga
+strada bella destra *
+strada *     destra lunga
+```
+
+Each pair of lines shows the two sources side by side, and `*` means no word. The default rule puts "bella" against "destra". `CharCost` also compares the letters, so it puts "destra" under "destra".
+
+## Common tasks
+
+- I want to see how the default rule works -> [ZeroOne, step by step](#zeroone-step-by-step)
+- I want to handle words that are spelled in several ways -> [CharCost](#charcost)
+- I want to know when `CharCost` does harm -> [When it helps and when it hurts](#when-it-helps-and-when-it-hurts)
+- I want to use the times of the words -> [TimeCost](#timecost)
+- I want to see the measurements -> [Measurements](#measurements)
+
+## What a cost is
+
 An alignment cost sets what each move costs when a source joins the network. The contract is in [the architecture contract](contract.md). `ZeroOne` is the default cost. `CharCost`, `DistanceCost` and `TimeCost` are options. `DistanceCost` takes a distance from the caller, and `CharCost` is `DistanceCost` with the spelling distance. See [DistanceCost](algorithms/DistanceCost.md).
 
 ## ZeroOne, step by step

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close
+from helpers import assert_prints_its_comments, bench, close, docs_section, fenced
 from pyrover import IROVER, ROVER, BayesROVER, Hypothesis, MaxConfidenceROVER, ProgressiveAligner, Token, describe, tune
 from pyrover.irover import LogisticRegression
 from pyrover.splitmerge import SplitMergeCost
@@ -550,17 +550,17 @@ def test_a_policy_that_replaces_the_decision_removes_the_flag():
 
 
 def test_the_example_of_the_docs_runs_as_written():
-    page = (ROOT / "docs" / "algorithms" / "IROVER.md").read_text()
-    code = [b.split("```")[0] for b in page.split("```python\n")[1:]]
+    (example,) = fenced(docs_section("algorithms/IROVER.md", "Example"))
+    (hook,) = fenced(docs_section("algorithms/IROVER.md", "Parameters"))
     namespace = {}
-    exec(code[1], namespace)  # the first block is the hook; the second is the example
+    assert_prints_its_comments(example, namespace)
     irover = namespace["irover"]
     assert irover.trained == (16, 8)
     assert ROVER()(["y", "y", "z"]) == "y" and irover(["y", "y", "z"]) == "z"
     assert BayesROVER().fit(namespace["dev"], namespace["references"])(["y", "y", "z"]) == "z"
     assert irover.combine(["y", "y", "z"]).decisions[0].flags == {"classifier_choice"}
     # the hook of the page works with timed tokens and the null
-    exec(code[0], namespace)
+    exec(hook, namespace)
     timed = [Hypothesis((Token("a", 0.0, 1.0),)), Hypothesis((Token("b", 0.0, 2.0),)), Hypothesis((Token("b", 0.0, 2.0),))]
     engine = IROVER(features=namespace["hook"]).fit([timed], ["b"])
     assert engine.trained == (2, 1)

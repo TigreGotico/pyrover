@@ -1,10 +1,61 @@
 # ConsensusMT
 
-**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower TER than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+**In short.** `ConsensusMT` combines several translations of one sentence. Translations often say the same thing in a different word order, so the class first moves the phrases into one order and then votes word by word.
+
+## Example
+
+```python
+from pyrover import ROVER, ConsensusMT
+
+hyps = [
+    "i saw him last night at the park",
+    "last night i saw him at the park",
+    "i saw him at the park last night",
+]
+print(ROVER()(hyps))
+result = ConsensusMT().combine(hyps)
+print(result.text, result.network.skeleton)
+```
+
+```text
+i saw him at the park
+i saw him last night at the park 0
+```
+
+The three translations put `last night` in three places. Plain `ROVER` loses the phrase. `ConsensusMT` lines the phrase up first and keeps it. The number `0` says that the first translation gave the word order.
+
+## When to use it
+
+- Use it when you combine translations, or other texts in which whole phrases move.
+- Do not use it when the sources keep the same word order, as speech recognisers do (use [ROVER](ROVER.md)).
+- Do not use it when the output must keep the word times of the input.
+
+**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+TER, translation edit rate, counts the edits that change one sentence into another, and a moved block counts as one edit. The skeleton is the translation whose word order the others follow. MBR, minimum Bayes risk, here means the sentence closest to all the others. An N-best list is the N best outputs of one system. Other words are in the [glossary](../concepts.md#glossary).
 
 `ConsensusMT` combines machine translation outputs. Translations differ in word order, and a monotone alignment (as in [ROVER](ROVER.md)) puts a moved phrase into slots of one source each, where the null candidate wins. `ConsensusMT` reorders each hypothesis to a skeleton with [TER](../ter.md) shifts, then aligns and votes as `ROVER` does.
 
 The method follows Rosti et al. (2007, section 5, `rosti2007`), who extend Sim et al. (2007, `sim2007`; cited by Rosti et al., not read). [MultiSkeletonMT](MultiSkeletonMT.md) uses every hypothesis as the skeleton.
+
+## About the example
+
+Three translations that put "last night" in three places. `ROVER` puts it in three slots, and the null candidate wins each of them. `ConsensusMT` moves it.
+
+The three sentences tie in Eq. 8 (one shift each way), so the first one is the skeleton.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `skeleton` | `"mbr"` | `"mbr"`, `"given"` or a source index. |
+| `max_shift`, `max_distance` | 10, 50 | The limits of [TER](../ter.md). |
+
+The other keyword arguments go to `ROVER` (`voter`, `policies`, `weights`, `normalizer`, `detokenizer`, `gaps`, `segment_bounds`). `order`, `cost`, `aligner` and a `tokenizer` other than `str.split` raise `TypeError` that names the argument. All parameters are keyword-only. A wrong value raises `ValueError`.
 
 ## Steps
 
@@ -32,48 +83,6 @@ The sums use the edits, not the rates: the rate has a different divisor for each
 - The entry of rank `r` (counted from 1) of system `i` becomes a source with the weight `w_i / (1 + r)`. The best entry has `w_i / 2`. The paper does not state the base of the rank: counting from 1 is a choice of pyrover. `w_i` is 1 without `weights`.
 - Only rank-1 entries can be the skeleton. For `"mbr"`, the sums run over the rank-1 entries only (a choice of pyrover). An `int` skeleton counts systems.
 - Every entry is reordered to the skeleton. The entries merge system by system, best first. `Result.network.skeleton` indexes the entries.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `skeleton` | `"mbr"` | `"mbr"`, `"given"` or a source index. |
-| `max_shift`, `max_distance` | 10, 50 | The limits of [TER](../ter.md). |
-
-The other keyword arguments go to `ROVER` (`voter`, `policies`, `weights`, `normalizer`, `detokenizer`, `gaps`, `segment_bounds`). `order`, `cost`, `aligner` and a `tokenizer` other than `str.split` raise `TypeError` that names the argument. All parameters are keyword-only. A wrong value raises `ValueError`.
-
-## Example
-
-Three translations that put "last night" in three places. `ROVER` puts it in three slots, and the null candidate wins each of them. `ConsensusMT` moves it:
-
-```python
-from pyrover import ROVER, ConsensusMT
-
-hyps = [
-    "i saw him last night at the park",
-    "last night i saw him at the park",
-    "i saw him at the park last night",
-]
-print(ROVER()(hyps))
-result = ConsensusMT().combine(hyps)
-print(result.text, result.network.skeleton)
-```
-
-```text
-i saw him at the park
-i saw him last night at the park 0
-```
-
-The three sentences tie in Eq. 8 (one shift each way), so the first one is the skeleton.
-
-## Limits
-
-- The output depends on the order of the sources. The skeleton of `"mbr"` does not, when the lowest sum is unique. A tie goes to the earliest source, and the other sources merge in caller order, which changes a progressive alignment.
-- TER is greedy and is not symmetric: `ter(a, b)` and `ter(b, a)` can differ.
-- With M sources, `"mbr"` makes `M(M-1)` TER calls.
-- A reordered hypothesis has the times of its tokens in a different order. With a CTM, the output follows the skeleton order, so the times of the output words can be out of order. [contract](../contract.md) allows this. Use `ConsensusMT` for text.
-- `combine_nbest` sets the weight of each entry to `w / (1 + rank)`. A weight in a `Hypothesis` of the list is replaced.
-- The networks of `result.chunks(n)` have no `skeleton` and no `originals` attribute.
 
 ## Simulation
 
@@ -140,6 +149,15 @@ TER (per cent):
 | mean | 16.61 | 5.25 | 3.70 | 18.52 |
 
 Each system moves a block in 4 of 5 sentences, and `ROVER` has a WER of 22 to 25 %. `ConsensusMT` has a lower WER and TER than `ROVER` in every seed. The WER interval excludes 0 in seeds 3 and 4 only, and the TER interval excludes 0 in every seed. `MultiSkeletonMT` has the whole interval below 0 for both rates in every seed. The best single system is worse than every combination in both settings. In the hard setting its TER interval against `ROVER` includes 0 in seeds 2 to 4.
+
+## Limits
+
+- The output depends on the order of the sources. The skeleton of `"mbr"` does not, when the lowest sum is unique. A tie goes to the earliest source, and the other sources merge in caller order, which changes a progressive alignment.
+- TER is greedy and is not symmetric: `ter(a, b)` and `ter(b, a)` can differ.
+- With M sources, `"mbr"` makes `M(M-1)` TER calls.
+- A reordered hypothesis has the times of its tokens in a different order. With a CTM, the output follows the skeleton order, so the times of the output words can be out of order. [contract](../contract.md) allows this. Use `ConsensusMT` for text.
+- `combine_nbest` sets the weight of each entry to `w / (1 + rank)`. A weight in a `Hypothesis` of the list is replaced.
+- The networks of `result.chunks(n)` have no `skeleton` and no `originals` attribute.
 
 ## Source
 

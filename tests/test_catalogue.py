@@ -224,7 +224,7 @@ NOT_TAKEN = {
                      "WPDVROVER", "WPDVWordROVER", "WPDVContextROVER", "MemoryBasedROVER"), LABELS),
     **dict.fromkeys(("ConsensusMT", "MultiSkeletonMT"), "aligner order cost tokenizer"),
     **dict.fromkeys(("ConfusionNetworkCombination", "MaxPosteriorCombination"),
-                    "voter aligner cost policies gaps segment_bounds normalizer"),
+                    "voter aligner cost gaps segment_bounds normalizer"),
     **dict.fromkeys(("FrameROVER", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect",
                      "SequenceMajorityVoting", "SequenceMaximumSimilarity", "OracleSelect"), NO_VOTE_ON_SLOTS),
     **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "BAYCOM", "RASA"), NO_VOTE_ON_SLOTS + " weights"),

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close, slow
+from helpers import assert_prints_its_comments, bench, close, docs_section, fenced, slow
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.intervals import (
     DOVER,
@@ -461,7 +461,8 @@ def test_global_mapping_dover_has_the_order_of_dover_and_the_mapping_of_doverlap
 
 
 def test_the_example_of_the_global_mapping_page_prints_the_output_that_the_page_shows(capsys):
-    page = (ROOT / "docs" / "algorithms" / "GlobalMappingDOVER.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/GlobalMappingDOVER.md", "Example"))[0])
+    page = docs_section("algorithms/GlobalMappingDOVER.md", "A longer example")
     exec(page.split("```python\n")[1].split("```")[0], {})
     assert capsys.readouterr().out == page.split("```text\n")[1].split("```")[0]
 
@@ -549,7 +550,8 @@ def test_bad_parameters_raise(kwargs):
 
 
 def test_the_example_of_the_docs_runs_as_written():
-    page = (ROOT / "docs" / "algorithms" / "DOVERLap.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/DOVERLap.md", "Example"))[0])
+    page = docs_section("algorithms/DOVERLap.md", "A longer example")
     code = page.split("```python\n")[1].split("```")[0]
     promised = [line[2:] for line in code.splitlines() if line.startswith("# ")]
     done = subprocess.run(

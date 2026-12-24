@@ -7,8 +7,8 @@ from fractions import Fraction
 from typing import Any
 
 from pyrover.network import Network
-from pyrover.tokens import Hypothesis, Token, _is_number
-from pyrover.voting import Candidate, form, total_weight
+from pyrover.tokens import Hypothesis, Token, _is_number, _timed
+from pyrover.voting import Candidate, _add, form, total_weight
 
 __all__ = ["Decision", "Result"]
 
@@ -74,6 +74,57 @@ def replace_words(decision: Decision, key: Hashable, tokens: tuple[Token, ...], 
     decision.flags -= TOKEN_FLAGS
 
 
+def _bounds(start, end, k):
+    """k + 1 boundaries of k equal parts; the last one is exactly `end`."""
+    return [start + (end - start) * i / k for i in range(k)] + [end]
+
+
+def _span(tokens):
+    """(start, end, own_times) of timed tokens."""
+    return tokens[0].start, tokens[-1].end, all(t.own_times for t in tokens)
+
+
+def _retime(tokens, start, end, own_times):
+    """The tokens with their times replaced by equal parts of [start, end]."""
+    bounds = _bounds(start, end, len(tokens))
+    return tuple(
+        replace(t, start=bounds[i], end=bounds[i + 1], own_times=own_times) for i, t in enumerate(tokens)
+    )
+
+
+def _output_tokens(win, slot, network):
+    """Output tokens, time flag and time source of one slot (contract 6, rules 1, 2 and 5)."""
+    if win.key is None:
+        return (), None, None
+    cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order if s in slot.cells}
+    if not win.sources:  # a key that no source proposed: one token with the span of the timed cell of the largest weight
+        donors = sorted((s for s in cells if cells[s] and _timed(cells[s])), key=lambda s: -network.weight(s))
+        if not donors:
+            return (Token(win.key),), None, None
+        donor = cells[donors[0]]
+        return _retime((Token(win.key),), *_span(donor)), "time_borrowed", donors[0]
+    by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
+    values = {s: tuple(t.value for t in cells[s]) for s in win.sources}
+    forms: dict[tuple, list[int]] = {}
+    for s in win.sources:
+        forms.setdefault(values[s], []).append(s)
+    weight = {f: _add(network.weight(s) for s in group) for f, group in forms.items()}
+    top = max(weight.values())
+    form = next(values[s] for s in by_weight if weight[values[s]] == top)
+    supporters = [s for s in by_weight if values[s] == form]
+    for s in supporters:
+        if _timed(cells[s]):
+            return cells[s], None, s
+    donors = sorted(
+        (s for s in cells if s not in supporters and cells[s] and _timed(cells[s])),
+        key=lambda s: -network.weight(s),
+    )
+    if not donors:
+        return cells[supporters[0]], None, None
+    donor = cells[donors[0]]
+    return _retime(cells[supporters[0]], *_span(donor)), "time_borrowed", donors[0]
+
+
 @dataclass(slots=True)
 class Result:
     decisions: list[Decision]
@@ -95,6 +146,21 @@ class Result:
     @property
     def text(self) -> str:
         return self.detokenizer([str(v) for v in self.values])
+
+    # A policy reads the words of cells and candidates through these three methods.
+    # The defaults are for tokens whose value is a word.
+
+    def _words(self, tokens: tuple[Token, ...]) -> tuple[Token, ...]:
+        """The tokens of a source as words."""
+        return tokens
+
+    def _form_sources(self, candidate: Candidate) -> tuple[int, ...]:
+        """The supporters whose cell can hold another form of the candidate than its key."""
+        return candidate.sources
+
+    def _switch_tokens(self, candidate: Candidate, slot: int):
+        """Output tokens, time flag and time source of the slot when `candidate` wins it."""
+        return _output_tokens(candidate, self.network.slots[slot], self.network)
 
     def to_dict(self) -> dict:
         """A record of the result for `json.dumps`, when the token values are str, int or float."""

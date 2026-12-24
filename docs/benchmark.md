@@ -1,5 +1,25 @@
 # Benchmark on public speech
 
+**In short.** This page tests whether voting beats the best single speech recogniser on real recordings. On six public Italian sets, `ROVER()` made fewer word errors than the best single system. You do not need this page to use ROVER.
+
+The main facts:
+
+- On Common Voice, 4.01 of 100 words are wrong with the best single system, and 3.19 with the vote of 13 systems.
+- Of these six comparisons of `ROVER()` with the best single system, only the one on Common Voice was fixed in advance. The other five are exploratory.
+- The data is Italian speech. Other languages and other kinds of input can behave differently.
+
+## Common tasks
+
+- I want the main table: [result](#result).
+- I want to know which class to prefer: [classes against ROVER](#classes-against-rover).
+- I want the comparisons that were fixed in advance: [planned comparisons](#planned-comparisons).
+- I want to know how the test was done: [method](#method).
+- I want to know what the numbers do not show: [limits](#limits).
+- I want the licences of the data: [data licences](#data-licences).
+- I want to run it on my own systems: [reproduce](#reproduce).
+
+## The question
+
 Six public Italian speech sets, 13 speech recognisers and the classes of pyrover in [All classes](#all-classes). The question: is a vote better than the best single recogniser?
 
 On all six sets, `ROVER()` has a lower word error rate (WER) than the best single system. On Common Voice, the WER is 3.19 % against 4.01 %.
