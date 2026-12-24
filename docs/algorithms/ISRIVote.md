@@ -30,7 +30,7 @@ Inside a disagreement region, the vote goes round by round from the left:
 
 A source keeps its place in its own text. Thus the vote is left-aligned inside the region and does not follow the slots of the network. The same region can give another output than [CharROVER](CharROVER.md).
 
-The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). Suspect characters have [their own section](#suspect-characters). The `-O` option of the ISRI tool is not in `ISRIVote`: the user guide says only that it "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15), and does not state them.
+The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). Suspect characters have [their own section](#suspect-characters). The `-O` option of the ISRI tool is not supported, because the guide does not state its rule. It says only that the option "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15).
 
 With `reject` set, a source that gives the reject character in a round gives no vote. When every source gives the reject character in one round, the output is the reject character, as `winner()` does when `num_candidates` is 0.
 

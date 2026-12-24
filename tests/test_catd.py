@@ -101,6 +101,31 @@ def test_a_weight_of_a_source_has_no_part():
     assert [h.weight for h in fitted.align(heavy[0]).sources] == list(fitted.reliabilities.values())
 
 
+def test_a_weight_of_a_source_does_not_change_the_order_of_the_alignment():
+    items = [["a b c d", "b x c", "x d c e"], ["a c d d", "c a d", "a a b"]]
+    heavy = [[Hypothesis.of(text, weight=w) for w, text in enumerate(row, 1)] for row in items]
+    assert CATD(order="weight").fit(heavy).reliabilities == CATD(order="weight").fit(items).reliabilities
+
+
+def test_the_squared_distance_with_three_keys_by_hand():
+    # The mean is (1/2, 1/4, 1/4). a: 1/4 + 1/16 + 1/16 = 3/8. b and c: 9/16 + 1/4 + 1/16 = 7/8. One answer each.
+    rover = CATD(by="source").fit([item("w1:a", "w2:a", "w3:b", "w4:c")])
+    assert rover.reliabilities == pytest.approx({"w1": 0.35, "w2": 0.35, "w3": 0.15, "w4": 0.15})
+
+
+def test_the_smallest_settings_give_finite_weights():
+    assert CATD(alpha=1e-10).fit([["a", "a", "b"]] * 20).reliabilities[2] < 1 / 3
+    assert CATD(floor=1e-100).fit([["a", "a"]] * 5).reliabilities == (0.5, 0.5)
+
+
+@pytest.mark.parametrize("q", [1e-300, 1e-6, 0.3, 0.975, 0.9999])
+def test_the_quantile_of_two_and_four_degrees_in_both_tails(q):
+    # P(X > x) = exp(-x/2) for 2 degrees of freedom, and exp(-x/2) (1 + x/2) for 4
+    assert _chi2_isf(q, 2) == pytest.approx(-2 * math.log(q), rel=1e-9)
+    h = _chi2_isf(q, 4) / 2
+    assert math.exp(-h) * (1 + h) == pytest.approx(q, rel=1e-9)
+
+
 def test_policies_and_settings():
     assert CATD([1, 1], policies=[Abstain()])(["x", "y"]) == "<?>"
     settings = describe(CATD().fit([["x", "x"]]))["settings"]
@@ -121,6 +146,8 @@ def test_policies_and_settings():
     (lambda: CATD(start="median"), ValueError, "unknown start 'median'; allowed: mean, mode"),
     (lambda: CATD(rounds=0), ValueError, "rounds must be"),
     (lambda: CATD(floor=0), ValueError, "floor must be"),
+    (lambda: CATD(floor=5e-324), ValueError, "floor must be"),
+    (lambda: CATD(alpha=1e-16), ValueError, "alpha must be"),
     (lambda: CATD([1, 1])(["x"]), ValueError, "2 reliabilities for 1 sources"),
     (lambda: CATD({"a": 1}, by="source")(item("b:x")), ValueError, "no reliability for the source 'b'"),
     (lambda: CATD({"a": 1}, by="source")(item("a:x", "a:y")), ValueError, "2 sources with the name 'a'"),

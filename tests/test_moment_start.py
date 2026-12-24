@@ -50,6 +50,16 @@ def test_the_moments_of_a_sample_by_hand():
     assert start(items, 3, labels=2) == pytest.approx([0.5 + g for g in gaps])
 
 
+def test_the_partners_of_a_source_have_the_largest_size_of_a_moment():
+    # 22 items. The moments are N01 = 3/44, N02 = -4/44, N03 = -6/44, N12 = -2/44, N13 = -8/44 and N23 = -1/44.
+    # The largest sizes without 0, 1, 2 and 3 are at 1-3, 0-3, 1-3 and 0-2. The first partner of source 0 is 1.
+    # The signs of N01, N12 and N13 are +, - and -. The gaps add up to more than 0.
+    items = rows({"xyyx": 5, "xxyy": 5, "xxxy": 4, "yyxx": 5, "yxyx": 3})
+    gaps = [math.sqrt(3 * 6 / 8 / 44), math.sqrt(3 * 8 / 6 / 44), -math.sqrt(2 * 1 / 8 / 44), -math.sqrt(6 * 1 / 4 / 44)]
+    assert start(items, 4, labels=2) == pytest.approx([0.5 + g for g in gaps])
+    assert [0.5 + g for g in gaps] == pytest.approx([0.72613, 0.80151, 0.42462, 0.31536], abs=1e-5)
+
+
 def test_the_moments_with_three_labels_by_hand():
     # 10 items, k = 3: N = (2/3)(share - 1/3). The shares of 0-1, 0-2 and 1-2 are 0.8, 0.7 and 0.6.
     items = rows({"xxx": 6, "xxy": 2, "xyx": 1, "xyz": 1})

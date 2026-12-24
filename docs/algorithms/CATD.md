@@ -1,12 +1,59 @@
 # CATD
 
+**In short.** Several people (or programs) answered the same questions, and you do not have the correct answers. This class guesses how reliable each one is from how close it is to the others. It trusts a person less when that person gave only a few answers: one good answer can be luck.
+
+## Example
+
+```python
+from pyrover import CATD, ROVER, Hypothesis
+
+def item(**answers):
+    return [Hypothesis.of(text, source=worker) for worker, text in answers.items()]
+
+items = [item(ann="a", bob="a", cai="a", dan="b")] + [item(ann="a", bob="a", dan="b")] * 9
+model = CATD(by="source").fit(items)
+
+new = item(cai="y", ann="x")
+print(ROVER()(new))  # y
+print(model(new))    # x
+```
+
+Ann and Cai give different answers to the new question, so `ROVER` takes the first one. Both agreed with the majority each time, but Ann answered ten questions and Cai answered one. So this class takes the answer of Ann.
+
+## When to use it
+
+- Use it when many people answered your questions, most of them answered only a few, and you have no correct answers. Pass `by="source"`, so that the class follows each person by name.
+- Do not use it when you have correct answers to learn from (use [`BayesROVER`](BayesROVER.md)).
+- Do not use it when the sources copy each other or make the same errors (use [`BayesROVER`](BayesROVER.md) with correct answers, or [`ROVER`](ROVER.md)): it then trusts the copies.
+- Do not use it on questions outside `fit` when a person has very few answers and no error in them, before you read the [limits](#limits): that person then gets a very large weight.
+- When you want a method that pyrover has measured on crowd answers, use [`OneCoinROVER`](OneCoinROVER.md).
+
 **Label: alternative.** No difference shown: This class is not measured: no run compares it with `OneCoinROVER`, so there is no interval. [The three labels](../labels.md).
 
-`CATD` (Confidence-Aware Truth Discovery) is a ROVER whose sources vote with learned weights. The class learns the weights from many items, without references. The weight of a source grows when the source is close to the others, and it is small when the source gave few answers. The paper calls this the "long-tail phenomenon": most sources give very few answers.
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `reliabilities` | `None` | One weight greater than 0 for each source. With `by="source"`, a mapping from a source name to a weight. With `None`, call `fit` before `combine`. |
+| `by` | `"index"` | `"index"`: the key of a source is its index in the list of the caller, and every item of a fit has the same number of sources. `"source"`: the key is `Hypothesis.source`, and items can have different sources. |
+| `alpha` | 0.05 | The significance level, at least 1e-10 and less than 1. The value of the paper (p. 431). |
+| `start` | `"mean"` | The initial truth: `"mean"` or `"mode"`. |
+| `rounds` | 1 | How many times the weights are computed. An integer of at least 1. |
+| `floor` | 1e-5 | The smallest summed squared error of a source. A number of at least 1e-100. |
+
+The other keyword arguments go to [ROVER](ROVER.md). `voter` raises `TypeError`. The class takes no `weights`, in the constructor or in `combine`: "the reliabilities are the weights". The `weight` of a `Hypothesis` has no effect, not even on `order="weight"`.
+
+After `fit`, `reliabilities` holds the weights: a tuple, or with `by="source"` a dict with sorted names. A name that the fit did not see raises `ValueError` in `combine`. Fit on the items that you vote on, as the paper does. A policy that reads the weight of a candidate, such as `Abstain`, reads the learned weights.
 
 ## Algorithm
 
-The paper is Li et al. (2014), key `li2014`. An entity has one truth, and each source can make one claim about it. In pyrover, an entity is a slot of the network, and a claim is the key of the source in the slot. The null candidate is a key too.
+`CATD` (Confidence-Aware Truth Discovery) is a ROVER whose sources vote with learned weights. The class learns the weights from many items, without references. The weight of a source grows when the source is close to the others, and it is small when the source gave few answers. The paper calls this the "long-tail phenomenon": most sources give very few answers.
+
+The paper is Li et al. (2014), key `li2014`. An entity has one truth, and each source can make one claim about it. In pyrover, an entity is a [slot](../concepts.md#glossary) of the network, and a claim is the key of the source in the slot. The [null](../concepts.md#glossary) candidate is a key too.
 
 **Truth** (section 3.2.1, p. 428, Eq. 1): the weighted mean of the claims.
 
@@ -51,44 +98,20 @@ These points are choices of pyrover, because the paper does not state them:
 - **A source with no error.** Eq. 7 divides by 0. pyrover divides by `floor` when the summed squared error is smaller.
 - **The number of rounds.** The paper names a limit of the iterations or a threshold, and gives no value. pyrover has the limit. The default is 1, which is Algorithm 1.
 
-## Parameters
+## The example by hand
 
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `reliabilities` | `None` | One weight greater than 0 for each source. With `by="source"`, a mapping from a source name to a weight. With `None`, call `fit` before `combine`. |
-| `by` | `"index"` | `"index"`: the key of a source is its index in the list of the caller, and every item of a fit has the same number of sources. `"source"`: the key is `Hypothesis.source`, and items can have different sources. |
-| `alpha` | 0.05 | The significance level, between 0 and 1. The value of the paper (p. 431). |
-| `start` | `"mean"` | The initial truth: `"mean"` or `"mode"`. |
-| `rounds` | 1 | How many times the weights are computed. An integer of at least 1. |
-| `floor` | 1e-5 | The smallest summed squared error of a source. A number greater than 0. |
-
-The other keyword arguments go to [ROVER](ROVER.md). `voter` raises `TypeError`. The class takes no `weights`, in the constructor or in `combine`: "the reliabilities are the weights". The `weight` of a `Hypothesis` has no effect.
-
-After `fit`, `reliabilities` holds the weights: a tuple, or with `by="source"` a dict with sorted names. A name that the fit did not see raises `ValueError` in `combine`. Fit on the items that you vote on, as the paper does. A policy that reads the weight of a candidate, such as `Abstain`, reads the learned weights.
-
-## Example
-
-Worker w3 answered one item. Its error there is no larger than the mean error of w1. In the last item it stands against w1, and it comes first.
+The learned weights of the example are:
 
 ```python
-from pyrover import CATD, ROVER, Hypothesis
-
-def item(*pairs):
-    return [Hypothesis.of(text, source=worker) for worker, text in (p.split(":") for p in pairs)]
-
-items = [item("w1:a", "w2:a", "w3:a", "w4:b")] + [item("w1:a", "w2:a", "w4:b")] * 9
-rover = CATD(by="source").fit(items)
-print({w: round(r, 4) for w, r in rover.reliabilities.items()})
-# {'w1': 0.4468, 'w2': 0.4468, 'w3': 0.0023, 'w4': 0.1041}
-last = item("w3:y", "w1:x")
-print(ROVER()(last), rover(last))    # y x
+print({w: round(r, 4) for w, r in model.reliabilities.items()})
+# {'ann': 0.4468, 'bob': 0.4468, 'cai': 0.0023, 'dan': 0.1041}
 ```
 
-By hand: item 1 has the shares 3/4 for a and 1/4 for b, so the squared error of a is 1/8, and that of b is 9/8. Each other item has 2/3 and 1/3, with the errors 2/9 and 8/9. The sums are 2.125 for w1 and w2, 0.125 for w3 and 9.125 for w4. The quantile is 3.2470 for 10 answers and 0.00098 for one answer.
+Item 1 has the shares 3/4 for a and 1/4 for b, so the squared error of a is 1/8, and that of b is 9/8. Each other item has 2/3 and 1/3, with the errors 2/9 and 8/9. The sums are 2.125 for Ann and Bob, 0.125 for Cai and 9.125 for Dan. The quantile is 3.2470 for 10 answers and 0.00098 for one answer.
 
 ## Limits
 
-- **A source with no error.** A source whose answers all stand in unanimous slots has the error 0. With the default `floor`, its weight is then very large, also with one answer. This is the opposite of what the method is for. It occurs when a source has few answers. A larger `floor` prevents it: `floor=1` is about the error of one wrong answer.
+- **A source with no error.** A source whose answers all stand in unanimous slots has the error 0. With the default `floor`, its weight is then very large, also with one answer. This is the opposite of what the method is for. It occurs when a source has few answers. With `start="mean"`, such a source changes nothing in the items of the fit, because all agree in its slots. It decides in other items. For those, a larger `floor` limits its weight: `floor=1` is about the error of one wrong answer.
 - **More rounds.** The truth moves toward the source with the largest weight, so the error of that source gets smaller and its weight larger. With many rounds, one source can decide alone, as in [RASA](RASA.md#the-iteration-collapses).
 - **Shared errors.** "we assume that all sources make their claims independently, i.e., they do not copy from each other" (p. 429). Sources that make the same errors get large weights. See [shared errors](../shared-errors.md).
 - With `by="index"`, all sources have the same number of slots when no gap rule is set. The quantile is then the same for each source, and only the error counts.

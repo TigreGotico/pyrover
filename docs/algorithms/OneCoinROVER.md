@@ -47,8 +47,9 @@ pyrover adds these rules:
 
 - The paper takes the case where each worker answers each item, and says that "with proper normalization, the algorithm can be easily adapted" to the other case (p. 13). In pyrover, n is the number of slots where both sources have a cell.
 - Eq. 13 has a product under the root that can be negative on real counts. pyrover takes the absolute value, as the proof does (Eq. 76, p. 38).
+- With N_(i a_1) = 0, the sign is +. The usual sign(0) = 0 would put p_i at 1/k.
 - The start is clipped to [1e-6, 1 - 1e-6], as in step 5 below. Equal values of |N_ab| go to the first pair, in the order of the sources, or of the sorted names with `by="source"`.
-- The start needs three sources, a common slot of each two sources, and for each source two others that do not agree exactly as often as chance. `fit` raises `ValueError` without them.
+- The start needs three sources, a common slot of each two sources, and for each source two others that do not agree exactly as often as chance. `fit` raises `ValueError` without them. In crowd data, two workers often have no common item, and then `fit` raises.
 
 For 20 items with two answers, sources 1 and 2 agree in 17 items, 1 and 3 in 14, and 2 and 3 in 13. The moments are 0.175, 0.1 and 0.075, and p_1 starts at 1/2 + sqrt(0.175 * 0.1 / 0.075) = 0.983.
 

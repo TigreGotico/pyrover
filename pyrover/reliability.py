@@ -6,6 +6,7 @@ import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from itertools import combinations
+from statistics import NormalDist
 
 from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
@@ -704,14 +705,14 @@ class CATD(_Fitted, ROVER):
             for r in reliabilities.values() if by == "source" else reliabilities:
                 if not _is_number(r) or r <= 0:
                     raise ValueError(f"a reliability must be a finite number greater than 0, got {r!r}")
-        if not _is_number(alpha) or not 0 < alpha < 1:
-            raise ValueError(f"alpha must be a number with 0 < alpha < 1, got {alpha!r}")
+        if not _is_number(alpha) or not 1e-10 <= alpha < 1:  # below, 1 - alpha / 2 has too few digits
+            raise ValueError(f"alpha must be a number with 1e-10 <= alpha < 1, got {alpha!r}")
         if start not in STARTS:
             raise ValueError(f"unknown start {start!r}; allowed: {', '.join(STARTS)}")
         if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 1:
             raise ValueError(f"rounds must be an integer of at least 1, got {rounds!r}")
-        if not _is_number(floor) or floor <= 0:
-            raise ValueError(f"floor must be a finite number greater than 0, got {floor!r}")
+        if not _is_number(floor) or floor < 1e-100:  # a quantile divided by the floor stays finite
+            raise ValueError(f"floor must be a finite number of at least 1e-100, got {floor!r}")
         super().__init__(voter=FrequencyVoter(), **rover_kwargs)
         self.reliabilities = reliabilities
         self.by = by
@@ -739,7 +740,7 @@ class CATD(_Fitted, ROVER):
         return ROVER.align(self, hyps, [self.reliabilities[name] for name in names])
 
     def _unweighted(self, hyps):
-        return ROVER.align(self, hyps)
+        return ROVER.align(self, hyps, [1.0] * len(hyps))
 
     def fit(self, hyps_list) -> CATD:
         """Set the reliabilities from the slots of all items. A key is a vector with one 1, and the truth of a slot is a
@@ -793,18 +794,32 @@ def _chi2_isf(q: float, n: int) -> float:
     """The x with P(X > x) = q, for a chi-square variable X with n degrees of freedom.
 
     For an integer n, P(X > 2h) is a finite sum of h^s e^-h / Gamma(s + 1) over s = n/2 - 1, n/2 - 2, ... down to 0 or 1/2,
-    plus erfc(sqrt(h)) when n is odd. The bisection stops at neighbouring floats."""
+    plus erfc(sqrt(h)) when n is odd. Newton steps from log h to log P find h, from the start of Wilson and Hilferty (1931), or from
+    the first term of the series near 0. A step out of the bracket becomes a bisection."""
 
-    def tail(h: float) -> float:
-        terms = (math.exp(s * math.log(h) - h - math.lgamma(s + 1)) for s in (n / 2 - j for j in range(1, n // 2 + 1)))
-        return math.fsum(terms) + (math.erfc(math.sqrt(h)) if n % 2 else 0.0)
+    def tail(h: float) -> tuple[float, float]:
+        """P(X > 2h), and h times the density at h."""
+        term = math.exp((n / 2 - 1) * math.log(h) - h - math.lgamma(n / 2))
+        slope, terms, s = h * term, [math.erfc(math.sqrt(h)) if n % 2 else 0.0], n / 2 - 1
+        while s >= 0 and (s > h or term > 1e-20 * slope):  # below h, each term is smaller than the one before it
+            terms.append(term)
+            term *= s / h
+            s -= 1
+        return math.fsum(terms), slope
 
-    low, high = 0.0, float(n)
-    while tail(high) > q:
-        low, high = high, 2 * high
-    while low < (middle := (low + high) / 2) < high:
-        if tail(middle) > q:
-            low = middle
+    cube = 1 - 2 / (9 * n) - NormalDist().inv_cdf(q) * math.sqrt(2 / (9 * n))
+    near_0 = math.exp((math.log(1 - q) + math.lgamma(n / 2 + 1)) * 2 / n)
+    h, low, high = max(n / 2 * cube**3, near_0), 0.0, math.inf
+    for _ in range(100):
+        p, slope = tail(h)
+        if p > q:
+            low = h
         else:
-            high = middle
-    return 2 * high
+            high = h
+        step = p / slope * math.log(p / q) if p and slope else math.inf
+        h = h * math.exp(step) if step < 700 else math.inf
+        if abs(step) < 1e-9:  # the next step is about its square
+            break
+        if not low < h < high:
+            h = (low + high) / 2 if high < math.inf else 2 * low
+    return 2 * h
