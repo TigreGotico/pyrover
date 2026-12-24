@@ -5,16 +5,19 @@ import math
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
+from itertools import combinations
+from statistics import NormalDist
 
 from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _check_classes, _is_number, _item_lists, _source_list
-from pyrover.voting import Candidate, Voter
+from pyrover.voting import Candidate, FrequencyVoter, Voter
 
 __all__ = [
     "AgreementROVER",
     "BayesROVER",
+    "CATD",
     "ClassAwareROVER",
     "ClassReliabilityVoter",
     "OneCoinROVER",
@@ -229,6 +232,10 @@ class _Fitted(_Items):
             raise ValueError(self._unfitted)
         return super().vote(network)
 
+    def _unweighted(self, hyps):
+        """The network of one item of a fit."""
+        return self.align(hyps)
+
     def _scored(self, references, items):
         """For each slot of each item, aligned with its reference: the key of the reference, and for each source
         with a cell (its worker key) whether the cell has that key. The reference is never silent."""
@@ -250,7 +257,7 @@ class _Fitted(_Items):
 
         The source `reference` is never silent. A vote has no slot for a word that only the reference has,
         so such a slot does not count in the length of a gap."""
-        net = self.align(hyps)
+        net = self._unweighted(hyps)
         silent = set()
         if self.gaps:
             voted = [j for j, slot in enumerate(net.slots) if any(c for s, c in slot.cells.items() if s != reference)]
@@ -516,8 +523,13 @@ class AgreementROVER(_WorkerKeyed):
             consensus = voted
 
 
+EM_STARTS = ("vote", "moments")
+
+
 class OneCoinROVER(_WorkerKeyed):
-    """ROVER with the one-coin model of Zhang et al. 2016: the vote is Eq. 14, and EM learns the accuracies without references."""
+    """ROVER with the one-coin model of Zhang et al. 2016: the vote is Eq. 14, and EM learns the accuracies without references.
+
+    `start` is the start of EM: `"vote"` takes the vote shares, and `"moments"` the agreement of the pairs of sources (Eq. 13)."""
 
     def __init__(
         self,
@@ -526,15 +538,19 @@ class OneCoinROVER(_WorkerKeyed):
         labels: int = 10,
         max_iter: int = 100,
         tol: float = 1e-6,
+        start: str = "vote",
         by: str = "index",
         default: float | None = None,
         prior: float = PRIOR,
         **rover_kwargs,
     ):
         _check_rounds(max_iter, tol)
+        if start not in EM_STARTS:
+            raise ValueError(f"unknown start {start!r}; allowed: {', '.join(EM_STARTS)}")
         super().__init__(accuracies, labels, rover_kwargs, by, default, prior)
         self.max_iter = max_iter
         self.tol = tol
+        self.start = start
         self.iterations: int | None = None
         self.converged: bool | None = None
         self.log_likelihood: float | None = None
@@ -554,7 +570,7 @@ class OneCoinROVER(_WorkerKeyed):
                 patterns[tuple(sorted(pairs))] += 1
         if self.by == "index":
             p, self.iterations, self.converged, self.log_likelihood, _ = _em(
-                patterns, len(items[0]), self.labels, self.max_iter, self.tol
+                patterns, len(items[0]), self.labels, self.max_iter, self.tol, start=self._first(patterns, range(len(items[0])))
             )
             self.accuracies = tuple(p)
             return self
@@ -566,14 +582,50 @@ class OneCoinROVER(_WorkerKeyed):
         for pattern, n in patterns.items():
             dense[tuple((index[w], g) for w, g in pattern)] += n
         p, self.iterations, self.converged, self.log_likelihood, pooled = _em(
-            dense, len(names), self.labels, self.max_iter, self.tol, self.prior
+            dense, len(names), self.labels, self.max_iter, self.tol, self.prior, self._first(dense, names)
         )
         self._set_table(dict(zip(names, p)), pooled)
         return self
 
+    def _first(self, patterns: Counter, names: Sequence) -> list[float] | None:
+        return _moments(patterns, names, self.labels) if self.start == "moments" else None
 
-def _em(counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: float | None = None):
+
+def _moments(patterns: Counter, names: Sequence, k: int) -> list[float]:
+    """The start accuracies of Algorithm 2 of Zhang et al. 2016, steps (1) and (2). `names` holds the names of the sources."""
+    m = len(names)
+    if m < 3:
+        raise ValueError(f"start='moments' needs at least 3 sources, got {m}")
+    same, common = Counter(), Counter()
+    for pattern, n in patterns.items():
+        for (a, x), (b, y) in combinations(pattern, 2):
+            common[a, b] += n
+            same[a, b] += n * (x == y)
+    moment = {}  # N_ab for a < b, with n the slots where both sources have a cell
+    for a, b in combinations(range(m), 2):
+        n = common[a, b]
+        if n == 0:
+            raise ValueError(f"start='moments' needs a common slot of each two sources: {names[a]!r} and {names[b]!r} have none")
+        moment[a, b] = moment[b, a] = (k - 1) * (k * same[a, b] - n) / (k * k * n)
+    ranked = sorted(combinations(range(m), 2), key=lambda pair: -abs(moment[pair]))
+    best = [next(pair for pair in ranked if i not in pair) for i in range(m)]
+    gaps = []  # the accuracy of each source minus 1 / k
+    for i, (a, b) in enumerate(best):
+        if moment[a, b] == 0:
+            raise ValueError(f"start='moments' has no start for {names[i]!r}: each two of the other sources agree as often as chance")
+        gap = math.sqrt(abs(moment[i, a] * moment[i, b] / moment[a, b]))
+        first = best[0][0]
+        gaps.append(-gap if i != first and moment[i, first] < 0 else gap)
+    if math.fsum(gaps) < 0:
+        gaps = [-gap for gap in gaps]
+    return [_clip(1 / k + gap) for gap in gaps]
+
+
+def _em(
+    counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: float | None = None, start: Sequence[float] | None = None
+):
     """EM over slot patterns: M step first, from the vote shares (Dawid and Skene 1979, Eq. 3.1), then E step.
+    With the accuracies `start`, an E step on them replaces the vote shares.
 
     A pattern is the tuple of the pairs (source, label) of the sources with a cell, in the order of the sources.
     With `prior` None the M step is the share of the slots of a source (the index case). With a number k, it is
@@ -590,6 +642,9 @@ def _em(counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: 
             raise ValueError(f"source {i} has no cell in any slot")
     q = []
     for pattern, _ in items:
+        if start is not None:
+            q.append(_posterior(pattern, start, labels)[0])
+            continue
         given = [g for _, g in pattern]
         q.append([given.count(label) / len(given) for label in range(max(given) + 1)])
     previous = None
@@ -612,3 +667,159 @@ def _em(counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: 
             return p, iteration, True, log_likelihood, pooled
         previous = p
     return p, max_iter, False, log_likelihood, pooled
+
+
+STARTS = ("mean", "mode")
+FLOOR = 1e-5  # the default of `floor`
+
+
+class CATD(_Fitted, ROVER):
+    """ROVER with the source weights of CATD (Li et al. 2014, Algorithm 1): the weight of a source is the lower
+    `alpha / 2` quantile of a chi-square variable with one degree of freedom for each slot of the source, divided by the
+    sum of its squared errors (Eq. 7). `fit` learns the weights without references, and they add up to 1.
+
+    `reliabilities[i]` is the weight of the source at index i of the caller. With `by="source"`, `reliabilities` is a
+    dict from `Hypothesis.source` to a weight."""
+
+    _no_weights = "takes no weights: the reliabilities are the weights"
+
+    def __init__(
+        self,
+        reliabilities: Sequence[float] | Mapping[str, float] | None = None,
+        *,
+        by: str = "index",
+        alpha: float = 0.05,
+        start: str = "mean",
+        rounds: int = 1,
+        floor: float = FLOOR,
+        **rover_kwargs,
+    ):
+        _refuse(self, rover_kwargs, "voter")
+        _refuse(self, rover_kwargs, "weights", why=self._no_weights)
+        if by not in ("index", "source"):
+            raise ValueError(f"by must be 'index' or 'source', got {by!r}")
+        if reliabilities is not None:
+            if isinstance(reliabilities, Mapping) != (by == "source"):
+                raise TypeError("reliabilities is a mapping from a source name with by='source', and a sequence with by='index'")
+            reliabilities = dict(reliabilities) if by == "source" else tuple(reliabilities)
+            for r in reliabilities.values() if by == "source" else reliabilities:
+                if not _is_number(r) or r <= 0:
+                    raise ValueError(f"a reliability must be a finite number greater than 0, got {r!r}")
+        if not _is_number(alpha) or not 1e-6 <= alpha < 1:  # below, the rounding of 1 - alpha / 2 stops the steps of the quantile
+            raise ValueError(f"alpha must be a number with 1e-6 <= alpha < 1, got {alpha!r}")
+        if start not in STARTS:
+            raise ValueError(f"unknown start {start!r}; allowed: {', '.join(STARTS)}")
+        if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 1:
+            raise ValueError(f"rounds must be an integer of at least 1, got {rounds!r}")
+        if not _is_number(floor) or floor < 1e-100:  # a quantile divided by the floor stays finite
+            raise ValueError(f"floor must be a finite number of at least 1e-100, got {floor!r}")
+        super().__init__(voter=FrequencyVoter(), **rover_kwargs)
+        self.reliabilities = reliabilities
+        self.by = by
+        self.alpha = alpha
+        self.start = start
+        self.rounds = rounds
+        self.floor = floor
+
+    def align(self, hyps, weights=None):
+        """The network of the sources, with their reliabilities as weights."""
+        if weights is not None:
+            raise TypeError(f"{type(self).__name__} {self._no_weights}")
+        if self.reliabilities is None:
+            raise ValueError("call fit() first or give reliabilities")
+        hyps = _source_list(hyps)
+        if self.by == "index":
+            if len(hyps) != len(self.reliabilities):
+                raise ValueError(f"{len(self.reliabilities)} reliabilities for {len(hyps)} sources")
+            return ROVER.align(self, hyps, self.reliabilities)
+        names = [h.source if isinstance(h, Hypothesis) else "" for h in hyps]
+        _distinct(names, "the vote")
+        for name in names:
+            if name not in self.reliabilities:
+                raise ValueError(f"no reliability for the source {name!r}")
+        return ROVER.align(self, hyps, [self.reliabilities[name] for name in names])
+
+    def _unweighted(self, hyps):
+        return ROVER.align(self, hyps, [1.0] * len(hyps))
+
+    def fit(self, hyps_list) -> CATD:
+        """Set the reliabilities from the slots of all items. A key is a vector with one 1, and the truth of a slot is a
+        vector with one share for each key (section 3.2.4 of the paper)."""
+        items = self._items(hyps_list)
+        patterns: Counter = Counter()  # the pairs (worker, key) of a slot, in the order of the caller
+        for j, hyps in enumerate(items):
+            workers = self._workers(hyps, j)
+            for slot in self._keys(hyps):
+                patterns[tuple((workers[i], slot[i]) for i in sorted(slot))] += 1
+        del patterns[()]  # the slots where every source is silent
+        claims: Counter = Counter()
+        for pattern, n in patterns.items():
+            for w, _ in pattern:
+                claims[w] += n
+        if not claims:
+            raise ValueError("no source has a cell in any slot")
+        for i in range(len(items[0])) if self.by == "index" else ():
+            if i not in claims:
+                raise ValueError(f"source {i} has no cell in any slot")
+        quantiles = {n: _chi2_isf(1 - self.alpha / 2, n) for n in set(claims.values())}
+        truths = [_shares(pattern, dict.fromkeys(claims, 1.0)) for pattern in patterns]
+        if self.start == "mode":
+            truths = [{max(truth, key=truth.get): 1.0} for truth in truths]  # the first of equal shares
+        for done in range(1, self.rounds + 1):
+            errors = defaultdict(list)
+            for (pattern, n), truth in zip(patterns.items(), truths):
+                for w, key in pattern:
+                    others = [q * q for value, q in truth.items() if value != key]
+                    errors[w].append(n * math.fsum([(1 - truth.get(key, 0.0)) ** 2, *others]))
+            weights = {w: quantiles[n] / max(math.fsum(errors[w]), self.floor) for w, n in claims.items()}
+            if done < self.rounds:
+                truths = [_shares(pattern, weights) for pattern in patterns]
+        total = math.fsum(weights.values())
+        self.reliabilities = {w: weights[w] / total for w in sorted(weights)}
+        if self.by == "index":
+            self.reliabilities = tuple(self.reliabilities.values())
+        return self
+
+
+def _shares(pattern: Sequence[tuple], weights: Mapping) -> dict[Hashable, float]:
+    """The share of the weight of the slot that each key has (Eq. 1 of Li et al. 2014)."""
+    terms = defaultdict(list)
+    for w, key in pattern:
+        terms[key].append(weights[w])
+    total = math.fsum(weights[w] for w, _ in pattern)
+    return {key: math.fsum(ws) / total for key, ws in terms.items()}
+
+
+def _chi2_isf(q: float, n: int) -> float:
+    """The x with P(X > x) = q, for a chi-square variable X with n degrees of freedom.
+
+    For an integer n, P(X > 2h) is a finite sum of h^s e^-h / Gamma(s + 1) over s = n/2 - 1, n/2 - 2, ... down to 0 or 1/2,
+    plus erfc(sqrt(h)) when n is odd. Newton steps from log h to log P find h, from the start of Wilson and Hilferty (1931), or from
+    the first term of the series near 0. A step out of the bracket becomes a bisection."""
+
+    def tail(h: float) -> tuple[float, float]:
+        """P(X > 2h), and h times the density at h."""
+        term = math.exp((n / 2 - 1) * math.log(h) - h - math.lgamma(n / 2))
+        slope, terms, s = h * term, [math.erfc(math.sqrt(h)) if n % 2 else 0.0], n / 2 - 1
+        while s >= 0 and (s > h or term > 1e-20 * slope):  # below h, each term is smaller than the one before it
+            terms.append(term)
+            term *= s / h
+            s -= 1
+        return math.fsum(terms), slope
+
+    cube = 1 - 2 / (9 * n) - NormalDist().inv_cdf(q) * math.sqrt(2 / (9 * n))
+    near_0 = math.exp((math.log(1 - q) + math.lgamma(n / 2 + 1)) * 2 / n)
+    h, low, high = max(n / 2 * cube**3, near_0), 0.0, math.inf
+    for _ in range(100):
+        p, slope = tail(h)
+        if p > q:
+            low = h
+        else:
+            high = h
+        step = p / slope * math.log(p / q) if p and slope else math.inf
+        h = h * math.exp(step) if step < 700 else math.inf
+        if abs(step) < 1e-9:  # the next step is about its square
+            break
+        if not low < h < high:
+            h = (low + high) / 2 if high < math.inf else 2 * low
+    return 2 * h

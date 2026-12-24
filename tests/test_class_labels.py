@@ -401,6 +401,7 @@ UNPLANNED = {
     "SplitMergeROVER": lambda: rule(split_merge()),
     "ISRIVote": lambda: rule(isri_settings(), "simulation"),
     "WeightedAverageSelect": lambda: rule(answers(), "simulation"),
+    "CATD": lambda: rule([]),  # not measured: no file has a run of the class
 }
 
 

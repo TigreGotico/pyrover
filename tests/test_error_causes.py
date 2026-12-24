@@ -136,5 +136,10 @@ def test_doverlap_weights_that_become_0(weights):
         DOVERLap(weights=weights).combine(sources)
 
 
+def test_doverlap_weights_that_become_0_without_rank_weights():
+    with pytest.raises(ValueError, match="its share of the votes is 0"):
+        DOVERLap(rank="none", weights=[1e300, 1e-300]).combine([[(0, 1, "A")]] * 2)
+
+
 def test_doverlap_small_weights_vote():
     assert DOVERLap(weights=[1e-300] * 3).combine([[(0, 1, "A")]] * 3).intervals == (Interval(0, 1, "0:A"),)

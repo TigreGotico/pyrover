@@ -22,7 +22,7 @@ TYPES = [
     "Abstain", "Protect", "Blend", "Arbitrate", "MemberGaps", "Calibrate",
     # costs and aligners
     "ZeroOne", "CharCost", "DistanceCost", "TimeCost",
-    "ProgressiveAligner", "StarAligner", "IterativeAligner", "POAligner", "PositionalAligner", "MBRAligner",
+    "ProgressiveAligner", "StarAligner", "IterativeAligner", "TreeAligner", "POAligner", "PositionalAligner", "MBRAligner",
     # others
     "ArpaLM", "wer", "edit_counts", "paired_bootstrap", "catalogue", "describe", "__version__",
 ]
@@ -44,7 +44,7 @@ def definitions(name):
 
 
 def test_the_top_level_is_the_catalogue_and_the_listed_types():
-    assert len(pyrover.catalogue()) == 64
+    assert len(pyrover.catalogue()) == 65
     assert pyrover.__all__ == sorted([*pyrover.catalogue(), *TYPES])
     for name in pyrover.__all__:
         assert hasattr(pyrover, name), name

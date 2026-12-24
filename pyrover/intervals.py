@@ -688,7 +688,7 @@ class MultiAnchorDOVER:
 
 OVERLAP_RULES = ("sum", "iou")
 TIE_RULES = ("split", "keep")
-RANK_RULES = ("paper", "centroid")
+RANK_RULES = ("paper", "centroid", "none")
 
 
 def _label_spans(items: Iterable[Interval]) -> dict[Hashable, list[tuple[float, float]]]:
@@ -804,11 +804,11 @@ def _share_places(tally, count: int, order: dict) -> tuple[list, list, int]:
 
 
 def _vote_overlap(
-    sources: Sequence[Labelling], weights: Sequence[float], tie: str, labels: Sequence[Hashable]
+    sources: Sequence[Labelling], weights: Sequence[float], tie: str, labels: Sequence[Hashable], total: float = 1.0
 ) -> tuple[list[Interval], list[OverlapRegionVote]]:
     """Section 2.4: in each region the top n labels by tally, n being the weighted mean count of the sources, rounded.
 
-    `weights` add up to 1. `labels` is the order of the common labels. `tie="keep"` keeps every label with the
+    `weights` add up to `total`. `labels` is the order of the common labels. `tie="keep"` keeps every label with the
     tally of the last place. `tie="split"` fills the free places r of m tied labels by cutting the region into m
     equal sub-regions; sub-region j goes to the tied labels j, j + 1, ..., j + r - 1 (modulo m).
     """
@@ -822,8 +822,8 @@ def _vote_overlap(
         for column, w in zip(columns, weights):
             for label in column[r]:
                 by_label.setdefault(label, []).append(w)
-        tally = tuple((label, math.fsum(ws)) for label, ws in by_label.items())
-        count = round(math.fsum(w * len(column[r]) for column, w in zip(columns, weights)))
+        tally = tuple((label, math.fsum(ws) / total) for label, ws in by_label.items())
+        count = round(math.fsum(w * len(column[r]) for column, w in zip(columns, weights)) / total)
         pieces: list[tuple[float, float, Hashable]] = []
         unresolved = False
         if count > 0:
@@ -923,8 +923,8 @@ class DOVERLap:
     """DOVER-Lap: map the labels of all sources to a common space at once, then vote with several speakers a region.
 
     `max_tuples` limits the product of the label counts of the sources. `overlap` is `"sum"` or `"iou"`, `tie` is
-    `"split"` or `"keep"`, and `rank` is `"paper"` or `"centroid"`. docs/algorithms/DOVERLap.md gives their
-    meaning."""
+    `"split"` or `"keep"`, and `rank` is `"paper"`, `"centroid"` or `"none"`. docs/algorithms/DOVERLap.md gives
+    their meaning."""
 
     def __init__(
         self,
@@ -947,18 +947,22 @@ class DOVERLap:
             return IntervalResult((), (), (), (), ())
         base = _source_weights(sources, self.weights)
         mapping, common, totals, scale = _global_mapping(sources, self.overlap, self.max_tuples)
-        order = _ranked(totals, scale, reverse=self.rank != "paper")
-        rank_weights = [0.0] * len(sources)
-        for rank, s in enumerate(order, 1):
-            rank_weights[s] = rank**-RANK_EXPONENT
-        weights = [b * w for b, w in zip(base, _normalised(rank_weights))]
-        if all(weights):
-            weights = _normalised(weights)
-        if not all(weights):  # a product, or the share of a much larger sum
+        if self.rank == "none":
+            order, weights, total = range(len(sources)), base, math.fsum(base)  # the counts are exact for whole weights
+        else:
+            order = _ranked(totals, scale, reverse=self.rank != "paper")
+            rank_weights = [0.0] * len(sources)
+            for rank, s in enumerate(order, 1):
+                rank_weights[s] = rank**-RANK_EXPONENT
+            weights, total = [b * w for b, w in zip(base, _normalised(rank_weights))], 1.0
+            if all(weights):
+                weights = _normalised(weights)
+        shares = tuple(w / total for w in weights)
+        if not all(shares):  # a product, or the share of a much larger sum
             raise ValueError("the weight of a source is too small: its share of the votes is 0 as a float")
         relabelled = [_relabel(source, names) for source, names in zip(sources, mapping)]
-        intervals, votes = _vote_overlap(relabelled, weights, self.tie, common)
-        return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), tuple(weights))
+        intervals, votes = _vote_overlap(relabelled, weights, self.tie, common, total)
+        return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), shares)
 
 
 def _normalised(values: Sequence[float]) -> list[float]:

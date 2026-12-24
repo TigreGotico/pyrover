@@ -37,10 +37,10 @@ The rest of this page is for readers who want the exact behaviour.
 | `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. |
 | `overlap` | `"sum"` | The form of M_ij: `"sum"` or `"iou"`. |
 | `tie` | `"split"` | `"split"` or `"keep"`. |
-| `rank` | `"paper"` | `"paper"` or `"centroid"`. |
+| `rank` | `"paper"` | `"paper"`, `"centroid"` or `"none"`. |
 | `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
 
-The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A weight that is 0 as a float after the multiplication or the division raises `ValueError`. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. See [Totals and costs that are tied](#totals-and-costs-that-are-tied). A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
+With `rank="none"`, the weights are the weights of the caller divided by their sum. Otherwise, the rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A weight that is 0 as a float after the multiplication or the division raises `ValueError`. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. See [Totals and costs that are tied](#totals-and-costs-that-are-tied). A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
 
 A source of `combine` is a `Labelling` or a list of `(start, end, label)`. A list can have overlap. Two intervals of one label must not overlap. The labels of one source must have different strings. A source with no interval takes no part in the mapping.
 
@@ -80,6 +80,8 @@ Where the paper and the code differ, the default is the paper. The option for th
 | Second matching | None. | `second_maximal`, `greedy_label_mapping.py` lines 134 to 148. | not implemented |
 
 The paper and the code agree on the rank. The source with the least total overlap with the others gets rank 1 and the largest weight. In the code, `greedy_label_mapping.py` lines 29 to 34 sum the overlap of each source with all others (the costs are negative, so the weight is positive), and `doverlap.py` lines 55 to 67 give rank 1 to the smallest weight. This is the reverse of DOVER, where the source that agrees most with the others ranks first. `rank="paper"` (default) does what the paper and the code do. `rank="centroid"` ranks by decreasing total overlap, as DOVER does. The simulation below measures both.
+
+`rank="none"` takes out the rank weights, so each source has the same weight. This is a system of the paper: "we applied DL to combine the hypotheses, with and without rank-based weighting (denoted by wk in Equation (5))" (p. 5, section 3.3). On the AMI test set, the paper has a diarization error rate of 22.8 % without the rank weights and 20.5 % with them (p. 5, Table 1). Ties occur more often without them: "Since we use rank-based weighting of the hypotheses, such ties only occur in very few regions" (p. 4). No run of pyrover measures this option.
 
 Three more facts about the code, not copied by pyrover:
 
@@ -122,7 +124,7 @@ Two tuple costs are compared with the larger of their two s. The values are take
 - `intervals`: the output. Intervals of different labels can overlap. Use `Labelling(result.intervals, overlap=True)` to score them.
 - `regions`: one `OverlapRegionVote` for each region, with `tally`, `count` (the number of speakers), `labels` and `tie`.
 - `mapping`: one dictionary for each source, in caller order, from its label to the common label.
-- `order`: the indexes of the sources in rank order.
+- `order`: the indexes of the sources in rank order, or in caller order with `rank="none"`.
 - `weights`: the final weight of each source, in caller order.
 
 ## A longer example

@@ -29,7 +29,7 @@ Each line is one source and each column is one position, called a [slot](concept
 
 ## The aligners
 
-An aligner puts the sources into one network of slots. Six aligner classes decide the slots in different ways, and the vote on the network gives a different text when the slots differ.
+An aligner puts the sources into one network of slots. Seven aligner classes decide the slots in different ways, and the vote on the network gives a different text when the slots differ.
 
 | Aligner | How it builds the network |
 | :--- | :--- |
@@ -37,6 +37,7 @@ An aligner puts the sources into one network of slots. Six aligner classes decid
 | `ProgressiveAligner(order="centroid")` | The same, with the source of the lowest summed edit distance first. See [source order](order.md). |
 | `StarAligner()` | The source of the lowest summed edit distance is the centre, and every other source is aligned to the centre alone. See [StarROVER](algorithms/StarROVER.md). |
 | `IterativeAligner(base)` | Builds the network of `base`, then realigns each source with the others, for 2 rounds by default. See [IterativeROVER](algorithms/IterativeROVER.md). |
+| `TreeAligner(base)` | Builds the network of `base`, then cuts the sources into two groups at each edge of a tree and aligns the groups again. See [TreeAligner](algorithms/TreeAligner.md). The tables of this page do not include it. |
 | `POAligner()` | Aligns the sources one by one to a partial order graph. Each group of aligned nodes becomes a slot. See [POAROVER](algorithms/POAROVER.md) and [Alignment compared](algorithms/alignment-compared.md). The tables of this page do not include it. |
 | `PositionalAligner()` | Slot `j` holds token `j` of every source. The sources must have equal length. |
 | `MBRAligner()` | Aligns every source with the word sequence that the loop of [MBRDecoding](algorithms/MBRDecoding.md) ends with. The tables of this page do not include it. |
@@ -214,7 +215,7 @@ The sum of pairs, the order sensitivity and the WER are means over the 5 seeds. 
 
 ## Source
 
-The sum of pairs and the centre-star bound are from Shamir (1999), key `shamir_lec05`. The refinement is from Barton and Sternberg (1987), key `barton1987`, and the acceptance rule of `iter_better` and the stop rule of `iter_stable` are taken from Edgar (2004), key `edgar2004`. The order sensitivity and the comparison are pyrover's own. See [sources](sources.md).
+The sum of pairs and the centre-star bound are from Shamir (1999), key `shamir_lec05`. The refinement is from Barton and Sternberg (1987), key `barton1987`, and the acceptance rule of `iter_better` and the stop rule of `iter_stable` are taken from Edgar (2004), key `edgar2004`. `TreeAligner` is his refinement. The order sensitivity and the comparison are pyrover's own. See [sources](sources.md).
 
 ---
 [← Crowd answers](domains/crowd.md) · [Home](index.md) · [Alignment compared →](algorithms/alignment-compared.md)

@@ -3,16 +3,19 @@ from __future__ import annotations
 import math
 from array import array
 from bisect import bisect_left
+from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
-from itertools import product
+from fractions import Fraction
+from itertools import combinations, product
 
 from pyrover.costs import Cost, UntimedSource, UntimedToken, ZeroOne
 from pyrover.metrics import edit_counts, sum_of_pairs
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.tokens import Hypothesis
 
-__all__ = ["IterativeAligner", "PREFER", "PositionalAligner", "ProgressiveAligner", "StarAligner", "Step", "align"]
+__all__ = ["IterativeAligner", "PREFER", "PositionalAligner", "ProgressiveAligner", "StarAligner", "Step", "TreeAligner",
+           "align"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -622,3 +625,143 @@ class IterativeAligner:
         if self.keep == "better" and sum_of_pairs(work) >= sum_of_pairs(net):
             return net
         return work
+
+
+class TreeAligner:
+    """Refinement of the network of `base` by the edges of a tree of the sources (Edgar 2004, Stage 3). Each edge
+    cuts the sources into two groups, and the slots of the two groups are aligned again. A realignment stays only
+    when it gives a lower sum of pairs. A cycle visits every edge, and the run stops after a cycle that changes
+    nothing, or after `rounds` cycles. `cycles_run` is the number of cycles of the last `build`."""
+
+    def __init__(self, base=None, rounds: int | None = None):
+        base = ProgressiveAligner() if base is None else base
+        if isinstance(base, PositionalAligner):
+            raise ValueError("a realignment moves the tokens of PositionalAligner to other slots: use another base")
+        if isinstance(base, type) or not hasattr(base, "build"):
+            raise TypeError(f"base takes an object with a build method, for example ProgressiveAligner(), not {base!r}")
+        if rounds is not None and (isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 0):
+            raise ValueError("rounds must be None or an integer of 0 or more")
+        self.base = base
+        self.rounds = rounds
+        self.cycles_run = 0
+
+    def build(self, hypotheses: Sequence[Hypothesis]) -> Network:
+        net = self.base.build(hypotheses)
+        self.cycles_run = 0
+        if len(net.order) < 2:
+            return net
+        # a column holds the pair (cell, key) of each source in one slot
+        columns = [{s: (slot.cells[s], net.key(net.values_of(s, slot.cells[s]))) for s in net.order} for slot in net.slots]
+        groups = _tree_groups(columns, net.order)
+        done = {}  # group -> the columns after its last visit: a second visit to them changes nothing
+        while self.cycles_run != self.rounds:
+            before = columns
+            for group in groups:
+                if done.get(group) is not columns:
+                    columns = done[group] = _realigned(columns, group, tuple(s for s in net.order if s not in group))
+            self.cycles_run += 1
+            if columns is before:
+                break
+        net.slots = [Slot({s: column[s][0] for s in net.order}) for column in columns]
+        net._reweigh()
+        return net
+
+
+def _tree_groups(columns: list[dict], order: tuple[int, ...]) -> list[tuple[int, ...]]:
+    """The sources below each edge of the UPGMA tree, by decreasing distance of the lower end from the root. All leaves
+    have the same distance, and a node that UPGMA makes later is nearer to the root."""
+    distance = {}
+    for a, b in combinations(order, 2):
+        pairs = [(column[a][1], column[b][1]) for column in columns if column[a][0] or column[b][0]]
+        share = Fraction(sum(len({x, y}) - 1 for x, y in pairs), len(pairs) or 1)
+        distance[(a,), (b,)] = distance[(b,), (a,)] = share
+    groups = [(s,) for s in order]
+    roots = list(groups)
+    while len(roots) > 2:
+        a, b = min(combinations(roots, 2), key=distance.get)
+        roots = [c for c in roots if c not in (a, b)]
+        for c in roots:
+            mean = (len(a) * distance[a, c] + len(b) * distance[b, c]) / len(a + b)
+            distance[a + b, c] = distance[c, a + b] = mean
+        roots.append(a + b)
+        groups.append(a + b)
+    groups.remove(roots[1])  # the two edges at the root make the same two groups
+    return groups
+
+
+def _realigned(columns: list[dict], left: tuple[int, ...], right: tuple[int, ...]) -> list[dict]:
+    """The columns after an alignment of the two groups, or `columns` when the sum of pairs does not fall."""
+    sides = [[column for column in columns if any(column[s][0] for s in group)] for group in (left, right)]
+    counts = [[Counter(column[s][1] for s in group) for column in side] for side, group in zip(sides, (left, right))]
+    now = sum(column[a][1] != column[b][1] for column in columns for a in left for b in right)
+    steps = _align_columns(*counts, len(left), len(right), now)
+    if steps is None:
+        return columns
+    empty = dict.fromkeys((*left, *right), ((), None))
+    out = []
+    for i, j in steps:
+        column = dict(empty)
+        if i is not None:
+            column |= {s: sides[0][i][s] for s in left}
+        if j is not None:
+            column |= {s: sides[1][j][s] for s in right}
+        out.append(column)
+    return out
+
+
+def _align_columns(xs: list[Counter], ys: list[Counter], a: int, b: int, limit: int) -> list[tuple] | None:
+    """The pairs (x, y) of columns with the fewest pairs of sources that differ, or None when that is not below `limit`.
+    `None` in a pair is a gap. `a` and `b` are the numbers of sources of the two groups."""
+    n, m = len(xs), len(ys)
+
+    def least(k: int) -> int:
+        """A path through a cell with i - j = k has at least |k| gaps before it, and |n - m - k| after it."""
+        return sum(d * b if d > 0 else -d * a for d in (k, n - m - k))
+
+    low, high = min(0, n - m), max(0, n - m)
+    if least(low) >= limit:
+        return None
+    while low > -m and least(low - 1) < limit:
+        low -= 1
+    while high < n and least(high + 1) < limit:
+        high += 1
+    width = high - low + 1
+    alone_x = [b * (a - x[None]) for x in xs]
+    alone_y = [a * (b - y[None]) for y in ys]
+    where = defaultdict(list)  # key -> the columns of ys that have it, with the number of sources
+    for j, y in enumerate(ys, 1):
+        for key, c in y.items():
+            where[key].append((j, c))
+    # row[t] is the cost of the cell (i, j) with t = j - i + high
+    row = [math.inf] * high + [0]
+    for j in range(1, min(m, -low) + 1):
+        row.append(row[-1] + alone_y[j - 1])
+    row += [math.inf] * (width + 1 - len(row))
+    moves = [bytes([2]) * width]
+    for i in range(1, n + 1):
+        above, row, move = row, [math.inf] * (width + 1), bytearray(width)
+        pair = [a * b] * (m + 1)
+        for key, c in xs[i - 1].items():
+            for j, d in where.get(key, ()):
+                pair[j] -= c * d
+        alone, before = alone_x[i - 1], math.inf
+        for t in range(max(0, high - i), min(width, m - i + high + 1)):
+            j = i - high + t
+            value = above[t] + pair[j] if j else math.inf
+            other = above[t + 1] + alone
+            if other < value:
+                value, move[t] = other, 1
+            if j:
+                other = before + alone_y[j - 1]
+                if other < value:
+                    value, move[t] = other, 2
+            row[t] = before = value
+        moves.append(move)
+    if row[m - n + high] >= limit:
+        return None
+    steps, i, j = [], n, m
+    while i or j:
+        move = moves[i][j - i + high]
+        i, j = i - (move != 2), j - (move != 1)
+        steps.append((None if move == 2 else i, None if move == 1 else j))
+    return steps[::-1]

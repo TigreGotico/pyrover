@@ -54,6 +54,7 @@ EXPECTED = {
     "AgreementROVER": "original",
     "OneCoinROVER": "zhang2016",
     "DawidSkeneROVER": "dawid1979",
+    "CATD": "li2014",
     "LabelROVER": "vanhalteren2001",
     "TotPrecisionROVER": "vanhalteren2001",
     "TagPrecisionROVER": "vanhalteren2001",
@@ -217,7 +218,7 @@ INTERVALS = NO_VOTE_ON_SLOTS + " tokenizer detokenizer normalizer"
 NOT_TAKEN = {
     **dict.fromkeys(("SCTKROVER", "WeightedROVER", "MinRiskROVER", "AvgConfidenceROVER", "MaxConfidenceROVER",
                      "SystemWeightedConfidenceROVER", "AcousticROVER", "NBestROVER", "IROVER"), "voter"),
-    **dict.fromkeys(("BayesROVER", "ClassAwareROVER", "AgreementROVER", "OneCoinROVER", "DawidSkeneROVER"), "voter weights"),
+    **dict.fromkeys(("BayesROVER", "ClassAwareROVER", "AgreementROVER", "OneCoinROVER", "DawidSkeneROVER", "CATD"), "voter weights"),
     **dict.fromkeys(("CrowdKitROVER", "SplitMergeROVER", "IterativeROVER"), "aligner"),
     **dict.fromkeys(("LVROVER", "MBRDecoding"), "voter aligner order cost gaps"),
     **dict.fromkeys(("LabelROVER", "TotPrecisionROVER", "TagPrecisionROVER", "PrecisionRecallROVER", "TagPairROVER",

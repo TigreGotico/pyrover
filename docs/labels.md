@@ -43,7 +43,7 @@ The evidence sentence of an alternative class starts with what was found. "Highe
 
 ## All classes
 
-The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 27 special cases and 26 alternative classes.
+The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 27 special cases and 27 alternative classes.
 
 | Class | Label | Finding | Evidence |
 | :--- | :--- | :--- | :--- |
@@ -78,6 +78,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`AgreementROVER`](algorithms/AgreementROVER.md) | special case | - | [crowd](domains/crowd.md#worker-keyed-classes) |
 | [`OneCoinROVER`](algorithms/OneCoinROVER.md) | special case | - | [crowd](domains/crowd.md#worker-keyed-classes) |
 | [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | alternative | higher error | [benchmark](benchmark.md#planned-comparisons) |
+| [`CATD`](algorithms/CATD.md) | alternative | no difference shown | not measured |
 | [`LabelROVER`](algorithms/LabelROVER.md) | recommended | - | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |
 | [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) | alternative | no difference shown | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |
 | [`TagPrecisionROVER`](algorithms/TagPrecisionROVER.md) | alternative | no difference shown | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |

@@ -17,7 +17,7 @@ from pyrover.cn import ConfusionNetworkCombination
 from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
 from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
-from pyrover.reliability import _check_labels, _distinct, _Items
+from pyrover.reliability import _check_labels, _chi2_isf, _distinct, _Items
 from pyrover.oracle import OracleROVER
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
@@ -480,7 +480,7 @@ class RASA(_Items, _EmbeddingChoice):
         for r in given + ([] if default is None else [default]):
             if not _is_number(r) or r <= 0:
                 raise ValueError(f"a reliability must be a finite number greater than 0, got {r!r}")
-        if not _is_number(alpha) or not 0 < alpha < 1:
+        if not _is_number(alpha) or not 0 < alpha / 2 < 0.5:
             raise ValueError(f"alpha must be a number with 0 < alpha < 1, got {alpha!r}")
         if isinstance(max_iter, bool) or not isinstance(max_iter, int) or max_iter < 1:
             raise ValueError(f"max_iter must be an integer of at least 1, got {max_iter!r}")
@@ -566,27 +566,6 @@ NO_WEIGHTS = "RASA takes no weights: the reliabilities are the weights"
 def _weighted_mean(vectors: list[list[float]], weights: list[float]) -> list[float]:
     total = math.fsum(weights)
     return [math.fsum(map(operator.mul, weights, column)) / total for column in zip(*vectors)]
-
-
-def _chi2_isf(q: float, n: int) -> float:
-    """The x with P(X > x) = q, for a chi-square variable X with n degrees of freedom.
-
-    For an integer n, P(X > 2h) is a finite sum of h^s e^-h / Gamma(s + 1) over s = n/2 - 1, n/2 - 2, ... down to 0 or 1/2,
-    plus erfc(sqrt(h)) when n is odd. The bisection stops at neighbouring floats."""
-
-    def tail(h: float) -> float:
-        terms = (math.exp(s * math.log(h) - h - math.lgamma(s + 1)) for s in (n / 2 - j for j in range(1, n // 2 + 1)))
-        return math.fsum(terms) + (math.erfc(math.sqrt(h)) if n % 2 else 0.0)
-
-    low, high = 0.0, float(n)
-    while tail(high) > q:
-        low, high = high, 2 * high
-    while low < (middle := (low + high) / 2) < high:
-        if tail(middle) > q:
-            low = middle
-        else:
-            high = middle
-    return 2 * high
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

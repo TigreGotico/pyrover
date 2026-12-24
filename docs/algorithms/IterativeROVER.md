@@ -63,7 +63,7 @@ The choices below are pyrover's, not those of the paper:
 - **The stop rule `until`.** `"rounds"` stops after a fixed count, as the paper does. `"stable"` also stops after a cycle that leaves every cell as it was. This value is taken from Edgar (2004, Stage 3), who repeats his refinement "until convergence or until a user-defined limit is reached".
 - **The acceptance rule `keep`.** `"always"` accepts each realignment, as the paper does. With `"better"`, a realignment stays only when the sum of pairs is strictly lower than before it. This value is taken from Edgar (2004, Stage 3): "If the SP score is improved, the new alignment is kept, otherwise it is discarded." MUSCLE scores by similarity, so a higher score is better there. `sum_of_pairs` counts differences, so a lower score is better here.
 
-All values of `keep` and `until` are settings of one method: the realignment of each source against the others. pyrover does not have the refinement of Edgar. His program MUSCLE deletes an edge of a tree of the sequences, and makes a new alignment "by re-aligning the two profiles" of the two subtrees (steps 3.1 to 3.3).
+All values of `keep` and `until` are settings of one method: the realignment of each source against the others. The refinement of Edgar is [TreeAligner](TreeAligner.md): it deletes an edge of a tree of the sequences, and makes a new alignment "by re-aligning the two profiles" of the two subtrees (steps 3.1 to 3.3).
 
 ## A longer example
 
@@ -130,7 +130,7 @@ On the simulated sources, with `ProgressiveAligner` as the base, the pooled WER 
 
 ## Source
 
-Key `barton1987`: the method, which is the refinement by realignment of each sequence, and the count of two iterations. Key `edgar2004`: the values `keep="better"` and `until="stable"` are taken from it, and its refinement is not in pyrover. The cost, the merge order after a cycle and the use on a vote are pyrover's own. See [sources](../sources.md).
+Key `barton1987`: the method, which is the refinement by realignment of each sequence, and the count of two iterations. Key `edgar2004`: the values `keep="better"` and `until="stable"` are taken from it, and its refinement is [TreeAligner](TreeAligner.md). The cost, the merge order after a cycle and the use on a vote are pyrover's own. See [sources](../sources.md).
 
 ---
 [← StarROVER](StarROVER.md) · [Home](../index.md) · [POAROVER →](POAROVER.md)

@@ -151,6 +151,7 @@ Each class has a [label](labels.md).
 | [AgreementROVER](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources, with no references | `fit-unlabelled` |
 | [OneCoinROVER](algorithms/OneCoinROVER.md) | One accuracy for each source, learned by EM with no references, and its limit with sources that share errors | `fit-unlabelled` |
 | [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | One full table of error rates for each source, learned by EM with no references, for a small set of labels | `fit-unlabelled` |
+| [CATD](algorithms/CATD.md) | Source weights from the errors of each source and from its number of answers, learned with no references | `fit-unlabelled` |
 
 #### Label sequences
 
@@ -225,8 +226,9 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 
 | Page | What you get there |
 | :--- | :--- |
-| [Aligners](aligners.md) | Six aligners compared on sum-of-pairs, order sensitivity and word error rate |
+| [Aligners](aligners.md) | Aligners compared on sum-of-pairs, order sensitivity and word error rate |
 | [Alignment compared](algorithms/alignment-compared.md) | Progressive, iterative, star and partial order alignment on public speech and simulated sources, with paired intervals |
+| [TreeAligner](algorithms/TreeAligner.md) | The aligner that moves groups of sources, by the edges of a tree |
 | [Alignment costs](costs.md) | `ZeroOne`, `CharCost`, `DistanceCost` and `TimeCost`, and when each one helps |
 | [DistanceCost](algorithms/DistanceCost.md) | The alignment cost with a distance from the caller |
 | [Source order](order.md) | The merge orders, how to make the output independent of the caller order, and what decides a tie |

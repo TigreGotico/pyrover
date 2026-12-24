@@ -328,3 +328,124 @@ def test_the_command_line_reads_ctm(tmp_path, capsys):
     assert [t.value for t in read_ctm(out)["m1", "1"].tokens] == ["the", "cat"]
     assert main(["combine", "--class", "FrameROVER", "--format", "ctm", "--weights", "1,1,3", *paths]) == 0
     assert capsys.readouterr().out == "m1 1 0.000 0.080 the\nm1 1 0.080 0.120 hat\n"
+
+
+# The symmetric errors of the thesis (hoffmeister2011, section 4.2.2, pp. 55 and 56)
+
+LONG = source(("a", 0, 2))
+HALVES = source(("b", 0, 1), ("c", 1, 2))
+
+
+@pytest.mark.parametrize("options, long, halves", [
+    # Figure 4.1 a (p. 55), normalised by the output: "a" against "b c" costs 1, and "b c" against "a" costs 2
+    ({"error": "path", "gamma": 1}, 1, 2),
+    # Figure 4.1 b, normalised by the source: the costs change places
+    ({"error": "path", "gamma": 0}, 2, 1),
+    # the mean of the two is symmetric
+    ({"error": "path"}, 1.5, 1.5),
+    # Eq. 4.4: each of the two pairs has 2 different frames, divided by the length 1 of the shorter arc
+    ({"error": "arc"}, 4, 4),
+])
+def test_the_bias_of_figure_4_1(options, long, halves):
+    # each source has the weight 1/2, and costs nothing against itself
+    assert FrameROVER(**options).combine([LONG, HALVES]).scores == pytest.approx((-long / 2, -halves / 2))
+
+
+def test_the_worked_example_with_the_path_error():
+    # Against A, B and C, with the output A = the [0,4) cat [4,10).
+    # by the output: the: (4 - 8/3)/4 = 1/3. cat: (6 - 4)/6 = 1/3.
+    # by the sources: A 0. B: a 1, cat (7 - 6)/7 = 1/7. C: the 0, hat 1. The mean is (8/7 + 1)/3 = 5/7.
+    result = FrameROVER(error="path").combine([A, B, C])
+    assert result.text == "the cat"
+    assert result.score == pytest.approx(-(2 / 3 + 5 / 7) / 2)
+    assert result.scores[0] == pytest.approx(result.score)
+
+
+def test_the_worked_example_with_the_arc_error():
+    # Only the arcs that overlap count. the: A 0; B: a 4/3, cat 10/4; C 0. cat: A 0; B: cat (7 - 6)/6; C: hat 6/6.
+    assert FrameROVER(error="arc").combine([A, B, C]).scores[0] == pytest.approx(-(4 / 3 + 5 / 2 + 1 / 6 + 1) / 3)
+
+
+def test_gamma_sets_the_bias_to_deletions():
+    # Two words of 2 frames against a gap of 4 frames, with 1/2 for each.
+    # hyp: the words cost 2 * 1 / 1.05 = 1.90, and the gap costs 2 / 1.15 = 1.74.
+    # path: by the output, the words cost 1 and the gap 1/2. By the sources, the words cost 1/2 and the gap 1.
+    # So the words cost less for gamma below 1/2, and the gap for gamma above it.
+    sources = [source(("x", 0, 2), ("y", 2, 4), ("end", 4, 8)), source(("end", 4, 8))]
+    assert FrameROVER()(sources) == "end"
+    assert FrameROVER(error="path", gamma=0.4)(sources) == "x y end"
+    assert FrameROVER(error="path", gamma=0.6)(sources) == "end"
+
+
+def oracle(path, sources, weights, error, gamma):
+    """The expected error of a path of `(word, start, end)` arcs from the definitions, with exact fractions."""
+    def frames(arc):
+        return {(t, arc[0]) for t in range(arc[1], arc[2])}
+
+    def wrong(arcs, others):
+        there = set().union(*map(frames, others))
+        return sum(Fraction(len(frames(arc) - there), arc[2] - arc[1]) for arc in arcs)
+
+    cost = Fraction(0)
+    for source_arcs, weight in zip(sources, weights):
+        if error == "path":
+            value = gamma * wrong(path, source_arcs) + (1 - gamma) * wrong(source_arcs, path)
+        else:
+            value = sum(
+                Fraction(max(a[2], b[2]) - min(a[1], b[1]) - len(frames(a) & frames(b)), min(a[2] - a[1], b[2] - b[1]))
+                for a in path for b in source_arcs if a[1] < b[2] and b[1] < a[2]
+            )
+        cost += Fraction(weight, sum(weights)) * value
+    return cost
+
+
+def paths_from(start, end, arcs):
+    if start == end:
+        yield []
+    for arc in arcs:
+        if arc[1] == start:
+            for rest in paths_from(arc[2], end, arcs):
+                yield [arc, *rest]
+
+
+@pytest.mark.parametrize("error, gamma", [("path", Fraction(1, 2)), ("path", Fraction(1, 5)), ("arc", None)])
+def test_the_best_path_is_the_best_of_all_paths(error, gamma):
+    rng = random.Random(4)
+    for _ in range(40):
+        end = 8
+        sources = []
+        for _ in range(rng.randint(1, 3)):
+            cuts = [0, *sorted(rng.sample(range(1, end), 3)), end]
+            words = [rng.choice(["x", "y", None]) for _ in cuts[1:]]
+            words[0] = words[-1] = "z"
+            sources.append([(w, a, b) for w, a, b in zip(words, cuts, cuts[1:])])
+        for arcs in sources:  # one gap is one arc
+            k = 1
+            while k < len(arcs):
+                if arcs[k][0] is None and arcs[k - 1][0] is None:
+                    arcs[k - 1:k + 1] = [(None, arcs[k - 1][1], arcs[k][2])]
+                else:
+                    k += 1
+        weights = [rng.randint(1, 3) for _ in sources]
+        bounds = sorted({t for arcs in sources for arc in arcs for t in arc[1:]})
+        arcs = {arc for s in sources for arc in s} | {(None, a, b) for a, b in zip(bounds, bounds[1:])}
+        best = min(oracle(path, sources, weights, error, gamma) for path in paths_from(0, end, arcs))
+        options = {} if gamma is None else {"gamma": float(gamma)}
+        result = FrameROVER(error=error, **options).combine(
+            [source(*(arc for arc in s if arc[0] is not None)) for s in sources], weights
+        )
+        assert result.score == pytest.approx(-float(best), abs=1e-9)
+        assert result.scores == pytest.approx([-float(oracle(s, sources, weights, error, gamma)) for s in sources], abs=1e-9)
+
+
+def test_the_options_of_the_error():
+    assert FrameROVER(error="hyp").combine([A, B, C]).scores == FrameROVER().combine([A, B, C]).scores
+    assert FrameROVER(error="path")([[], []]) == ""
+    with pytest.raises(ValueError, match="unknown error 'ref'; allowed: hyp, path, arc"):
+        FrameROVER(error="ref")
+    with pytest.raises(ValueError, match=r"gamma must be a number in \[0, 1\], got 2"):
+        FrameROVER(error="path", gamma=2)
+    with pytest.raises(TypeError, match="alpha needs error='hyp'"):
+        FrameROVER(alpha=0.1, error="path")
+    with pytest.raises(TypeError, match="gamma needs error='path'"):
+        FrameROVER(gamma=0.1)

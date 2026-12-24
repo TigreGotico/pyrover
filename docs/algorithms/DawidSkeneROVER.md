@@ -190,4 +190,4 @@ Table 2 and Table 3 (p. 26) contradict each other for observer 2 and the true re
 Key `dawid1979`: Dawid and Skene (1979), Eq. 2.3 and 2.4 on p. 22, Eq. 2.5 and 2.7 on p. 23, the steps on pp. 23 and 24, Eq. 3.1 on p. 24, and the example on pp. 25 to 27. See [sources](../sources.md).
 
 ---
-[← OneCoinROVER](OneCoinROVER.md) · [Home](../index.md) · [LabelROVER →](LabelROVER.md)
+[← OneCoinROVER](OneCoinROVER.md) · [Home](../index.md) · [CATD →](CATD.md)

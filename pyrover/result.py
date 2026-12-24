@@ -36,6 +36,7 @@ FLAGS = {
     "classifier_choice": "tokens",
     "poa_choice": "tokens",
     "char_vote": "tokens",
+    "suspect": "tokens",
     "unproposed": "tokens",
     "oracle": "kept",
     "critical_disagreement": "kept",

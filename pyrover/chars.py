@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import dataclasses
+from collections import Counter
+from statistics import median
 
 from pyrover.align import ProgressiveAligner
 from pyrover.network import Network, Slot, Span, default_key
 from pyrover.policies import _switch
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
-from pyrover.tokens import Hypothesis, Token, _source_list
+from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
 from pyrover.voting import Candidate, FrequencyVoter, _add, form, total_weight
 
 __all__ = ["CharROVER", "ISRIVote", "TwoLevelROVER"]
@@ -51,17 +53,96 @@ class CharROVER(_CharacterEngine):
     """ROVER on characters: the network is aligned and voted character by character."""
 
 
+@dataclasses.dataclass(frozen=True, slots=True)
+class _Suspect(Token):
+    """A character that has a suspect marker in front of it. The marker is not a token."""
+
+
+def _without_marks(tokens: tuple[Token, ...]) -> tuple[Token, ...]:
+    return tuple(Token(t.value, t.start, t.end, t.conf, t.meta, t.own_times) if isinstance(t, _Suspect) else t for t in tokens)
+
+
 class ISRIVote(_CharacterEngine):
     """The region vote of the ISRI `vote` program: inside each disagreement region of the aligned characters, the
-    sources vote round by round from the left."""
+    sources vote round by round from the left.
 
-    def __init__(self, *, reject: str | None = None, word_conf: bool = True, **rover_kwargs):
+    `suspect` is the marker in front of a suspect character of a source, and `suspect_weight` the fraction of a vote of
+    such a character. A character of the output with no more than the share `suspect_limit` of all votes gets the flag
+    `suspect`.
+
+    With `nearest=n`, only n sources vote: those whose counts of neighbouring character pairs are nearest to the median
+    counts of all sources, the nearest first. The ISRI program has n = 3 (its option -O)."""
+
+    def __init__(
+        self,
+        *,
+        reject: str | None = None,
+        suspect: str | None = None,
+        suspect_weight: float = 1.0,
+        suspect_limit: float | None = None,
+        nearest: int | None = None,
+        word_conf: bool = True,
+        **rover_kwargs,
+    ):
         _refuse(self, rover_kwargs, "voter")
         _refuse(self, rover_kwargs, "gaps", why="takes no {}")
-        if reject is not None and not (isinstance(reject, str) and len(reject) == 1):
-            raise ValueError(f"reject must be one character or None, got {reject!r}")
+        for name, mark in (("reject", reject), ("suspect", suspect)):
+            if mark is not None and not (isinstance(mark, str) and len(mark) == 1):
+                raise ValueError(f"{name} must be one character or None, got {mark!r}")
+        if suspect is not None and suspect == reject:
+            raise ValueError(f"reject and suspect must be two characters, got {reject!r} for both")
+        for name, x in (("suspect_weight", suspect_weight), ("suspect_limit", suspect_limit)):
+            if not (_is_number(x) and 0 <= x <= 1) and not (name == "suspect_limit" and x is None):
+                raise ValueError(f"{name} must be a number in [0, 1], got {x!r}")
+        if suspect_weight != 1 and suspect is None:
+            raise TypeError("suspect_weight needs suspect, the marker in front of a suspect character")
+        if nearest is not None and (isinstance(nearest, bool) or not isinstance(nearest, int) or nearest < 1):
+            raise ValueError(f"nearest must be None or an integer of at least 1, got {nearest!r}")
         super().__init__(voter=FrequencyVoter(), word_conf=word_conf, **rover_kwargs)
         self.reject = reject
+        self.suspect = suspect
+        self.suspect_weight = suspect_weight
+        self.suspect_limit = suspect_limit
+        self.nearest = nearest
+
+    def _sources(self, hyps, weights):
+        sources = super()._sources(hyps, weights)
+        return sources if self.suspect is None else [dataclasses.replace(h, tokens=self._read_marks(h.tokens)) for h in sources]
+
+    def _read_marks(self, tokens):
+        """The tokens without the markers. A marker at the end marks nothing."""
+        out, marked = [], False
+        for t in tokens:
+            if marked:
+                out.append(_Suspect(t.value, t.start, t.end, t.conf, t.meta, t.own_times))
+                marked = False
+            elif t.value == self.suspect:
+                marked = True
+            else:
+                out.append(t)
+        return tuple(out)
+
+    def align(self, hyps, weights=None) -> Network:
+        sources = self.prepare(self._sources(hyps, weights))
+        if self.nearest is None:
+            return self.aligner.build(sources)
+        voters = self._ranked(sources)[: self.nearest]
+        network = self.aligner.build([sources[s] for s in voters])
+        network.dropped = tuple(
+            dataclasses.replace(h, tokens=_without_marks(h.tokens)) for s, h in enumerate(sources) if s not in voters
+        )
+        return network
+
+    def _ranked(self, sources: list[Hypothesis]) -> list[int]:
+        """The sources by the distance of their counts of character pairs from the median counts, then by index."""
+        counts = []
+        for h in sources:
+            text = [t.value for t in h.tokens]
+            counts.append(Counter(zip(text, text[1:])))
+        # a pair with a reject character is an error in each text that has it
+        middle = {pair: 0 if self.reject in pair else median(c[pair] for c in counts) for pair in set().union(*counts)}
+        far = [sum(abs(c[pair] - n) for pair, n in middle.items()) for c in counts]
+        return sorted(range(len(sources)), key=lambda s: (far[s], s))
 
     def _decide(self, network: Network) -> Result:
         rounds, region_of = self._rounds(network)
@@ -79,6 +160,12 @@ class ISRIVote(_CharacterEngine):
         result.decisions = [result.decisions[j] for j in keep]
         for i, d in enumerate(result.decisions):
             d.index = i
+            d.tokens = _without_marks(d.tokens)
+            # floats on both sides: a float is not equal to the Fraction 1/5
+            if self.suspect_limit is not None and d.tokens and float(d.agreement) <= float(self.suspect_limit):
+                if d.tokens[0].value != self.reject:
+                    d.flags.add("suspect")
+        rounds.sources = tuple(dataclasses.replace(h, tokens=_without_marks(h.tokens)) for h in rounds.sources)
         return result
 
     @staticmethod
@@ -120,7 +207,13 @@ class ISRIVote(_CharacterEngine):
             group.setdefault(network.key(values), []).append(s)
         if not voting:  # every source gave the reject character
             voting = rejected
-        return [Candidate(key, _add(network.weight(s) for s in sources), tuple(sources)) for key, sources in voting.items()]
+
+        def vote(s: int) -> float:
+            tokens = network.sources[s].tokens
+            marked = any(isinstance(tokens[i], _Suspect) for i in slot.cells[s])
+            return network.weight(s) * self.suspect_weight if marked else network.weight(s)
+
+        return [Candidate(key, _add(map(vote, sources)), tuple(sources)) for key, sources in voting.items()]
 
 
 class TwoLevelROVER(ROVER):
