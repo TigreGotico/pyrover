@@ -7,6 +7,16 @@ verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands
 see: metrics.md
 -->
 
+**In short.** This page shows how to check that the combined text is better than your best single system. You need some items with the correct text. You do not need this page to use ROVER, but without it you do not know what the vote gained.
+
+```python
+from pyrover import wer
+
+print(round(wer(["the cat sat"], ["the cat sad"]), 2), wer(["the cat sat"], ["the cat sat"]))  # 0.33 0.0
+```
+
+`wer` is the word error rate: the share of wrong words. The first text has one wrong word of three, and the second has none.
+
 Compare the combined output with your best single source, on items that did not choose any setting. Give the difference with an interval, because a small test set can favour either one by chance.
 
 ## The reference

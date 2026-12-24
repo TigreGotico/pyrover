@@ -1,5 +1,34 @@
 # Diagnostics
 
+**In short.** These functions show how alike your systems are, which mistakes they share and where they differ. Use them when a combination does not help. You do not need this page to use ROVER.
+
+## Quick example
+
+```python
+from pyrover.diagnostics import agreement
+
+for pair in agreement([["the cat sat", "the cat sat", "a cat sat"]]):
+    print(pair.a, pair.b, round(pair.agreement, 2))
+```
+
+```text
+0 1 1.0
+0 2 0.67
+1 2 0.67
+```
+
+Systems 0 and 1 wrote the same words (1.0), and system 2 differs from both in one word of three.
+
+## Common tasks
+
+- I want to see the words where the systems differ: [print the slots](#print-the-slots-where-the-sources-disagree).
+- I want to know how alike two systems are, with no correct text: [agreement](#agreement).
+- I want to know which mistakes two systems share: [error_overlap](#error_overlap).
+- I want to know which system the vote follows: [contested](#contested).
+- I want to know what the numbers leave out: [limits](#limits).
+
+## The functions
+
 Original to pyrover. The functions of `pyrover.diagnostics` tell you why a combination helps or does not help. `agreement` and `error_overlap` look at the sources before the vote. `contested` looks at the results after the vote. They are not algorithms, so they are not in `pyrover.catalogue()`. Import them from `pyrover.diagnostics`.
 
 ## Input

@@ -7,6 +7,33 @@ verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands
 see: measure.md
 -->
 
+**In short.** When you have the correct text for some items, pyrover can try which of your systems to use in the vote, and report how well that choice does on items it did not see. You do not need this page to use ROVER.
+
+## Smallest example
+
+```python
+from pyrover import ROVER, tune
+
+items = [
+    tune.Item(["the cat sad", "a cat sat", "the bat sat"], "the cat sat", "monday"),
+    tune.Item(["a red fox", "the red box", "the led fox"], "the red fox", "tuesday"),
+]
+result = tune.select(ROVER, items)
+print(result.final.sources, result.held_out_wer, round(result.best_single_held_out_wer, 2))  # (0, 1, 2) 0.0 0.33
+```
+
+Each item has three outputs, the correct text and a group name. The result says: use all three systems (numbers 0, 1 and 2). On the groups held back from the choice, the vote had no errors, and the best single system had one wrong word in three.
+
+## Common tasks
+
+- I want to run it on text files: [command line](cli.md#tune).
+- I want to use the choice on new items: [use the choice](#use-the-choice).
+- I want to fix a setting of a class: [from files](#from-files).
+- I want to know how the choice is made: [procedure](#procedure).
+- I want every argument and field: [API](#api).
+
+## What tune.select does
+
 `tune.select` fits a vote to your data when you have references for some items. It chooses which sources vote, how many of them vote and the parameters of the vote. It scores each choice on groups of items that the choice did not see. The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is. The score counts word errors, and the tables give the word error rate (WER).
 
 The groups are split into parts, the folds. Each fold in turn is held out: its items do not take part in the choice, and they score it. An in-sample score uses the same items for the choice and for the score.
