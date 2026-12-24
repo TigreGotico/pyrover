@@ -91,7 +91,7 @@ A `ctm` file has no record for an empty output. An item that is empty in every f
 
 A `keyed` reference applies to `segments` and `ctm`. The key has the form of the rows of `score --per-item`: `name@start` for `segments` and `waveform:channel` for `ctm`. The start is read as a number, so `0.50` is the key `0.5`. The lines can be in any order. A blank line is skipped. A segment name or a CTM waveform name that holds white space cannot be written in this form. Give a `segments` (or `ctm`) reference for such files. A repeated key is an error. An item of a system that the reference does not have is an error. An item of the reference that no system has is an empty output, so all its words are deletions.
 
-The words of a reference in either form are those of the `text` format. So a no-break space separates two words in the reference, but not in a `segments` or `ctm` file. Replace it in both before you score.
+The words of a reference in either form are those of the `text` format. So a no-break space separates two words in the reference, but not in a `segments` or `ctm` file. Before you score, replace it in both files with a character that is not white space, for example `_`. A plain space in a word of a `ctm` file splits the record.
 
 In this example the lines of `words.txt` are in the sorted order: `rec10:1`, then `rec2:1`.
 

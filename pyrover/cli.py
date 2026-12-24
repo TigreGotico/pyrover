@@ -231,7 +231,7 @@ def _by_position(paths: list[str], files: list[dict], fmt: str) -> dict:
         more = len(files[0]) - len(keys)
         hint = f"; the last line of {paths[0]} is blank: if it is not an item, remove it" if more == 1 and not files[0][len(files[0])].tokens else ""
         if more > 0 and fmt == "ctm":
-            hint += "; it is possible that an item that is empty in every file has no record in a ctm file"
+            hint += "; an item that is empty in every ctm file has no record, and is not counted"
         raise CliError(
             f"the reference {paths[0]} has {len(files[0])} lines, and the files {', '.join(paths[1:])} have {len(keys)} items: "
             f"a text reference needs one line for each item{hint}; --reference-format keyed names each item"

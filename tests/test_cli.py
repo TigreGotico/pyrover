@@ -485,7 +485,7 @@ def test_text_reference_with_another_number_of_lines(tmp_path, capsys, text, lin
     assert f"ref.txt has {lines} lines" in err and "have 2 items" in err
     assert err.endswith("; --reference-format keyed names each item\n")
     # fewer lines than items: an item with no record cannot be the cause
-    assert ("an item that is empty in every file has no record in a ctm file" in err) == (lines > 2)
+    assert ("an item that is empty in every ctm file has no record, and is not counted" in err) == (lines > 2)
     assert "is blank" not in err
 
 
