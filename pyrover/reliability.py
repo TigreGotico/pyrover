@@ -5,6 +5,7 @@ import math
 import sys
 from collections import Counter, defaultdict
 from collections.abc import Callable, Hashable, Mapping, Sequence
+from itertools import combinations
 
 from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
@@ -521,8 +522,13 @@ class AgreementROVER(_WorkerKeyed):
             consensus = voted
 
 
+EM_STARTS = ("vote", "moments")
+
+
 class OneCoinROVER(_WorkerKeyed):
-    """ROVER with the one-coin model of Zhang et al. 2016: the vote is Eq. 14, and EM learns the accuracies without references."""
+    """ROVER with the one-coin model of Zhang et al. 2016: the vote is Eq. 14, and EM learns the accuracies without references.
+
+    `start` is the start of EM: `"vote"` takes the vote shares, and `"moments"` the agreement of the pairs of sources (Eq. 13)."""
 
     def __init__(
         self,
@@ -531,15 +537,19 @@ class OneCoinROVER(_WorkerKeyed):
         labels: int = 10,
         max_iter: int = 100,
         tol: float = 1e-6,
+        start: str = "vote",
         by: str = "index",
         default: float | None = None,
         prior: float = PRIOR,
         **rover_kwargs,
     ):
         _check_rounds(max_iter, tol)
+        if start not in EM_STARTS:
+            raise ValueError(f"unknown start {start!r}; allowed: {', '.join(EM_STARTS)}")
         super().__init__(accuracies, labels, rover_kwargs, by, default, prior)
         self.max_iter = max_iter
         self.tol = tol
+        self.start = start
         self.iterations: int | None = None
         self.converged: bool | None = None
         self.log_likelihood: float | None = None
@@ -559,7 +569,7 @@ class OneCoinROVER(_WorkerKeyed):
                 patterns[tuple(sorted(pairs))] += 1
         if self.by == "index":
             p, self.iterations, self.converged, self.log_likelihood, _ = _em(
-                patterns, len(items[0]), self.labels, self.max_iter, self.tol
+                patterns, len(items[0]), self.labels, self.max_iter, self.tol, start=self._first(patterns, range(len(items[0])))
             )
             self.accuracies = tuple(p)
             return self
@@ -571,14 +581,50 @@ class OneCoinROVER(_WorkerKeyed):
         for pattern, n in patterns.items():
             dense[tuple((index[w], g) for w, g in pattern)] += n
         p, self.iterations, self.converged, self.log_likelihood, pooled = _em(
-            dense, len(names), self.labels, self.max_iter, self.tol, self.prior
+            dense, len(names), self.labels, self.max_iter, self.tol, self.prior, self._first(dense, names)
         )
         self._set_table(dict(zip(names, p)), pooled)
         return self
 
+    def _first(self, patterns: Counter, names: Sequence) -> list[float] | None:
+        return _moments(patterns, names, self.labels) if self.start == "moments" else None
 
-def _em(counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: float | None = None):
+
+def _moments(patterns: Counter, names: Sequence, k: int) -> list[float]:
+    """The start accuracies of Algorithm 2 of Zhang et al. 2016, steps (1) and (2). `names` holds the names of the sources."""
+    m = len(names)
+    if m < 3:
+        raise ValueError(f"start='moments' needs at least 3 sources, got {m}")
+    same, common = Counter(), Counter()
+    for pattern, n in patterns.items():
+        for (a, x), (b, y) in combinations(pattern, 2):
+            common[a, b] += n
+            same[a, b] += n * (x == y)
+    moment = {}  # N_ab for a < b, with n the slots where both sources have a cell
+    for a, b in combinations(range(m), 2):
+        n = common[a, b]
+        if n == 0:
+            raise ValueError(f"start='moments' needs a common slot of each two sources: {names[a]!r} and {names[b]!r} have none")
+        moment[a, b] = moment[b, a] = (k - 1) * (k * same[a, b] - n) / (k * k * n)
+    ranked = sorted(combinations(range(m), 2), key=lambda pair: -abs(moment[pair]))
+    best = [next(pair for pair in ranked if i not in pair) for i in range(m)]
+    gaps = []  # the accuracy of each source minus 1 / k
+    for i, (a, b) in enumerate(best):
+        if moment[a, b] == 0:
+            raise ValueError(f"start='moments' has no start for {names[i]!r}: each two of the other sources agree as often as chance")
+        gap = math.sqrt(abs(moment[i, a] * moment[i, b] / moment[a, b]))
+        first = best[0][0]
+        gaps.append(-gap if i != first and moment[i, first] < 0 else gap)
+    if math.fsum(gaps) < 0:
+        gaps = [-gap for gap in gaps]
+    return [_clip(1 / k + gap) for gap in gaps]
+
+
+def _em(
+    counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: float | None = None, start: Sequence[float] | None = None
+):
     """EM over slot patterns: M step first, from the vote shares (Dawid and Skene 1979, Eq. 3.1), then E step.
+    With the accuracies `start`, an E step on them replaces the vote shares.
 
     A pattern is the tuple of the pairs (source, label) of the sources with a cell, in the order of the sources.
     With `prior` None the M step is the share of the slots of a source (the index case). With a number k, it is
@@ -595,6 +641,9 @@ def _em(counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: 
             raise ValueError(f"source {i} has no cell in any slot")
     q = []
     for pattern, _ in items:
+        if start is not None:
+            q.append(_posterior(pattern, start, labels)[0])
+            continue
         given = [g for _, g in pattern]
         q.append([given.count(label) / len(given) for label in range(max(given) + 1)])
     previous = None

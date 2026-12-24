@@ -21,9 +21,38 @@ The model is the one-coin model (Zhang et al. 2016, Eq. 12, p. 13). Each source 
 - E step (Zhang et al., Eq. 14, p. 14): q_jl is proportional to exp( sum_i [ I(z_ij = l) log p_i + I(z_ij != l) log((1 - p_i) / (k - 1)) ] ), and the sum over the k labels is 1.
 - M step (Eq. 15, p. 14): p_i = (1/n) sum_j sum_l q_jl I(z_ij = l).
 
-Dawid and Skene start with the vote shares, "Eq. 3.1" on p. 24, then run the M step first and the E step second, until the result converges (pp. 23 and 24). pyrover follows that order. Zhang et al. start with a method of moments (their Eq. 13). pyrover does not implement it.
+Dawid and Skene start with the vote shares, "Eq. 3.1" on p. 24, then run the M step first and the E step second, until the result converges (pp. 23 and 24). pyrover follows that order. That is `start="vote"`, the default. Zhang et al. start with a method of moments: see [the moment start](#the-moment-start).
 
 Dawid and Skene say: "The EM algorithm is only guaranteed to converge to a local maximum" (p. 24). The start from the vote shares is a fixed start, so the result is the same for the same data. Another start can give another result.
+
+### The moment start
+
+`start="moments"` is step (1) and step (2) of Algorithm 2 of Zhang et al. (p. 14). It reads how often each two sources agree. For two sources a and b (p. 13), n is the number of items:
+
+```
+N_ab = (k - 1)/k * (sum_j I(z_aj = z_bj) / n - 1/k)
+```
+
+When the sources are independent, N_ab is near (p_a - 1/k)(p_b - 1/k). So three pairs of sources give the size of one factor. For a source i, a_i and b_i are the two other sources with the largest |N_ab| (p. 13). Eq. 13 is:
+
+```
+p_i = 1/k + sign(N_(i a_1)) * sqrt(N_(i a_i) * N_(i b_i) / N_(a_i b_i))
+```
+
+Here a_1 is the first partner of source 1, and its own sign is +. Step (2) replaces each p_i by 2/k - p_i when the mean of the p_i is below 1/k. Step (3) is EM from these accuracies: an E step first, then the M step.
+
+The paper proves the result for this start with enough items (Theorem 6, pp. 14 and 15). With few items, a moment is a noisy number, and the vote can be the better start.
+
+pyrover adds these rules:
+
+- The paper takes the case where each worker answers each item, and says that "with proper normalization, the algorithm can be easily adapted" to the other case (p. 13). In pyrover, n is the number of slots where both sources have a cell.
+- Eq. 13 has a product under the root that can be negative on real counts. pyrover takes the absolute value, as the proof does (Eq. 76, p. 38).
+- The start is clipped to [1e-6, 1 - 1e-6], as in step 5 below. Equal values of |N_ab| go to the first pair, in the order of the sources, or of the sorted names with `by="source"`.
+- The start needs three sources, a common slot of each two sources, and for each source two others that do not agree exactly as often as chance. `fit` raises `ValueError` without them.
+
+For 20 items with two answers, sources 1 and 2 agree in 17 items, 1 and 3 in 14, and 2 and 3 in 13. The moments are 0.175, 0.1 and 0.075, and p_1 starts at 1/2 + sqrt(0.175 * 0.1 / 0.075) = 0.983.
+
+No run compares the two starts.
 
 ## Steps in pyrover
 
@@ -32,7 +61,7 @@ A slot of the network is an item. A label is the key of a candidate, and the nul
 1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
 2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs. The numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. With `by="source"`, the pair holds the worker name. A `MemberGaps` rule makes a source silent.
 3. EM needs only how often each pattern occurs. The engine counts the patterns, so the cost of one round does not grow with the number of slots.
-4. The start value of q is the vote share in each pattern. A label that no source gave starts at 0.
+4. The start value of q is the vote share in each pattern. With `start="moments"`, it is the E step on the start accuracies. A label that no source gave starts at 0.
 5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6]. The clip is a choice of pyrover. A source that is silent in some slots is divided by the number of slots where it has a cell.
 6. The loop stops when the largest change of an accuracy between two rounds is at most `tol`, or after `max_iter` rounds. The first round has no earlier round, so the loop stops after round 2 at the earliest.
 7. The sums over the patterns use `math.fsum`.
@@ -58,6 +87,7 @@ The voter is `pyrover.reliability.ReliabilityVoter`, described in [BayesROVER](B
 | :--- | :--- | :--- |
 | `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
 | `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
+| `start` | `"vote"` | The start of EM: `"vote"` or `"moments"` ([the moment start](#the-moment-start)). |
 | `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
 | `tol` | 1e-6 | The change of an accuracy that stops the loop. A finite number of at least 0. |
 
@@ -128,7 +158,7 @@ The class differs by design from the one-coin model of crowd-kit: it has a unifo
 
 ## Source
 
-Key `zhang2016`: Zhang, Chen, Zhou and Jordan (2016), section 6, Eq. 12 on p. 13 and Eq. 14 and 15 of Algorithm 2 on p. 14. Key `dawid1979`: Dawid and Skene (1979), pp. 21, 23 and 24. Key `ghahramani2003`: Ghahramani and Kim (2003), section 3, p. 5. See [sources](../sources.md).
+Key `zhang2016`: Zhang, Chen, Zhou and Jordan (2016), section 6, Eq. 12 on p. 13 and Algorithm 2 with Eq. 13 to 15 on p. 14. Key `dawid1979`: Dawid and Skene (1979), pp. 21, 23 and 24. Key `ghahramani2003`: Ghahramani and Kim (2003), section 3, p. 5. See [sources](../sources.md).
 
 ---
 [← AgreementROVER](AgreementROVER.md) · [Home](../index.md) · [DawidSkeneROVER →](DawidSkeneROVER.md)
