@@ -9,7 +9,7 @@ see: ../index.md
 
 **In short.** Many systems say how sure they are of each word. This page shows a vote that uses it.
 
-[When a vote fails](limits.md) ended badly: two sources with the same mistake beat the one that was right. But many systems tell you more than the word. They also say how sure they are, with a number from 0 to 1. This is the **confidence**.
+[When a vote fails](limits.md) shows two sources with the same mistake that beat the one that is right. Many systems tell you more than the word. They also say how sure they are, with a number from 0 to 1. This is the **confidence**. Look for it in the output of your system, next to each word.
 
 | | Word | Confidence |
 | :--- | :--- | ---: |
@@ -17,11 +17,11 @@ see: ../index.md
 | Bob | night | 0.3 |
 | Cleo | light | 0.95 |
 
-Two unsure votes for "night", and one sure vote for "light". Whom would you believe?
+These are two unsure votes for "night", and one sure vote for "light".
 
 ## Give the confidences to pyrover
 
-On the pages before this one, each word was a piece of text. A `Token` is a word that can carry more, such as its confidence:
+A `Token` is a word together with what the system says about it, such as its confidence:
 
 ```python
 from pyrover import ROVER, MaxConfidenceROVER, Token
@@ -29,12 +29,12 @@ from pyrover import ROVER, MaxConfidenceROVER, Token
 def words(text, *confidences):
     return [Token(word, conf=c) for word, c in zip(text.split(), confidences)]
 
-ann = words("turn on the night", 0.9, 0.9, 0.9, 0.4)
-bob = words("turn on the night", 0.9, 0.9, 0.9, 0.3)
-cleo = words("turn on the light", 0.9, 0.9, 0.9, 0.95)
+first = words("turn on the night", 0.9, 0.9, 0.9, 0.4)
+second = words("turn on the night", 0.9, 0.9, 0.9, 0.3)
+third = words("turn on the light", 0.9, 0.9, 0.9, 0.95)
 
-print(ROVER()([ann, bob, cleo]))
-print(MaxConfidenceROVER(alpha=0.5)([ann, bob, cleo]))
+print(ROVER()([first, second, third]))
+print(MaxConfidenceROVER(alpha=0.5)([first, second, third]))
 ```
 
 ```text
@@ -59,6 +59,10 @@ score = alpha × share of the votes + (1 − alpha) × highest confidence
 
 With `alpha=1` only the count matters, and you have plain ROVER again. With `alpha=0` only the confidence matters.
 
+## Confidences in files
+
+A text file has no place for a confidence. A CTM file has one: each line has one word with its time and its confidence, and `pyrover combine --format ctm` reads it. See [CTM](../io.md#ctm).
+
 ## Be careful
 
 Some systems say 0.99 all the time, right or wrong. Such numbers do not help, and they can hurt. Two rules:
@@ -66,12 +70,7 @@ Some systems say 0.99 all the time, right or wrong. Such numbers do not help, an
 1. Use confidences only if you have references to test them, as in [Did it help?](measuring.md).
 2. If the numbers of a system are too high or too low, correct them first. This is [calibration](../calibration.md).
 
-## Summary
-
-- A **confidence** says how sure a source is of one word.
-- `MaxConfidenceROVER` mixes the votes and the confidences, and `alpha` sets the mix.
-
-But what if your systems give no confidence, and you still know that one of them is better?
+When your systems give no confidence, you can still use that one of them is better than the others.
 
 **Next:** [Trust some sources more](weights.md)
 

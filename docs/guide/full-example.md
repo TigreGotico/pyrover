@@ -45,7 +45,7 @@ lock a back night at tin | lock the black light at ten | lock the back light at 
 
 ## Steps 3 and 4: choose
 
-`tune.select` can compare whole classes too. `fit=True` lets it train the class in each round:
+`tune.select` can compare whole classes too. `fit=True` makes it train the class again for each group that it holds back:
 
 ```python
 plain = tune.select(ROVER, development, ks=[3, 5])
@@ -83,9 +83,11 @@ difference -6.7%, between -9.4% and -3.6%
 
 Look at the vote: 4.8 % here, and 2.9 % in step 4. New data is often harder than the data that you chose on. That is why you keep a test set, and why you report **its** number.
 
-So the answer is: install recognisers 2, 1 and 4 with a plain vote. Expect about 5 % of the words to be wrong. The best one alone has 11 %, and the whole interval is below zero, so luck does not explain the difference.
+So the answer is: install the sources 2, 1 and 4 with a plain vote. They count from 0, so these are the third, the second and the fifth one. Expect about 5 % of the words to be wrong. The best one alone has 11 %, and the whole interval is below zero, so luck does not explain the difference.
 
 ## Where to go from here
+
+This is the end of the guide. The other pages are for looking things up:
 
 - **Use it on your data:** [Choose a class](../choose.md) has a row for each kind of input.
 - **See the whole family:** [The ROVER family](../variants.md) shows what each of the other classes changes.

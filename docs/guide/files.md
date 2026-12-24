@@ -7,9 +7,9 @@ verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[d
 see: ../index.md
 -->
 
-**In short.** One command combines text files. This page shows it, and the mistake that most beginners make: texts that are not clean.
+**In short.** One command combines text files. This page shows it, and how to clean the texts first.
 
-The pages before this one had the texts in Python. Your own systems write files. The usual form is simple: one file for each system, and one line for each recording.
+Your own systems write files. The usual form is simple: one file for each system, and one line for each recording.
 
 Go to the folder with `example.py` and let it write such files:
 
@@ -55,9 +55,9 @@ slot 3: light  score 1  flags -
 slot 4: *  score 0.666667  flags -
 ```
 
-You see the alignment, then the winner of each slot. The flags mark special cases such as a tie, and `-` means none.
+You see the alignment, then the winner of each slot. For `ROVER`, the score is the agreement: 0.666667 is two votes of three. The flags mark special cases such as a tie, and `-` means none.
 
-## The beginner's mistake
+## Clean the texts first
 
 pyrover compares words exactly as they are written. For a computer, `Light.` and `light` are different words:
 
@@ -71,11 +71,11 @@ print(ROVER()(["Turn on the light.", "turn on the light", "TURN ON THE LIGHT"]))
 Turn on the light.
 ```
 
-All three sources agree, and the vote sees three different texts. No error tells you this. So **clean the texts first**, all in the same way:
+All three sources agree, and the vote sees three different texts. No error tells you this. So bring all texts into one form before the vote. This function makes small letters and removes the punctuation around each word:
 
 ```python
 def clean(text):
-    return "".join(c for c in text.lower() if c not in ".,!?")
+    return " ".join(word.strip(".,!?") for word in text.lower().split())
 
 sources = ["Turn on the light.", "turn on the light", "TURN ON THE LIGHT"]
 print(ROVER()([clean(text) for text in sources]))
@@ -85,14 +85,31 @@ print(ROVER()([clean(text) for text in sources]))
 turn on the light
 ```
 
-Numbers have the same problem: "ten" and "10" are different words. Decide on one form before you vote.
+It keeps the point in "21.5", because that point is inside the word. Numbers need one form too: "ten" and "10" are different words.
 
-## Summary
+## The same with files
 
-- `pyrover combine` votes on files, line by line. `pyrover inspect` shows one line in detail.
-- Clean all texts in the same way before the vote.
+This reads the three files, cleans each line, votes, and writes the result:
 
-For other kinds of files, with word times for example, see [the command line](../cli.md). The result looks good. But "looks good" is not a number.
+```python
+from pathlib import Path
+
+def read(name):
+    return [clean(line) for line in Path(name).read_text(encoding="utf-8").splitlines()]
+
+files = [read(name) for name in ("ann.txt", "bob.txt", "cleo.txt")]
+combined = [ROVER()(texts) for texts in zip(*files, strict=True)]
+Path("combined.txt").write_text("\n".join(combined) + "\n", encoding="utf-8")
+print(combined[0])
+```
+
+```text
+turn on the light
+```
+
+Use the names of your own files, and the code is ready for your data. `strict=True` gives an error when the files do not have the same number of lines.
+
+For other kinds of files, with word times for example, see [the command line](../cli.md). The next page measures how good the result is.
 
 **Next:** [Did it help?](measuring.md)
 

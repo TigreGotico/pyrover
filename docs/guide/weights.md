@@ -9,7 +9,7 @@ see: ../index.md
 
 **In short.** A good source can get more votes than a weak one. You can set this yourself, or pyrover can find out who is good.
 
-By default each source has one vote. That is fair, but is it clever? Here are three weak recognisers and one good one. They hear 200 commands:
+By default each source has one vote. That is a problem when most sources are weak. Here are three weak recognisers and one good one. They hear 200 commands:
 
 ```python
 from example import commands, mishear
@@ -28,7 +28,7 @@ print("vote", f"{wer(said, [ROVER()(texts) for texts in items]):.1%}")
 vote 18.1%
 ```
 
-A disaster! The vote is much worse than the best source alone. The weak ones often make the same mistake ("night" for "light"), and together they outvote the good one.
+The vote is much worse than the best source alone. The weak ones often make the same mistake ("night" for "light"), and together they outvote the good one.
 
 ## Give it a weight
 
@@ -92,12 +92,7 @@ The numbers are not exact, but the order is right.
 
 **When is this worth it?** When the sources differ a lot in quality, as with crowd workers. When they are about equally good, plain `ROVER` does as well. On [six real speech sets](../benchmark.md), learned weights did not beat it on all sets.
 
-## Summary
-
-- A **weight** is the number of votes of a source.
-- `BayesROVER` learns whom to trust from references, and `OneCoinROVER` without them.
-
-Notice that we learned on one half and tested on the other. Why not on all 200? The next page explains it.
+The model learns from one half of the commands, and the other half tests it. The next page explains why.
 
 **Next:** [Choose sources and settings](choosing.md)
 

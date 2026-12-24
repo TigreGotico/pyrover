@@ -9,7 +9,7 @@ see: ../index.md
 
 **In short.** A vote cannot help in two cases: when it is tied, and when most sources make the same mistake. This page shows both, and what to do.
 
-A vote is not magic. It counts. So it fails when the count says nothing, and when most sources are wrong in the same way.
+A vote only counts. It fails when the count says nothing, and when most sources are wrong in the same way.
 
 ## Case 1: a tie
 
@@ -28,9 +28,9 @@ turn on the light please
 turn on a light
 ```
 
-The same two texts, and two answers! With one vote against one, nobody wins. pyrover then takes the source that you gave first. So with two sources, you get the first one back.
+The same two texts give two answers. With one vote against one, nobody wins. pyrover then takes the source that you gave first. So with two sources, you get the first one back.
 
-**Use three sources or more.** And put your best source first, because it wins the ties.
+**Use three sources or more.** Three can also tie, when all of them differ in a slot. So put your best source first, because it wins the ties.
 
 If a wrong word is worse than a missing one, tell pyrover not to guess. `Abstain` writes a mark where the vote is tied:
 
@@ -66,12 +66,7 @@ This is the most important limit of the method. **Three copies of one system are
 | The same mistakes | It keeps them |
 | Only two sources | It returns the first one where they differ |
 
-## Summary
-
-- A tie goes to the source that came first. `Abstain` marks it instead.
-- A mistake that most sources share wins.
-
-You know how it works and when it fails. Now use it on real files.
+That is the whole method, with its limits. The next page uses it on files.
 
 **Next:** [Use your own files](files.md)
 

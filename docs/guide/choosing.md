@@ -7,9 +7,9 @@ verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[d
 see: ../index.md
 -->
 
-**In short.** This page shows how to pick the best sources and settings, and how to get a number that you can believe.
+**In short.** This page shows how to pick the best sources and settings, and how to get a result that also holds for other data.
 
-You have five recognisers. Should all of them vote, or only the best three? And which `alpha`? You could try everything and keep the best result. There is a trap in that.
+You have five recognisers. Maybe all of them should vote, and maybe only the best three. You could try everything and keep the best result, but there is a trap in that.
 
 ## The trap
 
@@ -24,7 +24,7 @@ So split your data:
 
 ## Let pyrover choose
 
-`tune.select` tries the choices on the development set. It also hides a part of it each time, chooses on the rest, and scores on the hidden part. That is **cross-validation**: each command is scored once, by a choice that did not see it.
+`tune.select` tries the choices on the development set. It does this many times. Each time it holds back one group of commands, chooses on the others, and scores the choice on the group that it held back. This is **cross-validation**: each command is scored once, by a choice that did not see it.
 
 Each `Item` has the sources, the reference, and a group. Things that belong together get the same group, for example all commands of one speaker. Here ten commands make a group:
 
@@ -48,7 +48,16 @@ use the sources (0, 1, 2)
 expect 5.3%
 ```
 
-`ks` has the numbers of sources to try. It chose three of the five. Now the test set, which played no part in the choice:
+| Name | Meaning |
+| :--- | :--- |
+| `ks=[3, 4, 5]` | How many sources can vote: try three, four and five |
+| `choice.final.sources` | The sources to use, best first. They count from 0, so `(0, 1, 2)` is the first three |
+| `choice.held_out_wer` | The word error rate on the groups held back: what you can expect on other data |
+| `choice.best_single` | The best source alone |
+
+## Measure the choice
+
+Now the test set, which played no part in the choice:
 
 ```python
 def score(numbers):
@@ -68,16 +77,11 @@ the choice        3.9%
 
 ![Word error rate: the vote of the three good sources 3.9 %, the vote of all five 6.9 %, and source 0 alone 11.4 %.](../img/guide-choosing.png)
 
-**More sources are not always better.** Two weak ones made the vote worse.
+**More sources are not always better.** Two weak ones made the vote worse. The result, 3.9 %, is not exactly the expected 5.3 %, because the test set has other commands.
 
 The same function tries settings. Give the values to try as `grid`, for example `grid={"alpha": [0.3, 0.5, 0.7]}` for `MaxConfidenceROVER`. See [Tune](../tune.md).
 
-## Summary
-
-- Choose on the **development set**, and measure on the **test set**.
-- `tune.select` chooses the sources and the settings with **cross-validation**.
-
-Up to here, all sources were texts made of words. But not all data is words.
+Up to here, all sources are texts made of words. The next page has other kinds of data.
 
 **Next:** [Letters, labels, answers and speakers](other-data.md)
 

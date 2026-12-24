@@ -35,7 +35,7 @@ ASK AGAIN: ['lock', 'open']
 lock the front door
 ```
 
-The first command also has a disagreement ("font"), but not on a dangerous word. So only the second one raises the alarm.
+The first command also has a disagreement ("font"), but not on a dangerous word. So only the second one raises the alarm. The alarm comes before the text, because a policy runs before `ROVER` returns the result.
 
 ## A voter
 
@@ -62,14 +62,9 @@ look the font door
 lock the front door
 ```
 
-Two votes for "font" give 2 points. One vote for "front" gives 1, plus the bonus: 2.5 points. That is the answer to the [shared mistake](limits.md#case-2-a-shared-mistake): **bring in knowledge that the sources do not have.**
+Two votes for "font" give 2 points. One vote for "front" gives 1, plus the bonus: 2.5 points. The same happens with "look" and "lock". That is the answer to the [shared mistake](limits.md#case-2-a-shared-mistake): **bring in knowledge that the sources do not have.**
 
 pyrover has bigger tools for the same idea. [`LMROVER`](../algorithms/LMROVER.md) uses a language model, which knows which words usually follow each other.
-
-## Summary
-
-- A **policy** acts after the vote. A **voter** decides it.
-- Knowledge from outside can beat a mistake that most sources share.
 
 [Add a part](../extend.md) has the exact rules, and an example of an aligner and of a full class.
 
