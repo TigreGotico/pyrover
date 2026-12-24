@@ -2,7 +2,7 @@
 
 **In short.** A policy is a rule that runs after the vote, for example to mark the words on which the sources disagree, so that a person can check them. You do not need this page to use ROVER.
 
-New to this? Read [Inside ROVER](guide/inside.md) first.
+New to this? Read [Write your own part](guide/custom-parts.md) first.
 
 ## A first example
 

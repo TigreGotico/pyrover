@@ -32,7 +32,7 @@ Cleo 15.8%
 vote 0.0%
 ```
 
-For files, the command is `pyrover score`, with the reference first:
+For files, the command is `pyrover score`, with the reference first. Clean the reference in the same way as the sources, or right words count as wrong.
 
 ```bash
 pyrover combine ann.txt bob.txt cleo.txt --output combined.txt
@@ -47,6 +47,8 @@ insertions          0
 reference words    38
 WER (%)          0.00
 ```
+
+The command prints a percentage, and `wer` returns a fraction: 0.079 is 7.9 %.
 
 ## Compare with the best source
 
@@ -94,7 +96,7 @@ best 9.7%, vote 2.8%
 difference -6.9%, between -9.1% and -5.0%
 ```
 
-Now the whole interval is below zero.
+Here the whole interval is below zero.
 
 [Measure](../measure.md) has more on files, also with word times. The next pages make the vote better, and you can check each step in this way.
 

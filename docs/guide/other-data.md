@@ -18,7 +18,7 @@ Three programs read the word "kitchen" from a photo. Each one gets a different l
 ```python
 from pyrover import ROVER, CharROVER
 
-photos = ["k1tchen", "kitchcn", "kitchon"]
+photos = ["k1tchen", "kitchcn", "kitcben"]
 print(ROVER()(photos))
 print(CharROVER()(photos))
 ```
@@ -81,7 +81,7 @@ for turn in result.intervals:
 5 9 0:bob
 ```
 
-`DOVERLap` found out that "ann", "x" and "S1" are one person, then voted on the time of the change. In the label `0:ann`, 0 is the system that the name comes from.
+`DOVERLap` found out that "ann", "x" and "S1" are one person, then voted on the time of the change. The names come from the first system: `0:ann` is "ann" of source 0.
 
 ## The class for your data
 

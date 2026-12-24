@@ -48,7 +48,7 @@ Why? By default each different word costs the same, so "the" on "paint" is as ch
 
 ## Swap the cost
 
-`CharCost` looks at the spelling: a word on a similar word is cheap, and "the" on "paint" is expensive. Then a gap is better:
+`CharCost` looks at the spelling: "tin" on "ten" is cheap, and "the" on "paint" is expensive. Then a gap is better:
 
 ```python
 from pyrover import CharCost

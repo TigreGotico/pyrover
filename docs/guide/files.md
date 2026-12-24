@@ -1,9 +1,9 @@
 # Use your own files
 <!-- agent-hint
 covers: Use your own files
-source: pyrover/rover.py:ROVER
+source: pyrover/cli.py:main
 generated: no
-verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[docs/guide/files.md]" -q
+verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands_of_a_page_run_as_written" "tests/test_examples.py::test_docs_examples[docs/guide/files.md]" -q
 see: ../index.md
 -->
 

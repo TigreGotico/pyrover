@@ -57,7 +57,7 @@ score = alpha × share of the votes + (1 − alpha) × highest confidence
 | night | 0.67 | 0.40 | 0.53 |
 | light | 0.33 | 0.95 | **0.64** |
 
-With `alpha=1` only the count matters, and you have plain ROVER again. With `alpha=0` only the confidence matters.
+With `alpha=1` only the count matters, and you have plain ROVER again. With `alpha=0` only the confidence matters. "No word" has no confidence of its own, so it gets a fixed one, `null_conf`, which is 0.6 by default.
 
 ## Confidences in files
 

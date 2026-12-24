@@ -61,7 +61,7 @@ Four classes vote on labels, and they differ in what they know about each source
 
 The difference between the four classes on [real tags](algorithms/LabelROVER.md#which-class-to-choose) has no interval.
 
-The [index](pages.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
+The [list of all pages](pages.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
 
 ## When more than one row matches
 

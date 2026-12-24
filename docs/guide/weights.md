@@ -90,6 +90,8 @@ learned 5.2%
 
 The numbers are not exact, but the order is right.
 
+**Do not use it when sources copy each other.** Copies always agree, so it trusts them most, right or wrong.
+
 **When is this worth it?** When the sources differ a lot in quality, as with crowd workers. When they are about equally good, plain `ROVER` does as well. On [six real speech sets](../benchmark.md), learned weights did not beat it on all sets.
 
 The model learns from one half of the commands, and the other half tests it. The next page explains why.

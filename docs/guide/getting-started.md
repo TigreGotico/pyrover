@@ -23,13 +23,15 @@ That is the whole idea of pyrover: **different systems make different mistakes, 
 
 ## Do it with Python
 
-You need Python 3.11 or later. Install pyrover:
+You need Python 3.11 or later. Make an environment and install pyrover in it:
 
 ```bash
+python3 -m venv ~/pyrover-env
+source ~/pyrover-env/bin/activate
 pip install git+https://github.com/TigreGotico/pyrover
 ```
 
-Then give it the three texts:
+Keep the environment active: the examples and the `pyrover` command need it. Then give pyrover the three texts:
 
 ```python
 from pyrover import ROVER

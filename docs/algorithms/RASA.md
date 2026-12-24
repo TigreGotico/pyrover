@@ -2,7 +2,7 @@
 
 **In short.** Several people answer many questions. The class learns, without the right answers, whose answers are usually near the group, and trusts those people more. For each question it then gives back one person's answer. You supply a function that turns a text into numbers.
 
-New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+New to this? Read [Trust some sources more](../guide/weights.md) first.
 
 ## Example
 

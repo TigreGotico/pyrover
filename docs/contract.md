@@ -582,7 +582,7 @@ class ROVER:
 | `cls` | The class |
 | `source` | A key of [Sources](sources.md) |
 | `family` | A key of `FAMILIES`, which holds the title of each group |
-| `summary` | One line of plain text, the same words as in the [index](pages.md#classes-by-family) |
+| `summary` | One line of plain text, the same words as in the [list of all pages](pages.md#classes-by-family) |
 | `needs` | The keys of `NEEDS` that the class cannot work without. Empty: the class takes plain strings |
 | `takes_weights` | Whether `combine` takes `weights` |
 | `writes_ctm` | Whether `pyrover.io.write_ctm` can write the output for timed sources |

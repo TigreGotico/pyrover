@@ -476,7 +476,7 @@ m
 
 ## classes
 
-`pyrover classes` prints every algorithm class under its family, with its source key in [Sources](sources.md) and its needs. The groups are those of the [index](pages.md#classes-by-family).
+`pyrover classes` prints every algorithm class under its family, with its source key in [Sources](sources.md) and its needs. The groups are those of the [list of all pages](pages.md#classes-by-family).
 
 ```text
 $ pyrover classes

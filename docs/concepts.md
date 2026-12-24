@@ -7,16 +7,16 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
 see: index.md
 -->
 
-**In short.** The words that the docs use, in alphabetical order. The last column has the page of the [guide](index.md) that explains the word with an example.
+**In short.** The words that the docs use, in alphabetical order. The last column has the page that explains the word.
 
 | Word | Meaning | Explained in |
 | :--- | :--- | :--- |
 | Agreement | The weight of the winner of a slot, divided by the weight of all sources | [Count the votes](guide/voting.md) |
 | Alignment | The step that puts the words that belong together into one slot | [Line up the words](guide/alignment.md) |
-| Anchor | In a policy, the source that the policy follows in place of the vote. In an aligner, a run of equal tokens that a long alignment keeps fixed |  |
+| Anchor | In a policy, the source that the policy follows in place of the vote. In an aligner, a run of equal tokens that a long alignment keeps fixed | [Policies](policies.md), [Performance](performance.md#anchor-size-against-alphabet) |
 | Bootstrap | A test for luck: it draws the items again many times and measures the result each time | [Did it help?](guide/measuring.md) |
 | Candidate | One option of a slot: a word, or the null | [Count the votes](guide/voting.md) |
-| Catalogue | The table of the algorithm classes, `pyrover.catalogue()`. It gives the source, the family and the needs of each class. `pyrover classes` prints it |  |
+| Catalogue | The table of the algorithm classes, `pyrover.catalogue()`. It gives the source, the family and the needs of each class. `pyrover classes` prints it | [Command line](cli.md#classes) |
 | Cell | The part of one source in one slot | [Line up the words](guide/alignment.md) |
 | Confidence | A number from a source, by convention from 0 to 1, that says how sure it is of a token | [Use confidences](guide/confidence.md) |
 | Contested | A slot whose two strongest candidates have about the same weight | [When a vote fails](guide/limits.md) |
@@ -24,13 +24,13 @@ see: index.md
 | Cross-validation | Each part of the data is held out once: the choice is made on the rest and scored on that part | [Choose sources and settings](guide/choosing.md) |
 | Decision | The outcome of one slot: the winner, its score, the other candidates and the flags | [Count the votes](guide/voting.md) |
 | Development set | Utterances with references that are used to choose settings, weights or sources. The utterances that measure the final result are not in it | [Choose sources and settings](guide/choosing.md) |
-| Hypothesis | One source as pyrover holds it: the object `Hypothesis`, with tokens, a name and a weight |  |
+| Hypothesis | One source as pyrover holds it: the object `Hypothesis`, with tokens, a name and a weight | [Contract](contract.md) |
 | Key | The value that identifies a candidate. By default `pyrover.network.default_key` makes it: `None` for the null, the word for one token, and a `Span` for two or more tokens. See [candidate key](contract.md#24-candidate-key) | [Count the votes](guide/voting.md) |
-| Margin | The score of the winner minus the score of the next candidate |  |
+| Margin | The score of the winner minus the score of the next candidate. It is `None` when the slot has one candidate | [Contract](contract.md) |
 | Merge order | The order in which the sources join the network. It decides ties. See [source order](order.md) | [When a vote fails](guide/limits.md) |
 | Network | The list of all slots of one item | [Line up the words](guide/alignment.md) |
 | Null | The empty content of a cell: the source has no token there. `pretty()` and `pyrover inspect` print it as `*`, and its key is `None` | [Line up the words](guide/alignment.md) |
-| `null_conf` | The fixed confidence that a confidence class gives to the null, which has none of its own |  |
+| `null_conf` | The fixed confidence that a confidence class gives to the null, which has none of its own | [Use confidences](guide/confidence.md) |
 | Policy | A step that changes decisions after the vote | [Write your own part](guide/custom-parts.md) |
 | Reference | The correct text of an utterance | [Did it help?](guide/measuring.md) |
 | Segment, in the bootstrap | One unit that the bootstrap draws again, for example an utterance or all utterances of one speaker. [Confidence intervals](evaluation.md) uses this meaning | [Did it help?](guide/measuring.md) |

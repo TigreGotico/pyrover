@@ -2,7 +2,7 @@
 
 **In short.** First you show it answers whose correct result you know. It learns how often each source is right, and how sure each source is when it is right and when it is wrong. Then it returns one whole answer: the one with the best evidence from the sources that gave it. One reliable source that is sure can win against two weak sources that agree.
 
-New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+New to this? Read [Trust some sources more](../guide/weights.md) first.
 
 ## Example
 

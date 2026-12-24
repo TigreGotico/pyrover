@@ -66,6 +66,8 @@ what is the weather today | check: ['the', 'today']
 lock the front door | check: ['lock']
 ```
 
+The list leaves out the words that lost to "no word", such as "please".
+
 That is all of ROVER: **align**, then **vote**. Each entry of a slot is called a **candidate**, and "no word" is a candidate too.
 
 In these examples the vote is always right. The next page shows when it is not.

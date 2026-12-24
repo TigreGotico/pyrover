@@ -57,7 +57,7 @@ expect 5.3%
 
 ## Measure the choice
 
-Now the test set, which played no part in the choice:
+The test set played no part in the choice, so it gives the honest result:
 
 ```python
 def score(numbers):

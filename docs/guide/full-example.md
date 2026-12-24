@@ -81,7 +81,7 @@ best alone 11.4%, vote 4.8%
 difference -6.7%, between -9.4% and -3.6%
 ```
 
-Look at the vote: 4.8 % here, and 2.9 % in step 4. New data is often harder than the data that you chose on. That is why you keep a test set, and why you report **its** number.
+Look at the vote: 4.8 % here, and 2.9 % in step 4. The best source alone went up too, from 9.4 % to 11.4 %. The commands are of the same kind, so this is luck: a small set moves the number. Report the number of the **test set**, because no choice has used it.
 
 So the answer is: install the sources 2, 1 and 4 with a plain vote. They count from 0, so these are the third, the second and the fifth one.
 

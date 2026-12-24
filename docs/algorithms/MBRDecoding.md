@@ -2,7 +2,7 @@
 
 **In short.** This class looks for a text that needs few word changes to match all the outputs, taken together. It starts from one output and changes it step by step while that helps, so it does not always find the best text. The result can be a text that no system wrote.
 
-New to this? Read [Inside ROVER](../guide/inside.md) first.
+New to this? Read [Line up the words](../guide/alignment.md) first.
 
 ## Example
 
