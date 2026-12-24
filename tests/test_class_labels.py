@@ -263,7 +263,7 @@ def char_rover():
              for t in data("simulations")["tables"].values() if "CharROVER" in t["classes"]]
     loss, splits = crowd_loss("CharROVER")
     return [f"had {min(gains):.1f} to {max(gains):.1f} points fewer character errors", f"in {WORDS[len(gains)]} settings",
-            loss, f"all {splits} splits"]
+            loss.replace("more errors", "more word errors"), f"all {splits} splits"]
 
 
 def dover():

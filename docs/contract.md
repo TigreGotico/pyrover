@@ -10,10 +10,10 @@ A combination has four stages:
 
 1. **Input.** The caller gives a list of sources. Each source becomes a `Hypothesis`.
 2. **Alignment.** An aligner merges the sources, one at a time, into a `Network` of slots.
-3. **Vote.** A voter scores the candidates of each slot. The tie chain ranks them. The winner of a slot is the first candidate. The method `ROVER._choose(ranked_by_slot, network)` can pick another candidate from the ranked candidates of all slots (`LMROVER`, `LMNetworkROVER`, `LMSearchROVER`, `IROVER` and `POAROVER` do). The decision then has the flag `lm_choice`, `classifier_choice` for `IROVER`, or `poa_choice` for `POAROVER`. `candidates` keeps the rank of the vote, `score` and `agreement` are those of the winner, and `margin` is negative when the first candidate has a higher score.
+3. **Vote.** A voter scores the candidates of each slot. The tie chain ranks them. The winner of a slot is the first candidate. Some classes can pick another candidate from the ranked candidates of all slots: `LMROVER`, `LMNetworkROVER`, `LMSearchROVER`, `IROVER` and `POAROVER`. The decision then has the flag `lm_choice`, `classifier_choice` for `IROVER`, or `poa_choice` for `POAROVER`. `candidates` keeps the rank of the vote, `score` and `agreement` are those of the winner, and `margin` is negative when the first candidate has a higher score.
 4. **Policies.** Each policy reads the `Result` and can change decisions in place. The policies are in `pyrover/policies.py` and are described in [Policies](policies.md). With `CrowdKitROVER(keep_empty=True)`, a policy gets the result type that keeps the empty slots in `text`.
 
-A named class, for example `ROVER` or `MinRiskROVER`, is a preset of the four stages. Every stage object is public, so a caller can build any combination.
+A named class, for example `ROVER` or `MinRiskROVER`, is a preset of the four stages. Every stage object is public, so a caller can build any combination. [Add a part of your own](extend.md) shows how.
 
 ## 2. Data model
 
@@ -147,6 +147,8 @@ class Cost:
 - `pair_row` returns `match((token,), slot)` for every slot. The default does exactly that. A subclass can override it to compute the row faster. `align` uses it when `span == 1`.
 - `match` with one token is the 1:1 move. With 2 to `span` tokens it is the merge move. `None` forbids the move.
 - `split` puts one token against 2 to `span` adjacent slots. `None` forbids the move.
+- A cost must be a subclass of `Cost`, which gives `span`, `anchors` and `pair_row`. A class with only `match`, `insert` and `delete` raises `AttributeError` for `span`.
+- With `span = 1`, a cost must give `match`, `insert` and `delete`. With `span` of 2 or more, it must also give `split`, or the alignment raises `NotImplementedError`.
 - All costs are finite and 0 or more.
 - `anchors` says whether `align` may keep anchors (section 4.2). A cost that gives equal keys a cost above 0, such as `TimeCost`, sets it to `False`.
 
@@ -371,7 +373,7 @@ The confidence of a non-null cell is the mean `conf` of its tokens. A token with
 
 A voter is a subclass of `Voter`. It has one required method and one optional attribute.
 
-- `score(candidates, slot, net)` sets `Candidate.score` on every candidate of the slot. A higher score is better. `ROVER` calls it once for each slot, with the candidates in first-support order, then ranks them with `tie_break`. It returns nothing.
+- `score(candidates, slot, net)` sets `Candidate.score` on every candidate of the slot. A higher score is better. `ROVER` calls it once for each slot, with the candidates in first-support order, then ranks them with `tie_break`. It returns nothing. A score must be a finite number. pyrover does not check it: a score of NaN gives a wrong output with no error. A voter that sets no score leaves every score at 0, so the tie chain alone ranks the candidates, by weight with the default `tie_break`.
 - `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it. A text raises `TypeError`: give a sequence of keys.
 - `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
 - A voter must not change `key`, `sources` or the network.

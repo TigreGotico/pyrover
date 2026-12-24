@@ -50,6 +50,7 @@ The rows are in reading order.
 | [3. Choose a class](choose.md) | The class to start with for each kind of input |
 | [4. Tune](tune.md) | `tune.select` fits the sources, their number and the parameters to your data |
 | [5. Measure](measure.md) | Whether the combination is better than your best source |
+| [6. Add a part of your own](extend.md) | Your own voter, aligner, policy or class, each with an example that runs |
 
 ### Files
 

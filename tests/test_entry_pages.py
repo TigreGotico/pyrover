@@ -99,7 +99,8 @@ def test_the_index_table_lists_each_page_once():
 
 
 @pytest.mark.parametrize("name", ["index.md", "concepts.md", "api.md", "io.md", "diagnostics.md", "evaluation.md",
-                                  "quickstart.md", "choose.md", "measure.md", "tune.md", "metrics.md", "design.md", "contract.md"])
+                                  "quickstart.md", "choose.md", "measure.md", "tune.md", "metrics.md", "design.md", "contract.md",
+                                  "extend.md"])
 def test_the_links_and_anchors_resolve(name):
     for link in re.findall(r"\]\((?!https?://)([^)\s]+)\)", (DOCS / name).read_text()):
         path, _, anchor = link.partition("#")

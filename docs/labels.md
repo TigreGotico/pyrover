@@ -63,7 +63,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`OneCoinROVER`](algorithms/OneCoinROVER.md) | special case | - | [crowd](domains/crowd.md#worker-keyed-classes) |
 | [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | alternative | higher error | [benchmark](benchmark.md#planned-comparisons) |
 | [`LabelROVER`](algorithms/LabelROVER.md) | recommended | - | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |
-| [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) | alternative | no difference shown | [LabelROVER](algorithms/LabelROVER.md#simulation) |
+| [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) | alternative | no difference shown | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |
 | [`TagPrecisionROVER`](algorithms/TagPrecisionROVER.md) | alternative | no difference shown | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |
 | [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) | special case | - | [LabelROVER](algorithms/LabelROVER.md#simulation) |
 | [`TagPairROVER`](algorithms/TagPairROVER.md) | alternative | no difference shown | [WPDVROVER](algorithms/WPDVROVER.md#run-on-real-tags) |

@@ -554,4 +554,4 @@ HybridSelect                 original
 An error for a refused class names its needs and lists the accepted classes. The error for a class name that does not exist names the closest class, when one is close.
 
 ---
-[← Measure](measure.md) · [Home](index.md) · [Readers and joins →](io.md)
+[← Add a part](extend.md) · [Home](index.md) · [Readers and joins →](io.md)

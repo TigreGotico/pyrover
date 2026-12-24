@@ -19,7 +19,7 @@ The paper counts the begin and end of the sentence: "(including begin and end of
 ## Steps in pyrover
 
 1. `ROVER` aligns the sources, scores the candidates of each slot and ranks them. The rank and the scores do not change.
-2. `LMROVER` replaces only the choice of the winner (the method `_choose`). The options of a slot are the candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`.
+2. `LMROVER` replaces only the choice of the winner. The options of a slot are the candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`.
 3. A search over the slots finds the best path of options (see "State and search"). The path gives the winner of each slot.
 4. A decision whose winner is not the first candidate of the vote has the flag `lm_choice`. `candidates` keeps the rank and the scores of the vote. `score` and `agreement` are those of the winner. `margin` is its score minus the score of the first candidate: 0 for a tied word, negative for a word that lost the vote. `tie` keeps its meaning: the vote had a tie. `Abstain` and the other policies remove `lm_choice` from a decision that they replace.
 

@@ -204,7 +204,7 @@
   "label": "alternative",
   "finding": "no difference shown",
   "original": false,
-  "evidence": "algorithms/LabelROVER.md#simulation",
+  "evidence": "algorithms/WPDVROVER.md#run-on-real-tags|TotPrecisionROVER",
   "sentence": "On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and in a simulation it gave the error rates of `LabelROVER` in all five seeds (no interval) ([simulation](../algorithms/LabelROVER.md#simulation))."
  },
  "TagPrecisionROVER": {
@@ -258,7 +258,7 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/CharROVER.md#run-on-simulated-data|CharROVER",
-  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results))."
+  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results))."
  },
  "ISRIVote": {
   "label": "alternative",

@@ -68,7 +68,7 @@ The confidence of a cell is the mean confidence of its tokens. A cell with a tok
 
 ### Decoding
 
-`IROVER` replaces only the choice of the winner (`_choose`), as `LMROVER` does.
+`IROVER` replaces only the choice of the winner, as `LMROVER` does.
 
 1. A slot with one candidate keeps it.
 2. In a slot with 2 or more candidates, the classifier scores each candidate. The candidate with the highest probability wins. Equal probabilities go to the vote rank.

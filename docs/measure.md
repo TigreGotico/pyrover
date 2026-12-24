@@ -118,4 +118,4 @@ print(round(difference.delta, 4), round(difference.low, 4), round(difference.hig
 | [Shared errors](shared-errors.md) | When a vote loses to the best single source |
 
 ---
-[← Tune](tune.md) · [Home](index.md) · [Command line →](cli.md)
+[← Tune](tune.md) · [Home](index.md) · [Add a part →](extend.md)
