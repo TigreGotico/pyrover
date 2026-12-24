@@ -145,7 +145,7 @@ The rule stores every cell that an alignment of the lowest cost can use. For goo
 | 4 good sources of 1,500 words, 1 of 750 other words | 1.2 s, 21 MB | 2.8 s, 41 MB |
 | 2,000 words and 1,000 words, none in common | 0.3 s, 19 MB | 3.5 s, 87 MB |
 
-The sources are simulated, so the table does not show the effect on real recognisers. The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
+The sources are simulated, so the word error rates above do not show the effect on real recognisers. The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
 
 ## Ties
 
