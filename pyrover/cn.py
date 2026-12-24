@@ -10,7 +10,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot
 from pyrover.rover import ROVER
-from pyrover.tokens import Hypothesis, Token, _is_number, _source_list
+from pyrover.tokens import Hypothesis, Token, _check_weight_list, _is_number, _names_the_class, _source_list
 from pyrover.voting import Candidate, Voter, _add, build_candidates, total_weight
 
 __all__ = [
@@ -199,6 +199,7 @@ class ConfusionNetworkCombination(ROVER):
 
     voter_class = PosteriorVoter
 
+    @_names_the_class
     def __init__(
         self,
         *,
@@ -224,8 +225,8 @@ class ConfusionNetworkCombination(ROVER):
     def _sources(self, hyps, weights: Sequence[float] | None) -> list[Hypothesis]:
         weights = weights if weights is not None else self.weights
         hyps = _source_list(hyps)
-        if weights is not None and len(weights) != len(hyps):
-            raise ValueError(f"{len(weights)} weights for {len(hyps)} sources")
+        if weights is not None:
+            _check_weight_list(weights, len(hyps))
         sources = []
         for i, h in enumerate(hyps):
             if not isinstance(h, ConfusionNetwork):

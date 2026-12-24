@@ -12,7 +12,7 @@ from pyrover.edits import advance, edit_rows, value_bits
 from pyrover.network import Network
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
-from pyrover.tokens import Hypothesis, Token, _refuse_unordered, _source_list
+from pyrover.tokens import Hypothesis, Token, _check_weight_list, _refuse_unordered, _source_list
 
 __all__ = ["ConsensusMT", "MultiSkeletonMT", "Shift", "TER", "ter"]
 
@@ -308,8 +308,8 @@ class _SkeletonROVER(ROVER):
         if any(not entries for entries in lists):
             raise ValueError("an N-best list needs at least one hypothesis")
         system = self.weights if weights is None else weights
-        if system is not None and len(system) != len(lists):
-            raise ValueError(f"{len(system)} weights for {len(lists)} systems")
+        if system is not None:
+            _check_weight_list(system, len(lists), "systems")
         flat = [h for entries in lists for h in entries]
         entry_weights = [
             (1.0 if system is None else system[i]) / (1 + rank)

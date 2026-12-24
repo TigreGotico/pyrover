@@ -155,7 +155,8 @@ def _build(name: str, params: dict, given: str):
                 has = f"it has: {', '.join(settable)}" if settable else "it has no parameter that --param or --grid can set"
                 raise CliError(f"class {name} has no parameter {', '.join(wrong)}{hint}; {has}") from None
             raise CliError(f"class {name} does not take the parameters {', '.join(params)} ({e})") from None
-        if not (objects and isinstance(e, AttributeError)):
+        # an object parameter given as a text gets the message below, not the one of the class
+        if not (objects and (isinstance(e, AttributeError) or str(e).startswith(tuple(f"{p} takes " for p in objects)))):
             raise CliError(f"class {name} refused {given}: {e}") from None
     if objects:
         raise CliError(f"{', '.join(objects)} of class {name} needs a Python object, which --param and --grid cannot give: use the class from Python")

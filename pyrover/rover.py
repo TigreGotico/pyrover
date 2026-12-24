@@ -8,7 +8,7 @@ from pyrover.costs import Cost, TimeCost, UntimedSource
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result, _refuse_result
-from pyrover.tokens import Hypothesis, Token, _check_total, _is_number, _source_list, _timed
+from pyrover.tokens import Hypothesis, Token, _check_total, _check_weight_list, _is_number, _names_the_class, _source_list, _timed
 from pyrover.voting import (
     AcousticVoter,
     Candidate,
@@ -54,6 +54,7 @@ class ROVER:
 
     choice_flag = "class_choice"  # the flag of a decision whose winner `_choose` took from another place than the first
 
+    @_names_the_class
     def __init__(
         self,
         *,
@@ -69,10 +70,14 @@ class ROVER:
         gaps: MemberGaps | None = None,
         segment_bounds: bool = False,
     ):
-        self.voter = voter or FrequencyVoter()
+        if voter is not None and not isinstance(voter, Voter):
+            raise TypeError(f"voter takes a Voter object, for example FrequencyVoter(), not {voter!r}")
+        self.voter = FrequencyVoter() if voter is None else voter
         if aligner is not None and (order != "given" or cost is not None):
             raise ValueError("give order and cost to the aligner, or give no aligner")
-        self.aligner = aligner or ProgressiveAligner(cost=cost, order=order)
+        if aligner is not None and (isinstance(aligner, type) or not hasattr(aligner, "build")):
+            raise TypeError(f"aligner takes an object with a build method, for example ProgressiveAligner(), not {aligner!r}")
+        self.aligner = ProgressiveAligner(cost=cost, order=order) if aligner is None else aligner
         if not isinstance(policies, Iterable):
             raise TypeError(f"policies takes a list of objects, for example [Abstain()], not {policies!r}")
         self.policies = tuple(policies)
@@ -83,6 +88,8 @@ class ROVER:
         self.tokenizer = tokenizer
         self.detokenizer = detokenizer
         self.normalizer = normalizer
+        if gaps is not None and not isinstance(gaps, MemberGaps):
+            raise TypeError(f"gaps takes a MemberGaps object, for example MemberGaps(), not {gaps!r}")
         self.gaps = gaps
         self.segment_bounds = segment_bounds
 
@@ -94,8 +101,8 @@ class ROVER:
         hyps = _source_list(hyps)
         for h in hyps:
             _refuse_result(h)
-        if weights is not None and len(weights) != len(hyps):
-            raise ValueError(f"{len(weights)} weights for {len(hyps)} sources")
+        if weights is not None:
+            _check_weight_list(weights, len(hyps))
         sources = [
             Hypothesis.of(h, weight=None if weights is None else weights[i], tokenizer=self.tokenizer)
             for i, h in enumerate(hyps)
@@ -272,6 +279,8 @@ def _span(tokens):
 
 def _with_mark(token, normalized):
     """The normalized token. It keeps `own_times=False` of `token`, also with other times."""
+    if not isinstance(normalized, Token):
+        raise TypeError(f"normalizer takes a Token and returns a Token, not {normalized!r}")
     if token.own_times:
         return normalized
     return dataclasses.replace(normalized, own_times=False)

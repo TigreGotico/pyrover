@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from pyrover.metrics import _prepare, edit_counts
-from pyrover.tokens import Hypothesis, _source_list
+from pyrover.tokens import Hypothesis, _refuse_unordered, _source_list
 
 __all__ = ["Final", "Fold", "Item", "Selection", "select"]
 
@@ -78,6 +78,11 @@ def _combined_values(engine, sources, words: bool) -> list:
 def _check(items: Sequence[Item], ks, grid, subsets) -> tuple[int, tuple[int, ...]]:
     if not items:
         raise ValueError("no items")
+    for i, item in enumerate(items):  # the sources are read more than once, by index
+        _refuse_unordered(item.sources, f"items[{i}].sources")
+        if not hasattr(type(item.sources), "__getitem__"):
+            kind = type(item.sources).__name__
+            raise TypeError(f"items[{i}].sources takes a list with one entry for each source, not a {kind}")
     n = len(_source_list(items[0].sources))
     if any(len(_source_list(it.sources)) != n for it in items):
         raise ValueError("the items have different numbers of sources")
