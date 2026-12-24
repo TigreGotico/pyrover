@@ -6,11 +6,10 @@ from pyrover.nbest import NBestList, NBestROVER
 from pyrover.network import Network, Slot
 from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _source_list
-from pyrover.voting import _add, total_weight
+from pyrover.voting import TIE, _add, total_weight
 
 __all__ = ["MBRAligner", "MBRDecoding"]
 
-TIE = 1e-12  # a share of the total weight: a smaller gain is the rounding of a sum
 PAIR, SKIP, NULL = range(3)  # the three lines of the minimum in Fig. 4 and 5
 
 
@@ -37,7 +36,7 @@ class MBRAligner:
             network._reweigh()
             winners = [max(slot.weights, key=slot.weights.get) for slot in network.slots]
             gain = _add(slot.weights[w] - slot.weights.get(s, 0.0) for slot, w, s in zip(network.slots, winners, symbols))
-            if gain <= TIE * total_weight(network):
+            if gain <= TIE * total_weight(network):  # a smaller gain is the rounding of a sum
                 break
             words = [w for w in winners if w is not None]
         network.slots = _with_skipped(network.slots, places)

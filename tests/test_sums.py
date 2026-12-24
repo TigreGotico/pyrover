@@ -5,8 +5,11 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 import pyrover
-from pyrover import DOVERLap, GlobalMappingDOVER, Hypothesis, MinRiskROVER, Token
+from pyrover import DOVER, DOVERLap, GlobalMappingDOVER, Hypothesis, MinRiskROVER, Token
+from pyrover.intervals import _greedy_matching, _ranked, _resolve
 from pyrover.voting import _add
 
 
@@ -181,3 +184,63 @@ def test_no_new_sum_of_floats():
     found = {path.name: sum_calls(path) for path in sorted(Path(pyrover.__file__).parent.glob("*.py"))}
     found = {name: dict(calls) for name, calls in found.items() if calls}
     assert found == {name: {code: n for code, (n, _) in calls.items()} for name, calls in ALLOWED.items()}
+
+
+def intervals_of(*sources):
+    """Sources in units of 0.1."""
+    return [[(start * 0.1, end * 0.1, label) for start, end, label in x] for x in sources]
+
+
+def test_doverlap_keeps_the_caller_order_when_rounding_hides_a_tie():
+    # Speaking times a 8, b 3, c 3. M of a with b and of a with c are both 3/11, M of b with c is 1/6.
+    # So b and c have the total 3/11 + 1/6 and a has 6/11: the order is b, c, a.
+    hyps = intervals_of([(0, 8, "s1")], [(0, 3, "s0")], [(2, 5, "s0")])
+    assert DOVERLap().combine(hyps).order == (1, 2, 0)
+    assert DOVERLap(rank="centroid").combine(hyps).order == (0, 1, 2)
+
+
+def test_dover_keeps_the_caller_order_when_rounding_hides_a_tie():
+    # One label each: a 1 to 6, b 2 to 7, c 1 to 9. The error time of a and b is 2, of a and c 3, of b and c 3.
+    # The mean rate of a as hypothesis is (2/5 + 3/8) / 2, of b the same, of c (3/5 + 3/5) / 2: the order is a, b, c.
+    hyps = intervals_of([(1, 6, "s0")], [(2, 7, "s0")], [(1, 9, "s0")])
+    assert DOVER().combine(hyps).order == (0, 1, 2)
+
+
+def test_a_common_duration_that_differs_by_rounding_is_a_tie():
+    assert 0.3 - 0.2 < 0.1
+    assert _resolve([("l", "r0", 0.3 - 0.2, 0), ("l", "r1", 0.1, 1)]) == {"l": "r0"}  # the earlier source
+
+
+def test_tuple_costs_that_differ_by_rounding_keep_the_order_of_the_tuples():
+    costs = [(-(0.3 - 0.2), (0, 0)), (-0.1, (0, 1))]
+    assert _greedy_matching(costs, (1, 2)) == [(0, 0), (0, 1)]
+
+
+def test_a_chain_of_near_neighbours_is_one_tie():
+    low, middle, high = 1.0, 1.0 + 0.8e-12, 1.0 + 1.6e-12  # high is 1.6e-12 above low
+    assert _ranked([high, middle, low]) == [0, 1, 2]
+    assert _ranked([low, middle, high], reverse=True) == [0, 1, 2]
+    assert _ranked([high, low]) == [1, 0]
+
+
+@pytest.mark.parametrize("offset", [36000, 864000])
+def test_the_tie_rule_holds_for_times_far_from_0(offset):
+    # The cases of the tie tests above, one hour and one day later: the rounding of a time difference grows with the times.
+    def later(*sources):
+        return intervals_of(*[[(offset + start, offset + end, label) for start, end, label in x] for x in sources])
+
+    assert DOVERLap().combine(later([(0, 8, "s1")], [(0, 3, "s0")], [(2, 5, "s0")])).order == (1, 2, 0)
+    assert DOVER().combine(later([(1, 6, "s0")], [(2, 7, "s0")], [(1, 9, "s0")])).order == (0, 1, 2)
+    # The error time of a and b is 3, of a and c 3, of b and c 2: the mean rate of a is 3/7, of b and of c 29/56.
+    assert DOVER().combine(later([(1, 5, "s1")], [(0, 7, "s1")], [(1, 8, "s0")])).order == (0, 1, 2)
+
+
+def test_a_short_turn_does_not_tie_the_costs_of_other_tuples():
+    # Seconds since 1970 and two labels of 5 ms. M(A, P) = 4 / 14 is less than M(A, Q) = 5.5 / 15.5.
+    def later(*turns):
+        return [(1.7e9 + start, 1.7e9 + end, label) for start, end, label in turns]
+
+    a = later((0, 10, "A"), (30, 30.005, "x"))
+    b = later((0, 4, "P"), (4.5, 10, "Q"), (30, 30.005, "y"))
+    first, second = GlobalMappingDOVER(order="given").combine([a, b]).mapping
+    assert second["Q"] == first["A"]

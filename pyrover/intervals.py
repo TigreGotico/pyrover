@@ -5,12 +5,14 @@ from __future__ import annotations
 import dataclasses
 import itertools
 import math
-from collections.abc import Hashable, Iterable, Sequence
+from collections.abc import Callable, Hashable, Iterable, Sequence
 from dataclasses import dataclass
+from functools import partial
+from operator import itemgetter
 from typing import Any, NamedTuple
 
 from pyrover.tokens import _is_number, _plain, _source_list
-from pyrover.voting import _add
+from pyrover.voting import TIE, _add
 
 __all__ = [
     "DOVER",
@@ -438,11 +440,54 @@ class IntervalVote:
         return IntervalResult(tuple(intervals), tuple(votes), (), tuple(range(len(sources))), tuple(weights))
 
 
-def _resolve(pairs: Sequence[tuple[Hashable, Hashable, float, int]]) -> dict:
+def _largest_time(sources: Iterable[Labelling]) -> float:
+    return max((abs(t) for source in sources for i in source.intervals for t in (i.start, i.end)), default=0)
+
+
+def _sort_ties(items: list, values: list[float], scale: float = 0, own: Callable | None = None) -> None:
+    """Put each tie of `items`, which are in the rank order of their `values`, in their own order.
+
+    Two values a and b are tied when |a - b| <= TIE * max(|a|, |b|, s). The scale s is the size of the times that
+    the values come from, in the unit of the values. It is `scale`, or with `own` the larger of `own(item)` of the
+    two items, which is at most `scale`. A value that is tied with the value before it is in its tie, so a chain of
+    such neighbours is one tie, also when its two ends are further apart."""
+    near_to = partial(math.isclose, rel_tol=TIE, abs_tol=TIE * scale)
+
+    def tied(k: int) -> bool:  # the values at k and k + 1
+        a, b = values[k], values[k + 1]
+        if a == b:
+            return True
+        if not near_to(a, b):
+            return False
+        return own is None or math.isclose(a, b, rel_tol=TIE, abs_tol=TIE * max(own(items[k]), own(items[k + 1])))
+
+    done = 0  # the first position after the last tie that was sorted
+    # equal values are in their own order already: only a tie of unequal values needs work
+    for k in [k for k, near in enumerate(map(near_to, values, values[1:])) if near and values[k] != values[k + 1]]:
+        if k < done or not tied(k):
+            continue
+        start, end = k, k + 2
+        while start > done and tied(start - 1):  # never back into a sorted tie, whose items have moved
+            start -= 1
+        while end < len(values) and tied(end - 1):
+            end += 1
+        items[start:end] = sorted(items[start:end])
+        done = end
+
+
+def _ranked(values: Sequence[float], scale: float = 0, reverse: bool = False) -> list[int]:
+    """The indexes of `values` in rank order, ties (`_sort_ties`) in the order of the indexes."""
+    order = sorted(range(len(values)), key=values.__getitem__, reverse=reverse)
+    _sort_ties(order, [values[i] for i in order], scale)
+    return order
+
+
+def _resolve(pairs: Sequence[tuple[Hashable, Hashable, float, int]], scale: float = 0) -> dict:
     """Keep the pair (l, r, d, k) of the longest d (ties: the earlier source k); drop the pairs with the same l or r."""
     kept: dict = {}
     taken: set = set()
-    for label, target, _, _ in sorted(pairs, key=lambda p: (-p[2], p[3])):
+    pairs = sorted(pairs, key=lambda p: p[3])
+    for label, target, _, _ in (pairs[i] for i in _ranked([p[2] for p in pairs], scale, reverse=True)):
         if label not in kept and target not in taken:
             kept[label] = target
             taken.add(target)
@@ -465,6 +510,7 @@ def _relabel(source: Labelling, names: dict) -> Labelling:
 def _incremental_mapping(sources: Sequence[Labelling], order: Sequence[int]) -> list[dict]:
     """Section 2.2 of Stolcke and Yoshioka: map each source, in order, to the earlier ones; a label without a partner keeps its own."""
     names = _names(sources)
+    largest = _largest_time(sources)
     mapping: list[dict] = [{} for _ in sources]
     earlier: list[Labelling] = []
     for s in order:
@@ -473,7 +519,7 @@ def _incremental_mapping(sources: Sequence[Labelling], order: Sequence[int]) -> 
             for q, mapped in enumerate(earlier)
             for label, target, d in _best_map(sources[s].intervals, mapped.intervals).pairs
         ]
-        chosen = _resolve(pairs)
+        chosen = _resolve(pairs, largest)
         mapping[s] = {label: chosen.get(label, f"{s}:{label}") for label in names[s]}
         earlier.append(_relabel(sources[s], mapping[s]))
     return mapping
@@ -522,12 +568,15 @@ class DOVER:
         n = len(sources)
         if self.order == "given":
             return list(range(n))
-        mean = []
+        largest = _largest_time(sources)
+        mean, scale = [], 0.0
         for i in range(n):
-            rates = [interval_error(sources[j], sources[i]).rate for j in range(n) if j != i]
-            rates = [r for r in rates if r is not None]
-            mean.append(math.fsum(rates) / len(rates) if rates else 0.0)
-        return sorted(range(n), key=mean.__getitem__)
+            errors = [interval_error(sources[j], sources[i]) for j in range(n) if j != i]
+            errors = [e for e in errors if e.rate is not None]
+            mean.append(math.fsum(e.rate for e in errors) / len(errors) if errors else 0.0)
+            if errors:
+                scale = max(scale, math.fsum(largest / e.reference_time for e in errors) / len(errors))
+        return _ranked(mean, scale)
 
     def _mapping(self, sources: Sequence[Labelling], order: Sequence[int]) -> list[dict]:
         return _incremental_mapping(sources, order)
@@ -582,23 +631,27 @@ def _common_time(a: Sequence[tuple[float, float]], b: Sequence[tuple[float, floa
     return total
 
 
-def _relative_overlaps(a: Labelling, b: Labelling, rule: str) -> list[list[float]]:
+def _relative_overlaps(a: Labelling, b: Labelling, rule: str) -> tuple[list[list[float]], list[list[float]]]:
     """M_ij for each label i of `a` (rows) and j of `b` (columns), labels in order of first appearance.
 
     `rule="sum"`: common time over the sum of the speaking times of i and j (Raj et al. 2021, text of Figure 3).
     `rule="iou"`: common time over the time with i or j (`compute_spk_overlap` of the reference code).
+    Also gives, in the same shape, 1 over the divisor of each M_ij above 0, else 0: the part of a time in M_ij.
     """
     spans_b = _label_spans(b.intervals).values()
     time_b = [_add(e - s for s, e in ys) for ys in spans_b]
-    rows = []
+    rows, parts = [], []
     for xs in _label_spans(a.intervals).values():
         time_a = _add(e - s for s, e in xs)
-        row = []
+        row, part = [], []
         for ys, tb in zip(spans_b, time_b):
             common = _common_time(xs, ys)
-            row.append(common / (time_a + tb - (common if rule == "iou" else 0.0)))
+            divisor = time_a + tb - (common if rule == "iou" else 0.0)
+            row.append(common / divisor)
+            part.append(1 / divisor if common else 0)
         rows.append(row)
-    return rows
+        parts.append(part)
+    return rows, parts
 
 
 def _tuple_costs(pairs: dict[tuple[int, int], list[list[float]]], sizes: Sequence[int]) -> list[tuple[float, tuple[int, ...]]]:
@@ -622,14 +675,18 @@ def _contradicts(matching: Sequence[tuple[int, ...]], t: tuple[int, ...]) -> boo
     return any(t[i] == m[i] for m in matching for i in range(len(t)))
 
 
-def _greedy_matching(costs: Sequence[tuple[float, tuple[int, ...]]], sizes: Sequence[int]) -> list[tuple[int, ...]]:
+def _greedy_matching(
+    costs: Sequence[tuple[float, tuple[int, ...]]], sizes: Sequence[int], scale: float = 0, own: Callable | None = None
+) -> list[tuple[int, ...]]:
     """Algorithm 1: rounds of a greedy maximal matching on the tuples sorted by cost, until every label is in a tuple.
 
     A round looks at the tuples that hold at least one label that is not yet in the matching. It adds a tuple when
     no tuple of this round has the same label in the same source. Labels of earlier rounds may come again.
-    Equal costs keep the order of `costs`.
+    Tied costs (`_sort_ties`) take the lexicographic order of their tuples.
     """
-    tuples = [t for _, t in sorted(costs, key=lambda c: c[0])]
+    ranked = sorted(costs, key=itemgetter(0))
+    tuples = [t for _, t in ranked]
+    _sort_ties(tuples, [c for c, _ in ranked], scale, own)
     remaining = [set(range(n)) for n in sizes]
     matching: list[tuple[int, ...]] = []
     while any(remaining):
@@ -719,11 +776,11 @@ def _check_max_tuples(max_tuples) -> None:
         raise ValueError(f"max_tuples must be an integer of 1 or more, got {max_tuples!r}")
 
 
-def _global_mapping(sources: Sequence[Labelling], overlap: str, max_tuples: int) -> tuple[list[dict], list[str], list[float]]:
+def _global_mapping(sources: Sequence[Labelling], overlap: str, max_tuples: int) -> tuple[list[dict], list[str], list[float], float]:
     """Section 2.3 of Raj et al.: Algorithm 1 over the sources that have a label.
 
-    Returns the mapping of each source, the common labels in the order of their tuples, and the total relative
-    overlap of each source with the others."""
+    Returns the mapping of each source, the common labels in the order of their tuples, the total relative overlap
+    of each source with the others and the time scale of these totals (`_sort_ties`)."""
     names = _names(sources)
     live = [s for s, labels in enumerate(names) if labels]
     sizes = tuple(len(names[s]) for s in live)
@@ -733,19 +790,27 @@ def _global_mapping(sources: Sequence[Labelling], overlap: str, max_tuples: int)
             f"the cost tensor has {tuples} tuples, more than max_tuples={max_tuples}; "
             "its size is the product of the label counts and grows exponentially with the number of sources"
         )
-    pairs = {
-        (p, q): _relative_overlaps(sources[live[p]], sources[live[q]], overlap)
-        for p in range(len(live))
-        for q in range(p + 1, len(live))
-    }
+    largest = _largest_time(sources)
+    pairs, parts = {}, {}
+    for p in range(len(live)):
+        for q in range(p + 1, len(live)):
+            pairs[p, q], parts[p, q] = _relative_overlaps(sources[live[p]], sources[live[q]], overlap)
     entries: list[list[float]] = [[] for _ in sources]
+    of_time: list[list[float]] = [[] for _ in sources]
     for (p, q), matrix in pairs.items():
-        for row in matrix:
-            entries[live[p]] += row
-            entries[live[q]] += row
+        for row, part in zip(matrix, parts[p, q]):
+            for k in (live[p], live[q]):
+                entries[k] += row
+                of_time[k] += part
     totals = [math.fsum(e) for e in entries]  # no order of the sources or labels changes a total
+    scale = largest * max((math.fsum(x) for x in of_time), default=0)
+    most = largest * math.fsum(max(map(max, part)) for part in parts.values())  # no tuple has a larger scale
+
+    def scale_of(t: tuple[int, ...]) -> float:
+        return largest * math.fsum(part[t[p]][t[q]] for (p, q), part in parts.items())
+
     group: list[dict[Hashable, int]] = [{} for _ in sources]
-    for k, t in enumerate(_greedy_matching(_tuple_costs(pairs, sizes), sizes)):
+    for k, t in enumerate(_greedy_matching(_tuple_costs(pairs, sizes), sizes, most, scale_of)):
         for p, label in enumerate(t):
             group[live[p]].setdefault(names[live[p]][label], k)
     common: dict[int, str] = {}
@@ -753,7 +818,7 @@ def _global_mapping(sources: Sequence[Labelling], overlap: str, max_tuples: int)
         for label in labels:
             common.setdefault(group[s][label], f"{s}:{label}")
     mapping = [{label: common[group[s][label]] for label in labels} for s, labels in enumerate(names)]
-    return mapping, [common[k] for k in sorted(common)], totals
+    return mapping, [common[k] for k in sorted(common)], totals, scale
 
 
 class GlobalMappingDOVER(DOVER):
@@ -810,8 +875,8 @@ class DOVERLap:
         if not sources:
             return IntervalResult((), (), (), (), ())
         base = _source_weights(sources, self.weights)
-        mapping, common, totals = _global_mapping(sources, self.overlap, self.max_tuples)
-        order = sorted(range(len(sources)), key=totals.__getitem__ if self.rank == "paper" else lambda s: -totals[s])
+        mapping, common, totals, scale = _global_mapping(sources, self.overlap, self.max_tuples)
+        order = _ranked(totals, scale, reverse=self.rank != "paper")
         rank_weights = [0.0] * len(sources)
         for rank, s in enumerate(order, 1):
             rank_weights[s] = rank**-RANK_EXPONENT

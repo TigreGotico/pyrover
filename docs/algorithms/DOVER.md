@@ -23,7 +23,7 @@ The mapping of source i to an earlier source k is an injective map of labels tha
 ## Where the source is not exact
 
 1. **Speech rule.** The text says a region has a label only if the summed weight of all sources that have a label there is at least half of the total weight. Figure 1 tests only the tally of the winner. The example of section 2.3 keeps a region where three labels have one vote each, and only the text rule allows it. Default `speech="total"` (text). `speech="winner"` gives Figure 1.
-2. **Conflicts.** Figure 1 removes a pair (l -> r, d) when another label l' maps to the same r with d' >= d. So two pairs with equal d remove each other. It also keeps both pairs when one label l maps to two different labels r in two earlier sources, so the map has two values for l. The text resolves every conflict "in favor of the label pairing sharing the longest common duration". pyrover does this: it collects all pairs (l -> r, d) from the maps to all earlier sources. It keeps the pair with the largest d (ties: the earlier source), and drops every other pair with the same l or the same r. A label with no pair left keeps its own label. For the example of Figure 2 both readings give the same result. The tests show the two cases where they differ.
+2. **Conflicts.** Figure 1 removes a pair (l -> r, d) when another label l' maps to the same r with d' >= d. So two pairs with equal d remove each other. It also keeps both pairs when one label l maps to two different labels r in two earlier sources, so the map has two values for l. The text resolves every conflict "in favor of the label pairing sharing the longest common duration". pyrover does this: it collects all pairs (l -> r, d) from the maps to all earlier sources. It keeps the pair with the largest d (ties: the earlier source, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on d), and drops every other pair with the same l or the same r. A label with no pair left keeps its own label. For the example of Figure 2 both readings give the same result. The tests show the two cases where they differ.
 3. **Same pair twice.** When two earlier sources give the same pair, pyrover compares the larger d. It does not add them. The paper does not say.
 4. **Rate of the order.** The paper ranks by "average DER". pyrover uses `pyrover.intervals.interval_error(...).rate` with no collar. The rate follows the NIST rule (see below).
 5. **Direction of the rate.** The paper does not say which source is the reference. pyrover takes the other source as the reference and the ranked source as the hypothesis, and averages over all other sources. A source with no labelled time cannot be a reference, so pyrover skips it.
@@ -33,7 +33,7 @@ The mapping of source i to an earlier source k is an injective map of labels tha
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `weights` | `None` | One weight for each source, in caller order. It multiplies `Labelling.weight` and the rank weight. |
-| `order` | `"der"` | `"der"`: rank by the mean `interval_error` rate against all other sources. A tie keeps the caller order. `"given"`: the caller order. |
+| `order` | `"der"` | `"der"`: rank by the mean `interval_error` rate against all other sources. A tie keeps the caller order, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on the rates. `"given"`: the caller order. |
 | `rank_weights` | `True` | The source of rank i gets `1 / i ** 0.1`. |
 | `speech` | `"total"` | `"total"` or `"winner"`. |
 
@@ -173,6 +173,7 @@ In the rows "other label names", each source has its own label names, which is t
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. [DOVERLap](DOVERLap.md) takes such sources and can give several labels in one region. It had the lower error in the [run on AMI](#run-on-ami).
 - The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). [MultiAnchorDOVER](MultiAnchorDOVER.md) uses each source once as the first one, and [GlobalMappingDOVER](GlobalMappingDOVER.md) has a mapping that does not follow the order. The paper says that a "non-greedy, global optimization of the label mapping for all N inputs would be exponential in the number of inputs N" (section 2.4). `GlobalMappingDOVER` looks at all sources at once, but it is greedy, so it is not that optimization.
 - A tie goes to the first source in the order.
+- The label assignment does not have the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied). When two assignments have the same summed duration, float rounding selects one, so a change of the time origin can change the output.
 
 ## Source
 

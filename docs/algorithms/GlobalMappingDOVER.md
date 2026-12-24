@@ -17,7 +17,7 @@ The paper is Raj et al. (2021), key `raj2021`. The saved copy has no printed pag
 ### Where the paper is not exact
 
 - pyrover refuses a source with overlap. This is a choice of pyrover, not a rule of the paper. Table 1 is for the outputs of systems that can give several speakers at one time, and the output of DOVER has one speaker at most in each region. The paper says that "DOVER is not designed to handle overlapping speaker assignments" and that its missed speech "is equal to the overlap durations" (p. 5). Eq. 2 (p. 3) gives each source one label in a region, and the paper has no rule for the vote of a source with two. `DOVER` in pyrover refuses such a source too, with `ValueError`.
-- Two tuples can have the same cost, and the paper has no rule for this case. The first one in the order of the labels wins. The labels are in caller order of the sources, then in order of first appearance.
+- Two tuples can have the same cost, and the paper has no rule for this case. The first one in the order of the labels wins, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on the costs. The labels are in caller order of the sources, then in order of first appearance.
 - A label can be in a tuple of a later round again. It keeps its first partner, as in [DOVERLap](DOVERLap.md#labels-that-are-left-after-the-first-round).
 - Eq. 2 has no rule for a region where most sources have no label. pyrover keeps the rule of `DOVER`, the parameter `speech`.
 
@@ -96,6 +96,7 @@ In the rows "other label names", each source has its own label names, which is t
 
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The cost tensor has one entry for each tuple of labels, one from each source. Its size is the product of the label counts, and `max_tuples` limits it.
+- Very large times, such as seconds since 1970, together with very short turns give a worse result. The [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) then ties costs and error rates that differ. Subtract an origin from such times.
 - The matching is greedy. It does not find the best mapping, which is NP-hard for K > 2 (p. 3).
 - The numbers of Table 1 are for recordings with overlapping speech, and the class refuses sources with overlap. The [measurement](#measurement) keeps one label in each overlap, so it does not repeat them.
 

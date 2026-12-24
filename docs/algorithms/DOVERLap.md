@@ -40,7 +40,7 @@ The paper and the code agree on the rank. The source with the least total overla
 Three more facts about the code, not copied by pyrover:
 
 - A source with exactly one label has weight 0 in the code. The filter `x.shape[i] != 1` on `greedy_label_mapping.py` line 32 leaves out its pairs. pyrover sums the pairs of every source.
-- The code sorts the tensor with `np.argsort`. Its default sort is not stable, so tuples with equal cost can come in any order. pyrover keeps equal costs in the lexicographic order of the label indexes.
+- The code sorts the tensor with `np.argsort`. Its default sort is not stable, so tuples with equal cost can come in any order. pyrover keeps tied costs in the lexicographic order of the label indexes.
 - The code names the labels of a source in sorted order. pyrover names them in order of first appearance, so that a renaming of the labels does not change the result.
 
 ### Labels that are left after the first round
@@ -57,6 +57,19 @@ The group of a tuple is its position in the list of tuples. A common label is th
 
 In a region with n places, the labels with a tally above the tally of the last place take the whole region. Let m labels have the tally of the last place, and let r of the n places be free for them (1 <= r <= m). When m = r, all m labels take the whole region. Otherwise the region is cut into m equal sub-regions. The paper does not say what to do for r > 1. pyrover gives sub-region j (j = 0 to m - 1) to the tied labels j, j + 1, ..., j + r - 1 (modulo m), counted in the order of the common labels. This is the rule of pyrover. Each tied label gets r/m of the region. For r = 1, sub-region j goes to tied label j.
 
+## Totals and costs that are tied
+
+Totals and tuple costs are sums of rounded ratios of time differences, so two that are equal in exact arithmetic can differ in the last digits. The rounding of a difference of two times grows with the size of the times. pyrover ranks the values with one rule. Two values a and b are tied when |a - b| <= 1e-12 * max(|a|, |b|, s). The scale s is the largest absolute time of the call, in the unit of the values:
+
+| Value | s |
+| :--- | :--- |
+| A common duration | T, the largest absolute time |
+| A mean error rate of `DOVER` | the mean, over the rates, of T / (reference time of the rate); the largest of these means |
+| A total | T times the sum of 1 / (divisor of M_ij) over the M_ij above 0 of a source; the largest of these sums |
+| A tuple cost | T times the sum of 1 / (divisor of M_ij) over the pairs of the tuple. Each tuple has its own s |
+
+Two tuple costs are compared with the larger of their two s. The values are taken in rank order. A value that is tied with the value before it is in its tie, so a chain of such neighbours is one tie, also when its two ends are further apart. Tied sources keep the order of the caller, and tied tuples keep the order of the label indexes.
+
 ## Parameters
 
 | Parameter | Default | Meaning |
@@ -67,7 +80,7 @@ In a region with n places, the labels with a tally above the tally of the last p
 | `rank` | `"paper"` | `"paper"` or `"centroid"`. |
 | `max_tuples` | `1_000_000` | The largest number of tuples of the cost tensor. A larger tensor raises `ValueError`. |
 
-The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
+The rank weights are 1 / rank^0.1, divided by their sum. They are multiplied by the weights of the caller and divided by the sum again. A total is the correctly rounded sum (`math.fsum`) of the M_ij of the source, so it does not depend on the order of the values or on the Python version. A tie in the total overlap keeps the order of the caller. See [Totals and costs that are tied](#totals-and-costs-that-are-tied). A source with no label has total overlap 0. With `rank="paper"` it has rank 1, so it has the largest weight and lowers the number of speakers. For example, `DOVERLap().combine([[], [(0, 1, "a")]])` gives no interval, and the reverse order of the two sources gives one interval, 0 to 1. Leave out a source with no label.
 
 A source of `combine` is a `Labelling` or a list of `(start, end, label)`. A list can have overlap. Two intervals of one label must not overlap. The labels of one source must have different strings. A source with no interval takes no part in the mapping.
 
@@ -152,7 +165,9 @@ With one label in each overlap, each output has a higher error rate: VB 25.74 % 
 - The cost tensor has one entry for each tuple of labels, one from each source. Its size is the product of the label counts, so it grows exponentially with the number of sources. `max_tuples` limits it. The paper gives O(K N^K log N) for the sort.
 - The mapping is greedy. It does not find the best mapping, which is NP-hard for K > 2 (p. 3).
 - There is no smoothing of the region matrix.
-- Equal tallies, equal costs and equal totals are equal floating-point numbers. A tie that is only equal in exact arithmetic can be missed.
+- Equal tallies are equal floating-point numbers. A tie that is only equal in exact arithmetic can be missed.
+- Two values that are not equal and differ by no more than the tolerance count as tied. The tolerance grows with T. Times far from 0, such as seconds since 1970, make it large. Very large times together with very short turns give a worse result: a short turn makes a large s, so values that differ are tied, and the label index order or the caller order replaces the rank order. Subtract an origin from such times.
+- The label assignment of `DOVER` and `MultiAnchorDOVER` does not have the tie rule. When two assignments have the same summed duration, float rounding selects one, so a change of the time origin can change the output.
 - A source with exactly one label counts like any other source. The code gives it weight 0.
 
 ## Source

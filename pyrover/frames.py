@@ -6,9 +6,9 @@ from collections.abc import Hashable, Sequence
 from typing import NamedTuple
 
 from pyrover.costs import UntimedSource, has_own_times
-from pyrover.selection import TIE, Select, Selection
+from pyrover.selection import Select, Selection
 from pyrover.tokens import Hypothesis, Token, _is_number
-from pyrover.voting import _add
+from pyrover.voting import TIE, _add
 
 __all__ = ["FrameROVER"]
 

@@ -558,7 +558,8 @@ print(rasa.source, rasa.family, sorted(rasa.needs))  # li2019 selection ['embed'
 ## 8. Fixed rules
 
 - No result depends on the iteration order of a `set`, or on `PYTHONHASHSEED`.
-- Floats are summed in merge order, added one by one. The result does not depend on the Python version: `sum` is compensated since Python 3.12.
+- Floats are summed in merge order, added one by one, or with `math.fsum` where no order of the values must change the sum. The result does not depend on the Python version: `sum` is compensated since Python 3.12.
+- A tolerance of 1e-12 covers float results that differ by their rounding only. In `pyrover.intervals`, a source total or mean rate, a common duration and a tuple cost are ranked with it: two values a and b are tied when |a - b| <= 1e-12 * max(|a|, |b|, s), where s is the largest absolute time of the call in the unit of the values ([DOVERLap](algorithms/DOVERLap.md#totals-and-costs-that-are-tied)). A value that is tied with the value before it in rank order is in its tie, so a chain of such neighbours is one tie. Tied values keep the order of the caller, or of the label indexes. Tallies of a region are compared with exact float equality.
 - Every module starts with `from __future__ import annotations`, except `__main__.py` and `version.py`.
 - Python 3.11 or later.
 - The package imports only the standard library.

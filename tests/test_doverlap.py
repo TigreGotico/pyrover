@@ -91,11 +91,11 @@ def test_relative_overlap_both_rules_by_hand():
     second = L((5, 15, "b"), (25, 40, "b"), (100, 110, "c"))
     # a and b: common time (5, 10) and (25, 30) = 10; speaking time 20 and 25.
     # d and b: common time 1; speaking time 1 and 25.
-    assert _relative_overlaps(first, second, "sum") == [
+    assert _relative_overlaps(first, second, "sum")[0] == [
         [pytest.approx(10 / 45), 0],
         [pytest.approx(1 / 26), 0],
     ]
-    assert _relative_overlaps(first, second, "iou") == [
+    assert _relative_overlaps(first, second, "iou")[0] == [
         [pytest.approx(10 / 35), 0],
         [pytest.approx(1 / 25), 0],
     ]
@@ -103,8 +103,8 @@ def test_relative_overlap_both_rules_by_hand():
 
 def test_relative_overlap_of_one_label_against_itself_is_one_half_or_one():
     one = L((0, 8, "a"))
-    assert _relative_overlaps(one, one, "sum") == [[pytest.approx(0.5)]]
-    assert _relative_overlaps(one, one, "iou") == [[pytest.approx(1.0)]]
+    assert _relative_overlaps(one, one, "sum")[0] == [[pytest.approx(0.5)]]
+    assert _relative_overlaps(one, one, "iou")[0] == [[pytest.approx(1.0)]]
 
 
 # --- the cost tensor of Figure 3 on 3 sources ------------------------------------------------------------------
@@ -135,7 +135,7 @@ def hand_pairs():
 
 def test_pair_matrices_of_the_three_sources_by_hand():
     for a, b, table in [(S0, S1, M01), (S0, S2, M02), (S1, S2, M12)]:
-        got = _relative_overlaps(a, b, "sum")
+        got = _relative_overlaps(a, b, "sum")[0]
         for (i, j), expected in table.items():
             assert got[i][j] == pytest.approx(float(expected), abs=1e-15)
 

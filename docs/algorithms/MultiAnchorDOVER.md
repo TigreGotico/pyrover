@@ -119,6 +119,7 @@ In the rows "other label names", each source has its own label names, which is t
 - The intervals of one source must not overlap, as in `DOVER`. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The result has no mapping from the labels of a source to the common labels. A label of a source can have another partner in each run.
 - The time is that of N + 1 runs of `DOVER` with `order="given"`.
+- The label assignment does not have the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied). When two assignments have the same summed duration, float rounding selects one, so a change of the time origin can change the output.
 
 ## Source
 

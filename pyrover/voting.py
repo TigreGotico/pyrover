@@ -89,6 +89,9 @@ class Voter:
         raise NotImplementedError
 
 
+TIE = 1e-12  # relative: two float results that differ by less differ by their rounding only
+
+
 def _add(values) -> float:
     """Add floats one by one: the same bits on every Python version (`sum` is compensated since 3.12)."""
     total = 0  # as sum(): no terms give the int 0
