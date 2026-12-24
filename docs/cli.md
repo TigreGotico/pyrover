@@ -22,7 +22,7 @@ Ctrl-C prints the line `pyrover: interrupted` and ends the command by the signal
 
 ## Formats
 
-`--format` tells how to read the files. The default is `text`. Every file of one run has the same format.
+`--format` tells how to read the files. The default is `text`. Every file of one run has the same format, except a reference with [`--reference-format`](#a-reference-in-text-lines).
 
 A run without `--format` refuses a file whose name ends in `.ctm`, `.rttm` or `.stm`, because its lines are not one item each. The error names the file and the option. `--format ctm` reads a CTM file. No format of the command reads an RTTM or STM file: read RTTM from Python with `read_rttm`. If each line of the file is one item, give `--format text`.
 
@@ -89,9 +89,9 @@ A `text` reference needs one line for each item. A different number is an error 
 
 A `ctm` file has no record for an empty output. An item that is empty in every file of the systems is thus not an item, and a `text` reference then has one line too many. Use `keyed` for such files.
 
-A `keyed` reference applies to `segments` and `ctm`. The key has the form of the rows of `score --per-item`: `name@start` for `segments` and `waveform:channel` for `ctm`. The start is read as a number, so `0.50` is the key `0.5`. The lines can be in any order, and a line with no characters is skipped. A segment name that holds white space cannot be written in this form. A repeated key is an error. An item of a system that the reference does not have is an error. An item of the reference that no system has is an empty output, so all its words are deletions.
+A `keyed` reference applies to `segments` and `ctm`. The key has the form of the rows of `score --per-item`: `name@start` for `segments` and `waveform:channel` for `ctm`. The start is read as a number, so `0.50` is the key `0.5`. The lines can be in any order. A blank line is skipped. A segment name or a CTM waveform name that holds white space cannot be written in this form. Give a `segments` (or `ctm`) reference for such files. A repeated key is an error. An item of a system that the reference does not have is an error. An item of the reference that no system has is an empty output, so all its words are deletions.
 
-The words of a reference in either form are those of the `text` format.
+The words of a reference in either form are those of the `text` format. So a no-break space separates two words in the reference, but not in a `segments` or `ctm` file. Replace it in both before you score.
 
 In this example the lines of `words.txt` are in the sorted order: `rec10:1`, then `rec2:1`.
 

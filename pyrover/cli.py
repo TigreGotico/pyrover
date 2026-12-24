@@ -214,6 +214,8 @@ def _read_keyed(path: str, fmt: str) -> dict:
             if not found:
                 raise ValueError
             key = (name, rest if fmt == "ctm" else float(rest))
+            if fmt == "segments" and not math.isfinite(key[1]):
+                raise ValueError
         except ValueError:
             raise CliError(f"{path}, line {number}: the line must start with the key of an item, {form}, got {fields[0]!r}") from None
         if key in items:
@@ -226,10 +228,13 @@ def _by_position(paths: list[str], files: list[dict], fmt: str) -> dict:
     """The lines of the text reference `files[0]`, each with the key of one item, in the sorted order of the keys."""
     keys = sorted({k for f in files[1:] for k in f})
     if len(files[0]) != len(keys):
-        advice = "; an empty output has no record in a ctm file, so use --reference-format keyed" if fmt == "ctm" else ""
+        more = len(files[0]) - len(keys)
+        hint = f"; the last line of {paths[0]} is blank: if it is not an item, remove it" if more == 1 and not files[0][len(files[0])].tokens else ""
+        if more > 0 and fmt == "ctm":
+            hint += "; it is possible that an item that is empty in every file has no record in a ctm file"
         raise CliError(
             f"the reference {paths[0]} has {len(files[0])} lines, and the files {', '.join(paths[1:])} have {len(keys)} items: "
-            f"a text reference needs one line for each item{advice}"
+            f"a text reference needs one line for each item{hint}; --reference-format keyed names each item"
         )
     if unsorted := [p for p, f in zip(paths[1:], files[1:]) if list(f) != sorted(f)]:
         _warn(
@@ -346,7 +351,7 @@ def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = Fal
         try:
             files.append(_read_keyed(p, fmt) if form == "keyed" else _read(p, form))
         except ValueError as e:
-            if not (reference and i == 0 and form != "text" and "fields" in str(e)):
+            if not (reference and i == 0 and form == fmt != "text" and "fields" in str(e)):
                 raise
             raise CliError(
                 f"{e}; without --reference-format the reference is read as {fmt} too: "

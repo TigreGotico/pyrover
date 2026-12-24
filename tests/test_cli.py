@@ -482,7 +482,26 @@ def test_text_reference_of_segments_in_time_order(tmp_path, capsys):
 def test_text_reference_with_another_number_of_lines(tmp_path, capsys, text, lines):
     write(tmp_path, out_ctm=CTM, ref_txt=text)
     err = error_line(*run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "text"))
-    assert f"ref.txt has {lines} lines" in err and "have 2 items" in err and "--reference-format keyed" in err
+    assert f"ref.txt has {lines} lines" in err and "have 2 items" in err
+    assert err.endswith("; --reference-format keyed names each item\n")
+    # fewer lines than items: an item with no record cannot be the cause
+    assert ("an item that is empty in every file has no record in a ctm file" in err) == (lines > 2)
+    assert "is blank" not in err
+
+
+def test_text_reference_with_a_blank_last_line(tmp_path, capsys):
+    write(tmp_path, out_ctm=CTM, ref_txt="stop\nturn on\n\n")
+    err = error_line(*run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "text"))
+    assert "ref.txt is blank: if it is not an item, remove it; " in err
+    assert err.endswith("; --reference-format keyed names each item\n")
+
+
+def test_bad_bytes_in_a_keyed_reference_under_a_path_with_fields(tmp_path, capsys):
+    (tmp_path / "fields").mkdir()
+    (tmp_path / "fields" / "r.txt").write_bytes(b"\xff\n")
+    write(tmp_path, out_ctm=CTM)
+    err = error_line(*run(capsys, "score", tmp_path / "fields" / "r.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "keyed"))
+    assert "not valid utf-8" in err and "without --reference-format" not in err
 
 
 def test_keyed_reference(tmp_path, capsys):
@@ -509,6 +528,8 @@ def test_keyed_reference_of_segments(tmp_path, capsys):
 @pytest.mark.parametrize("fmt, text, message", [
     ("ctm", "rec2 turn on\n", "line 1: the line must start with the key of an item, waveform:channel, got 'rec2'"),
     ("segments", "a@b turn on\n", "line 1: the line must start with the key of an item, name@start, got 'a@b'"),
+    ("segments", "x@nan turn on\n", "line 1: the line must start with the key of an item, name@start, got 'x@nan'"),
+    ("segments", "x@inf turn on\n", "line 1: the line must start with the key of an item, name@start, got 'x@inf'"),
     ("ctm", "rec2:1 turn\nrec2:1 on\n", "line 2: repeated key 'rec2:1'"),
     ("ctm", "rec2:1 turn on\n", "item rec10:1 is not in the reference"),
     ("text", "1 turn on\n", "--reference-format keyed needs --format segments or ctm"),
