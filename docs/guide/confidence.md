@@ -21,7 +21,7 @@ Two unsure votes for "night", and one sure vote for "light". Whom would you beli
 
 ## Give the confidences to pyrover
 
-Until now each word was a piece of text. A `Token` is a word that can carry more, such as its confidence:
+On the pages before this one, each word was a piece of text. A `Token` is a word that can carry more, such as its confidence:
 
 ```python
 from pyrover import ROVER, MaxConfidenceROVER, Token

@@ -9,7 +9,7 @@ see: ../index.md
 
 **In short.** A good source can get more votes than a weak one. You can set this yourself, or pyrover can find out who is good.
 
-Until now each source had one vote. That is fair, but is it clever? Here are three weak recognisers and one good one. They hear 200 commands:
+By default each source has one vote. That is fair, but is it clever? Here are three weak recognisers and one good one. They hear 200 commands:
 
 ```python
 from example import commands, mishear

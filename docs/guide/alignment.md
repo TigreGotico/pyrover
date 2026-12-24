@@ -17,7 +17,7 @@ The [first example](getting-started.md) worked, but it hides a problem. Compare 
 | Bob | turn | on | a | light | |
 | Cleo | turn | the | light | | |
 
-Cleo lost the word "on", so each word after it moved one place to the left. In position 3 the vote is now "the" against "a" against "light". That makes no sense.
+Cleo lost the word "on", so each word after it moved one place to the left. In position 3 the vote is "the" against "a" against "light". That makes no sense.
 
 ## Leave a gap
 
