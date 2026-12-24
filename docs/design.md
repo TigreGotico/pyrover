@@ -7,6 +7,19 @@ verify: .venv/bin/python -m pytest "tests/test_examples.py::test_docs_examples[d
 see: contract.md
 -->
 
+**In short.** This page says what you can rely on when you use pyrover, and what you cannot. Read it when you need the same result each time, or when a result surprises you. You do not need this page to use ROVER.
+
+The main facts:
+
+- The same input gives the same output with the same version of pyrover.
+- pyrover is alpha software, so another version can give another output.
+- `ROVER` with its default settings writes only words that a source wrote.
+- When two sources of equal weight disagree on a word, the first source wins.
+- Words are compared exactly: "Cat" and "cat" are two words.
+- The package needs only Python 3.11 or later and its standard library.
+
+## The promises
+
 This page lists the promises that you can rely on. The [contract](contract.md) has the full rules. The promises hold for one version. pyrover is alpha software, so a class, a parameter or an output can change between versions. Pin the version when a result must stay the same.
 
 ## The pipeline

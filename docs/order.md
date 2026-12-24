@@ -1,5 +1,28 @@
 # Source order
 
+**In short.** The order in which you give the sources can change the result, for example when the vote is a tie. Give your best source first, or ask pyrover for an order that does not depend on yours. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["cat", "hat"]), ROVER()(["hat", "cat"]))  # cat hat
+fixed = ROVER(order="canonical")
+print(fixed(["cat", "hat"]), fixed(["hat", "cat"]))  # cat cat
+```
+
+With one vote for each word, the first source wins. With `order="canonical"`, pyrover sorts the sources itself, so both calls give the same word.
+
+## Common tasks
+
+- I want to choose an order -> [Orders](#orders)
+- I want to know how a tie is decided -> [Ties](#ties)
+- I want to get the same output for every order -> [Example](#example)
+- I want to know how much time an order takes -> [Cost](#cost)
+
+## Why the order matters
+
 Progressive alignment depends on the merge order. A merge order that comes from the content of the sources alone is the same for every order in which the caller gives the sources, so the output is also the same. The one exception is two sources that are equal in weight, tokens and name: they are interchangeable, so the output is the same.
 
 ## Orders

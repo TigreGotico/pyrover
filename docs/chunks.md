@@ -1,5 +1,20 @@
 # Chunks
 
+**In short.** `chunks` cuts one long result into short pieces, for example to make short audio clips. It cuts only between two positions where all sources agree. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER
+
+result = ROVER().combine(["we meet at nine", "we meet at nine", "we meet at five"])
+print([chunk.text for chunk in result.chunks(2)])  # ['we meet', 'at nine']
+```
+
+Each piece has two words here. The sources disagree on the last word, so no cut falls next to it.
+
+## Chunks of a timed result
+
 `Result.chunks` cuts a result into shorter results. Each chunk is a full `Result`. A caller can cut audio clips or training segments from the chunks, one for each chunk.
 
 ```python
