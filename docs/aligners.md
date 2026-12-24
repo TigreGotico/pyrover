@@ -24,6 +24,7 @@ Each line is one source and each column is one position, called a [slot](concept
 - I want to know what the columns of the tables mean -> [Measures](#measures)
 - I want to see which aligner makes the fewest errors -> [Substitutions, deletions and insertions](#substitutions-deletions-and-insertions)
 - I want to see the case where no word is missing or added -> [Substitutions only](#substitutions-only)
+- I want to know what decides between two alignments of equal cost -> [Ties of the alignment](order.md#ties-of-the-alignment)
 - I want to know what the results do not show -> [Limits](#limits)
 
 ## The aligners

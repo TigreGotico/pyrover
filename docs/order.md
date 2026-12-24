@@ -17,7 +17,8 @@ With one vote for each word, the first source wins. With `order="canonical"`, py
 ## Common tasks
 
 - I want to choose an order -> [Orders](#orders)
-- I want to know how a tie is decided -> [Ties](#ties)
+- I want to know how a tie of the vote is decided -> [Ties](#ties)
+- I want equal words to share a slot when two alignments cost the same -> [Ties of the alignment](#ties-of-the-alignment)
 - I want to get the same output for every order -> [Example](#example)
 - I want to know how much time an order takes -> [Cost](#cost)
 
@@ -50,6 +51,101 @@ Use `ROVER(order=...)` or `CrowdKitROVER(..., order=...)`. `ROVER` raises `Value
 | 9 sources of 30 tokens (36 distances) | 0.02 ms | 3.2 ms | 3.5 ms |
 
 The sources are noisy copies of one reference (10 % disagreement) from the `bench/speed.py` generator. Times come from one run on the machine of `docs/performance.md` for the long case and the best of 50 runs for the short case. For long sources the distances cost more than the alignment, so use `"canonical"` there.
+
+## Ties of the alignment
+
+Before the vote, pyrover puts the sources side by side. Two ways to do this can have the same cost, and the choice between them can decide the output. With `ZeroOne`, a pair of two different words costs 1, and so does a skipped word on either side. So two pairs of different words cost the same as a deletion and an insertion. The default rule reads the alignment from the end, and takes the pair first, then the deletion, then the insertion. The SCTK `rover` also takes the pair at an equal cost (`src/sclite/net_dp.c`, line 256, key `sctk_net_dp` in [sources](sources.md)). A fixed merge order makes the output the same for every caller order, but it does not make the tie go the way that you want.
+
+### A tie that an equal word can decide
+
+The sources are "cold wet day", "cold day again" and "again day". The second source joins the first with cost 2 in two ways:
+
+| Alignment of "cold day again" | Cost | Equal words in one slot |
+| :--- | :--- | :--- |
+| "day" under "wet", "again" under "day" | 2 pairs of different words | "cold" |
+| nothing under "wet", "day" under "day", "again" in its own slot | 1 deletion and 1 insertion | "cold", "day" |
+
+The default takes the pairs, so the two "day" do not vote together, and "wet" stays in the output. With `prefer="most_equal"`, the aligner takes the alignment with the most equal words among those of the lowest cost. The default rule decides the ties that remain. The costs are floats and compare with `==`. With whole-number costs such as `ZeroOne`, every tie counts. With `CharCost`, `DistanceCost` or `TimeCost`, two alignments of equal cost can differ in the last digit after rounding, and then the rule does not see the tie. The same holds for the cost of `SplitMergeROVER(align21=True)`. An equal word is a pair where the key of the token is a candidate of the slot.
+
+```python
+from pyrover import ROVER, ProgressiveAligner
+
+sources = ["cold wet day", "cold day again", "again day"]
+print(ROVER()(sources))                                                  # cold wet day
+print(ROVER(aligner=ProgressiveAligner(prefer="most_equal"))(sources))   # cold day
+```
+
+`most_equal` has a reason: two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one. `ProgressiveAligner`, `CrowdKitROVER` and `SplitMergeROVER` take `prefer`. `IterativeAligner` uses the `prefer` of its base. `StarAligner` has no `prefer`: it always uses the default rule.
+
+### A tie that no rule on one alignment can decide
+
+The sources are "door open", "window" and "door". "window" has no equal word in "door open". Under "door" or under "open" it costs one pair and one deletion. The two alignments differ only in their place, so a rule has no reason to take one of them. The default takes the last slot. With the words of the first source the other way round, the last slot is the good one:
+
+| First source | "window" goes under | Output of `ROVER()` |
+| :--- | :--- | :--- |
+| "door open" | "open" | "open" |
+| "open door" | "door" | "door" |
+
+In the first row, the slot of "door" holds one null after the merge of "window". Then the third source, "door", also has two alignments of cost 1. It can pair with "door" and skip "open", or skip "door" at no cost and pair with "open". The default takes the second one. `most_equal` takes the first one, and the output is "door open", because "open", "window" and the null have one vote each. "door" is not the output in either case.
+
+Only the third source shows that "window" belongs under "door". [IterativeROVER](algorithms/IterativeROVER.md) aligns each source again after all sources are in the network. Then "window" under "door" costs 1, because "open" shares its slot with a null, and "window" under "open" costs 2:
+
+```python
+from pyrover import ROVER, IterativeROVER, ProgressiveAligner
+
+for first in ("door open", "open door"):
+    sources = [first, "window", "door"]
+    equal = ROVER(aligner=ProgressiveAligner(prefer="most_equal"))
+    print(ROVER()(sources), "|", equal(sources), "|", IterativeROVER()(sources))
+# open | door open | door
+# door | door | door
+```
+
+### Measurement of `most_equal`
+
+The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)` on simulated sources, with the default rule and with `most_equal`. The rows with 50 words have the items of [the aligner measurement](aligners.md#measurement), and the other rows have the cases of [the cost measurement](costs.md#wer-on-simulated-sources). The interval is the paired 95 % interval over the items. The counts of every item are in `docs/data/tie-rule.json`.
+
+| Sources from | Class | Sources | Outputs that change | WER, default | WER, `"most_equal"` | Difference, 95 % interval |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| 50 words, mixed errors | `ROVER` | 3 | 250 of 1000 | 0.0859 | 0.0776 | -0.0083 [-0.0100, -0.0067] |
+| 50 words, mixed errors | `ROVER` | 5 | 164 of 1000 | 0.0266 | 0.0215 | -0.0051 [-0.0067, -0.0035] |
+| 50 words, mixed errors | `CrowdKitROVER` | 3 | 248 of 1000 | 0.0828 | 0.0754 | -0.0074 [-0.0095, -0.0054] |
+| 50 words, mixed errors | `CrowdKitROVER` | 5 | 167 of 1000 | 0.0215 | 0.0187 | -0.0029 [-0.0046, -0.0011] |
+| 50 words, substitutions only | `ROVER` | 3 | 21 of 1000 | 0.0267 | 0.0278 | +0.0011 [+0.0005, +0.0017] |
+| 50 words, substitutions only | `ROVER` | 5 | 8 of 1000 | 0.0014 | 0.0019 | +0.0005 [+0.0001, +0.0009] |
+| 50 words, substitutions only | `CrowdKitROVER` | 3 | 22 of 1000 | 0.0271 | 0.0276 | +0.0005 [-0.0001, +0.0011] |
+| 50 words, substitutions only | `CrowdKitROVER` | 5 | 10 of 1000 | 0.0011 | 0.0017 | +0.0007 [+0.0003, +0.0012] |
+| 500 words, 10 % substitutions | `ROVER` | 3 | 113 of 300 | 0.0723 | 0.0656 | -0.0068 [-0.0088, -0.0050] |
+| 500 words, 10 % substitutions | `ROVER` | 5 | 70 of 300 | 0.0203 | 0.0129 | -0.0074 [-0.0096, -0.0056] |
+| 500 words, 10 % substitutions | `CrowdKitROVER` | 3 | 124 of 300 | 0.0688 | 0.0627 | -0.0061 [-0.0086, -0.0038] |
+| 500 words, 10 % substitutions | `CrowdKitROVER` | 5 | 62 of 300 | 0.0153 | 0.0089 | -0.0064 [-0.0083, -0.0047] |
+| 500 words, 25 % substitutions | `ROVER` | 3 | 136 of 300 | 0.1820 | 0.1740 | -0.0080 [-0.0109, -0.0052] |
+| 500 words, 25 % substitutions | `ROVER` | 5 | 128 of 300 | 0.0611 | 0.0521 | -0.0090 [-0.0118, -0.0064] |
+| 500 words, 25 % substitutions | `CrowdKitROVER` | 3 | 160 of 300 | 0.1792 | 0.1717 | -0.0076 [-0.0110, -0.0043] |
+| 500 words, 25 % substitutions | `CrowdKitROVER` | 5 | 134 of 300 | 0.0538 | 0.0454 | -0.0083 [-0.0111, -0.0058] |
+| one-letter changes, 10 % | `ROVER` | 3 | 115 of 300 | 0.0712 | 0.0641 | -0.0071 [-0.0092, -0.0051] |
+| one-letter changes, 10 % | `ROVER` | 5 | 74 of 300 | 0.0198 | 0.0128 | -0.0070 [-0.0090, -0.0052] |
+| one-letter changes, 10 % | `CrowdKitROVER` | 3 | 123 of 300 | 0.0594 | 0.0541 | -0.0053 [-0.0077, -0.0031] |
+| one-letter changes, 10 % | `CrowdKitROVER` | 5 | 62 of 300 | 0.0119 | 0.0072 | -0.0047 [-0.0063, -0.0031] |
+| one-letter changes, 25 % | `ROVER` | 3 | 138 of 300 | 0.1969 | 0.1891 | -0.0078 [-0.0101, -0.0056] |
+| one-letter changes, 25 % | `ROVER` | 5 | 129 of 300 | 0.0676 | 0.0614 | -0.0061 [-0.0090, -0.0033] |
+| one-letter changes, 25 % | `CrowdKitROVER` | 3 | 153 of 300 | 0.1381 | 0.1342 | -0.0039 [-0.0068, -0.0010] |
+| one-letter changes, 25 % | `CrowdKitROVER` | 5 | 127 of 300 | 0.0362 | 0.0358 | -0.0004 [-0.0036, +0.0026] |
+
+- In the 20 rows with deletions and insertions, `most_equal` has the lower WER, and 19 intervals are below 0.
+- In the 4 rows with substitutions only, it has the higher WER, and 3 intervals are above 0. There, word `i` of each source belongs to word `i` of the reference. A pair of different words is then the right alignment, and an equal word in the next place is an accident.
+
+The rule stores every cell that an alignment of the lowest cost can use. For good sources, these cells lie close to one path. For a source with no common word and another length, such as the output of a failed recogniser, they are a large part of the table. The time is the shortest processor time of several runs on one machine, and the memory is the peak that Python allocates:
+
+| Sources | Default | `most_equal` |
+| :--- | ---: | ---: |
+| 5 good sources of 30 words | 1.1 ms | 1.2 ms |
+| 5 good sources of 2,000 words | 2.7 s | 2.7 s |
+| 4 good sources of 30 words, 1 of 15 other words | 0.9 ms | 1.4 ms |
+| 4 good sources of 1,500 words, 1 of 750 other words | 1.2 s, 21 MB | 2.8 s, 41 MB |
+| 2,000 words and 1,000 words, none in common | 0.3 s, 19 MB | 3.5 s, 87 MB |
+
+The sources are simulated, so the table does not show the effect on real recognisers. The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
 
 ## Ties
 

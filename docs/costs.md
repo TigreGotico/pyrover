@@ -86,6 +86,8 @@ With 0/1 costs, two substitutions of unlike words cost the same as a deletion an
 
 Example: "strada bella destra" and "strada destra lunga". With `ZeroOne`, both paths cost 2 (two substitutions, or a deletion and an insertion), and the substitutions win. "bella" shares a slot with "destra", and "destra" with "lunga". With `CharCost`, the substitutions cost 4/6 * 2 + 5/6 * 2 = 3, and the path with the gaps costs 2 and wins.
 
+With `ZeroOne`, `prefer="most_equal"` also takes the path with the gaps, because it has one more equal word. It changes no cost, only the choice between paths of equal cost: see [ties of the alignment](order.md#ties-of-the-alignment).
+
 ### When it helps and when it hurts
 
 It helps when the sources can write one word in several spellings: a name with two spellings, a typing slip, or an ASR error of one or two letters. The close spellings share a slot and vote against each other.

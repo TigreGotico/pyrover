@@ -25,26 +25,27 @@ class Step:
 
 
 PREFER = ("pair", "delete", "insert", "merge", "split")
+MOST_EQUAL = "most_equal"  # a value of `prefer`: the most pairs with an equal key, then the order of PREFER
 
 
 def _moves(i, j, tokens, slots, cost, net, best):
-    """Every allowed move into cell (i, j) as (kind, n, total), merge and split by n ascending."""
+    """Every allowed move into cell (i, j) as (kind, tokens taken, slots taken, total), merge and split by n ascending."""
     if i and j:
         c = cost.match((tokens[i - 1],), slots[j - 1], net)
         if c is not None:
-            yield "pair", 1, best[i - 1][j - 1] + c
+            yield "pair", 1, 1, best[i - 1][j - 1] + c
         for k in range(2, min(cost.span, i) + 1):
             c = cost.match(tuple(tokens[i - k : i]), slots[j - 1], net)
             if c is not None:
-                yield "merge", k, best[i - k][j - 1] + c
+                yield "merge", k, 1, best[i - k][j - 1] + c
         for k in range(2, min(cost.span, j) + 1):
             c = cost.split(tokens[i - 1], tuple(slots[j - k : j]), net)
             if c is not None:
-                yield "split", k, best[i - 1][j - k] + c
+                yield "split", 1, k, best[i - 1][j - k] + c
     if i:
-        yield "insert", 1, best[i - 1][j] + cost.insert(tokens[i - 1], net)
+        yield "insert", 1, 0, best[i - 1][j] + cost.insert(tokens[i - 1], net)
     if j:
-        yield "delete", 1, best[i][j - 1] + cost.delete(slots[j - 1], net)
+        yield "delete", 0, 1, best[i][j - 1] + cost.delete(slots[j - 1], net)
 
 
 BOUNDARIES = ("cumulative", "unit")
@@ -80,7 +81,7 @@ def _fill_generic(tokens, slots, cost, net, boundary, best):
             if boundary == "unit" and (not i or not j):
                 row[j] = float(i + j)
             elif i or j:
-                row[j] = min(total for _, _, total in _moves(i, j, tokens, slots, cost, net, best))
+                row[j] = min(total for *_, total in _moves(i, j, tokens, slots, cost, net, best))
 
 
 def _fill_pairs(tokens, slots, cost, net, boundary, best):
@@ -112,42 +113,63 @@ def _fill_pairs(tokens, slots, cost, net, boundary, best):
         best[i] = row
 
 
+def _optimal_moves(i, j, tokens, slots, cost, net, prefer, boundary, best):
+    """The moves (kind, tokens taken, slots taken) that reach cell (i, j) at its cost, in the order of `prefer`."""
+    if boundary == "unit" and (not i or not j):
+        return [("delete", 0, 1) if not i else ("insert", 1, 0)]
+    lowest = best[i][j]
+    found = [(kind, di, dj) for kind, di, dj, total in _moves(i, j, tokens, slots, cost, net, best) if total == lowest]
+    return [move for wanted in prefer for move in found if move[0] == wanted]
+
+
+def _most_equal(tokens, slots, net, span, moves):
+    """Row by row, the cells that an alignment of the lowest cost can use, as {slot index: move}: the move with
+    the most equal pairs behind it."""
+    rows = [{} for _ in range(len(tokens) + 1)]
+    rows[-1][len(slots)] = ()
+    shared = {}  # one copy of each tuple of moves: a table can have millions of cells
+    for i in reversed(range(len(rows))):
+        waiting = list(rows[i])
+        while waiting:
+            j = waiting.pop()
+            found = tuple(moves(i, j)) if i or j else ()
+            rows[i][j] = shared.setdefault(found, found)
+            for _, di, dj in found:
+                if j - dj not in rows[i - di]:
+                    rows[i - di][j - dj] = ()
+                    if not di:
+                        waiting.append(j - dj)
+    equal = []
+    for i, row in enumerate(rows):
+        equal.append({})
+        key = net.key((tokens[i - 1].value,)) if i else None
+        for j in sorted(row):
+            counts = [equal[i - di][j - dj] + (kind == "pair" and key in slots[j - 1].weights) for kind, di, dj in row[j]]
+            equal[i][j] = max(counts, default=0)
+            row[j] = row[j][counts.index(equal[i][j])] if counts else ()
+        if i >= span:
+            equal[i - span] = None  # no later row reads it
+    return rows
+
+
 def _backtrace(tokens, slots, cost, net, prefer, boundary, best, n, m, i0=0, j0=0):
     """Steps from cell (n, m) back to (0, 0), in forward order; offsets i0, j0 shift the indexes."""
+    order = PREFER if prefer == MOST_EQUAL else prefer
+
+    def moves(i, j):
+        found = _optimal_moves(i, j, tokens, slots, cost, net, order, boundary, best)
+        if not found:
+            raise ValueError(f"prefer={prefer!r} has no move that reaches cell ({i}, {j})")
+        return found
+
+    chosen = _most_equal(tokens, slots, net, cost.span, moves) if prefer == MOST_EQUAL else None
     steps = []
     i, j = n, m
     while i or j:
-        if boundary == "unit" and (not i or not j):
-            steps.append(Step((i, i), (j - 1, j)) if not i else Step((i - 1, i), (j, j)))
-            i, j = (i, j - 1) if not i else (i - 1, j)
-            continue
-        found = list(_moves(i, j, tokens, slots, cost, net, best))
-        choice = next(
-            ((kind, k) for wanted in prefer for kind, k, total in found
-             if kind == wanted and total == best[i][j]),
-            None,
-        )
-        if choice is None:
-            raise ValueError(f"prefer={prefer!r} has no move that reaches cell ({i}, {j})")
-        kind, k = choice
-        if kind == "pair":
-            steps.append(Step((i - 1, i), (j - 1, j)))
-            i, j = i - 1, j - 1
-        elif kind == "merge":
-            steps.append(Step((i - k, i), (j - 1, j)))
-            i, j = i - k, j - 1
-        elif kind == "split":
-            steps.append(Step((i - 1, i), (j - k, j)))
-            i, j = i - 1, j - k
-        elif kind == "insert":
-            steps.append(Step((i - 1, i), (j, j)))
-            i -= 1
-        else:
-            steps.append(Step((i, i), (j - 1, j)))
-            j -= 1
+        _, di, dj = chosen[i][j] if chosen else moves(i, j)[0]
+        steps.append(Step((i0 + i - di, i0 + i), (j0 + j - dj, j0 + j)))
+        i, j = i - di, j - dj
     steps.reverse()
-    if i0 or j0:
-        steps = [Step((s.items[0] + i0, s.items[1] + i0), (s.slots[0] + j0, s.slots[1] + j0)) for s in steps]
     return steps
 
 
@@ -183,7 +205,7 @@ def _align_banded(tokens, slots, cost, net, prefer, boundary, i0, j0):
                 if unit and (not i or not j):
                     row.v.append(float(i + j))
                 elif i or j:
-                    row.v.append(min(total for _, _, total in _moves(i, j, tokens, slots, cost, net, best)))
+                    row.v.append(min(total for *_, total in _moves(i, j, tokens, slots, cost, net, best)))
                 else:
                     row.v.append(0.0)
         elif i == 0:
@@ -349,6 +371,16 @@ def _check_anchor(anchor, exact_cells):
         raise ValueError('anchor must be "auto" or an integer of 0 or more, and exact_cells 1 or more')
 
 
+def _check_prefer(prefer):
+    if prefer == MOST_EQUAL:
+        return
+    if isinstance(prefer, str):
+        raise ValueError(f"unknown rule {prefer!r} in prefer; allowed: a tuple of moves, or the string {MOST_EQUAL!r}")
+    unknown = [k for k in prefer if k not in PREFER]
+    if unknown:
+        raise ValueError(f"unknown move {unknown[0]!r} in prefer; allowed: {', '.join(PREFER)}")
+
+
 def align(
     tokens, slots, cost: Cost, net: Network, prefer=PREFER, boundary: str = "cumulative",
     anchor: int | str = 0, exact_cells: int = 4_000_000, *, _generic: bool = False,
@@ -358,9 +390,7 @@ def align(
     `exact_cells` cells, the alignment goes through anchors (contract 4.2); anchor="auto" sizes the n-gram by the alphabet and is approximate."""
     if boundary not in BOUNDARIES:
         raise ValueError(f"unknown boundary {boundary!r}; allowed: {', '.join(BOUNDARIES)}")
-    unknown = [k for k in prefer if k not in PREFER]
-    if unknown:
-        raise ValueError(f"unknown move {unknown[0]!r} in prefer; allowed: {', '.join(PREFER)}")
+    _check_prefer(prefer)
     _check_anchor(anchor, exact_cells)
     if anchor and cost.anchors and len(tokens) * len(slots) > exact_cells:
         return _align_anchored(tokens, slots, cost, net, prefer, boundary, anchor, exact_cells)
@@ -396,6 +426,7 @@ class ProgressiveAligner:
             raise ValueError(f"unknown order {order!r}")
         self.cost = cost or ZeroOne()
         self.order = order
+        _check_prefer(prefer)
         self.prefer = prefer
         self.key = key or default_key
         if boundary not in BOUNDARIES:
