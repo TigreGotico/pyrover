@@ -194,7 +194,6 @@ def test_bad_weights(abc, capsys, weights):
 
 def test_default_class_is_rover():
     assert main_args("combine", "x.txt").cls == "ROVER"
-    assert main_args("combine", "x.txt").format == "text"
 
 
 def test_bad_data_in_a_file(tmp_path, capsys):
@@ -981,7 +980,7 @@ def test_tune_a_group_label_is_cut_at_40_characters(tri, capsys):
 
 def test_tune_parser_defaults():
     args = main_args("tune", "a", "b", "--ref", "r")
-    assert (args.cls, args.format, args.subsets) == ("ROVER", "text", "prefix")
+    assert (args.cls, args.format, args.subsets) == ("ROVER", None, "prefix")
     assert (args.groups, args.folds, args.ks, args.grid, args.names) == (None, None, None, None, None)
     args = main_args("tune", "a", "b", "--ref", "r", "--grid", "x=1", "--grid", "y=2", "--folds", "3", "--subsets", "all")
     assert (args.grid, args.folds, args.subsets) == (["x=1", "y=2"], 3, "all")
@@ -1046,8 +1045,8 @@ def test_tune_group_file_with_crlf(tri, capsys):
 # tune: a grid value that the class builds with but cannot run with
 
 def test_tune_grid_value_that_fails_in_combine_is_one_line(tri, capsys):
-    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "gaps=x")
-    assert "class ROVER failed with the --grid values gaps=x" in err
+    err = tune_error(capsys, tri, "--groups", tri / "g.txt", "--grid", "gaps=3")
+    assert "class ROVER failed with the --grid values gaps=3" in err
 
 
 def test_tune_error_in_combine_without_a_grid_is_a_traceback(tri, monkeypatch):
@@ -1349,7 +1348,7 @@ def test_a_parameter_changes_the_vote(abc, capsys):
     (["order=given", "order=centroid"], "--param order is given twice"),
     (["nosuch=1"], "class ROVER has no parameter nosuch"),
     (["order=best"], "unknown order 'best'"),
-    (["gaps=x"], "class ROVER failed with the --param values gaps=x"),
+    (["gaps=3"], "class ROVER failed with the --param values gaps=3"),
 ])
 @pytest.mark.parametrize("command", [["combine"], ["inspect", "--item", "1"]])
 def test_bad_parameters_are_one_line(abc, capsys, command, params, message):
@@ -1358,9 +1357,10 @@ def test_bad_parameters_are_one_line(abc, capsys, command, params, message):
 
 
 @pytest.mark.parametrize("args, message", [
-    (["--param", "detokenizer=x"], "class ROVER failed with the --param values detokenizer=x: 'str' object is not callable"),
-    (["--param", "aligner=x"], "class ROVER failed with the --param values aligner=x: 'str' object has no attribute"),
-    (["--class", "StarROVER", "--param", "cost=x"], "class StarROVER refused the --param values cost=x: 'str' object has no attribute 'span'"),
+    (["--param", "detokenizer=x"], "detokenizer of class ROVER needs a Python object, which --param and --grid cannot give"),
+    (["--param", "aligner=x"], "aligner of class ROVER needs a Python object, which --param and --grid cannot give"),
+    (["--class", "StarROVER", "--param", "cost=x"], "cost of class StarROVER needs a Python object, which --param and --grid cannot give"),
+    (["--param", "voter=3"], "class ROVER failed with the --param values voter=3: 'int' object has no attribute"),
 ])
 def test_a_parameter_of_the_wrong_type_is_one_line(abc, capsys, args, message):
     assert message in error_line(*run(capsys, "combine", abc / "a.txt", abc / "b.txt", *args))
@@ -1440,7 +1440,7 @@ def test_an_empty_file_of_two_gives_a_warning(tmp_path, capsys, order):
     write(tmp_path, a_ctm="", b_ctm=ctm("u1", "u2"))
     code, _, err = run(capsys, "combine", *[tmp_path / f"{n}.ctm" for n in order], "--format", "ctm")
     assert code == 0
-    assert f"{tmp_path / 'a.ctm'} has no items" in warning_line(err)
+    assert f"no items in {tmp_path / 'a.ctm'}: every item is empty there" in warning_line(err)
 
 
 @pytest.mark.parametrize("a, b, c", [
@@ -1448,7 +1448,6 @@ def test_an_empty_file_of_two_gives_a_warning(tmp_path, capsys, order):
     (("u1", "u2", "u3"), ("u1", "u3"), ("u1", "u2", "u3")),  # b lacks one item
     (("u1", "u2", "u3"), ("u1",), ("u2",)),  # each file lacks items, and u3 is in one file: 1 of 3
     (("u1", "u2"), ("u1",), ("u1",)),  # exactly half of the items of a
-    (("u1", "u2"), ("u1", "u2"), ()),  # one system is silent
     (("u1", "u2"), ("u1", "u3"), ("u1",)),  # exactly half of the items of a and of b
 ])
 def test_missing_items_give_no_warning(tmp_path, capsys, a, b, c):
@@ -1475,16 +1474,16 @@ def test_one_file_has_nothing_to_match(tmp_path, capsys):
 
 def test_ctm_files_read_as_text_give_a_warning(tmp_path, capsys):
     write(tmp_path, a_ctm="u1 1 0.00 0.30 the 0.9\nu1 1 .3 3e-1 cat 1\n", b_ctm="u1 1 0.00 0.30 the\nu1 1 0.30 0.30 hat\n")
-    code, out, err = run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm")
+    code, out, err = run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm", "--format", "text")
     assert code == 0 and out.count("\n") == 2
     assert "--format ctm" in warning_line(err)
     assert "looks like a CTM record" in err
-    assert "--format ctm" in warning_line(run(capsys, "score", tmp_path / "a.ctm", tmp_path / "b.ctm")[2])
+    assert "--format ctm" in warning_line(run(capsys, "score", tmp_path / "a.ctm", tmp_path / "b.ctm", "--format", "text")[2])
 
 
 def test_a_record_with_negative_numbers_looks_like_a_ctm(tmp_path, capsys):
     write(tmp_path, a_ctm="u1 1 -0.10 0.30 the -2.5\n")  # a log probability as the confidence
-    assert "--format ctm" in warning_line(run(capsys, "combine", tmp_path / "a.ctm")[2])
+    assert "--format ctm" in warning_line(run(capsys, "combine", tmp_path / "a.ctm", "--format", "text")[2])
 
 
 @pytest.mark.parametrize("line", ["the cat sat on it", "u1 1 0.00 0.30", "u1 1 0.00 x the", "u1 1 0.00 0.30 the high", "u1 1 0 1 the 1 2", ""])
@@ -1496,7 +1495,7 @@ def test_one_line_that_is_no_record_gives_no_warning(tmp_path, capsys, line):
 
 def test_unequal_ctm_files_read_as_text_name_the_format(tmp_path, capsys):
     write(tmp_path, a_ctm=ctm("u1", "u2"), b_ctm=ctm("u1"), a_txt="x\ny\n", b_txt="x\n")
-    assert "--format ctm" in error_line(*run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm"))
+    assert "--format ctm" in error_line(*run(capsys, "combine", tmp_path / "a.ctm", tmp_path / "b.ctm", "--format", "text"))
     assert "--format" not in error_line(*run(capsys, "combine", tmp_path / "a.txt", tmp_path / "b.txt"))
 
 

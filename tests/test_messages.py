@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import inspect
+import os
+import shlex
 from pathlib import Path
 
 import pytest
@@ -64,7 +66,7 @@ def test_a_text_reference_under_another_format_says_what_works(tmp_path, capsys,
 
 def test_a_ctm_hypothesis_with_a_text_reference_says_so(tmp_path, capsys, monkeypatch):
     files(tmp_path, monkeypatch, r_txt="go\n", h_ctm=TIMED + TIMED)
-    assert error(capsys, "score", "r.txt", "h.ctm") == (
+    assert error(capsys, "score", "r.txt", "h.ctm", "--format", "text") == (
         "the files have unequal numbers of lines: r.txt has 1, h.ctm has 2; the lines of h.ctm look like CTM records: "
         "if it is CTM, give every file as ctm and use --format ctm"
     )
@@ -210,7 +212,7 @@ def test_one_ctm_file_read_as_text_gives_a_warning(tmp_path, capsys, monkeypatch
     files(tmp_path, monkeypatch, r_txt="go\ngo\n", h_ctm=TIMED + TIMED)
     if command[0] == "diagnose":
         command = ("diagnose", "h.ctm", "r.txt", "--ref", "r.txt")
-    code, _, err = run(capsys, *command)
+    code, _, err = run(capsys, *command, "--format", "text")
     assert code == 0
     assert (
         "pyrover: warning: every line of h.ctm looks like a CTM record, and the format is text: "
@@ -341,3 +343,148 @@ def test_a_class_with_nothing_to_set_says_so(tmp_path, capsys, monkeypatch, name
     assert (code, err) == (
         2, f"pyrover: error: class {name} has no parameter ordr; it has no parameter that --param or --grid can set\n"
     )
+
+
+# the order of the times in a CTM output
+
+# z starts 0.65 later. With z first, "we" and "have" win with the times of z, and "thursday" has the times of x.
+CROSSED = dict(
+    x_ctm="r 1 0.00 0.30 we\nr 1 0.30 0.30 have\nr 1 0.60 0.30 thursday\n",
+    y_ctm="r 1 0.00 0.30 we\nr 1 0.60 0.30 thursday\n",
+    z_ctm="r 1 0.65 0.30 we\nr 1 0.95 0.30 have\nr 1 1.25 0.30 friday\n",
+)
+OUT_OF_ORDER = "r 1 0.650 0.300 we\nr 1 0.950 0.300 have\nr 1 0.600 0.300 thursday\n"
+
+
+@pytest.mark.parametrize("output", ["o.ctm", None])
+def test_a_ctm_output_with_times_out_of_order_gives_one_warning(tmp_path, capsys, monkeypatch, output):
+    files(tmp_path, monkeypatch, **CROSSED)
+    command = ["combine", "z.ctm", "x.ctm", "y.ctm", "--format", "ctm"]
+    code, out, err = run(capsys, *command, *(["--output", output] if output else []))
+    assert (code, Path(output).read_text() if output else out) == (0, OUT_OF_ORDER)
+    assert err == (
+        f"pyrover: warning: {output or 'the output'}, line 3: begin time 0.600 is before 0.950, the begin time of the previous "
+        "record, and a CTM reader can refuse that: the times of the files cross; --class TimeROVER keeps the time order more often\n"
+    )
+
+
+def test_time_rover_can_write_times_out_of_order_too(tmp_path, capsys, monkeypatch):
+    # The word of x costs 0.4 with the first word of y and 0.5 with the second. The word of y that stays alone costs its
+    # length, 0.2 or 0.1, so both alignments cost 0.6, and the tie goes to the second. That slot has the times of x.
+    files(tmp_path, monkeypatch, x_ctm="r 1 0.3 0.5 go\n", y_ctm="r 1 0.5 0.1 go\nr 1 0.7 0.2 go\n", z_ctm="r 1 0.5 0.2 go\n")
+    code, out, err = run(capsys, "combine", "x.ctm", "y.ctm", "z.ctm", "--format", "ctm", "--class", "TimeROVER")
+    assert (code, out) == (0, "r 1 0.500 0.100 go\nr 1 0.300 0.500 go\n")
+    assert err == (
+        "pyrover: warning: the output, line 2: begin time 0.300 is before 0.500, the begin time of the previous record, "
+        "and a CTM reader can refuse that: the times of the files cross\n"
+    )
+
+
+def test_the_time_order_is_that_of_each_waveform_and_channel(tmp_path, capsys, monkeypatch):
+    files(tmp_path, monkeypatch, a_ctm="r 1 5.0 0.5 go\nr 2 1.0 0.5 on\ns 1 0.0 0.5 up\ns 1 0.0 0.5 up\n")
+    assert run(capsys, "combine", "a.ctm", "--format", "ctm")[2] == ""
+
+
+# an output that is an input
+
+@pytest.mark.parametrize("output", ["a.txt", "./a.txt", "link.txt", "hard.txt"])
+def test_the_output_cannot_be_an_input(tmp_path, capsys, monkeypatch, output):
+    files(tmp_path, monkeypatch, b_txt="x y\n", a_txt="x z\n")
+    os.symlink("a.txt", "link.txt")
+    os.link("a.txt", "hard.txt")
+    assert error(capsys, "combine", "b.txt", "a.txt", "--output", output) == f"--output {output} is the input file a.txt: give another path"
+    assert Path("a.txt").read_text() == "x z\n"
+
+
+def test_the_output_can_replace_another_file(tmp_path, capsys, monkeypatch):
+    files(tmp_path, monkeypatch, b_txt="x y\n", o_txt="old\n")
+    assert run(capsys, "combine", "b.txt", "--output", "o.txt") == (0, "", "")
+    assert Path("o.txt").read_text() == "x y\n"
+
+
+# a file name with the ending of another format
+
+@pytest.mark.parametrize("command", [
+    ("combine", "r.txt", "h.ctm"), ("score", "r.txt", "h.ctm"), ("score", "h.ctm", "r.txt"), ("inspect", "h.ctm", "--item", "1"),
+    ("diagnose", "r.txt", "r.txt", "--ref", "h.ctm"), ("tune", "r.txt", "h.ctm", "--ref", "r.txt", "--ks", "2"),
+])
+def test_a_ctm_name_needs_the_format(tmp_path, capsys, monkeypatch, command):
+    files(tmp_path, monkeypatch, r_txt="go\ngo\n", h_ctm=";; a comment\n" + TIMED)
+    assert error(capsys, *command) == (
+        "h.ctm has the ending .ctm, and without --format every file is read as text: "
+        "give --format ctm, or --format text if each line is one item"
+    )
+
+
+@pytest.mark.parametrize("name", ["h.stm", "h.rttm", "H.RTTM"])
+def test_a_name_of_a_format_that_the_command_does_not_read(tmp_path, capsys, monkeypatch, name):
+    files(tmp_path, monkeypatch, **{name: "go\n"})
+    assert error(capsys, "combine", name) == (
+        f"{name} has the ending {name[1:].lower()}, and without --format every file is read as text: "
+        "give a format that pyrover reads here (text, segments or ctm), or --format text if each line is one item"
+    )
+    assert run(capsys, "combine", name, "--format", "text") == (0, "go\n", "")
+
+
+def test_the_command_of_tune_keeps_the_text_format_of_a_ctm_name(tmp_path, capsys, monkeypatch):
+    files(tmp_path, monkeypatch, a_ctm=TEXTS["a_txt"], b_ctm=TEXTS["b_txt"], r_txt=TEXTS["r_txt"])
+    command = run(capsys, "tune", "a.ctm", "b.ctm", "--ref", "r.txt", "--ks", "2", "--format", "text")[1].splitlines()[-1]
+    assert "--format text" in command
+    assert run(capsys, *shlex.split(command)[1:])[0] == 0
+
+
+# a CTM file with no items
+
+@pytest.mark.parametrize("command", [
+    ("combine", "a.ctm", "b.ctm", "e.ctm"), ("combine", "e.ctm"), ("score", "a.ctm", "e.ctm"), ("diagnose", "a.ctm", "e.ctm"),
+])
+def test_a_ctm_file_with_no_items_gives_one_warning(tmp_path, capsys, monkeypatch, command):
+    files(tmp_path, monkeypatch, a_ctm=TIMED, b_ctm=TIMED, e_ctm=";; no speech\n")
+    code, _, err = run(capsys, *command, "--format", "ctm")
+    assert (code, err) == (0, "pyrover: warning: no items in e.ctm: every item is empty there\n")
+
+
+# one recording is one group
+
+@pytest.mark.parametrize("command", [
+    ("tune", "a.ctm", "b.ctm", "--ref", "r.ctm", "--ks", "2"), ("score", "r.ctm", "a.ctm", "--interval"),
+])
+def test_one_recording_is_one_group(tmp_path, capsys, monkeypatch, command):
+    files(tmp_path, monkeypatch, a_ctm=TIMED, b_ctm=TIMED, r_ctm=TIMED)
+    assert error(capsys, *command, "--format", "ctm") == "at least 2 groups are needed, and one recording is one group: r.ctm has m"
+
+
+# a command or an option with a wrong name
+
+def test_no_command_lists_the_commands(capsys):
+    assert error(capsys) == "give a command: combine, score, inspect, diagnose, tune, classes; pyrover --help describes them"
+
+
+@pytest.mark.parametrize("arguments, message", [
+    (["combine", "a.txt", "--formt", "ctm"], "unrecognized arguments: --formt ctm (did you mean --format?)"),
+    (["combine", "a.txt", "--weigths=1"], "unrecognized arguments: --weigths=1 (did you mean --weights?)"),
+    (["--versoin"], "unrecognized arguments: --versoin (did you mean --version?)"),
+    (["combine", "a.txt", "--qqqq"], "unrecognized arguments: --qqqq"),
+    (["classes", "ctm"], "unrecognized arguments: ctm"),
+])
+def test_a_wrong_option_gives_a_close_one(capsys, arguments, message):
+    assert error(capsys, *arguments) == message
+
+
+def test_a_parameter_that_needs_an_object_says_so(tmp_path, capsys, monkeypatch):
+    files(tmp_path, monkeypatch, a_txt="x\n", b_txt="x\n")
+    assert error(capsys, "combine", "a.txt", "--param", "voter=ConfidenceVoter") == (
+        "voter of class ROVER needs a Python object, which --param and --grid cannot give: use the class from Python"
+    )
+    # a class that refuses the parameter says that instead
+    message = error(capsys, "combine", "a.txt", "--class", "MinRiskROVER", "--param", "voter=x")
+    assert message.startswith("class MinRiskROVER refused the --param values voter=x: MinRiskROVER sets its own voter")
+
+
+# Python: a source of bytes
+
+@pytest.mark.parametrize("source", [b"a b", bytearray(b"a b")])
+def test_a_source_of_bytes_is_refused(source):
+    with pytest.raises(TypeError) as e:
+        ROVER().combine(["a b", source])
+    assert str(e.value) == f"sources[1] is {type(source).__name__}, which would vote on numbers: decode it to a str"

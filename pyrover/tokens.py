@@ -42,6 +42,8 @@ def _source_list(hyps, what: str = "sources") -> list:
     for i, h in enumerate(hyps):
         if h is None or isinstance(h, (int, float)):
             raise TypeError(f'{what}[{i}] is {h!r}: give a text, a list of tokens or a Hypothesis, and "" for no words')
+        if isinstance(h, (bytes, bytearray)):
+            raise TypeError(f"{what}[{i}] is {type(h).__name__}, which would vote on numbers: decode it to a str")
     return hyps
 
 

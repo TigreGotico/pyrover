@@ -527,7 +527,7 @@ class ROVER:
     def __call__(self, hyps, weights=None) -> str
 ```
 
-- `hyps` is a sequence of anything that `Hypothesis.of` accepts.
+- `hyps` is a sequence of anything that `Hypothesis.of` accepts. A source that is `None`, a number, `bytes` or a `bytearray` raises `TypeError`.
 - `order` and `cost` go to the default aligner. Giving `aligner` together with `order` other than `"given"`, or with `cost`, raises `ValueError`.
 - `weights`, in `combine` or in the constructor, replaces the weights of the hypotheses. `combine` wins over the constructor.
 - `prepare(sources)` is a hook that sees all sources after normalisation and before alignment. The default returns them unchanged; `SplitMergeROVER` uses it to join split words. The token indexes in `Decision.cells` and `Slot.cells` refer to `network.sources`, which are the prepared sources.

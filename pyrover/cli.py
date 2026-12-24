@@ -36,6 +36,8 @@ __all__ = ["accepted_classes", "fit_classes", "main"]
 # The needs that a file of each format can meet.
 GIVEN = {"text": frozenset(), "segments": frozenset(), "ctm": frozenset({"confidences", "times"})}
 FORMATS = tuple(GIVEN)
+# The endings of file names that are not text, with the format that reads them.
+_ENDINGS = {".ctm": "ctm", ".rttm": None, ".stm": None}
 _EMPTY = Hypothesis(())
 _LINE_FEED = re.compile("\n")
 _NUMBER = re.compile(r"-?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?")
@@ -53,6 +55,16 @@ class _Parser(argparse.ArgumentParser):
     def error(self, message):
         print(f"pyrover: error: {message}", file=sys.stderr)
         raise SystemExit(2)
+
+    def parse_known_args(self, args=None, namespace=None):
+        """Every argument must be known. The parser of a subcommand knows the options that a wrong one can mean."""
+        namespace, extra = super().parse_known_args(args, namespace)
+        if extra:
+            options = [e.partition("=")[0] for e in extra if e.startswith("--")]
+            close = [m for o in options for m in difflib.get_close_matches(o, self._option_string_actions, 1)]
+            hint = f" (did you mean {', '.join(close)}?)" if close else ""
+            self.error(f"unrecognized arguments: {' '.join(extra)}{hint}")
+        return namespace, extra
 
 
 def _classes_that_miss(missing: set[str], fmt: str) -> dict[str, Algorithm]:
@@ -131,8 +143,9 @@ def _accepted(cls) -> tuple[set[str], list[str]]:
 
 def _build(name: str, params: dict, given: str):
     """The class with the parameters of an option; `given` is the option as the user wrote it."""
+    objects = [p for p, value in params.items() if p in _OBJECTS and isinstance(value, str)]
     try:
-        return catalogue()[name].cls(**params)
+        engine = catalogue()[name].cls(**params)
     except (TypeError, AttributeError) as e:
         if "unexpected keyword argument" in str(e):
             names, settable = _accepted(catalogue()[name].cls)
@@ -142,7 +155,11 @@ def _build(name: str, params: dict, given: str):
                 has = f"it has: {', '.join(settable)}" if settable else "it has no parameter that --param or --grid can set"
                 raise CliError(f"class {name} has no parameter {', '.join(wrong)}{hint}; {has}") from None
             raise CliError(f"class {name} does not take the parameters {', '.join(params)} ({e})") from None
-        raise CliError(f"class {name} refused {given}: {e}") from None
+        if not (objects and isinstance(e, AttributeError)):
+            raise CliError(f"class {name} refused {given}: {e}") from None
+    if objects:
+        raise CliError(f"{', '.join(objects)} of class {name} needs a Python object, which --param and --grid cannot give: use the class from Python")
+    return engine
 
 
 @contextlib.contextmanager
@@ -228,6 +245,32 @@ def _other_format(paths: list[str], files: list[dict]) -> tuple[str, str]:
     return "", ""
 
 
+def _inputs(args) -> list[str]:
+    """The files that `--format` applies to."""
+    given = vars(args)
+    return [*given.get("files", ()), *(given[name] for name in ("ref", "hyp") if given.get(name))]
+
+
+def _default_format(paths: list[str]) -> str:
+    """The format of a run without `--format` is text, and a name with the ending of another format is an error."""
+    for path in paths:
+        ending = Path(path).suffix.lower()
+        if ending in _ENDINGS:
+            reader = f"--format {_ENDINGS[ending]}" if _ENDINGS[ending] else "a format that pyrover reads here (text, segments or ctm)"
+            raise CliError(
+                f"{path} has the ending {ending}, and without --format every file is read as text: "
+                f"give {reader}, or --format text if each line is one item"
+            )
+    return "text"
+
+
+def _refuse_input_as_output(output: str, paths: list[str]) -> None:
+    if os.path.isfile(output):  # not a device
+        for path in paths:
+            if os.path.exists(path) and os.path.samefile(output, path):
+                raise CliError(f"--output {output} is the input file {path}: give another path")
+
+
 def _warn_unmatched(paths: list[str], files: list[dict], fmt: str) -> None:
     """One warning when more than half of the items of a file are in no other file."""
     count = collections.Counter(k for f in files for k in f)
@@ -235,7 +278,7 @@ def _warn_unmatched(paths: list[str], files: list[dict], fmt: str) -> None:
     if not any(2 * len(a) > len(f) for a, f in zip(alone, files)):
         return
     parts = [
-        f"{p} {len(a)} of {len(f)} (a key: {_label((a or sorted(f))[0], fmt)!r})" if f else f"{p} has no items"
+        f"{p} {len(a)} of {len(f)} (a key: {_label((a or sorted(f))[0], fmt)!r})"
         for p, a, f in zip(paths, alone, files)
     ]
     _warn(
@@ -282,8 +325,11 @@ def _load(paths: list[str], fmt: str, names: list[str], *, reference: bool = Fal
             extra = sorted(set(f) - set(files[0]))
             if extra:
                 raise CliError(f"{p}: item {_label(extra[0], fmt)} is not in the reference {paths[0]}")
-    if fmt != "text" and len(paths) - reference > 1:
-        _warn_unmatched(paths[reference:], files[reference:], fmt)
+    if fmt != "text" and (empty := [p for p, f in zip(paths, files) if not f]):
+        _warn(f"no items in {', '.join(empty)}: every item is empty there")
+    filled = [(p, f) for p, f in zip(paths[reference:], files[reference:]) if f]
+    if fmt != "text" and len(filled) > 1:
+        _warn_unmatched(*zip(*filled), fmt)
     keys = sorted(files[0]) if reference else sorted({k for f in files for k in f})
     return [(k, [dataclasses.replace(f.get(k, _EMPTY), source=n) for f, n in zip(files, names)]) for k in keys]
 
@@ -387,7 +433,25 @@ def _combine(args) -> str:
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "out.ctm"
         write_ctm(path, {key: r.tokens for (key, _), r in zip(items, results)})
-        return path.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
+    _warn_time_order(text, args.output or "the output", args.cls)
+    return text
+
+
+def _warn_time_order(text: str, output: str, name: str) -> None:
+    """One warning for the first record that begins before the record above it: `read_ctm` refuses such a file."""
+    last: dict[tuple[str, str], str] = {}
+    for number, line in enumerate(text.split("\n")[:-1], 1):
+        waveform, channel, begin, _ = line.split(" ", 3)
+        before = last.get((waveform, channel), begin)
+        if float(begin) < float(before):
+            advice = "" if name == "TimeROVER" else "; --class TimeROVER keeps the time order more often"
+            _warn(
+                f"{output}, line {number}: begin time {begin} is before {before}, the begin time of the previous record, "
+                f"and a CTM reader can refuse that: the times of the files cross{advice}"
+            )
+            return
+        last[waveform, channel] = begin
 
 
 def _interval(args, items: list, counts: list[EditCounts]) -> str:
@@ -538,7 +602,10 @@ def _groups(args, keys: list) -> list:
     if args.format != "text":
         if args.groups:
             raise CliError("--groups applies to the text format only: the groups of segments and ctm are the recording names")
-        return [key[0] for key in keys]
+        names = [key[0] for key in keys]
+        if len(set(names)) < 2:
+            raise CliError(f"at least 2 groups are needed, and one recording is one group: {args.ref} has {', '.join(names[:1]) or 'none'}")
+        return names
     if not args.groups:
         return keys
     labels = [line.strip() for line in _lines(args.groups)]
@@ -577,7 +644,7 @@ def _combine_command(args, names: list[str], sources: tuple[int, ...], params: d
             words += ["--name=" + name for name in chosen]
         else:
             words.append("--names=" + ",".join(chosen))
-    if args.format != "text":
+    if args.format != "text" or any(Path(f).suffix.lower() in _ENDINGS for f in files):
         words += ["--format", args.format]
     return shlex.join([*words, "--", *files])
 
@@ -662,13 +729,17 @@ def _classes(args) -> str:
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(prog="pyrover", description="Combine the outputs of several systems that are in files.")
     parser.add_argument("--version", action="version", version=f"pyrover {VERSION_STR}")
-    parser.set_defaults(output=None)
-    sub = parser.add_subparsers(dest="command", required=True, parser_class=_Parser)
+    sub = parser.add_subparsers(dest="command", parser_class=_Parser)
+
+    def no_command(args):
+        raise CliError(f"give a command: {', '.join(sub.choices)}; pyrover --help describes them")
+
+    parser.set_defaults(output=None, run=no_command)
 
     def common(p, files: str = "one file for each system"):
         if files:
             p.add_argument("files", nargs="+", metavar="FILE", help=files)
-        p.add_argument("--format", choices=FORMATS, default="text", help="file format (default text)")
+        p.add_argument("--format", choices=FORMATS, help="file format (default text; a file name that ends in .ctm, .rttm or .stm needs the option)")
 
     def class_option(p, needs: str, classes):
         p.add_argument(
@@ -765,6 +836,11 @@ def main(argv=None) -> int:
     except SystemExit as e:
         return e.code if isinstance(e.code, int) else 0
     try:
+        paths = _inputs(args)
+        if paths and args.format is None:
+            args.format = _default_format(paths)
+        if args.output:
+            _refuse_input_as_output(args.output, paths)
         text = args.run(args)
     except (CliError, OSError, ValueError) as e:
         print("pyrover: error: " + " ".join(str(e).split()), file=sys.stderr)

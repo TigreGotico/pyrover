@@ -86,7 +86,7 @@ combined = read_ctm("out.ctm")
 print(wer(["light"], [combined[("rec", "1")]]))  # 0.0
 ```
 
-Do not score a CTM output without `--format ctm`: the command reads the CTM lines as text and prints a wrong number. A warning on stderr names the cause, but the command does not stop. An example is a WER of 500.00 for the text reference `light` against the one line of `out.ctm`. Here `a.ctm` stands in for a reference in CTM form. In Python, give one reference text for each recording, in the same order as the outputs.
+Score a CTM output with `--format ctm`. Without the option, a name that ends in `.ctm` is an error. With `--format text`, the command reads the CTM lines as text and prints a wrong number. A warning on stderr names the cause, but the command does not stop. An example is a WER of 500.00 for the text reference `light` against the one line of `out.ctm`. Here `a.ctm` stands in for a reference in CTM form. In Python, give one reference text for each recording, in the same order as the outputs.
 
 ## From Python
 

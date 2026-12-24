@@ -24,6 +24,8 @@ Ctrl-C prints the line `pyrover: interrupted` and ends the command by the signal
 
 `--format` tells how to read the files. The default is `text`. Every file of one run has the same format.
 
+A run without `--format` refuses a file whose name ends in `.ctm`, `.rttm` or `.stm`, because its lines are not one item each. The error names the file and the option. `--format ctm` reads a CTM file. No format of the command reads an RTTM or STM file: read RTTM from Python with `read_rttm`. If each line of the file is one item, give `--format text`.
+
 | Format | One file holds | Items | Missing item |
 | :--- | :--- | :--- | :--- |
 | `text` | one item on each line | the line number, from 1 | Every file needs the same number of lines. A different number is an error that names the files and their counts. When the lines look like CTM records, the error also names `--format ctm`. A blank line is an item with no words. When the counts differ by one and the longer files end with a blank line, the error says so. |
@@ -38,7 +40,7 @@ Every file of one command has the one format of `--format`, the reference of `sc
 
 Text files in which every line that has words looks like a segment record also give a warning, which names `--format segments`, also for one such file when another file has no such line. Such a line has 4 tab-separated fields or more, and the second and the third are numbers.
 
-Text files in which every line looks like a CTM record give a warning that names `--format ctm`. One such file also gives it, when another file has no such line: for example a CTM output that `score` reads against a text reference. The warning then names the file. Such a line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. An empty line or a comment does not look like a record. A text such as `meeting at 10 30 tomorrow` does. The warning says what to do if the file is CTM. If the files are text, ignore it.
+Text files in which every line looks like a CTM record give a warning that names `--format ctm`. One such file also gives it, when another file has no such line: for example a CTM output that `score` reads against a text reference. The warning then names the file. Such a line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. An empty line or a comment does not look like a record. A text such as `meeting at 10 30 tomorrow` does. The warning is for files with other names, and for a run with `--format text`. The warning says what to do if the file is CTM. If the files are text, ignore it.
 
 ### Items that do not match
 
@@ -62,18 +64,20 @@ m1 1 0.300 0.300 cat
 pyrover: warning: 2 of 2 items are in one file only, and every other system has an empty output there: x.ctm 1 of 1 (a key: 'm1:1'); n.ctm 1 of 1 (a key: 'm1.wav:1')
 ```
 
+A `segments` or `ctm` file with no items is not an error, because a missing item is an empty output. It gives one warning that names the file, also for the only file and for the reference. An empty `text` file has no lines, so next to a file with lines it is an error.
+
 A key to name one item, for `inspect`, is the line number for `text`, `name@start` for `segments` (for example `kitchen@0.5`), and `waveform:channel` for `ctm`. The same keys label the rows of `score --per-item`.
 
 ## combine
 
-`pyrover combine FILE...` combines each item with a class, and writes the outputs in the format of the input. It writes to the standard output, or to `--output PATH`. When the write to `PATH` stops early, for example on a full disk, no file stays there, and the content of an older file at `PATH` is lost.
+`pyrover combine FILE...` combines each item with a class, and writes the outputs in the format of the input. It writes to the standard output, or to `--output PATH`. When the write to `PATH` stops early, for example on a full disk, no file stays there, and the content of an older file at `PATH` is lost. A `PATH` that is one of the input files is an error, also through another path or a link, and nothing is written.
 
 One file is enough. The output then has the words of that file. `ROVER` breaks ties by the order of the files, so give the best system first.
 
 - `--class` is the name of the class. The default is `ROVER`. `pyrover classes --format F` lists the accepted names. A class is accepted when the files meet all its needs: no needs for `text` and `segments`, and only confidences or times for `ctm`, where the output must also be writable as a CTM. Any other class, such as `IROVER`, is an error that names what the class needs. See [classes](#classes) for the lists.
 - A class that reads confidences stops at a word without one. The message names the file and the system. Give such words a confidence with `--param default_conf=VALUE`.
-- `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A name that the class does not take is an error. It names the parameters that the class has, and a close one if there is one. [tune](#tune) prints the parameters that it chose in this form.
-- With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file.
+- `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A text for a parameter that takes a Python object, such as `voter`, is an error: use the class from Python. A name that the class does not take is an error. It names the parameters that the class has, and a close one if there is one. [tune](#tune) prints the parameters that it chose in this form.
+- With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file. The command writes it and gives one warning, which names the output and the first line out of order. `--class TimeROVER` keeps the time order more often, but not always: see [Output times](times.md).
 - `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error. `--weights` together with `--param weights=...` is an error.
 - `text`: one output line for each item, in order. A word is a part of the line between white space, a no-break space included.
 - `segments`: `name`, `start`, `end` and the text, separated by tabs. A word is a part of the text between spaces. The start is the start of the key. The end is the largest end of the systems that have the key. An item with an empty output keeps its row, with an empty text.
@@ -283,7 +287,7 @@ Groups:
 | `segments` | the recording name: the part of the key before `@`. |
 | `ctm` | the waveform name. |
 
-A run with fewer than 2 groups is an error.
+A run with fewer than 2 groups is an error. One recording is one group, so a `segments` or `ctm` run needs 2 recordings or more.
 
 Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`) and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `OneCoinROVER`, whose `fit` takes no references.
 
