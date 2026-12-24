@@ -132,7 +132,7 @@ The reference is tercom 0.10.0 in the copy of J. Clark (`jhclark/tercom`, commit
 java -cp <classes> ter.TER -r ref.txt -h hyp.txt -s -b <beam> -d <distance> -o pra -n <name>
 ```
 
-`-s` keeps the case, and there is no tokenization: one segment of space-separated words on each line. `bench/tercom_golden.py` makes 3,004 seeded pairs (short and long, alphabets of 3 to 80 words, a quarter with two references, two empty cases and one pair in which a block moves inside itself near the end) and stores, for each, the index of the closest reference, the edits, the number of shifts and the hypothesis after the shifts, for a beam of 20, a beam of 1000, and a beam of 1000 with `-d 1` and with `-d 3`. The data is in `tests/data/tercom_golden.jsonl`. `tests/test_ter_tercom.py` checks `ter`.
+`-s` keeps the case, and there is no tokenization: one segment of space-separated words on each line. `bench/tercom_golden.py` makes 3,004 seeded pairs (short and long, alphabets of 3 to 80 words, a quarter with two references, two empty cases and one pair in which a block moves inside itself near the end) and stores, for each, the index of the closest reference, the edits, the number of shifts and the hypothesis after the shifts, for a beam of 20, a beam of 1000, and a beam of 1000 with `-d 1` and with `-d 3`. The data is in `tests/data/tercom_golden.jsonl`. `tests/test_ter_tercom.py` checks `ter` on every 15th pair, and on every pair with `pytest -m slow`.
 
 | Check | Pairs equal | Pairs |
 | :--- | ---: | ---: |

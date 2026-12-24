@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close
+from helpers import bench, close, slow
 from pyrover import (
     LabelROVER, PrecisionRecallROVER, ROVER, TagPrecisionROVER, TotPrecisionROVER, describe, PositionalAligner,
     paired_bootstrap,
@@ -409,16 +409,19 @@ def rate(c):
     return sum(e for _, e in c) / sum(n for n, _ in c)
 
 
-def test_simulation_precision_recall_beats_majority_and_every_tagger_on_every_seed():
+SEEDS = [0, *map(slow, range(1, 5))]
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_simulation_precision_recall_beats_majority_and_every_tagger(seed):
     # The taggers differ in recall by tag, not in precision: the errors go to the other tags without a bias.
-    for seed in range(5):
-        r = simulate(seed)
-        p = paired_bootstrap(r["PrecisionRecallROVER"], r["LabelROVER"], B=2000, alpha=0.025, seed=seed)
-        assert p.high < 0, (seed, p)
-        assert rate(r["PrecisionRecallROVER"]) < min(rate(r[f"tagger {i}"]) for i in range(3))
+    r = simulate(seed)
+    p = paired_bootstrap(r["PrecisionRecallROVER"], r["LabelROVER"], B=2000, alpha=0.025, seed=seed)
+    assert p.high < 0, p
+    assert rate(r["PrecisionRecallROVER"]) < min(rate(r[f"tagger {i}"]) for i in range(3))
 
 
-@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("seed", SEEDS)
 def test_the_simulation_gives_the_result_file(seed):
     assert close(bench("labels").run("weights", seed), bench("results").load("labels")["weights"][seed])
 

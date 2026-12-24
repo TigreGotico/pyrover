@@ -142,23 +142,25 @@ def test_cycles_run():
 
 # ---- the invariants ----------------------------------------------------------------------------------
 
+@pytest.mark.parametrize("cases", [40, pytest.param(500, marks=pytest.mark.slow)])
 @pytest.mark.parametrize("until,keep", COMBINATIONS)
 @pytest.mark.parametrize("base", [ProgressiveAligner(), ProgressiveAligner(order="centroid"), StarAligner()],
                          ids=["given", "centroid", "star"])
-def test_the_contract_holds_on_500_random_cases(base, until, keep):
+def test_the_contract_holds_on_random_cases(base, until, keep, cases):
     rng = random.Random(22)
-    for _ in range(500):
+    for _ in range(cases):
         hyps = random_sources(rng)
         net = IterativeAligner(base, rounds=3, until=until, keep=keep).build(hyps)
         check_contract(net, hyps)
         assert net.order == base.build(hyps).order
 
 
+@pytest.mark.parametrize("cases", [150, pytest.param(500, marks=pytest.mark.slow)])
 @pytest.mark.parametrize("until", ["rounds", "stable"])
-def test_keep_better_never_raises_the_sum_of_pairs(until):
+def test_keep_better_never_raises_the_sum_of_pairs(until, cases):
     rng = random.Random(23)
     lower = 0
-    for _ in range(500):
+    for _ in range(cases):
         hyps = random_sources(rng)
         start = sum_of_pairs(ProgressiveAligner().build(hyps))
         end = sum_of_pairs(IterativeAligner(rounds=3, until=until, keep="better").build(hyps))

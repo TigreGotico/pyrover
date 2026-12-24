@@ -266,12 +266,12 @@ def test_the_systems_make_the_stated_errors():
     assert abs(longer / (200 * 5 * 5.5)) < 0.03  # insertions and deletions at 3 % each cancel on average
 
 
-def test_the_distance_cost_lowers_the_phone_error_rate_in_every_seed():
-    for seed in g2p.SEEDS:
-        result = g2p.rows(seed)
-        print(seed, {k: round(v["per"], 4) for k, v in result.items()}, flush=True)
-        assert result["DistanceCost"]["per"] < result["ROVER()"]["per"]
-        assert result["DistanceCost"]["delta"] < 0
+@pytest.mark.parametrize("seed", [0, *(pytest.param(seed, marks=pytest.mark.slow) for seed in g2p.SEEDS[1:])])
+def test_the_distance_cost_lowers_the_phone_error_rate_in_every_seed(seed):
+    result = g2p.rows(seed)
+    print({k: round(v["per"], 4) for k, v in result.items()}, flush=True)
+    assert result["DistanceCost"]["per"] < result["ROVER()"]["per"]
+    assert result["DistanceCost"]["delta"] < 0
 
 
 # ---- the docs

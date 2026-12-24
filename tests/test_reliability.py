@@ -375,9 +375,10 @@ def planted_items(rng, accuracies, n, labels=10):
 PLANTED = (0.95, 0.85, 0.7, 0.7, 0.6)
 
 
-def test_planted_accuracies_are_estimated_in_20_seeds():
+@pytest.mark.parametrize("seeds", [3, pytest.param(20, marks=pytest.mark.slow)])
+def test_planted_accuracies_are_estimated_in_every_seed(seeds):
     worst = {"ds": 0.0, "bayes": 0.0}
-    for seed in range(20):
+    for seed in range(seeds):
         items, truth = planted_items(random.Random(seed), PLANTED, 2000)
         ds = OneCoinROVER(labels=10).fit(items)
         bayes = BayesROVER(labels=10).fit(items, truth)
@@ -411,10 +412,11 @@ def log_likelihood(p, items, labels):
     return total
 
 
-def test_log_likelihood_never_falls_from_one_round_to_the_next():
+@pytest.mark.parametrize("cases", [10, pytest.param(50, marks=pytest.mark.slow)])
+def test_log_likelihood_never_falls_from_one_round_to_the_next(cases):
     rng = random.Random(5)
     compared = 0
-    for case in range(50):
+    for case in range(cases):
         m = rng.randint(2, 5)
         labels = rng.choice([3, 5, 10])
         truth_p = [rng.uniform(0.3, 0.9) for _ in range(m)]
@@ -430,7 +432,7 @@ def test_log_likelihood_never_falls_from_one_round_to_the_next():
             assert fit.log_likelihood == pytest.approx(ll, abs=1e-8)
             previous = ll
             compared += rounds > 1
-    assert compared > 200  # most cases run many rounds without a clipped accuracy
+    assert compared > 4 * cases  # most cases run many rounds without a clipped accuracy
 
 
 def test_tol_and_max_iter_decide_when_the_loop_stops():
@@ -708,9 +710,10 @@ def test_an_exact_tie_that_underflows_stays_a_tie():
     assert decision.candidates[0].score == decision.candidates[1].score
 
 
-def test_the_scores_and_the_winner_do_not_depend_on_the_order_of_the_sources():
+@pytest.mark.parametrize("cases", [20, pytest.param(100, marks=pytest.mark.slow)])
+def test_the_scores_and_the_winner_do_not_depend_on_the_order_of_the_sources(cases):
     rng = random.Random(0)
-    for _ in range(100):
+    for _ in range(cases):
         accuracies = [rng.choice([0.3, 0.5, 0.55, 0.6, 0.7, 0.8, 0.9, 0.95]) for _ in range(5)]
         words = [rng.choice("abc") for _ in range(5)]
         seen = []

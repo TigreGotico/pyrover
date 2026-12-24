@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close
+from helpers import bench, close, slow
 from pyrover import (
     Abstain, CharROVER, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, MemberGaps, POAligner,
     ProgressiveAligner, ROVER, SplitMergeROVER, StarAligner, TimeCost, Token, TwoLevelROVER, ZeroOne,
@@ -682,32 +682,38 @@ def report(regime):
     return "\n".join(lines)
 
 
-def test_simulation_independent_errors_character_voting_beats_the_word_vote_on_every_seed():
-    for seed in range(5):
-        table = simulate("independent", seed)
-        best_source = min(table[f"source {i}"]["word"] for i in range(SOURCES))
-        assert table["ROVER"]["word"] < best_source
-        for name in ("CharROVER", "ISRIVote", "TwoLevelROVER tie", "TwoLevelROVER no_majority"):
-            row = table[name]
-            assert row["word_vs_rover"].high < 0, (seed, name, row["word_vs_rover"])
-            assert row["char_vs_rover"].high < 0, (seed, name, row["char_vs_rover"])
-            assert row["word"] < table["ROVER"]["word"] and row["char"] < table["ROVER"]["char"]
+SEEDS = [0, *map(slow, range(1, 5))]
 
 
-def test_simulation_shared_errors_two_level_with_ties_still_beats_the_word_vote_on_every_seed():
+@pytest.mark.parametrize("seed", SEEDS)
+def test_simulation_independent_errors_character_voting_beats_the_word_vote(seed):
+    table = simulate("independent", seed)
+    best_source = min(table[f"source {i}"]["word"] for i in range(SOURCES))
+    assert table["ROVER"]["word"] < best_source
+    for name in ("CharROVER", "ISRIVote", "TwoLevelROVER tie", "TwoLevelROVER no_majority"):
+        row = table[name]
+        assert row["word_vs_rover"].high < 0, (name, row["word_vs_rover"])
+        assert row["char_vs_rover"].high < 0, (name, row["char_vs_rover"])
+        assert row["word"] < table["ROVER"]["word"] and row["char"] < table["ROVER"]["char"]
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_simulation_shared_errors_two_level_with_ties_still_beats_the_word_vote(seed):
     # CharROVER and ISRIVote are not asserted here: the word error of CharROVER is higher than that of ROVER on 3 of the 5 seeds
-    for seed in range(5):
-        row = simulate("shared", seed)["TwoLevelROVER tie"]
-        assert row["word_vs_rover"].high < 0, (seed, row["word_vs_rover"])
-        assert row["char_vs_rover"].high < 0, (seed, row["char_vs_rover"])
+    row = simulate("shared", seed)["TwoLevelROVER tie"]
+    assert row["word_vs_rover"].high < 0, row["word_vs_rover"]
+    assert row["char_vs_rover"].high < 0, row["char_vs_rover"]
 
 
+@pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("regime", ["independent", "shared"])
-def test_the_simulation_gives_the_result_file(regime):
-    script = bench("chars")
-    assert close([script.run(regime, seed) for seed in script.SEEDS], bench("results").load("chars")[regime])
+def test_the_simulation_gives_the_result_file(regime, seed):
+    script, stored = bench("chars"), bench("results").load("chars")[regime]
+    assert len(stored) == len(script.SEEDS) == len(SEEDS)
+    assert close(script.run(regime, seed), stored[seed])
 
 
+@pytest.mark.slow
 def test_simulation_report(capsys):
     text = report("independent") + "\n" + report("shared")
     assert text.count("\n") == 2 * 5 * 10 - 1

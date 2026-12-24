@@ -83,6 +83,16 @@ A defect that a run finds gets one `xfail(strict=True)` test with the shrunk rep
 
 The tests check the fuzz itself. A planted defect in the library fails them: a wrong refusal of a valid anchor, a tie key that depends on `hash`, a refusal of a valid named anchor, a refusal of `IROVER.fit` when the training data has a disagreement, a fit that fails on the probe data, a token that `Network.merge` drops in a merge step or a split step, a cell that `ISRIVote` empties in an agreement slot or in a round slot, and the defects that invariants I1 to I5 and I8 cover. `Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
 
+## Run the tests
+
+```bash
+.venv/bin/pytest tests/                          # the default run, without the slow tests
+.venv/bin/pytest tests/ -m slow                  # only the slow tests
+.venv/bin/pytest tests/ -m "slow or not slow"    # every test
+```
+
+The default run checks most rules on a small fixed sample. The slow tests repeat these checks on thousands of random cases, on every seed of a simulation and on every row of a large reference file. A few checks are only in the slow run. The default run is for your own work. The GitHub workflow runs every test, and so does the check before a release.
+
 ## Not checked
 
 - The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation. Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.

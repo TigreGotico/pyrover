@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from helpers import public_objects
+from helpers import public_objects, slow
 
 import pyrover
 from pyrover.voting import FrequencyVoter
@@ -97,8 +97,9 @@ def exact(excess):
     return f"{sum(e <= 0 for e in excess)} of {len(excess)}"
 
 
-def test_the_anchor_file_holds_what_the_code_gives():
-    """The first 8 inputs of each table, computed again; 3 for `gap_60`, whose `CharCost` inputs are slow."""
+@pytest.mark.parametrize("inputs", [2, slow(8)])
+def test_the_anchor_file_holds_what_the_code_gives(inputs):
+    """The first inputs of each table, computed again; at most 3 for `gap_60`, whose `CharCost` inputs take long."""
     script, data = bench("anchor_tables"), anchors()
 
     def check(fresh, stored):
@@ -110,7 +111,7 @@ def test_the_anchor_file_holds_what_the_code_gives():
             assert fresh == stored[: len(fresh)]
 
     for key, (make, _) in script.TABLES.items():
-        check(make(3 if key == "gap_60" else 8), data[key])
+        check(make(min(inputs, 3) if key == "gap_60" else inputs), data[key])
 
 
 def test_the_anchor_tables_of_performance():

@@ -13,6 +13,11 @@ from pyrover import Hypothesis, ProgressiveAligner, ZeroOne
 from pyrover.network import Span
 
 
+def slow(value):
+    """A parameter value that only `pytest -m slow` runs."""
+    return pytest.param(value, marks=pytest.mark.slow)
+
+
 def public_objects():
     """Name -> object, over the `__all__` of every module."""
     modules = [importlib.import_module(f"pyrover.{m.name}") for m in pkgutil.iter_modules(pyrover.__path__) if m.name not in ("__main__", "version")]

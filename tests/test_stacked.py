@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
-from helpers import bench, close
+from helpers import bench, close, slow
 from pyrover import (
     ROVER, Abstain, Blend, MemberGaps, MemoryBasedROVER, PositionalAligner, ProgressiveAligner, Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
     paired_bootstrap,
@@ -721,16 +721,19 @@ _labels = bench("labels")
 simulate = _labels.simulate_stacked
 
 
-def test_simulation_stacked_voting_beats_precision_recall_on_every_seed():
-    for seed in range(5):
-        r = simulate(seed)
-        for name in ("TagPairROVER", "WPDVROVER"):
-            p = paired_bootstrap(r[name], r["PrecisionRecallROVER"], B=2000, alpha=0.025, seed=seed)
-            assert p.high < 0, (seed, name, p)
-            assert rate(r[name]) < min(rate(r[f"tagger {i}"]) for i in range(3))
+SEEDS = [0, *map(slow, range(1, 5))]
 
 
-@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("seed", SEEDS)
+def test_simulation_stacked_voting_beats_precision_recall(seed):
+    r = simulate(seed)
+    for name in ("TagPairROVER", "WPDVROVER"):
+        p = paired_bootstrap(r[name], r["PrecisionRecallROVER"], B=2000, alpha=0.025, seed=seed)
+        assert p.high < 0, (name, p)
+        assert rate(r[name]) < min(rate(r[f"tagger {i}"]) for i in range(3))
+
+
+@pytest.mark.parametrize("seed", SEEDS)
 def test_the_simulation_gives_the_result_file(seed):
     assert close(bench("labels").run("stacked", seed), bench("results").load("labels")["stacked"][seed])
 

@@ -191,13 +191,14 @@ def rounds_of_both(sources, weights):
     return rounds
 
 
-def test_random_sources_against_the_lattice_code():
+@pytest.mark.parametrize("cases", [60, pytest.param(300, marks=pytest.mark.slow)])
+def test_random_sources_against_the_lattice_code(cases):
     rng = random.Random(0)
     changed = 0
-    for _ in range(300):
+    for _ in range(cases):
         sources = invented(rng, rng.randint(1, 5))
         changed += len(rounds_of_both(sources, weights_without_ties(rng, len(sources)))) > 1
-    assert changed > 50
+    assert changed > cases / 6
 
 
 def test_one_gap_takes_one_word_in_each_round():

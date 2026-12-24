@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import random
 
+import pytest
+
 from helpers import hyps
 from pyrover import Hypothesis, ZeroOne
 from pyrover.align import PREFER, align

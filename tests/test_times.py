@@ -37,14 +37,8 @@ def test_rule1_heavier_timed_source_gives_times():
     assert flags(r) == [[]]
 
 
-def test_rule2_not_rule1_when_only_a_losing_candidate_has_times():
-    r = ROVER().combine([[T("a")], [T("a")], [T("b", 7.0, 8.0)]])
-    # "a" wins with 2 votes and nobody supporting it has times: rule 2, not rule 1
-    assert times(r) == [("a", 7.0, 8.0)]
-    assert flags(r) == [["time_borrowed"]]
-
-
 def test_rule2_borrows_span_of_other_candidate():
+    # "a" wins with 2 votes and nobody supporting it has times: rule 2, not rule 1
     r = ROVER().combine([[T("a")], [T("a")], [T("b", 1.18, 1.60)]])
     assert times(r) == [("a", 1.18, 1.60)]
     assert flags(r) == [["time_borrowed"]]

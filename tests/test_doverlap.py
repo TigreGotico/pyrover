@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close
+from helpers import bench, close, slow
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.intervals import (
     DOVER,
@@ -662,9 +662,10 @@ def random_rows(rng, labels, top=30):
     return rows
 
 
-def test_error_with_overlap_matches_frame_counting_on_200_random_cases():
+@pytest.mark.parametrize("cases", [50, slow(200)])
+def test_error_with_overlap_matches_frame_counting_on_random_cases(cases):
     rng = random.Random(7)
-    for case in range(200):
+    for case in range(cases):
         ref, hyp = random_rows(rng, rng.randint(1, 4)), random_rows(rng, rng.randint(1, 5))
         collar = rng.choice([0.0, 0.0, 1.0, 2.5])
         e = interval_error(L(*ref), L(*hyp), collar=collar)

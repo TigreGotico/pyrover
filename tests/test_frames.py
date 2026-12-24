@@ -291,10 +291,11 @@ def small_case(rng):
     return words_of, [rng.randint(1, 3) for _ in words_of]
 
 
-def test_the_search_finds_the_cheapest_of_all_paths():
+@pytest.mark.parametrize("cases", [80, pytest.param(300, marks=pytest.mark.slow)])
+def test_the_search_finds_the_cheapest_of_all_paths(cases):
     rng = random.Random(0)
     unique = 0
-    for _ in range(300):
+    for _ in range(cases):
         words_of, weights = small_case(rng)
         alpha = Fraction(rng.choice([0, 1, 2, 10, 20]), 20)
         result = FrameROVER(alpha=float(alpha)).combine([source(*words) for words in words_of], weights)
@@ -311,7 +312,7 @@ def test_the_search_finds_the_cheapest_of_all_paths():
         assert result.text in texts
         unique += len(texts) == 1
         assert result.score >= max(result.scores) - 1e-9
-    assert unique > 150  # in most cases the text itself is checked
+    assert unique > cases / 2  # in most cases the text itself is checked
 
 
 # --- the package and the command line -------------------------------------------------------------

@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from pyrover import Hypothesis, ProgressiveAligner, Token
+from pyrover import Hypothesis, ProgressiveAligner, ROVER, Token
 from pyrover.network import Span
 from pyrover.voting import (
     Candidate, ConfidenceVoter, FrequencyVoter, MinRiskVoter, build_candidates, rank, cell_conf, form,
@@ -54,6 +54,13 @@ def test_frequency_null_penalty():
     s = scores(FrequencyVoter(null_penalty=0.5), case_a())
     assert s[None] == pytest.approx(0.125, abs=1e-12)
     assert s["b"] == 0.5
+
+
+@pytest.mark.parametrize("value", [0, "", False])
+def test_a_falsy_value_does_not_get_the_null_penalty(value):
+    (decision,) = ROVER(voter=FrequencyVoter(null_penalty=0.25)).combine([[value], [value], ["a"]]).decisions
+    assert decision.tokens[0].value == value
+    assert decision.score == pytest.approx(2 / 3)
 
 
 def test_avg_confidence_case_a():

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
-from helpers import bench, close
+from helpers import bench, close, slow
 from pyrover import ROVER, ConsensusMT, Hypothesis, MultiSkeletonMT, Token
 from pyrover.mt import ter, TER, Shift
 
@@ -611,12 +611,12 @@ def check_simulation(seed, setting):
     return rows
 
 
-@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("seed", [0, *map(slow, range(1, 5))])
 def test_simulation_moderate_on_every_seed(seed):
     check_simulation(seed, "moderate")
 
 
-@pytest.mark.skipif(not os.environ.get("PYROVER_MT_HARD"), reason="about 40 s; set PYROVER_MT_HARD=1")
+@pytest.mark.slow
 @pytest.mark.parametrize("seed", range(5))
 def test_simulation_hard_on_every_seed(seed):
     rows = check_simulation(seed, "hard")

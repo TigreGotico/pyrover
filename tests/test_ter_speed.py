@@ -16,6 +16,7 @@ from pyrover.mt import ter
 
 sys.path.insert(0, str(Path(__file__).parent))
 import ter_reference  # noqa: E402
+from helpers import slow  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 _spec = importlib.util.spec_from_file_location("fuzz_for_ter", ROOT / "bench" / "fuzz.py")
@@ -35,10 +36,11 @@ def _sequence(rng, size):
     return [rng.choice("abcdefgh"[:size]) for _ in range(rng.randint(0, 30))]
 
 
-def test_ter_equals_the_plain_search_on_2000_random_pairs():
+@pytest.mark.parametrize("pairs", [200, slow(2000)])
+def test_ter_equals_the_plain_search_on_random_pairs(pairs):
     rng = random.Random(20260101)
     shifted = 0
-    for _ in range(2000):
+    for _ in range(pairs):
         size = rng.choice((2, 4, 8))
         hyp, ref = _sequence(rng, size), _sequence(rng, size)
         refs = [ref] if rng.random() < 0.8 else [ref, _sequence(rng, size)]
@@ -47,7 +49,7 @@ def test_ter_equals_the_plain_search_on_2000_random_pairs():
         got = ter(hyp, refs, **limits)
         assert got == want, (hyp, refs, limits)
         shifted += bool(want.shifts)
-    assert shifted > 500
+    assert shifted > pairs / 4
 
 
 def test_ter_equals_the_plain_search_with_a_key():
@@ -88,6 +90,7 @@ def test_consensus_mt_equals_the_build_with_the_plain_search(monkeypatch):
         assert got.to_dict() == want.to_dict()
 
 
+@pytest.mark.slow
 def test_the_fuzz_case_that_took_31_seconds_gives_the_same_text_in_a_few(monkeypatch):
     # the seed gives other sources for some lengths of the class list, so the list has a fixed length here
     monkeypatch.setattr(fuzz, "CLASSES", ["ConsensusMT"] * 28)

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import slow
 from pyrover.mt import Shift, ter
 
 ROWS = [json.loads(line) for line in (Path(__file__).parent / "data" / "tercom_golden.jsonl").read_text().splitlines()]
@@ -23,27 +24,29 @@ def test_the_golden_file_holds_3004_pairs_and_the_beam_cuts_one():
     assert sum(r["beam1000"]["reference"] == 1 for r in ROWS) > 20
 
 
-def test_ter_equals_tercom_with_a_wide_beam_on_every_pair():
+@pytest.mark.parametrize("step", [15, slow(1)])  # every 15th pair, or every pair
+def test_ter_equals_tercom_with_a_wide_beam(step):
     wrong = []
-    for index, row in enumerate(ROWS):
+    for index, row in enumerate(ROWS[::step]):
         want = row["beam1000"]
         got = ter(row["hyp"], row["refs"])
         if (got.reference, got.edits, len(got.shifts), " ".join(got.shifted)) != (
             want["reference"], want["edits"], want["shifts"], want["shifted"]
         ):
             wrong.append((index, row["hyp"], row["refs"], want, got))
-    assert not wrong, f"{len(wrong)} of {len(ROWS)} pairs differ; first: {wrong[0]}"
+    assert not wrong, f"{len(wrong)} pairs differ; first: {wrong[0]}"
 
 
+@pytest.mark.parametrize("step", [15, slow(1)])
 @pytest.mark.parametrize("distance", [1, 3])
-def test_ter_equals_tercom_with_a_short_shift_distance_on_every_pair(distance):
+def test_ter_equals_tercom_with_a_short_shift_distance(distance, step):
     wrong = []
-    for index, row in enumerate(ROWS):
+    for index, row in enumerate(ROWS[::step]):
         want = row[f"beam1000_d{distance}"]
         got = ter(row["hyp"], row["refs"], max_distance=distance)
         if (got.edits, len(got.shifts), " ".join(got.shifted)) != (want["edits"], want["shifts"], want["shifted"]):
             wrong.append((index, row["hyp"], row["refs"], want, got))
-    assert not wrong, f"{len(wrong)} of {len(ROWS)} pairs differ; first: {wrong[0]}"
+    assert not wrong, f"{len(wrong)} pairs differ; first: {wrong[0]}"
 
 
 def test_the_pair_where_the_beam_of_20_cuts_follows_the_wide_beam():

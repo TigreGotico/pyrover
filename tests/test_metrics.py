@@ -193,16 +193,17 @@ def test_checkpointed_alignment_equals_the_full_table(monkeypatch, threshold):
     assert [alignment(r, h) for r, h in cases] == full
 
 
-def test_long_pair_counts_equal_edit_counts():
+def test_long_pair_counts_equal_edit_counts(monkeypatch):
+    monkeypatch.setattr(metrics, "FULL_TABLE_CELLS", 100_000)
     rng = random.Random(502)
     vocabulary = [f"w{k}" for k in range(300)]
-    reference = [rng.choice(vocabulary) for _ in range(3000)]
+    reference = [rng.choice(vocabulary) for _ in range(1000)]
     (hyp, _), = simulate(reference, [Channel(0.1, 0.05, 0.05, "none")], vocabulary, seed=3)
     assert (len(reference) + 1) * (len(hyp) + 1) > metrics.FULL_TABLE_CELLS
     pairs = alignment(reference, hyp)
     got = pair_counts(pairs, reference, hyp)
     assert got == edit_counts(reference, hyp)
-    assert got.errors > 300
+    assert got.errors > 100
 
 
 def test_class_counts_hand_case():

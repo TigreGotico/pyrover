@@ -118,7 +118,7 @@ def simulated_cases(count, seed):
         yield reference, sources
 
 
-def check_property(make, count=300, seed=1):
+def check_property(make, count, seed):
     done = 0
     for reference, sources in simulated_cases(count, seed):
         plain = ROVER(*make[0], **make[1])
@@ -134,16 +134,11 @@ def check_property(make, count=300, seed=1):
     assert done == count
 
 
-def test_property_default_rover():
-    check_property(((), {}))
-
-
-def test_property_centroid_order():
-    check_property(((), {"order": "centroid"}), seed=2)
-
-
-def test_property_char_cost():
-    check_property(((), {"cost": CharCost()}), seed=3)
+@pytest.mark.parametrize("count", [60, pytest.param(300, marks=pytest.mark.slow)])
+@pytest.mark.parametrize("seed, options", [(1, {}), (2, {"order": "centroid"}), (3, {"cost": CharCost()})],
+                         ids=["default", "centroid", "char cost"])
+def test_property_of_the_oracle(seed, options, count):
+    check_property(((), options), count, seed)
 
 
 def test_property_weighted_sources_and_weight_order():

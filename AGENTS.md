@@ -37,10 +37,14 @@ pyrover combines several token sequences for the same input into one: it aligns 
 ```bash
 uv venv
 uv pip install --python .venv/bin/python -e '.[test]'
-.venv/bin/pytest tests/
+.venv/bin/pytest tests/                          # the default run, without the slow tests
+.venv/bin/pytest tests/ -m slow                  # only the slow tests
+.venv/bin/pytest tests/ -m "slow or not slow"    # every test: CI runs this. Run it before a release
 ```
 
-CI runs the suite on Python 3.11 to 3.14 (`.github/workflows/build-tests.yml`).
+The marker `slow` is for a long check: thousands of random cases, every seed of a simulation, every row of a large reference file. Most of them keep a small fixed sample in the default run. A few run only with `slow`, because a small sample does not show what they check. Write a check with two sizes as one test with a parameter for the size, `@pytest.mark.parametrize("cases", [100, slow(1000)])`, with `slow` from `tests/helpers.py`. When you name a slow test on the command line, add `-m slow`.
+
+The default run is for your own work. CI is the full gate: it runs every test, the slow ones included, on Python 3.11 to 3.14 (`.github/workflows/build-tests.yml`).
 
 ## Rules that the tests enforce
 

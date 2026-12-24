@@ -330,9 +330,10 @@ def test_the_output_is_the_same_for_two_hash_seeds():
     assert outputs[0].count("\n") == 44
 
 
-def test_a_fit_does_not_depend_on_the_earlier_fit():
+@pytest.mark.parametrize("fits", [80, pytest.param(400, marks=pytest.mark.slow)])
+def test_a_fit_does_not_depend_on_the_earlier_fit(fits):
     rng = random.Random(4)
-    for _ in range(400):
+    for _ in range(fits):
         refs = ["".join(rng.choice("abc") for _ in range(rng.randint(1, 5))) for _ in range(12)]
         rows3 = [["".join(c if rng.random() < 0.6 else rng.choice("abc") for c in r) for _ in range(3)] for r in refs]
         rows2 = [["".join(c if rng.random() < 0.6 else rng.choice("abc") for c in r) for _ in range(2)] for r in refs]

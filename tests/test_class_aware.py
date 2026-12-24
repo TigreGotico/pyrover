@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close
+from helpers import bench, close, slow
 from pyrover import ROVER, BayesROVER, ClassAwareROVER
 from pyrover.network import Span
 from pyrover.reliability import ClassReliabilityVoter, ReliabilityVoter, CLIP
@@ -229,13 +229,14 @@ def test_with_a_class_for_every_word_that_the_sources_know_the_class_vote_beats_
         assert d.high < 0, (base, d)
 
 
-def test_without_a_class_effect_the_class_vote_matches_BayesROVER_within_the_interval():
-    counts = pooled(FLAT)
+@pytest.mark.parametrize("seeds", [range(1), slow(range(5))])
+def test_without_a_class_effect_the_class_vote_matches_BayesROVER_within_the_interval(seeds):
+    counts = pooled(FLAT, seeds=seeds)
     d = difference(counts, "ClassAwareROVER", "BayesROVER")
     assert d.low <= 0 <= d.high, d
 
 
-@pytest.mark.parametrize("name", ["specialists", "flat"])
+@pytest.mark.parametrize("name", ["specialists", slow("flat")])
 def test_the_simulation_gives_the_result_file(name):
     script = bench("class_aware")
     assert close(script.study(script.SETTINGS[name]), bench("results").load("class-aware")[name])

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import slow
 from pyrover import Hypothesis, WeightedAverageSelect, WeightedSumSelect
 from pyrover.llm import sample_weights
 
@@ -216,22 +217,22 @@ def test_sample_weights_adds_exactly():
 
 
 @pytest.mark.parametrize("setting", list(bench.SETTINGS))
-def test_simulation_holds_in_all_seeds(setting):
-    # m = 5, the 5 seeds of the bench: what the intervals show in every seed of the setting.
-    for seed in bench.SEEDS:
-        r = bench.rows(seed, 5, setting)
-        assert r["majority"]["delta"] == 0.0
-        assert r["first"]["high"] < 0  # one sample is worse than the vote
-        assert all(0.0 <= v["acc"] <= 1.0 for v in r.values())
-        sn, su = r["sum normalized"], r["sum unnormalized"]
-        if setting == "flat":
-            assert sn["low"] <= 0 <= sn["high"]  # the weights carry no information: no gain
-            assert su["high"] < 0  # the unnormalized weights lose
-        elif setting == "informative":
-            assert sn["low"] > 0
-        else:
-            assert sn["low"] > 0
-            assert su["high"] < 0  # the unnormalized weight penalizes the long correct samples
+@pytest.mark.parametrize("seed", [bench.SEEDS[0], *map(slow, bench.SEEDS[1:])])
+def test_simulation_holds_in_every_seed(setting, seed):
+    # m = 5: what the intervals show in every seed of the setting.
+    r = bench.rows(seed, 5, setting)
+    assert r["majority"]["delta"] == 0.0
+    assert r["first"]["high"] < 0  # one sample is worse than the vote
+    assert all(0.0 <= v["acc"] <= 1.0 for v in r.values())
+    sn, su = r["sum normalized"], r["sum unnormalized"]
+    if setting == "flat":
+        assert sn["low"] <= 0 <= sn["high"]  # the weights carry no information: no gain
+        assert su["high"] < 0  # the unnormalized weights lose
+    elif setting == "informative":
+        assert sn["low"] > 0
+    else:
+        assert sn["low"] > 0
+        assert su["high"] < 0  # the unnormalized weight penalizes the long correct samples
 
 
 def test_simulation_is_deterministic():

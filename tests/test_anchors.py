@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import os
 import random
+import string
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from helpers import bench, check_invariant, hyps, lev
+from helpers import bench, check_invariant, hyps, lev, slow
 from pyrover import ROVER, Hypothesis, ProgressiveAligner, Token, ZeroOne
 from pyrover.align import align, _anchors, _auto_size, _drop_detours, _longest_chain
 from pyrover.network import Network, Span
@@ -73,24 +74,22 @@ def zipf_words(rng, vocab, count, exponent=1.1):
     return rng.choices(vocab, weights, k=count)
 
 
-def test_anchored_cost_is_optimal_on_most_random_pairs():
-    vocab = [f"w{i}" for i in range(300)]
-    optimal, worst = optimal_rate(vocab, lambda rng: [rng.choice(vocab) for _ in range(500)])
-    assert optimal / 1000 >= 0.995, (optimal, worst[:10])
+def uniform_words(rng, vocab, count):
+    return [rng.choice(vocab) for _ in range(count)]
 
 
-def test_anchored_cost_is_optimal_on_most_zipf_pairs():
-    vocab = [f"w{i}" for i in range(2000)]
-    optimal, worst = optimal_rate(vocab, lambda rng: zipf_words(rng, vocab, 500))
-    assert optimal / 1000 >= 0.995, (optimal, worst[:10])
+@pytest.mark.parametrize("pairs", [50, slow(1000)])
+@pytest.mark.parametrize("anchor", [3, "auto"])
+@pytest.mark.parametrize("draw, size", [(uniform_words, 300), (zipf_words, 2000)], ids=["uniform", "zipf"])
+def test_anchored_cost_is_optimal_on_most_random_pairs(draw, size, anchor, pairs):
+    vocab = [f"w{i}" for i in range(size)]
+    optimal, worst = optimal_rate(vocab, lambda rng: draw(rng, vocab, 500), pairs=pairs, anchor=anchor)
+    assert optimal / pairs >= 0.995, (optimal, worst[:10])
 
 
-@pytest.mark.parametrize(
-    "draw",
-    [lambda rng, vocab: [rng.choice(vocab) for _ in range(2000)], lambda rng, vocab: zipf_words(rng, vocab, 2000)],
-    ids=["uniform", "zipf"],
-)
-def test_long_pairs_are_cut_at_anchors_and_stay_optimal(draw, monkeypatch):
+@pytest.mark.parametrize("pairs", [5, slow(100)])
+@pytest.mark.parametrize("draw", [uniform_words, zipf_words], ids=["uniform", "zipf"])
+def test_long_pairs_are_cut_at_anchors_and_stay_optimal(draw, pairs, monkeypatch):
     """1,000 uniform pairs are in bench/anchors.py."""
     to_dp = []  # tokens that the anchored cut sends to a DP; every other token is on an anchor
     depth = [0]  # the banded DP can call the exact one
@@ -114,8 +113,8 @@ def test_long_pairs_are_cut_at_anchors_and_stay_optimal(draw, monkeypatch):
         shares.append(1 - sum(to_dp) / tokens)
         to_dp.clear()
 
-    optimal, worst = optimal_rate(vocab, lambda rng: draw(rng, vocab), pairs=100, seen=seen)
-    assert optimal == 100, worst
+    optimal, worst = optimal_rate(vocab, lambda rng: draw(rng, vocab, 2000), pairs=pairs, seen=seen)
+    assert optimal == pairs, worst
     print(f"anchor share {min(shares):.3f} to {max(shares):.3f}")
     assert min(shares) >= 0.3, sorted(shares)[:10]
 
@@ -218,12 +217,15 @@ _generators = bench("generators")
 hard_case = _generators.hard_case
 
 
-@pytest.mark.parametrize("size", [3, 4, 5, 6])
-def test_anchored_cost_is_optimal_on_repetitive_noisy_text(size):
+@pytest.mark.parametrize("cases", [20, slow(100)])
+@pytest.mark.parametrize(
+    "alphabet, size", [*((string.ascii_lowercase, n) for n in (3, 4, 5, 6, "auto")), ("acgt", "auto")]
+)
+def test_anchored_cost_is_optimal_on_repetitive_noisy_text(alphabet, size, cases):
     optimal = 0
     worst = []
-    for seed in range(100):
-        ref, hyp = hard_case(seed)
+    for seed in range(cases):
+        ref, hyp = hard_case(seed, alphabet)
         net = seeded(" ".join(ref), " ".join(hyp))
         tokens = net.sources[1].tokens
         got = step_cost(align(tokens, net.slots, ZeroOne(), net, anchor=size, exact_cells=1), tokens, net.slots)
@@ -231,7 +233,7 @@ def test_anchored_cost_is_optimal_on_repetitive_noisy_text(size):
         optimal += got == want
         if got != want:
             worst.append((seed, got - want))
-    assert optimal >= 99, (optimal, worst)
+    assert optimal / cases >= 0.99, (optimal, worst)
 
 
 def test_a_far_run_is_dropped_and_a_near_run_stays():
@@ -243,35 +245,11 @@ def test_a_far_run_is_dropped_and_a_near_run_stays():
     assert kept == [near_a, near_b, slight]
 
 
-@pytest.mark.parametrize(
-    "alphabet",
-    [
-        "acgt",
-        "abcdefghijklmnopqrstuvwxyz",
-    ],
-)
-def test_auto_anchor_is_optimal_on_repetitive_noisy_text(alphabet):
-    optimal = 0
-    worst = []
-    for seed in range(100):
-        ref, hyp = hard_case(seed, alphabet)
-        net = seeded(" ".join(ref), " ".join(hyp))
-        tokens = net.sources[1].tokens
-        got = step_cost(align(tokens, net.slots, ZeroOne(), net, anchor="auto", exact_cells=1), tokens, net.slots)
-        want = myers(ref, hyp)
-        optimal += got == want
-        if got != want:
-            worst.append((seed, got - want))
-    assert optimal >= 99, (optimal, worst)
-
-
-def test_auto_anchor_is_optimal_on_uniform_and_zipf_pairs():
-    vocab = [f"w{i}" for i in range(300)]
-    optimal, worst = optimal_rate(vocab, lambda rng: [rng.choice(vocab) for _ in range(500)], anchor="auto")
-    assert optimal / 1000 >= 0.995, (optimal, worst[:10])
-    vocab = [f"w{i}" for i in range(2000)]
-    optimal, worst = optimal_rate(vocab, lambda rng: zipf_words(rng, vocab, 500), anchor="auto")
-    assert optimal / 1000 >= 0.995, (optimal, worst[:10])
+def test_a_run_as_long_as_its_detour_stays():
+    # Diagonal -2 between the diagonals 0 and 0: 2 + 2 = 4 indels.
+    four = [(40, 42), (41, 43), (42, 44), (43, 45)]
+    assert _drop_detours([four], 0) == [four]
+    assert _drop_detours([four[:3]], 0) == []
 
 
 @pytest.mark.parametrize(

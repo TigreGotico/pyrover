@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from helpers import bench, close
-from pyrover import IROVER, ROVER, BayesROVER, Hypothesis, ProgressiveAligner, Token, describe, tune
+from pyrover import IROVER, ROVER, BayesROVER, Hypothesis, MaxConfidenceROVER, ProgressiveAligner, Token, describe, tune
 from pyrover.irover import LogisticRegression
 from pyrover.splitmerge import SplitMergeCost
 from pyrover.sim import Channel
@@ -578,7 +578,14 @@ def rates(name, seed):
     return {system: 100 * sum(row) / (15 * len(row)) for system, row in errors.items()}
 
 
-@pytest.mark.parametrize("name, seed", [(name, seed) for name, seeds in SEEDS.items() for seed in seeds])
+def mark_slow_rows(rows):
+    """Seed 21 of "equal noise" runs by default, every other row with `pytest -m slow`."""
+    return [row if row[:2] == ("equal noise", 21) else pytest.param(*row, marks=pytest.mark.slow) for row in rows]
+
+
+@pytest.mark.parametrize(
+    "name, seed", mark_slow_rows([(name, seed) for name, seeds in SEEDS.items() for seed in seeds])
+)
 def test_irover_has_fewer_errors_than_rover_and_the_simulation_gives_the_result_file(name, seed):
     found = bench("irover").run(name, seed)
     assert found["against"]["ROVER"]["high"] < 0 or (name, seed) == ("equal noise", 22)
@@ -587,6 +594,23 @@ def test_irover_has_fewer_errors_than_rover_and_the_simulation_gives_the_result_
     assert close(found, bench("results").load("irover")[name][str(seed)])
 
 
+@pytest.mark.parametrize("name", ["informative", "unequal noise", "unequal"])
+def test_the_first_test_items_give_the_errors_of_the_result_file(name):
+    seed = SEEDS[name][0]
+    stored = bench("results").load("irover")[name][str(seed)]
+    train, test = _irover.split_run(seed, _irover.CHANNELS[name])
+    engines = {"ROVER": ROVER(), "IROVER": _irover.fit_irover(train)}
+    if name == "informative":
+        engines["MaxConfidenceROVER"] = MaxConfidenceROVER()
+        engines["MaxConfidenceROVER, chosen"] = MaxConfidenceROVER(**stored["chosen"])
+    if name == "unequal":
+        engines["BayesROVER"] = BayesROVER().fit([s for s, _ in train], [r for _, r in train])
+        engines["ROVER, null penalty"] = _irover.penalised(stored["chosen"]["null_penalty"])
+    found = {system: [e for _, e in _irover.counts(engine, test[:50])] for system, engine in engines.items()}
+    assert found == {system: row[:50] for system, row in stored["errors"].items()}
+
+
+@pytest.mark.slow
 def test_noise_confidence_with_equal_sources_adds_nothing_to_the_vote_features():
     # The gain comes from the vote features (rank, null, margin, number of candidates), not from the noise.
     runs = [rates("equal noise", seed) for seed in SEEDS["equal noise"]]
@@ -601,7 +625,7 @@ def test_the_gain_on_equal_sources_comes_from_ties():
     assert changed_slots() == bench("results").load("irover")["changed slots"]
 
 
-@pytest.mark.parametrize("name, seed, penalty, base_wer, irover_wer", [
+@pytest.mark.parametrize("name, seed, penalty, base_wer, irover_wer", mark_slow_rows([
     ("equal noise", 21, 0.6, 3.67, 3.87),
     ("equal noise", 22, 0.6, 4.20, 4.40),
     ("equal noise", 23, 0.6, 3.60, 3.20),
@@ -613,13 +637,21 @@ def test_the_gain_on_equal_sources_comes_from_ties():
     ("unequal", 13, 0.6, 2.50, 2.50),
     ("unequal", 14, 0.6, 2.57, 2.53),
     ("unequal", 15, 0.6, 1.90, 1.93),
-])
+]))
 def test_a_null_penalty_chosen_on_the_training_part_is_as_good_without_confidence(name, seed, penalty, base_wer, irover_wer):
     assert study(name, seed)[1] == {"null_penalty": penalty}
     x = rates(name, seed)
     assert (round(x["ROVER, null penalty"], 2), round(x["IROVER"], 2)) == (base_wer, irover_wer)
 
 
+def test_the_chosen_settings_of_max_confidence_rover_are_better_than_their_neighbours():
+    train, _ = _irover.split_run(1, _irover.CHANNELS["informative"])
+    pairs = [(0.5, 0.4), (0.3, 0.4), (0.7, 0.4), (0.5, 0.2), (0.5, 0.6)]
+    errors = {(a, n): _irover.rate_of(_irover.counts(MaxConfidenceROVER(alpha=a, null_conf=n), train)) for a, n in pairs}
+    assert min(pairs, key=lambda pair: (errors[pair], pair)) == (0.5, 0.4)
+
+
+@pytest.mark.slow
 def test_the_settings_of_max_confidence_rover_that_the_training_part_chooses():
     assert study("informative", 1)[1] == {"alpha": 0.5, "null_conf": 0.4}
 

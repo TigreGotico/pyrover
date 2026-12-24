@@ -91,14 +91,13 @@ def test_counts_that_are_not_whole_stop():
 
 def test_every_choice_sees_the_development_seed_only(monkeypatch):
     """The pair of alpha and null_conf, and the best source, stay when the test seed changes."""
-    first = sim.confidence("equal", 9000, 9100, sim.DRY)
-    second = sim.confidence("equal", 9001, 9100, sim.DRY)
-    assert first["chosen"] == second["chosen"] and first["counts"] != second["counts"]
     seen = []
     made = sim.confidence_items
     monkeypatch.setattr(sim, "confidence_items", lambda scenario, seed, n: seen.append(seed) or made(scenario, seed, n))
-    sim.confidence("equal", 9000, 9100, sim.DRY)
+    first = sim.confidence("equal", 9000, 9100, sim.DRY)
     assert seen == [9100, 9000]
+    second = sim.confidence("equal", 9001, 9100, sim.DRY)
+    assert first["chosen"] == second["chosen"] and first["counts"] != second["counts"]
 
 
 def test_the_alpha_grid_reads_confidences():
@@ -128,6 +127,7 @@ def test_the_sign_of_a_main_comparison_is_the_class_minus_the_other():
     assert tables["words/independent"]["base"] == "ROVER"
 
 
+@pytest.mark.slow
 def test_the_stored_numbers_are_compared(monkeypatch):
     sim.check_stored()
     monkeypatch.setattr(sim, "load", lambda name, load=sim.load: changed(name, load(name)))

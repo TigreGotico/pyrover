@@ -205,12 +205,13 @@ def test_approximate_flag_follows_network():
     assert all("approximate" not in d.flags for d in result.decisions)
 
 
-def test_rover_beats_mean_source_wer_20_of_20():
+@pytest.mark.parametrize("seeds", [4, pytest.param(20, marks=pytest.mark.slow)])
+def test_rover_beats_mean_source_wer_in_every_seed(seeds):
     # 500 reference tokens per seed, voted as 20 segments of 25 tokens, scored at corpus level.
     vocab = [f"w{i}" for i in range(60)]
     channel = Channel(substitution=0.06, deletion=0.02, insertion=0.02, confidence="informative")
     numbers = []
-    for seed in range(20):
+    for seed in range(seeds):
         rng = random.Random(seed)
         references, combined, by_source = [], [], [[] for _ in range(5)]
         for segment in range(20):

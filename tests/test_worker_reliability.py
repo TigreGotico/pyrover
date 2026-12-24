@@ -340,10 +340,11 @@ def sparse(counts):
     return Counter({tuple((i, g) for i, g in enumerate(p) if g is not None): n for p, n in counts.items()})
 
 
-def test_the_sparse_em_is_the_frozen_em_on_500_random_fits_to_the_last_bit():
+@pytest.mark.parametrize("fits", [100, pytest.param(500, marks=pytest.mark.slow)])
+def test_the_sparse_em_is_the_frozen_em_on_random_fits_to_the_last_bit(fits):
     rng = random.Random(2026)
     converged = Counter()
-    for fit_number in range(500):
+    for fit_number in range(fits):
         counts, m, labels = random_patterns(rng)
         max_iter = rng.choice([1, 2, 3, 100])
         tol = rng.choice([0.0, 1e-6, 1e-3])
@@ -351,8 +352,8 @@ def test_the_sparse_em_is_the_frozen_em_on_500_random_fits_to_the_last_bit():
         got = _em(sparse(counts), m, labels, max_iter, tol)[:4]
         assert got == want, fit_number
         converged[want[2]] += 1
-    print(f"differential: 500 fits equal, {converged[True]} converged, {converged[False]} not")
-    assert converged[True] > 50 and converged[False] > 50
+    print(f"differential: {fits} fits equal, {converged[True]} converged, {converged[False]} not")
+    assert min(converged[True], converged[False]) > fits / 10
 
 
 def test_the_sparse_posterior_is_the_frozen_posterior_on_random_slots_with_class_accuracies():
@@ -370,10 +371,11 @@ def test_the_sparse_posterior_is_the_frozen_posterior_on_random_slots_with_class
         assert _posterior(pairs, p, labels, label_p) == reference.posterior(given, p, labels, label_p)
 
 
-def test_the_sparse_em_with_a_prior_of_0_is_the_frozen_em_but_for_the_clip_of_the_pooled_value():
+@pytest.mark.parametrize("fits", [20, pytest.param(100, marks=pytest.mark.slow)])
+def test_the_sparse_em_with_a_prior_of_0_is_the_frozen_em_but_for_the_clip_of_the_pooled_value(fits):
     # prior 0 and the index code differ in no float: the test above runs with prior None, this one with 0
     rng = random.Random(11)
-    for _ in range(100):
+    for _ in range(fits):
         counts, m, labels = random_patterns(rng)
         assert _em(sparse(counts), m, labels, 100, 1e-6, 0)[:4] == reference.em(counts, m, labels, 100, 1e-6)
 
@@ -424,17 +426,17 @@ def wer(system, data, refs):
     return errors / sum(len(r) for r in refs)
 
 
-def test_one_coin_by_source_recovers_the_rank_of_the_workers_and_beats_rover_in_5_seeds():
-    for seed in range(5):
-        accuracy, data, refs = crowd(seed)
-        fit = OneCoinROVER(by="source", labels=10).fit(data)
-        answers = Counter(h.source for hyps in data for h in hyps)
-        seen = sorted(n for n in accuracy if answers[n] >= 30)
-        rho = spearman([accuracy[n] for n in seen], [fit.accuracies[n] for n in seen])
-        gain = wer(ROVER(), data, refs) - wer(fit, data, refs)
-        print(f"seed {seed}: {len(seen)} workers, spearman {rho:.3f}, WER ROVER - DS {gain:+.4f}")
-        assert rho >= 0.9, (seed, rho)
-        assert gain > 0, (seed, gain)
+@pytest.mark.parametrize("seed", [0, *(pytest.param(seed, marks=pytest.mark.slow) for seed in range(1, 5))])
+def test_one_coin_by_source_recovers_the_rank_of_the_workers_and_beats_rover(seed):
+    accuracy, data, refs = crowd(seed)
+    fit = OneCoinROVER(by="source", labels=10).fit(data)
+    answers = Counter(h.source for hyps in data for h in hyps)
+    seen = sorted(n for n in accuracy if answers[n] >= 30)
+    rho = spearman([accuracy[n] for n in seen], [fit.accuracies[n] for n in seen])
+    gain = wer(ROVER(), data, refs) - wer(fit, data, refs)
+    print(f"{len(seen)} workers, spearman {rho:.3f}, WER ROVER - DS {gain:+.4f}")
+    assert rho >= 0.9
+    assert gain > 0
 
 
 # --- the result does not depend on the hash seed -------------------------------------------------

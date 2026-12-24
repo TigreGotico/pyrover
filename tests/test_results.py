@@ -108,7 +108,7 @@ def test_the_cells_of_the_aligner_page_follow_from_the_counts():
 
 
 def test_the_table_of_the_comparison_with_tercom():
-    # tests/test_ter_tercom.py compares `ter` with every pair of the file, for the first three rows
+    # for the first three rows, tests/test_ter_tercom.py compares `ter` with every pair of the file in the slow run, and with a part of them by default
     lines = (ROOT / "tests" / "data" / "tercom_golden.jsonl").read_text(encoding="utf-8").splitlines()
     pairs = [json.loads(line) for line in lines]
     rows = re.findall(r"^\| .+ \| ([\d,]+) \| ([\d,]+) \|$", page("ter").split("| Check | Pairs equal | Pairs |")[1], re.M)

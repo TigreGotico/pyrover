@@ -101,14 +101,9 @@ def test_wrong_length_scorer_list_is_refused():
         AcousticROVER(lambda c, s, n: [0.0], alpha=0.5).combine(["a b c", "a x c", "a x c"])
 
 
-def test_nan_score_backs_off_to_the_vote():
-    result = AcousticROVER(table_scorer({"b": float("nan"), "x": -2.0}), alpha=0.0).combine(["a b c", "a x c", "a x c"])
-    assert result.text == "a x c"
-    assert all(math.isfinite(c.score) for c in result.decisions[1].candidates)
-
-
-def test_positive_infinity_score_backs_off_to_the_vote():
-    result = AcousticROVER(table_scorer({"b": float("inf"), "x": -2.0}), alpha=0.0).combine(["a b c", "a x c", "a x c"])
+@pytest.mark.parametrize("score", [math.nan, math.inf])
+def test_a_nan_or_positive_infinity_score_backs_off_to_the_vote(score):
+    result = AcousticROVER(table_scorer({"b": score, "x": -2.0}), alpha=0.0).combine(["a b c", "a x c", "a x c"])
     assert result.text == "a x c"
     assert all(math.isfinite(c.score) for c in result.decisions[1].candidates)
 

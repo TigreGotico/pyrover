@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import check_invariant
+from helpers import check_invariant, slow
 from pyrover import ROVER, Abstain, CrowdKitROVER, Hypothesis, MinRiskROVER, ProgressiveAligner, SplitMergeROVER, Token
 from pyrover.network import Slot, Span
 from pyrover.splitmerge import JoinSplits, SplitMergeCost, distance
@@ -45,7 +45,7 @@ def test_after_policy(row):
     assert rover(row, weights(row))(row["members_after_policy"]) == row["output"]
 
 
-@pytest.mark.parametrize("row", GOLDEN, ids=IDS)
+@pytest.mark.parametrize("row", [slow(r) if r["id"] == "long-400" else r for r in GOLDEN], ids=IDS)
 def test_align21(row):
     r = rover(row, weights(row), align21=True, max21=0.25)
     assert r(row["members_after_policy"]) == row["output_align21"]

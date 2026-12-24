@@ -12,4 +12,5 @@ jobs:
       python_versions: '["3.11", "3.12", "3.13", "3.14"]'
       install_extras: 'test'
       test_path: 'tests'
+      pytest_args: '-m "slow or not slow"'
       test_path_strict: true

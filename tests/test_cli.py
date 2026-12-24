@@ -488,7 +488,7 @@ def test_confidence_class_on_text_names_the_reason(abc, capsys):
 
 def test_broken_pipe_is_quiet(tmp_path):
     for name in ("a.txt", "b.txt"):
-        (tmp_path / name).write_text("word one two\n" * 30000)
+        (tmp_path / name).write_text("word one two\n" * 8000)  # 104 kB: more than a pipe holds
     proc = subprocess.Popen(
         [sys.executable, "-m", "pyrover", "combine", str(tmp_path / "a.txt"), str(tmp_path / "b.txt")],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -1597,7 +1597,7 @@ def test_ctrl_c_during_the_write_leaves_no_output_file(abc, capsys, monkeypatch)
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="needs a limit on the file size")
-@pytest.mark.parametrize("lines, limit", [(30000, 4096), (1, 4)])  # the error comes in the write, or in the flush
+@pytest.mark.parametrize("lines, limit", [(3000, 4096), (1, 4)])  # the error comes in the write, or in the flush
 @pytest.mark.parametrize("link", [False, True])
 def test_a_failed_write_leaves_no_output_file(tmp_path, lines, limit, link):
     import resource

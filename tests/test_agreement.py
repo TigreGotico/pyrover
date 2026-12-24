@@ -15,7 +15,7 @@ from pyrover import AgreementROVER, Hypothesis, Protect
 from pyrover.reliability import ReliabilityVoter
 from pyrover.bootstrap import paired_bootstrap
 
-from helpers import bench, close
+from helpers import bench, close, slow
 
 _generators = bench("generators")
 make_items = _generators.make_items
@@ -136,31 +136,34 @@ _agreement = bench("agreement")
 ACCURACIES, pooled = _agreement.ACCURACIES, _agreement.pooled
 
 
-def test_the_order_of_the_accuracies_is_recovered_without_references():
+@pytest.mark.parametrize("seeds", [3, slow(20)])
+def test_the_order_of_the_accuracies_is_recovered_without_references(seeds):
     recovered = 0
-    for seed in range(20):
+    for seed in range(seeds):
         data = make_items(ACCURACIES, seed)
         p = AgreementROVER().fit([srcs for _, srcs in data]).accuracies
         recovered += p[0] > p[1] > max(p[2], p[3]) > p[4]
-    assert recovered == 20
+    assert recovered == seeds
     page = (ROOT / "docs" / "algorithms" / "AgreementROVER.md").read_text(encoding="utf-8")
-    assert f"the accuracies come out in the right order in {recovered} of 20 seeds" in page
+    assert "the accuracies come out in the right order in 20 of 20 seeds" in page
 
 
 def difference(counts, name, base):
     return paired_bootstrap(counts[name], counts[base], B=2000, alpha=0.025, seed=0)
 
 
-def test_independent_errors_the_vote_does_not_change():
-    counts, _ = pooled((0.0,) * 5)
+@pytest.mark.parametrize("seeds", [range(1), slow(range(5))])
+def test_independent_errors_the_vote_does_not_change(seeds):
+    counts, _ = pooled((0.0,) * 5, seeds)
     for name in ("AgreementROVER", "OneCoinROVER"):
         d = difference(counts, name, "ROVER")
         assert d.low <= d.delta <= d.high and d.low <= 0 <= d.high
 
 
-def test_shared_errors_of_the_weak_sources_pull_the_weights_to_the_majority():
-    counts, fitted = pooled((0.0, 0.5, 0.5, 0.5, 0.5))
-    # the source with the accuracy 0.95 gets less than a weak source in each of the 5 seeds
+@pytest.mark.parametrize("seeds", [range(2), slow(range(5))])
+def test_shared_errors_of_the_weak_sources_pull_the_weights_to_the_majority(seeds):
+    counts, fitted = pooled((0.0, 0.5, 0.5, 0.5, 0.5), seeds)
+    # the source with the accuracy 0.95 gets less than a weak source in each seed
     assert all(p[0] < max(p[2], p[3]) for p in fitted)
     d = difference(counts, "AgreementROVER", "ROVER")
     assert d.low > 0  # worse than ROVER()
@@ -168,10 +171,19 @@ def test_shared_errors_of_the_weak_sources_pull_the_weights_to_the_majority():
     assert d.low <= 0 <= d.high
 
 
-def test_the_simulation_gives_the_result_file():
+@pytest.mark.parametrize("case, seeds", [("independent", range(1)), ("the same, correlation 0.5", range(2))])
+def test_the_first_seeds_give_the_errors_of_the_result_file(case, seeds):
+    counts, _ = pooled(_agreement.CASES[case], seeds)
+    stored = bench("results").load("agreement")[case]["errors"]
+    assert {name: [e for _, e in row] for name, row in counts.items()} == {name: row[: 100 * len(seeds)] for name, row in stored.items()}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("correlation", [0.0, 0.3, 0.5])
+def test_the_simulation_gives_the_result_file(correlation):
     script = bench("agreement")
-    for case, correlation in script.CASES.items():
-        assert close(script.study(correlation), bench("results").load("agreement")[case]), case
+    (case,) = (name for name, row in script.CASES.items() if row == (0.0, *[correlation] * 4))
+    assert close(script.study(script.CASES[case]), bench("results").load("agreement")[case])
 
 
 SCRIPT = f"""
