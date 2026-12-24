@@ -1,22 +1,58 @@
 # OneCoinROVER
 
+**In short.** Several people (or programs) answered the same questions, and you do not have the correct answers. This class guesses how reliable each one is from how often their answers agree. Then it votes, and a reliable one counts for more.
+
+## Example
+
+```python
+from pyrover import Hypothesis, ROVER, OneCoinROVER
+
+def item(**answers):
+    return [Hypothesis.of(text, source=worker) for worker, text in answers.items()]
+
+items = [item(ann="cat", bob="cat", eve="dog"), item(ann="red", bob="tin", eve="red"),
+         item(ann="two", bob="two", eve="ten"), item(ann="yes", bob="yes", eve="no")]
+model = OneCoinROVER(by="source").fit(items)
+
+new = item(eve="bus", ann="car", bob="van")
+print(ROVER()(new))  # bus
+print(model(new))    # car
+```
+
+All three answers to the new question differ, so `ROVER` takes the first one. In the four earlier questions, Ann agreed with the others most often, so this class takes her answer. `by="source"` follows each worker by name, also when not all workers answer every question.
+
+## When to use it
+
+- Use it when you have many questions, the same workers or programs answer them, and you have no correct answers. For crowd workers, pass `by="source"`.
+- **Do not use it when sources copy each other or share a model** (use [`BayesROVER`](BayesROVER.md) with correct answers, or [`ROVER`](ROVER.md)): it can then trust the weak copies more than the good source.
+- Do not use it with fewer than three sources (use [`ROVER`](ROVER.md)).
+- Do not use it when you have correct answers to learn from (use [`BayesROVER`](BayesROVER.md)).
+- Do not use it for the transcripts of speech recognisers (use [`ROVER`](ROVER.md)): on the six public speech sets it did not beat `ROVER`, and on two it was worse.
+
 **Label: special case.** With one accuracy for each crowd worker, `OneCoinROVER` had fewer errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#worker-keyed-classes)). [The three labels](../labels.md).
 
-`OneCoinROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs EM on the one-coin model of Zhang et al. (2016) over the slots of many items: each source has one accuracy, for all keys. [DawidSkeneROVER](DawidSkeneROVER.md) has a full table of error rates for each source, for a small set of labels.
+## Details
 
-## Limit: sources that make the same errors
+The rest of this page is for readers who want the exact behaviour.
 
-The model assumes that the sources err independently given the true label. Dawid and Skene state it as an assumption: "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21).
+## Parameters
 
-When this is false, EM can rate the weak sources above the good one. Ghahramani and Kim (2003), section 3, p. 5: "Consider several poor classifiers that make highly correlated mistakes and one good classifier. Assuming independence results in performance biased toward majority voting".
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
+| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
+| `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
+| `tol` | 1e-6 | The change of an accuracy that stops the loop. A finite number of at least 0. |
 
-Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth. It gives the good source the accuracy 0.56 and each copy the accuracy 0.999999. The test suite asserts this result. `BayesROVER` counts the accuracies against references, so it gives the good source 0.90 and the copies 0.62 on the same data.
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights".
 
-Use `OneCoinROVER` only with sources that err on their own. Sources that share a model, a training set or a decoder do not.
+The default `labels=10` is a choice of pyrover. No source gives it. A small `labels` makes one good source win against two weak sources that agree. A large `labels` makes an agreement strong evidence. See [BayesROVER](BayesROVER.md).
 
 ## Algorithm
 
-The model is the one-coin model (Zhang et al. 2016, Eq. 12, p. 13). Each source has one accuracy p_i, as in section 6 of Zhang et al. The model of Dawid and Skene has a full table of error rates for each observer: see [DawidSkeneROVER](DawidSkeneROVER.md).
+`OneCoinROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs EM on the one-coin model of Zhang et al. (2016) over the [slots](../concepts.md#glossary) of many items: each source has one accuracy, for all keys. [DawidSkeneROVER](DawidSkeneROVER.md) has a full table of error rates for each source, for a small set of labels.
+
+EM (expectation-maximisation) repeats two steps until nothing changes: guess the true labels from the accuracies, then count the accuracies from those guesses. The model is the one-coin model (Zhang et al. 2016, Eq. 12, p. 13). Each source has one accuracy p_i, as in section 6 of Zhang et al. The model of Dawid and Skene has a full table of error rates for each observer: see [DawidSkeneROVER](DawidSkeneROVER.md).
 
 - E step (Zhang et al., Eq. 14, p. 14): q_jl is proportional to exp( sum_i [ I(z_ij = l) log p_i + I(z_ij != l) log((1 - p_i) / (k - 1)) ] ), and the sum over the k labels is 1.
 - M step (Eq. 15, p. 14): p_i = (1/n) sum_j sum_l q_jl I(z_ij = l).
@@ -27,7 +63,7 @@ Dawid and Skene say: "The EM algorithm is only guaranteed to converge to a local
 
 ## Steps in pyrover
 
-A slot of the network is an item. A label is the key of a candidate, and the null candidate is a label. `labels` sets k.
+A slot of the network is an item. A label is the key of a candidate, and the [null](../concepts.md#glossary) candidate is a label. `labels` sets k.
 
 1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
 2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs. The numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. With `by="source"`, the pair holds the worker name. A `MemberGaps` rule makes a source silent.
@@ -52,19 +88,6 @@ After `fit`, these attributes hold the outcome:
 
 The voter is `pyrover.reliability.ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `accuracies` | `None` | One accuracy for each source. With `None`, call `fit` before `combine`. |
-| `labels` | 10 | The number k of labels of a slot. An integer of at least 2. |
-| `max_iter` | 100 | The largest number of rounds. An integer of at least 1. |
-| `tol` | 1e-6 | The change of an accuracy that stops the loop. A finite number of at least 0. |
-
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`, in the constructor or in `combine`: "the accuracies are the weights".
-
-The default `labels=10` is a choice of pyrover. No source gives it. A small `labels` makes one good source win against two weak sources that agree. A large `labels` makes an agreement strong evidence. See [BayesROVER](BayesROVER.md).
-
 ## Worker key
 
 `by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md). Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker, so a worker name is the key of their models. The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key).
@@ -81,7 +104,7 @@ With `by="source"`:
 
 With `by="index"` the class is the class of the sections above, bit for bit.
 
-## Example
+## A longer example
 
 The training set has 12 items with 3 sources. The second source is the most accurate. The three sources disagree on the test item, so `ROVER` takes the word of the first source. The learned vote takes the word of the second source.
 
@@ -97,6 +120,16 @@ print(rover.iterations, rover.converged)          # 8 True
 print(ROVER()(["y", "x", "z"]))                   # y
 print(rover(["y", "x", "z"]))                     # x
 ```
+
+## Limit: sources that make the same errors
+
+The model assumes that the sources err independently given the true label. Dawid and Skene state it as an assumption: "The responses given by a single patient to successive clinicians or to repeated questioning by a single clinician are independent, given the true response." (p. 21).
+
+When this is false, EM can rate the weak sources above the good one. Ghahramani and Kim (2003), section 3, p. 5: "Consider several poor classifiers that make highly correlated mistakes and one good classifier. Assuming independence results in performance biased toward majority voting".
+
+Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth. It gives the good source the accuracy 0.56 and each copy the accuracy 0.999999. The test suite asserts this result. `BayesROVER` counts the accuracies against references, so it gives the good source 0.90 and the copies 0.62 on the same data.
+
+Use `OneCoinROVER` only with sources that err on their own. Sources that share a model, a training set or a decoder do not.
 
 ## Run on crowd labels
 
@@ -118,7 +151,7 @@ The class differs by design from the one-coin model of crowd-kit: it has a unifo
 ## Limits
 
 - On the public sets of the [benchmark](../benchmark.md), no interval of this class is below 0 against `ROVER()`. On two of the six sets (MLS and VoxPopuli) the interval is above 0.
-- The model assumes errors that are independent given the true label. See the first section.
+- The model assumes errors that are independent given the true label. See [the section above](#limit-sources-that-make-the-same-errors).
 - With two sources, the model has two accuracies, but the data shows only how often the sources agree. Many pairs of accuracies fit equally well, and EM returns one of them. Use at least three sources.
 - EM finds a local maximum, not always the global one.
 - The accuracy is one number for each source. It does not depend on the word, on the position or on the confidence.

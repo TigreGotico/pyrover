@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from helpers import assert_prints_its_comments
 from pyrover import ROVER, CharCost, DistanceCost, Hypothesis, ProgressiveAligner, Token, ZeroOne
 from pyrover.network import Network, Slot
 from pyrover.edits import spelling_distance
@@ -284,6 +285,9 @@ def blocks(page, kind):
 def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(page, capsys):
     text = (ROOT / "docs" / page).read_text()
     code, shown = blocks(text, "python"), blocks(text, "text")
+    if page == "domains/g2p.md":
+        top, *code = code  # the first example shows its output in a comment
+        assert_prints_its_comments(top)
     namespace, printed = {}, []
     for c in code:
         exec(c, namespace)

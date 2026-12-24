@@ -1,8 +1,53 @@
 # CharVote
 
+**In short.** `CharVote` compares several texts place by place: first letter with first letter, second with second. At each place the most common letter wins. It does not line the texts up first.
+
+## Example
+
+```python
+from pyrover import CharVote
+
+print(CharVote()(["118", "116", "716"]))           # 116
+print(CharVote()(["cot", "cap", "bat"]))           # cat
+print(CharVote()(["the road", "he road", "th road"]))
+```
+
+```text
+116
+cat
+th road
+```
+
+In the first line, `116` wins, while plain `ROVER` sees three different words and takes the first, `118`. In the third line, a missing letter moves the later letters, and the result is `th road`.
+
+## When to use it
+
+- Use it when the texts are very short and have the same length, such as numbers or single words.
+- Do not use it when you have sentences: one missing letter spoils the rest (use [CharROVER](CharROVER.md), or [ROVER](ROVER.md) for words).
+
 **Label: alternative.** Higher error (simulation): In a simulation, `CharVote` had higher error than `CharROVER()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A code point is one character as the computer stores it. Other words are in the [glossary](../concepts.md#glossary).
+
 `CharVote` votes on each character position of the texts. There is no alignment: position i of one text votes with position i of every other text. Each source has one vote.
+
+## About the example
+
+In the second line, no source has the output. In the third line, a missing character moves all the later ones to another position.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `normalizer` | `None` | A function from a `Token` to a `Token`. It gets one character at a time. |
+
+The class sets its own tokenizer and detokenizer: giving one raises `TypeError`. It takes no `weights`: "each source has one vote". The weight of a `Hypothesis` has no effect. For votes with points, use [WeightedCharVote](WeightedCharVote.md).
+
+A `Hypothesis` of words gives the characters of its words, with one blank between two words. The output has no confidences and no times.
 
 ## Algorithm
 
@@ -23,37 +68,9 @@ A blank that fills a short text and a space of a text are the same character. A 
 
 The thesis (p. 15) says of a tie: "the first found maximum is then chosen as the output. This is also the case for the other methods." pyrover searches in the order of the caller, so a tie goes to the character of the first source among the tied ones.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `normalizer` | `None` | A function from a `Token` to a `Token`. It gets one character at a time. |
-
-The class sets its own tokenizer and detokenizer: giving one raises `TypeError`. It takes no `weights`: "each source has one vote". The weight of a `Hypothesis` has no effect. For votes with points, use [WeightedCharVote](WeightedCharVote.md).
-
-A `Hypothesis` of words gives the characters of its words, with one blank between two words. The output has no confidences and no times.
-
 ## Result
 
 A `Selection` with `index` `None` and `scores` `()`, because the vote makes the output. `score` is the share of the votes that the winners have, over all positions. It is 1.0 when all texts are equal.
-
-## Example
-
-```python
-from pyrover import CharVote
-
-print(CharVote()(["118", "116", "716"]))           # 116
-print(CharVote()(["cot", "cap", "bat"]))           # cat
-print(CharVote()(["the road", "he road", "th road"]))
-```
-
-```text
-116
-cat
-th road
-```
-
-In the second line, no source has the output. In the third line, a missing character moves all the later ones to another position.
 
 ## Measurement
 

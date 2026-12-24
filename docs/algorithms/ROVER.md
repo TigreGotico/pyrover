@@ -1,18 +1,31 @@
 # ROVER
 
+**In short.** You give `ROVER` several versions of the same text, each made by a different system. It puts them side by side, word by word, and at each place keeps what most of them wrote. It is like asking several people what they heard and going with the majority.
+
+## Example
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["the cat sad", "a cat sat", "the bat sat"]))  # the cat sat
+```
+
+Each of the three versions has one wrong word, at a different place. At each place the other two versions agree, so the output has none of the three mistakes. [The ROVER family](../variants.md#rover-in-three-steps) shows the steps one by one.
+
+## When to use it
+
+- Use it when you have the output of three or more systems for the same input and you want one text. Start with it: it needs no setting.
+- Use it when you do not know which system is the best one.
+- Do not use it when you have only two sources (get a third one). With two sources of equal weight, each difference is a tie, and the first source wins.
+- Do not use it when most systems make the same mistake: the vote keeps that mistake (see [shared errors](../shared-errors.md)).
+- Do not use it when the output must be one whole answer of one system (use [`MajoritySelect`](MajoritySelect.md)).
+- For other kinds of input, such as confidences, word times or lists of guesses, see [Choose a class](../choose.md).
+
 **Label: recommended.** `ROVER()` had a lower word error rate than the best single source on all six public speech sets (exploratory on five of them) ([benchmark](../benchmark.md#result)). [The three labels](../labels.md).
 
-`ROVER` aligns the sources into a network of slots and picks the most frequent candidate in each slot. Fiscus 1997 calls this voting by frequency of occurrence.
+## Details
 
-## Formula
-
-For a candidate `k`, `W(k)` is the summed weight of the sources that support `k`. `W` is the summed weight of all sources. A null cell (the source has no token in the slot) is the candidate `None`.
-
-```
-score(k) = W(k) / W
-```
-
-With unit weights, `W(k) / W` is the share of sources that vote for `k`. The tie chain ranks equal scores: summed weight, then the first supporter in merge order, then text.
+The rest of this page is for readers who want the exact behaviour.
 
 ## Parameters
 
@@ -27,13 +40,19 @@ With unit weights, `W(k) / W` is the share of sources that vote for `k`. The tie
 | `gaps` | `None` | A `MemberGaps`: a source that is silent over a long run does not vote there; see [member gaps](../gaps.md). |
 | `segment_bounds` | `False` | Use the segment span for untimed words at the edges; see [output times](../times.md). |
 
-## Example
+## Formula
 
-```python
-from pyrover import ROVER
+A [slot](../concepts.md#glossary) is one position of the aligned sources. A [candidate](../concepts.md#glossary) is one option of a slot: a word, or no word.
 
-print(ROVER()(["the cat sat", "the cat sad", "a cat sat"]))  # the cat sat
+`ROVER` aligns the sources into a network of slots and picks the most frequent candidate in each slot. Fiscus 1997 calls this voting by frequency of occurrence.
+
+For a candidate `k`, `W(k)` is the summed weight of the sources that support `k`. `W` is the summed weight of all sources. A [null](../concepts.md#glossary) cell (the source has no token in the slot) is the candidate `None`.
+
 ```
+score(k) = W(k) / W
+```
+
+With unit weights, `W(k) / W` is the share of sources that vote for `k`. The tie chain ranks equal scores: summed weight, then the first supporter in merge order, then text.
 
 ## Source
 

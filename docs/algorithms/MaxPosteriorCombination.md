@@ -1,24 +1,6 @@
 # MaxPosteriorCombination
 
-**Label: alternative.** Higher error (simulation): In a simulation, `MaxPosteriorCombination` had higher error than `ConfusionNetworkCombination()` ([planned comparisons](../benchmark.md#planned-comparisons)). The class is original to pyrover. [The three labels](../labels.md).
-
-`MaxPosteriorCombination` is [ConfusionNetworkCombination](ConfusionNetworkCombination.md) with another vote: the word with the largest single posterior wins, not the word with the largest sum. One sure system can win against several systems that are less sure.
-
-Original to pyrover. Hoffmeister et al. 2006 (`hoffmeister2006`, Eq. 3) add the posteriors.
-
-## Algorithm
-
-The input, the alignment and the times are those of [ConfusionNetworkCombination](ConfusionNetworkCombination.md). The score of a word `w` in a bin, with `p_l(w)` the posterior of `w` in the bin of source `l` (0 when absent), `lambda_l` the weight of the source, and `L` the sum of all weights:
-
-```
-score(w) = max over l of lambda_l * p_l(w)  /  L
-```
-
-Ties go, in order, to the larger summed weight of the sources whose bin holds the word, and to the earlier source in the merge order.
-
-## Parameters
-
-The parameters are those of [ConfusionNetworkCombination](ConfusionNetworkCombination.md#parameters). The voter is `pyrover.cn.MaxPosteriorVoter`.
+**In short.** Like `ConfusionNetworkCombination`, this class takes several possible words for each position, each with a number for how likely it is. It does not add the numbers up: the single largest number wins. So one very sure system can beat several that are less sure.
 
 ## Example
 
@@ -31,7 +13,36 @@ print(ConfusionNetworkCombination()([sure, other, other]))    # b
 print(MaxPosteriorCombination()([sure, other, other]))        # a
 ```
 
-The sums are .6 for `a`, 1.4 for `b` and 1.0 for `c`. The largest posteriors are .6, .5 and .5.
+The sums are .6 for `a`, 1.4 for `b` and 1.0 for `c`. The largest single numbers are .6 for `a`, .5 for `b` and .5 for `c`, so `a` wins.
+
+## When to use it
+
+- Use it when you want one very sure system to be able to win, and you can test this on your own data.
+- **Do not use it as your first choice** (use [`ConfusionNetworkCombination`](ConfusionNetworkCombination.md)): in a simulation it made many more errors.
+
+**Label: alternative.** Higher error (simulation): In a simulation, `MaxPosteriorCombination` had higher error than `ConfusionNetworkCombination()` ([planned comparisons](../benchmark.md#planned-comparisons)). The class is original to pyrover. [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+The parameters are those of [ConfusionNetworkCombination](ConfusionNetworkCombination.md#parameters). The voter is `pyrover.cn.MaxPosteriorVoter`.
+
+## Algorithm
+
+`MaxPosteriorCombination` is [ConfusionNetworkCombination](ConfusionNetworkCombination.md) with another vote: the word with the largest single posterior wins, not the word with the largest sum. One sure system can win against several systems that are less sure.
+
+Original to pyrover. Hoffmeister et al. 2006 (`hoffmeister2006`, Eq. 3) add the posteriors.
+
+The input, the alignment and the times are those of [ConfusionNetworkCombination](ConfusionNetworkCombination.md). The score of a word `w` in a bin, with `p_l(w)` the posterior of `w` in the bin of source `l` (0 when absent), `lambda_l` the weight of the source, and `L` the sum of all weights:
+
+```
+score(w) = max over l of lambda_l * p_l(w)  /  L
+```
+
+Ties go, in order, to the larger summed weight of the sources whose bin holds the word, and to the earlier source in the merge order.
 
 ## Run on simulated data
 

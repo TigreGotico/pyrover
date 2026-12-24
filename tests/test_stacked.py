@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 import pyrover
-from helpers import bench, close, slow
+from helpers import assert_prints_its_comments, bench, close, docs_section, fenced, slow
 from pyrover import (
     ROVER, Abstain, ArpaLM, Blend, LMNetworkROVER, MemberGaps, MemoryBasedROVER, PositionalAligner, ProgressiveAligner,
     Protect, TagPairROVER, Token, WPDVContextROVER, WPDVROVER, WPDVWordROVER, describe,
@@ -764,6 +764,9 @@ def test_the_simulation_gives_the_result_file(seed):
 @pytest.mark.parametrize("name", ["TagPairROVER", "WPDVROVER", "WPDVWordROVER", "WPDVContextROVER", "MemoryBasedROVER"])
 def test_the_example_of_the_docs_prints_the_output_that_the_page_shows(name, capsys):
     page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text()
+    if name == "WPDVROVER":
+        assert_prints_its_comments(fenced(docs_section("algorithms/WPDVROVER.md", "Example"))[0])
+        page = docs_section("algorithms/WPDVROVER.md", "A longer example")
     code = page.split("```python\n")[1].split("```")[0]
     shown = page.split("```text\n")[1].split("```")[0]
     exec(code, {})

@@ -1,5 +1,27 @@
 # Architecture contract
 
+**In short.** This page has the exact rules of pyrover: what data it holds, what each step does and how a tie ends. It is for people who extend pyrover or who must know why a word won. You do not need this page to use ROVER.
+
+The main facts for `ROVER` with its default settings:
+
+- Each version of the text that you give is one source.
+- pyrover puts the sources side by side, one position for each word.
+- At each position, the word with the most votes wins. No word can win too.
+- When two words have equal votes, the word whose first source comes earlier in your list wins.
+- Words are compared exactly: "Cat" and "cat" are two words.
+- The package needs only Python 3.11 or later and its standard library.
+
+## Common tasks
+
+- I want to know which data pyrover holds -> [Data model](#2-data-model)
+- I want to know how a tie ends -> [Tie chain](#53-tie-chain)
+- I want to write my own vote -> [A custom voter](#55-a-custom-voter)
+- I want to know where the word times of the result come from -> [Output times](#output-times)
+- I want to know how the sources are put side by side -> [Alignment](#4-alignment-pyroveralignpy)
+- I want to see the rules that hold for all of pyrover -> [Fixed rules](#8-fixed-rules)
+
+## What this page defines
+
 This page defines the data model, the stage protocols and the fixed rules of pyrover. Every module implements this page.
 
 This page is the reference. The [design page](design.md) has the short list of promises that a user relies on.

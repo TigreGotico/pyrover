@@ -1,14 +1,8 @@
 # Language model samples
 
-A language model can give m sampled outputs for one question. Self-consistency (Wang et al. 2022) takes the answer that most samples reach. pyrover has this vote in [MajoritySelect](../algorithms/MajoritySelect.md). pyrover makes no call to a model and imports no model library: the caller gives the sampled outputs, and the token log probabilities when they exist.
+**In short.** A language model can answer the same question several times, and the answers differ. pyrover takes the answer that most of them reach. This page is for people who call such a model and want a steadier answer.
 
-## Fixed answer
-
-The task has a fixed answer, such as a number or a choice.
-
-1. Sample m outputs. Each output holds the reasoning and the answer.
-2. Use `key` to read the answer of each output. A `key` of `None` for an output skips that output.
-3. Use `MajoritySelect` to take the answer with the most votes.
+## Example
 
 ```python
 from pyrover import MajoritySelect
@@ -21,6 +15,28 @@ print(selection.text, selection.index)
 ```text
 so it is 7 0
 ```
+
+Three of the four outputs end in 7, so the output is the first of those three. The `key` tells pyrover to read the answer from the last word.
+
+## Common tasks
+
+- Trust some answers more, from token log probabilities: [Weights from token log probabilities](#weights-from-token-log-probabilities).
+- Answers with no fixed form, such as summaries: [Free-form output](#free-form-output).
+- See what was measured: [Measurement](#measurement).
+
+## How it works
+
+A language model can give m sampled outputs for one question. Self-consistency (Wang et al. 2022) takes the answer that most samples reach. pyrover has this vote in [MajoritySelect](../algorithms/MajoritySelect.md). pyrover makes no call to a model and imports no model library: the caller gives the sampled outputs, and the token log probabilities when they exist.
+
+## Fixed answer
+
+The task has a fixed answer, such as a number or a choice.
+
+1. Sample m outputs. Each output holds the reasoning and the answer.
+2. Use `key` to read the answer of each output. A `key` of `None` for an output skips that output.
+3. Use `MajoritySelect` to take the answer with the most votes.
+
+The [example](#example) at the top does these steps.
 
 The output is a source of the winning answer, not a rewrite of the answer. When several sources have that answer, the output is the first of them.
 

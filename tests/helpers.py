@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import importlib
+import io
 import pkgutil
 import random
 import re
@@ -125,3 +127,27 @@ def slug(heading):
 def slugs(page):
     text = re.sub(r"^```.*?^```", "", page.read_text(), flags=re.M | re.S)
     return {slug(h) for h in re.findall(r"^#+ (.+)$", text, re.M)}
+
+
+def docs_section(page, heading):
+    """The text of one `## heading` section of a docs page."""
+    text = (Path(__file__).resolve().parent.parent / "docs" / page).read_text(encoding="utf-8")
+    return text.split(f"\n## {heading}\n")[1].split("\n## ")[0]
+
+
+def fenced(text, kind="python"):
+    return [part.split("```")[0] for part in text.split(f"```{kind}\n")[1:]]
+
+
+def run_printed(code, namespace=None):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(code, {} if namespace is None else namespace)
+    return out.getvalue()
+
+
+def assert_prints_its_comments(code, namespace=None):
+    """The output of a block is what its comments show: a `# ...` line, or a comment behind a `print(...)`."""
+    promised = re.findall(r"^(?:# |print\(.*\s# )(.*)$", code, re.M)
+    assert promised and run_printed(code, namespace).splitlines() == promised
+    return promised

@@ -1,10 +1,63 @@
 # NaiveBayesROVER
 
+**In short.** `NaiveBayesROVER` learns the habits of each source, for example that one often writes `a` where the correct text has `b`. It learns them from practice items with correct answers. In a vote it asks which answer best explains what all the sources wrote.
+
+## Example
+
+```python
+from pyrover import ROVER, NaiveBayesROVER
+
+references = list("bbbbaaaa")
+items = [list("aab"), list("aab"), list("bab"), list("bbb")] + [list("aaa")] * 4
+rover = NaiveBayesROVER(tokenizer=list, detokenizer="".join, smoothing=0).fit(items, references)
+
+print(rover.accuracies)                                     # (0.75, 0.625, 1.0)
+print(ROVER(tokenizer=list, detokenizer="".join)(list("aab")))   # a
+print(rover(list("aab")))                                   # b
+```
+
+Two sources write `a` and one writes `b`, so plain `ROVER` gives `a`. This class gives `b`: in practice the two often wrote `a` for `b`, and the third never wrote `b` for `a`. `smoothing` is a number that is added to each count, so that a mistake that practice never showed stays possible. The example sets it to 0, and the default of 1 gives `b` too.
+
+## When to use it
+
+- Use it when you have items with correct answers, and each source makes its own typical mistakes, as OCR engines do.
+- Do not use it when you have no correct answers (use [DawidSkeneROVER](DawidSkeneROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
+- Do not use it when the sources share their mistakes: the class counts them as separate proof.
+- Do not use it when you set `smoothing=0` and have few practice items: one mistake that practice never showed can rule out the right answer.
+
 **Label: special case.** In a simulation of OCR engines, `NaiveBayesROVER` with `smoothing=1` had fewer errors than `ROVER` ([OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+Naive Bayes is a method that multiplies the chances from each source as if the sources were independent. The prior of a key is how often the key occurs in the correct texts. A logarithm turns that product into a sum. Other words are in the [glossary](../concepts.md#glossary).
 
 `NaiveBayesROVER` is a ROVER whose vote is the naive Bayes classifier of Boschetti et al. (2009). The class counts, on items that have a reference, how often each source gives the key c where the reference has the key x. In a slot, it chooses the key x that has the highest product of these probabilities and of the prior of x. The winner is always a key that at least one source gave.
 
 The paper votes on the characters of three OCR engines. The class takes any tokens.
+
+## About the example
+
+The training set has 8 items with one token each and 3 sources. The example sets `smoothing=0`, the rule of the paper. Sources 0 and 1 often write a where the reference has b. Source 2 is right in all items. For the sources a, a and b, `ROVER` takes the word of the two weak sources. The Bayes vote takes the word of the reliable source, because the weak sources have the probability 1/2 and 3/4 of writing a for b, and the reliable source never writes b for a.
+
+By hand. N = 8 and P(a) = P(b) = 4/8. For the slot a, a, b:
+
+- b: 4/8 * P_0(a | b) * P_1(a | b) * P_2(b | b) = 4/8 * 2/4 * 3/4 * 4/4 = 3/16.
+- a: 4/8 * 4/4 * 4/4 * P_2(b | a) = 4/8 * 0 = 0.
+
+For the slot b, b, a, both candidates have a zero factor, so all scores are `-inf`. The best source in training is source 2, so the winner is its key, a. With `smoothing=1` (K = 3 keys: a, b and null), b has 5/11 * 3/7 * 2/7 * 1/7 = 30/3773 and a has 5/11 * 1/7 * 1/7 * 5/7 = 25/3773, so b wins.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `smoothing` | 1.0 | The count that is added to every count of the table. A finite number of at least 0. A negative number, `nan`, `inf`, a bool and a non-number raise `ValueError`. |
+| `order` | `"accuracy"` | The merge order: `"accuracy"` or `"given"`. Another value raises `ValueError`. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It also takes no `gaps` and no `weights`, in the constructor or in `combine`: the table is the weight. `combine` before `fit` raises `ValueError`. A network with another number of sources than the fit raises `ValueError` with both numbers. `order` and `cost` go to the aligner, so with an `aligner` the class needs `order="given"` and the aligner holds the order.
+
+A failed `fit` leaves the earlier fit as it was. A second `fit` replaces it. The tables stay private. `accuracies` is public.
 
 ## Algorithm
 
@@ -66,40 +119,6 @@ P(x)       = (C(x) + a) / (N + a * K)
 A pair that the training never held has the count 0 and gets a. A key x that no reference holds has C(x) = 0 and `P_i(c | x) = 1 / K`. With a > 0 no score is `-inf`. A key that is not in the training gets the same count as an unseen key of the table. `smoothing` is read at `fit`. Another value needs another `fit`.
 
 `smoothing=0` is the rule of the paper: a probability of 0 selects the best engine. The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md): with 0, the class has a higher character error rate than `ROVER` in all 5 seeds of the setting `independent` and in the mean of the setting `shared`, and with 1 it has a lower rate in all 10 runs.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `smoothing` | 1.0 | The count that is added to every count of the table. A finite number of at least 0. A negative number, `nan`, `inf`, a bool and a non-number raise `ValueError`. |
-| `order` | `"accuracy"` | The merge order: `"accuracy"` or `"given"`. Another value raises `ValueError`. |
-
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It also takes no `gaps` and no `weights`, in the constructor or in `combine`: the table is the weight. `combine` before `fit` raises `ValueError`. A network with another number of sources than the fit raises `ValueError` with both numbers. `order` and `cost` go to the aligner, so with an `aligner` the class needs `order="given"` and the aligner holds the order.
-
-A failed `fit` leaves the earlier fit as it was. A second `fit` replaces it. The tables stay private. `accuracies` is public.
-
-## Example
-
-The training set has 8 items with one token each and 3 sources. The example sets `smoothing=0`, the rule of the paper. Sources 0 and 1 often write a where the reference has b. Source 2 is right in all items. For the sources a, a and b, `ROVER` takes the word of the two weak sources. The Bayes vote takes the word of the reliable source, because the weak sources have the probability 1/2 and 3/4 of writing a for b, and the reliable source never writes b for a.
-
-```python
-from pyrover import ROVER, NaiveBayesROVER
-
-references = list("bbbbaaaa")
-items = [list("aab"), list("aab"), list("bab"), list("bbb")] + [list("aaa")] * 4
-rover = NaiveBayesROVER(tokenizer=list, detokenizer="".join, smoothing=0).fit(items, references)
-
-print(rover.accuracies)                                     # (0.75, 0.625, 1.0)
-print(ROVER(tokenizer=list, detokenizer="".join)(list("aab")))   # a
-print(rover(list("aab")))                                   # b
-```
-
-By hand. N = 8 and P(a) = P(b) = 4/8. For the slot a, a, b:
-
-- b: 4/8 * P_0(a | b) * P_1(a | b) * P_2(b | b) = 4/8 * 2/4 * 3/4 * 4/4 = 3/16.
-- a: 4/8 * 4/4 * 4/4 * P_2(b | a) = 4/8 * 0 = 0.
-
-For the slot b, b, a, both candidates have a zero factor, so all scores are `-inf`. The best source in training is source 2, so the winner is its key, a. With `smoothing=1` (K = 3 keys: a, b and null), b has 5/11 * 3/7 * 2/7 * 1/7 = 30/3773 and a has 5/11 * 1/7 * 1/7 * 5/7 = 25/3773, so b wins.
 
 ## Limits
 

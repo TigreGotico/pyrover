@@ -1,5 +1,37 @@
 # Readers and joins
 
+**In short.** `pyrover.io` reads files that speech recognisers, OCR programs (programs that read text from images) and crowd workers make, and puts the words in the form that pyrover combines. It can also write some of these formats. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER
+from pyrover.io import read_crowd
+
+text = (
+    "INPUT:audio\tOUTPUT:transcription\tASSIGNMENT:worker_id\n"
+    "clip1\tthe red cup\tw1\n"
+    "clip1\tthe red cap\tw2\n"
+    "clip1\tthe red cup\tw3\n"
+)
+print(ROVER()(read_crowd(text)["clip1"]))  # the red cup
+```
+
+The table has the answers of three people for one recording. Two of them wrote "cup", so the result has "cup".
+
+## Common tasks
+
+- I want to read a table of answers from many people -> [Crowd answers](#crowd-answers)
+- I want to read a list of words from JSON -> [Word lists](#word-lists)
+- I want to read the output of Vosk -> [Vosk JSON](#vosk-json)
+- I want to combine segments with start and end times -> [Segment files](#segment-files) for the format, then [Example](#example)
+- I want to read and write CTM files (one word and its time on each line) -> [CTM](#ctm)
+- I want to read OCR files -> [hOCR and ALTO](#hocr-and-alto)
+- I want to read and write RTTM files (who speaks when) -> [RTTM files](#rttm-files)
+- I want to join or cut a recording by time -> [Joins and cuts](#joins-and-cuts)
+
+## The module
+
 `pyrover.io` reads the output of recognisers, reads hOCR and ALTO files, writes CTM and RTTM files, and joins or cuts hypotheses by time. It uses only the standard library. Import its functions from `pyrover.io`.
 
 A file that is not valid in its encoding raises `ValueError` with the path and the line number.

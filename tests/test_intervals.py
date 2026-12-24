@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close
+from helpers import assert_prints_its_comments, bench, close, docs_section, fenced
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.io import read_rttm, write_rttm
 from pyrover.intervals import (
@@ -532,7 +532,8 @@ def test_multi_anchor_dover_equals_a_count_of_frames():
 
 
 def test_the_example_of_the_multi_anchor_page_prints_the_output_that_the_page_shows(capsys):
-    page = (ROOT / "docs" / "algorithms" / "MultiAnchorDOVER.md").read_text()
+    assert_prints_its_comments(fenced(docs_section("algorithms/MultiAnchorDOVER.md", "Example"))[0])
+    page = docs_section("algorithms/MultiAnchorDOVER.md", "A longer example")
     exec(page.split("```python\n")[1].split("```")[0], {})
     assert capsys.readouterr().out == page.split("```text\n")[1].split("```")[0]
 

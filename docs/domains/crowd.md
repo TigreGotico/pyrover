@@ -1,5 +1,7 @@
 # Crowd answers
 
+**In short.** Many people type what they hear in the same recording, and they do not all agree. pyrover combines their answers into one text for each recording. This page is for people who collect such answers and need one of them, or one mix of them, per item.
+
 In a crowd task, several workers answer each item. A requester wants one answer for each item. CrowdSpeech (Pavlichenko, Stelmakh and Ustalov 2021) is a public set of crowd transcriptions of speech. Each recording has seven worker transcriptions. This page shows how to read the files, which pyrover classes apply, and how they compare with the published baselines.
 
 ## Read the files
@@ -20,6 +22,13 @@ print(ROVER()(read_crowd(text)["clip1"]))   # the red cup
 ```
 
 The CrowdSpeech files have a header `INPUT:audio`, `OUTPUT:transcription`, `ASSIGNMENT:worker_id`. Some answers contain a line break and are in quotes, so use `read_crowd` and not a split on lines.
+
+## Common tasks
+
+- Choose a class for your data: [Which classes apply](#which-classes-apply).
+- You have worker names on each answer: [Worker-keyed classes](#worker-keyed-classes).
+- See how well each class did: [Results](#results).
+- Run the comparison again: [Reproduce](#reproduce).
 
 ## Which classes apply
 
@@ -250,7 +259,7 @@ Reading of the tables:
 - Pooled word error rate: every embedding class is above `ROVER()` on all four splits. The interval of `RASA` is above 0 on dev-clean, test-clean and test-other, and it holds 0 on dev-other. The intervals of the two other classes are above 0 on dev-clean and test-clean, and hold 0 on dev-other and test-other.
 - Mean over recordings: every embedding class is above `ROVER()` on all four splits, with one exception. On dev-other, `RASA` has 13.67 and `ROVER()` has 13.69. No interval of the mean is computed.
 - The learned reliabilities do not lower the pooled rate with this embedding. Against `SequenceMajorityVoting`, the pooled rate of `RASA` is higher on all four splits. The interval is above 0 on test-clean and test-other, and it holds 0 on dev-clean and dev-other. The mean of `RASA` is higher on dev-clean, test-clean and test-other, and lower on dev-other (13.67 against 13.92).
-- `SequenceMajorityVoting` and `SequenceMaximumSimilarity` choose the same answers, because all vectors have the length 1. See [the reason](../algorithms/SequenceMaximumSimilarity.md#example).
+- `SequenceMajorityVoting` and `SequenceMaximumSimilarity` choose the same answers, because all vectors have the length 1. See [the reason](../algorithms/SequenceMaximumSimilarity.md#a-longer-example).
 - The mean of `RASA` is below that of the published row on all four splits. The encoder is another one, so this says nothing about the method.
 - The workers at the floor gave 3.7 to 6.9 answers each on average. They decide 12 to 19 percent of the recordings.
 - `RASA` takes 89 to 129 seconds for the embedding, the fit and the choice on one split. The two other classes take 27 to 42 seconds. The machine was under load.

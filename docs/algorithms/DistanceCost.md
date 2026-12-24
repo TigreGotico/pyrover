@@ -1,18 +1,33 @@
 # DistanceCost
 
-`DistanceCost` is an alignment cost with a graded 1:1 move. A token costs `scale` times the distance to the closest candidate of the slot. The caller gives the distance, so one cost serves phones, key presses and labels. The cost is pyrover's own. It has no source.
+**In short.** Before a vote, pyrover lines up the outputs side by side. `DistanceCost` lets you say which symbols are close to each other, such as two similar sounds or two keys that are neighbours, so that they land in the same place. You need it when your sources often swap a symbol for a close one.
 
-## Formula
+## Example
 
-For a token with key `k` and a slot with the non-null candidates `C`:
+```python
+from pyrover import ROVER, DistanceCost
 
+near = {("a", "b"): 0.25, ("b", "a"): 0.25}
+distance = lambda x, y: 0.0 if x == y else near.get((x, y), 1.0)
+sources = ["a c", "c d", "b d"]
+print(ROVER()(sources))
+print(ROVER(cost=DistanceCost(distance))(sources))
 ```
-match = 0                          when k is a key of the slot
-match = scale * min(distance(k, c) for c in C)   with the minimum started at 1.0
-match = scale                      when C is empty
+
+```text
+a d
+a c d
 ```
 
-The minimum starts at 1.0, so a token never costs more than `scale`. The other moves are those of `ZeroOne`: an insertion costs 1, a deletion costs 0 when the slot holds the null candidate, else 1. A merge of two or more tokens is not allowed, as for `CharCost`.
+The right answer is "a c d". Each source lost one symbol, and the third also wrote "b" for "a". Plain `ROVER` puts the "b" under the "c", and "c" loses. The distance says that "b" is close to "a", so "b" goes under "a", and "c" keeps its two votes.
+
+## When it helps
+
+A slot is one position of the vote, and the null is "no token here" ([glossary](../concepts.md#glossary)).
+
+It helps when the sources make substitution errors to a close value, and the caller has a distance that says which values are close: phones that differ in one feature, keys that stand next to each other, labels that a confusion matrix links. The wrong value shares the slot of the right value, and the sources vote against each other in one slot.
+
+It does not help when the errors are far from the truth, as for `CharCost`. See [costs](../costs.md). For the phone case and a measurement, see [g2p](../domains/g2p.md).
 
 ## Parameters
 
@@ -26,27 +41,19 @@ The minimum starts at 1.0, so a token never costs more than `scale`. The other m
 - The distance must be pure: it gives the same value for the same pair on every call. The cost asks for each pair that it compares, and the same pair can come more than once. An expensive distance can use `functools.lru_cache`.
 - `CharCost(scale)` is `DistanceCost` with the edit distance of `str(a)` and `str(b)`, divided by the longer length.
 
-## When it helps
+## Formula
 
-It helps when the sources make substitution errors to a close value, and the caller has a distance that says which values are close: phones that differ in one feature, keys that stand next to each other, labels that a confusion matrix links. The wrong value shares the slot of the right value, and the sources vote against each other in one slot.
+`DistanceCost` is an alignment cost with a graded 1:1 move. A token costs `scale` times the distance to the closest candidate of the slot. The caller gives the distance, so one cost serves phones, key presses and labels. The cost is pyrover's own. It has no source.
 
-It does not help when the errors are far from the truth, as for `CharCost`. See [costs](../costs.md). For the phone case and a measurement, see [g2p](../domains/g2p.md).
+For a token with key `k` and a slot with the non-null candidates `C`:
 
-## Example
-
-```python
-from pyrover import ROVER, DistanceCost
-
-near = {("a", "b"): 0.25, ("b", "a"): 0.25}
-distance = lambda x, y: 0.0 if x == y else near.get((x, y), 1.0)
-print(ROVER(cost=DistanceCost(distance))(["a c d", "b c d", "a c d"]))
+```
+match = 0                          when k is a key of the slot
+match = scale * min(distance(k, c) for c in C)   with the minimum started at 1.0
+match = scale                      when C is empty
 ```
 
-```text
-a c d
-```
-
-The cost of `b` against a slot `{a}` is 2 * 0.25 = 0.5, less than the 2 of an insertion with a deletion, so `b` shares the slot of `a` and loses the vote.
+The minimum starts at 1.0, so a token never costs more than `scale`. The other moves are those of `ZeroOne`: an insertion costs 1, a deletion costs 0 when the slot holds the null candidate, else 1. A merge of two or more tokens is not allowed, as for `CharCost`.
 
 ## Source
 

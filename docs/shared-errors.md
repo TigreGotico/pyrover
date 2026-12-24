@@ -1,5 +1,32 @@
 # Shared errors on simulated sources
 
+**In short.** A vote cannot fix a mistake that most systems make. This page measures with invented data how much of that a vote can stand. You do not need this page to use ROVER.
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["the bat sat", "the bat sat", "the cat sat"]))  # the bat sat
+```
+
+The correct word is "cat", but two of the three texts have "bat", so the mistake wins.
+
+The main facts of the study, on five simulated systems:
+
+- While the systems shared few mistakes, `ROVER` was better than the best single system.
+- When they shared many and one system was clearly the best, `ROVER` was worse than that system.
+- The confidence classes held up better, but the simulation gives right words a higher confidence than wrong words on average. That says nothing about real systems.
+
+## Common tasks
+
+- I want the main numbers: [result](#result).
+- I want to see whether another class does better: [all classes](#all-classes).
+- I want to compare with real systems: [scale against real systems](#scale-against-real-systems).
+- I want to know whether the order of my systems matters: [order of the sources](#order-of-the-sources).
+- I want to know what the study does not cover: [limits](#limits).
+- I want to run it again: [reproduce](#reproduce).
+
+## The question of the study
+
 Real recognisers make the same errors far more often than chance. See [shared errors](benchmark.md#shared-errors) in the benchmark. The question: when does a vote lose to the best single source because of this, and which class holds up best?
 
 On five simulated sources, `ROVER` is better than the best single source when the correlation is 0.3 or less. At a correlation of 0.5 it is worse. No other class holds up better against shared errors, except the confidence classes. They win because the simulator makes the confidence informative.

@@ -1,8 +1,6 @@
 # Confidence intervals for the word error rate
 
-`pyrover.bootstrap` gives the uncertainty of a word error rate (WER) and the significance of a difference between two systems. The method is the bootstrap of Bisani and Ney 2004 (source key `bisani2004`). The equation numbers below are the numbers of that paper. The example and the functions come first, then the method.
-
-A segment on this page is one unit that the bootstrap draws again, for example one utterance. It is not a time range, as in [segment files](io.md#segment-files).
+**In short.** A test on a small set of sentences can favour one system by chance. This page shows how to get a range for an error rate, and how to tell whether two systems really differ. You do not need this page to use ROVER.
 
 ## Example
 
@@ -25,6 +23,19 @@ print(paired_bootstrap(a, b, B=2000, seed=1))
 The first line is the WER of system A with its interval. The second line compares A with B: `delta` is the WER of A minus the WER of B, and `low` and `high` are its interval. The interval contains 0, so these four sentences do not show which system is better.
 
 [Measure the result](measure.md) shows the same comparison for a combined output, from files and from Python.
+
+## Common tasks
+
+- I want to compare two systems: [example](#example), then [paired comparison](#paired-comparison).
+- I have several utterances from each speaker: [the segment rule](#the-segment-rule).
+- I want the function names and arguments: [functions](#functions).
+- I want to know how the range is made: [what it measures](#what-it-measures).
+
+## The method and its source
+
+`pyrover.bootstrap` gives the uncertainty of a word error rate (WER) and the significance of a difference between two systems. The method is the bootstrap of Bisani and Ney 2004 (source key `bisani2004`). The equation numbers below are the numbers of that paper.
+
+A segment on this page is one unit that the bootstrap draws again, for example one utterance. It is not a time range, as in [segment files](io.md#segment-files).
 
 ## Functions
 

@@ -7,6 +7,25 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
 see: tune.md
 -->
 
+**In short.** pyrover has many classes (ways to vote), for different kinds of input. This page tells you which one to try first. If you have sentences from three or more speech recognisers or typists, and nothing else, start with `ROVER`: you do not need this page. For OCR text, translations, tags or whole answers, read the table.
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["the cat sad", "a cat sat", "the bat sat"]))  # the cat sat
+```
+
+The vote removed the one wrong word of each text, with no setting.
+
+## Common tasks
+
+- I want the class for my kind of input: [the class for your input](#the-class-for-your-input).
+- My input fits more than one row: [when more than one row matches](#when-more-than-one-row-matches).
+- My systems say how sure they are: [are the confidences probabilities?](#are-the-confidences-probabilities)
+- I want to use word times and confidences: [times and confidences together](#times-and-confidences-together).
+
+## The class for your input
+
 Find the row that matches what you have, and start with the class that it names. Most classes have the same pattern: build one, then call `combine` with the sources of one item. Some need more: a class that learns needs `fit` on a development set first, `OracleROVER` and `OracleSelect` need the reference, and `WPDVWordROVER` needs the words. Each linked page shows the input that its class takes. The column "Label" is the [label](labels.md) of the class. When more than one row matches, see [the questions](#when-more-than-one-row-matches).
 
 A development set is a set of items with correct answers (references) that you use to choose settings. Keep it apart from the items that measure the final result.
@@ -83,7 +102,7 @@ Output:
 [('yes', 0.0), ('we', 0.5), ('can', 1.0), ('we', 3.0), ('can', 3.5)]
 ```
 
-In the first case, `ROVER` pairs the short sources with the second `yes we can`. In the second case, `ROVER` writes a word that starts before the word that is before it. `TimeROVER` does not do that here, but it gives [no guarantee of the order](times.md).
+In the first case, `ROVER` pairs the short sources with the second `yes we can`. In the second case, `ROVER` writes a word that starts before the word that is before it. `TimeROVER` does not do that here, but it gives [no guarantee of the order](times.md#limits).
 
 ## Times and confidences together
 

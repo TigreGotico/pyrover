@@ -1,6 +1,26 @@
 # Grapheme-to-phoneme combination
 
-A grapheme-to-phoneme (g2p) system turns a word into phones. Several systems can give different phones for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone. With `MinRiskVoter`, the vote can use the phone distance too.
+**In short.** A grapheme-to-phoneme (g2p) program turns a written word into the sounds that you say. If you have several such programs, pyrover can combine their sounds into one answer. This page is for people who build speech software.
+
+## Example
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["tʃ a w", "tʃ a", "dʒ a w"]))   # tʃ a w
+```
+
+Three programs give the sounds of one word, with a space between sounds. Each sound is voted on.
+
+## Common tasks
+
+- Say which sounds are close to each other: [Alignment](#alignment).
+- Let the vote use the same closeness: [The vote by the same distance](#the-vote-by-the-same-distance).
+- See what was measured: [Measurement](#measurement).
+
+## How it works
+
+Several systems can give different sounds (phones) for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone. With `MinRiskVoter`, the vote can use the phone distance too.
 
 ## Tokens
 

@@ -1,16 +1,32 @@
 # MaxConfidenceROVER
 
+**In short.** Some systems say how sure they are of each word. This class uses the number of systems that wrote a word and the sureness of the surest one of them.
+
+## Example
+
+```python
+from pyrover import Hypothesis, Token, ROVER, MaxConfidenceROVER
+
+sources = [Hypothesis.of([Token("ship", conf=0.1)]), Hypothesis.of([Token("ship", conf=0.1)]),
+           Hypothesis.of([Token("sheep", conf=0.95)])]
+print(ROVER().combine(sources).text)  # ship
+print(MaxConfidenceROVER().combine(sources).text)  # sheep
+```
+
+`conf` says how sure a system is, from 0 to 1. Two systems wrote "ship" but were very unsure. `ROVER` only counts them. This class also weighs the sureness, so "sheep" wins.
+
+## When to use it
+
+- Use it when every system gives a confidence that is close to the chance that the word is right.
+- Use it when you have data with correct answers to choose two settings: `alpha`, how much the number of votes counts, and `null_conf`, how sure a source is when it has no word at a place ([`tune.select`](../tune.md)).
+- Do not use it when your systems give no confidences (use [`ROVER`](ROVER.md)).
+- Do not use it with confidences on another scale before you [calibrate](../calibration.md) them.
+
 **Label: recommended.** Not measured on real data: in a simulation with informative confidences and chosen settings, `MaxConfidenceROVER` had a lower word error rate than `ROVER` in all 15 cases ([shared errors](../shared-errors.md#all-classes)). [The three labels](../labels.md).
 
-`MaxConfidenceROVER` mixes the share of votes with the highest confidence among the supporters.
+## Details
 
-## Formula
-
-```
-score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
-```
-
-`C(k)` is the largest cell confidence among the supporters of `k`. For `None`, `C` is `null_conf`.
+The rest of this page is for readers who want the exact behaviour.
 
 ## Parameters
 
@@ -22,7 +38,17 @@ score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
 
 Other keyword arguments go to `ROVER`.
 
-## Example
+## Formula
+
+`MaxConfidenceROVER` mixes the share of votes with the highest confidence among the supporters.
+
+```
+score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
+```
+
+`C(k)` is the largest cell confidence among the supporters of `k`. For `None`, `C` is `null_conf`.
+
+## A longer example
 
 ```python
 from pyrover import Hypothesis, Token, MaxConfidenceROVER
@@ -39,7 +65,7 @@ sources = [
 print(MaxConfidenceROVER().combine(sources).text)  # a b c
 ```
 
-In the middle slot, `b` scores 0.62, `x` scores 0.295 and the null cell scores 0.355.
+In the middle [slot](../concepts.md#glossary), `b` scores 0.62, `x` scores 0.295 and the [null](../concepts.md#glossary) cell scores 0.355.
 
 ## Run on simulated data
 
