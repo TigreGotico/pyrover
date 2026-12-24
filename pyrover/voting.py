@@ -304,22 +304,12 @@ def softmax(scores: Sequence[float], temperature: float) -> list[float]:
 
 
 class AcousticVoter(Voter):
-    """The vote share mixed with an outside score of each candidate in one window of the input (for speech: the
-    log-likelihood ratio of a forced alignment of the window with that candidate, against a free phone loop).
+    """The vote share mixed with an outside score of each candidate in one window of the input.
 
     `scorer(candidates, slot, net)` returns one score per candidate (higher is better), or `None` when it cannot
     score the slot. A list of another length raises `ValueError`. The scores of one slot must come from the same
-    window, so that they compare.
-
-    score(k) = alpha * W(k) / W + (1 - alpha) * softmax(score / temperature)(k)
-
-    A slot falls back to the plain share when the scorer gives `None` (for the slot or for one candidate), when a
-    score is NaN or positive infinity, when all scores are negative infinity, or when the best outside score leads
-    the second by less than `margin`. One negative-infinity score remains usable and gets zero acoustic weight when
-    another score is finite. With `null_first`, the slot also falls back when no word has a finite score. The null
-    candidate is then decided first: null against the best word, by the same mix over two classes (the null keeps
-    its own share, the word share is the share of all words); the words are then ranked among themselves, and the best word gets the score of the word
-    class. The candidate scores are ranking scores and do not sum to 1."""
+    window, so that they compare. The formula, the fallbacks to the plain share and `null_first` are in
+    docs/algorithms/AcousticROVER.md."""
 
     def __init__(
         self,

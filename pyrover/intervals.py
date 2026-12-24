@@ -842,18 +842,9 @@ class GlobalMappingDOVER(DOVER):
 class DOVERLap:
     """DOVER-Lap: map the labels of all sources to a common space at once, then vote with several speakers a region.
 
-    The mapping is Algorithm 1 of Raj et al. (2021) on the cost tensor of all sources. It builds the tensor of
-    all tuples of one label from each source, so its size is the product of the label counts and `max_tuples`
-    limits it. The vote keeps in each region the n labels with the highest tally, n being the weighted mean of
-    the label counts of the sources, rounded half to even.
-
-    `overlap` is the form of M_ij: `"sum"` (paper) or `"iou"` (reference code). `tie` is the rule for tied labels at
-    the last place: `"split"` (paper) or `"keep"` (reference code). `rank` is the order of the sources for the
-    weight `1 / rank ** 0.1`: `"paper"` ranks by increasing total relative overlap with the other sources, so
-    the source with the least overlap has rank 1; `"centroid"` ranks by decreasing total, as DOVER ranks.
-    The weights are normalised, multiplied by the weights of the caller, and normalised again. A common label is
-    the string `"{source index}:{label}"` of its member from the source of the lowest index.
-    """
+    `max_tuples` limits the product of the label counts of the sources. `overlap` is `"sum"` or `"iou"`, `tie` is
+    `"split"` or `"keep"`, and `rank` is `"paper"` or `"centroid"`. docs/algorithms/DOVERLap.md gives their
+    meaning."""
 
     def __init__(
         self,

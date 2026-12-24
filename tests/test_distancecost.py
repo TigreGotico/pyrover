@@ -284,8 +284,9 @@ def blocks(page, kind):
 def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(page, capsys):
     text = (ROOT / "docs" / page).read_text()
     code, shown = blocks(text, "python"), blocks(text, "text")
-    namespace = {}
+    namespace, printed = {}, []
     for c in code:
         exec(c, namespace)
-    assert len(shown) == 1
-    assert capsys.readouterr().out == shown[0]
+        if out := capsys.readouterr().out:
+            printed.append(out)
+    assert printed == shown

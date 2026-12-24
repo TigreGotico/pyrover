@@ -1,6 +1,6 @@
 # Grapheme-to-phoneme combination
 
-A grapheme-to-phoneme (g2p) system turns a word into phones. Several systems can give different phones for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone.
+A grapheme-to-phoneme (g2p) system turns a word into phones. Several systems can give different phones for one word. `ROVER` with `DistanceCost` aligns the phone strings and votes on each phone. With `MinRiskVoter`, the vote can use the phone distance too.
 
 ## Tokens
 
@@ -28,13 +28,16 @@ ROVER(cost=DistanceCost(phone_distance))
 
 The function `orthography2ipa.distance.segment_distance` (TigreGotico) is one such function. Its docstring says: it returns the phonetic distance of two IPA segments, normalised to 0.0 to 1.0. The feature distance weighs the major-class features (syllabic, sonorant, consonantal) more than the minor ones (strident, distributed, long). A vowel against a consonant always returns 1.0. With `strict=True`, a segment of unknown features raises `ValueError`. The default degrades gracefully.
 
+The same function goes to the cost of the alignment and to the voter. For "no phone" against a phone, it returns 1.0.
+
 pyrover does not depend on that library, so the docs test does not run this block:
 
 ```python no-run: needs orthography2ipa
 from orthography2ipa.distance import segment_distance
 from pyrover import ROVER, DistanceCost
+from pyrover.voting import MinRiskVoter
 
-rover = ROVER(cost=DistanceCost(segment_distance))
+rover = ROVER(cost=DistanceCost(segment_distance), voter=MinRiskVoter(distance=segment_distance))
 print(rover(["tʃ a w", "tʃ a", "dʒ a w"]))
 ```
 
@@ -81,6 +84,54 @@ Each line is one system, and `*` is no phone. The first system has three phones,
 - With `DistanceCost` and `scale=2.0`, /b/ against /p/ costs 2 * 0.5 = 1. /b/ against /t/ costs 2 * 1.0 = 2. The path that pairs /b/ with /p/ costs 1 + 1 + 0 = 2, and the other path costs 1 + 2 + 0 = 3. So /b/ shares a slot with /p/, and /t/ is deleted.
 
 Both alignments give the output "b a" here. The slots differ, and so do the votes in other cases.
+
+## The vote by the same distance
+
+The alignment only says which phones share a slot. The vote of `ROVER` then counts equal phones, and all unequal phones are equal to it. `MinRiskVoter` votes by risk: the candidate with the lowest expected distance to the other candidates of the slot wins. Give it the same function:
+
+```python
+from pyrover.voting import MinRiskVoter
+
+systems = ["p a", "b a", "d a"]
+cost = DistanceCost(phone_distance)
+print(ROVER(cost=cost)(systems))
+print(ROVER(cost=cost, voter=MinRiskVoter(distance=phone_distance))(systems))
+```
+
+```text
+p a
+b a
+```
+
+This is the full recipe: `ROVER(cost=DistanceCost(phone_distance), voter=MinRiskVoter(distance=phone_distance))`.
+
+In the first slot, each of /p/, /b/ and /d/ has one vote. The majority vote has a tie, and the first system wins it. The distances are 0.5 for /p/ and /b/, 0.5 for /b/ and /d/, and 1.0 for /p/ and /d/. With the default `mbr=0.5`, each other candidate adds 0.5 + 0.5 x distance to the risk, times its votes:
+
+- risk of /p/ = 0.75 + 1.00 = 1.75
+- risk of /b/ = 0.75 + 0.75 = 1.50, the lowest
+- risk of /d/ = 1.00 + 0.75 = 1.75
+
+The vote by risk writes only a phone that a system wrote in that slot. The choice is worse when most of the votes are for the two phones at the ends and one of them is right: the phone in the middle can still win. Here two of the three systems did not write /b/, and if the first system is right, the output is wrong.
+
+For "no phone", the voter gives an empty string to the distance. The function above returns 1.0 for it. The votes of "no phone" count times `null_penalty`, which is 0.8 by default.
+
+When two risks are equal, the candidate with more of these votes wins, then the longer phone, then the first by code point. The order of the systems does not count. To give such a tie to the first system, give `tie_break=("score", "vote_weight", "order")`:
+
+```python
+systems = ["p a", "d a"]
+first = MinRiskVoter(distance=phone_distance, tie_break=("score", "vote_weight", "order"))
+print(ROVER(cost=cost)(systems))
+print(ROVER(cost=cost, voter=MinRiskVoter(distance=phone_distance))(systems))
+print(ROVER(cost=cost, voter=first)(systems))
+```
+
+```text
+p a
+d a
+p a
+```
+
+[MinRiskROVER](../algorithms/MinRiskROVER.md) is not the class for this recipe. It sets its own voter, which compares the characters of the phones, and it takes no distance. It is original to pyrover and is not the method of a paper. The vote by risk is not measured on phones.
 
 ## Measurement
 
