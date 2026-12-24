@@ -121,4 +121,4 @@ The default run checks most rules on a small fixed sample. The slow tests repeat
 - Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.
 
 ---
-[← Performance](performance.md) · [Home](index.md) · [API reference →](api.md)
+[← Performance](performance.md) · [Home](index.md) · [Glossary →](concepts.md)

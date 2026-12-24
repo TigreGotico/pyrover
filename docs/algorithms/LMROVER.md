@@ -2,6 +2,8 @@
 
 **In short.** A language model is a table of which words usually follow each other. This class votes as `ROVER` does, and only when two words get the same number of votes does it ask the table which one reads better.
 
+New to this? Read [Write your own part](../guide/custom-parts.md) first.
+
 ## Example
 
 ```python

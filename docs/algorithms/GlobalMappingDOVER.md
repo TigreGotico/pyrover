@@ -2,6 +2,8 @@
 
 **In short.** It does the job of `DOVER`, but it matches the speaker names of all sources at once, and not one source after the other.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

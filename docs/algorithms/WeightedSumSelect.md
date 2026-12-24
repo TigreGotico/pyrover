@@ -2,6 +2,8 @@
 
 **In short.** You give it several answers and a number for each that says how much to trust it. It adds the numbers of equal answers, and gives back a source with the largest total.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

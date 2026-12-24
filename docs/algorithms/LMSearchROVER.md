@@ -2,6 +2,8 @@
 
 **In short.** A language model is a table of which words usually follow each other. This class lets the votes of the systems and that table decide together, and you set how strong the table is.
 
+New to this? Read [Write your own part](../guide/custom-parts.md) first.
+
 ## Example
 
 ```python

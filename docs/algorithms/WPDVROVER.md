@@ -2,6 +2,8 @@
 
 **In short.** `WPDVROVER` learns from data with correct tags what each combination of tagger answers usually means: one tagger alone, two together, or more. So it can give a tag that no tagger wrote.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

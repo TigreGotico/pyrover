@@ -2,6 +2,8 @@
 
 **In short.** This class is for text read from pictures of pages (OCR). It compares the readings letter by letter, and where they differ, the letters are voted on one at a time. It follows a program of a university lab (ISRI).
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 Three sources. Each has one wrong character, in another place. No source has the word:

@@ -2,6 +2,8 @@
 
 **In short.** You give `ROVER` several versions of the same text, each made by a different system. It puts them side by side, word by word, and at each place keeps what most of them wrote. It is like asking several people what they heard and going with the majority.
 
+New to this? Read [Count the votes](../guide/voting.md) first.
+
 ## Example
 
 ```python
@@ -10,7 +12,7 @@ from pyrover import ROVER
 print(ROVER()(["the cat sad", "a cat sat", "the bat sat"]))  # the cat sat
 ```
 
-Each of the three versions has one wrong word, at a different place. At each place the other two versions agree, so the output has none of the three mistakes. [The ROVER family](../variants.md#rover-in-three-steps) shows the steps one by one.
+Each of the three versions has one wrong word, at a different place. At each place the other two versions agree, so the output has none of the three mistakes. [Line up the words](../guide/alignment.md) and [Count the votes](../guide/voting.md) show the steps one by one.
 
 ## When to use it
 
@@ -59,4 +61,4 @@ With unit weights, `W(k) / W` is the share of sources that vote for `k`. The tie
 Key `fiscus1997`: progressive alignment into a word transition network (section 2.1) and the frequency vote, which is `Score(w) = α·N(w,i)/Ns + (1−α)·C(w,i)` with `α = 1` (section 2.2). See [sources](../sources.md).
 
 ---
-[← Classes](../index.md#classes-by-family) · [Home](../index.md) · [SCTKROVER →](SCTKROVER.md)
+[Home](../index.md) · [SCTKROVER →](SCTKROVER.md)

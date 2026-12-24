@@ -1,0 +1,21 @@
+{
+ "columns": 1,
+ "panels": [
+  {
+   "title": "Three weak sources and a good one",
+   "kind": "bars",
+   "x": "WER, %",
+   "series": {
+    "text": {
+     "source 0": 37.6,
+     "source 1": 28.7,
+     "source 2": 27.7,
+     "source 3": 5.4,
+     "ROVER, one vote each": 20.0,
+     "BayesROVER, learned": 5.2
+    }
+   },
+   "format": ".1f"
+  }
+ ]
+}

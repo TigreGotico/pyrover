@@ -2,6 +2,8 @@
 
 **In short.** An aligner is the part of pyrover that puts the versions side by side, word by word, before the vote. This page compares the aligners, for people who want to change the default one. You do not need this page to use ROVER.
 
+New to this? Read [Inside ROVER](guide/inside.md) first.
+
 ## A first example
 
 ```python

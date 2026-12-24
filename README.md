@@ -112,13 +112,12 @@ A vote can also lose: [weak sources or shared mistakes](https://github.com/Tigre
 
 ## Documentation
 
-- [Quickstart](https://github.com/TigreGotico/pyrover/blob/dev/docs/quickstart.md): a first result from files and from Python
-- [Concepts](https://github.com/TigreGotico/pyrover/blob/dev/docs/concepts.md): alignment, vote and policies, with one example
-- [The ROVER family](https://github.com/TigreGotico/pyrover/blob/dev/docs/variants.md): ROVER step by step, and what each variant changes
+- **[The guide](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md)**: from zero to your own classes, in short pages that build on each other. Start here
+- [The ROVER family](https://github.com/TigreGotico/pyrover/blob/dev/docs/variants.md): what each variant changes, group by group
 - [Tune](https://github.com/TigreGotico/pyrover/blob/dev/docs/tune.md) and [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md): fit it to your data, and check that it helps
 - [Command line](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) and [API reference](https://github.com/TigreGotico/pyrover/blob/dev/docs/api.md)
 - [Add your own part](https://github.com/TigreGotico/pyrover/blob/dev/docs/extend.md): a voter, an aligner or a class
-- [All pages](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md)
+- [All pages](https://github.com/TigreGotico/pyrover/blob/dev/docs/pages.md)
 
 pyrover is alpha software: a class or a parameter can change between versions. To work on it, see [AGENTS.md](https://github.com/TigreGotico/pyrover/blob/dev/AGENTS.md). Report a problem in the [issues](https://github.com/TigreGotico/pyrover/issues).
 

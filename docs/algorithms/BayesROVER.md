@@ -2,6 +2,8 @@
 
 **In short.** `BayesROVER` takes the answers of several sources and gives some sources more say than others. It learns how much from practice items that have the correct answer. A source that was right more often counts for more.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

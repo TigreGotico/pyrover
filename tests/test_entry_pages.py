@@ -1,10 +1,11 @@
-"""The entry pages (README, index, concepts, API reference) against the package, the docs folder and the result file."""
+"""The entry pages (README, index, guide, list of pages, API reference) against the package, the docs folder and the result file."""
 from __future__ import annotations
 
 import importlib
 import json
 import pkgutil
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
@@ -83,19 +84,20 @@ def test_each_api_row_links_a_section_that_has_the_name():
     assert missing == []
 
 
-def test_the_index_table_lists_each_page_once():
-    links = re.findall(r"^\| \[[^\]]+\]\(([^)#]+)\) \|", (DOCS / "index.md").read_text(), re.M)
-    pages = {str(page.relative_to(DOCS)) for page in DOCS.rglob("*.md")} - {"index.md"}
+def test_the_list_of_pages_has_each_page_once():
+    links = re.findall(r"^\| \[[^\]]+\]\(([^)#]+)\) \|", (DOCS / "pages.md").read_text(), re.M)
+    pages = {str(page.relative_to(DOCS)) for page in DOCS.rglob("*.md")} - {"index.md", "pages.md"}
     assert sorted(links) == sorted(pages)
 
 
-@pytest.mark.parametrize("name", ["index.md", "concepts.md", "api.md", "io.md", "diagnostics.md", "evaluation.md",
-                                  "quickstart.md", "choose.md", "measure.md", "tune.md", "metrics.md", "design.md", "contract.md",
-                                  "extend.md"])
+GUIDE = re.findall(r"^\| \[[^\]]+\]\(guide/([\w-]+)\.md\) \|", (DOCS / "index.md").read_text(), re.M)
+
+
+@pytest.mark.parametrize("name", sorted(str(p.relative_to(DOCS)) for p in DOCS.rglob("*.md")))
 def test_the_links_and_anchors_resolve(name):
     for link in re.findall(r"\]\((?!https?://)([^)\s]+)\)", (DOCS / name).read_text()):
         path, _, anchor = link.partition("#")
-        target = DOCS / (path or name)
+        target = (DOCS / name).parent / path if path else DOCS / name
         assert target.exists(), link
         assert not anchor or anchor in slugs(target), link
 
@@ -104,8 +106,7 @@ def result(name):
     return json.loads((DOCS / "data" / f"{name}.json").read_text())
 
 
-@pytest.mark.parametrize("page", ["README.md", "docs/index.md"])
-def test_the_result_table_comes_from_the_result_files(page):
+def test_the_result_table_comes_from_the_result_files():
     crowd, tags, speakers = result("crowd")["splits"]["test-clean"], result("tags")["classes"], result("speakers")["classes"]
     speech = result("public")["sets"]["commonvoice"]
     expected = [
@@ -115,12 +116,11 @@ def test_the_result_table_comes_from_the_result_files(page):
         ("ROVER", speech["best_single"]["test_wer"], speech["classes"]["ROVER"]["test_wer"]),
     ]
     assert speakers["VB"]["error"] == min(speakers[name]["error"] for name in ("VB", "SC", "RPN"))
-    text = (ROOT / page).read_text()
+    text = (ROOT / "README.md").read_text()
     rows = re.findall(r"^\| .+? \| (?:English|Italian) \| ([\d.]+) % .+? \| ([\d.]+) % \| \[`(\w+)`\]", text, re.M)
     assert rows == [(f"{alone:.2f}", f"{combined:.2f}", name) for name, alone, combined in expected]
     assert f"| {speech['classes']['ROVER']['k']} speech recognisers |" in text
-    if page == "README.md":
-        assert f"best system: {speakers['DOVER']['error']:.2f} %" in text
+    assert f"best system: {speakers['DOVER']['error']:.2f} %" in text
 
 
 def test_the_family_page_has_each_class_once():
@@ -155,22 +155,23 @@ def test_the_claims_of_the_start_table_hold_in_the_result_files():
     assert all(cell["classes"]["MaxConfidenceROVER"]["vs_rover"]["high"] < 0 for cell in cells)
 
 
-@pytest.mark.parametrize("page", ["docs/quickstart.md", "docs/measure.md", "docs/tune.md"])
+@pytest.mark.parametrize("page", ["docs/guide/files.md", "docs/measure.md", "docs/tune.md"])
 def test_the_commands_of_a_page_run_as_written(page, tmp_path):
     fences = re.findall(r"^```(\w+)\n(.*?)^```", (ROOT / page).read_text(), re.M | re.S)
     examples = [
         (code, after) for (language, code), after in zip(fences, [*fences[1:], ("", "")])
-        if language == "bash" and re.search(r"^pyrover ", code, re.M)
+        if language == "bash" and re.search(r"^(pyrover|python) ", code, re.M)
     ]
     assert examples
+    shutil.copy(DOCS / "guide" / "example.py", tmp_path)
     for commands, (language, shown) in examples:
         assert language == "text", f"no output after {commands!r}"
-        script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\n{commands}'
+        script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\npython() {{ "{sys.executable}" "$@"; }}\n{commands}'
         run = subprocess.run(["bash", "-ec", script], cwd=tmp_path, capture_output=True, text=True)
         assert (run.returncode, run.stdout) == (0, shown), run.stderr
 
 
-def test_the_footers_chain_the_pages_in_the_order_of_the_index():
+def test_the_footers_chain_the_pages_in_the_order_of_the_list():
     links = {}
     for page in DOCS.rglob("*.md"):
         footer = page.read_text().rstrip("\n").split("\n")[-1]
@@ -179,9 +180,9 @@ def test_the_footers_chain_the_pages_in_the_order_of_the_index():
     after = {page: target for (page, way), target in links.items() if way == "next"}
     before = {page: target for (page, way), target in links.items() if way == "prev" and target != DOCS / "index.md"}
     assert {target: page for page, target in after.items()} == before
-    rows = [DOCS / t for t in re.findall(r"^\| \[[^\]]*\]\(([\w/-]+\.md)\)", (DOCS / "index.md").read_text(), re.M)]
+    rows = [DOCS / t for t in re.findall(r"^\| \[[^\]]*\]\(([\w/-]+\.md)\)", (DOCS / "pages.md").read_text(), re.M)]
     chained = []
-    for first in (DOCS / "quickstart.md", DOCS / "algorithms/ROVER.md"):
+    for first in (DOCS / "guide/getting-started.md", DOCS / "algorithms/ROVER.md"):
         chain = [first]
         while chain[-1] in after:
             chain.append(after[chain[-1]])
@@ -195,3 +196,26 @@ def test_each_page_starts_with_plain_words(page):
     paragraphs = (DOCS / page).read_text().split("\n\n")
     assert paragraphs[1].startswith("**In short.** ")
     assert sum(p.startswith("**In short.** ") for p in paragraphs) == 1
+
+
+def test_the_index_has_the_guide_in_the_order_of_the_footers():
+    rows = re.findall(r"^\| \[[^\]]+\]\(guide/([\w-]+)\.md\) \|", (DOCS / "pages.md").read_text(), re.M)
+    assert GUIDE == rows
+    assert set(GUIDE) == {p.stem for p in (DOCS / "guide").glob("*.md")}
+
+
+@pytest.mark.parametrize("name", GUIDE)
+def test_a_page_of_the_guide_is_short_and_leads_to_the_next_one(name):
+    text = (DOCS / "guide" / f"{name}.md").read_text()
+    prose = re.sub(r"^```.*?^```|<!--.*?-->", "", text, flags=re.M | re.S)
+    assert len(prose.split()) < 600
+    paragraphs = [p for p in prose.split("\n\n") if not p.startswith(("|", "-", "1."))]
+    assert max(len(p.split()) for p in paragraphs) <= 60
+    if name != GUIDE[-1]:
+        following = GUIDE[GUIDE.index(name) + 1]
+        assert f"]({following}.md)" in text.split("**Next:**")[1].split("---")[0]
+
+
+@pytest.mark.parametrize("name", sorted(pyrover.catalogue()))
+def test_the_page_of_a_class_links_the_guide(name):
+    assert "](../guide/" in (DOCS / f"algorithms/{name}.md").read_text().split("## Example")[0]

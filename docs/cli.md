@@ -2,6 +2,8 @@
 
 **In short.** The `pyrover` command makes one text from the text files of several systems, and you write no Python code. It is for people whose outputs are already in files. You do not need this page to use ROVER.
 
+New to this? Read [Use your own files](guide/files.md) first.
+
 ## A first example
 
 ```bash
@@ -474,7 +476,7 @@ m
 
 ## classes
 
-`pyrover classes` prints every algorithm class under its family, with its source key in [Sources](sources.md) and its needs. The groups are those of the [index](index.md#classes-by-family).
+`pyrover classes` prints every algorithm class under its family, with its source key in [Sources](sources.md) and its needs. The groups are those of the [index](pages.md#classes-by-family).
 
 ```text
 $ pyrover classes

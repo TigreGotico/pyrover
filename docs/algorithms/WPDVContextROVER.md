@@ -2,6 +2,8 @@
 
 **In short.** `WPDVContextROVER` is like `WPDVROVER`, and it also looks at the tags of the word before and the word after. So the place in the sentence can change the answer.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

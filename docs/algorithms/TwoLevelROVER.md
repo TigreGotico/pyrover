@@ -2,6 +2,8 @@
 
 **In short.** `TwoLevelROVER` votes on whole words first. When the words are tied, the sources vote again on that word, letter by letter. So the result can be a word that no source wrote.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

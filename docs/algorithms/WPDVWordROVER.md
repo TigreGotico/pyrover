@@ -2,6 +2,8 @@
 
 **In short.** `WPDVWordROVER` is like `WPDVROVER`, and it also looks at the word that is tagged. So it can learn that the same tags mean one thing for one word and another thing for a different word.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

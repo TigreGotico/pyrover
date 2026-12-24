@@ -2,6 +2,8 @@
 
 **In short.** `ConsensusMT` combines several translations of one sentence. Translations often say the same thing in a different word order, so the class first moves the phrases into one order and then votes word by word.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

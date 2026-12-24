@@ -2,6 +2,8 @@
 
 **In short.** A speech recogniser can give not one text but a list of its best guesses, each with a score. This class lets all the guesses of all systems vote, and a guess with a better score counts for more.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 System A: "the x sat" with 0.55 and "the y sat" with 0.45. System B: "the z sat" with 0.55 and "the y sat" with 0.45. Both weights are 1.

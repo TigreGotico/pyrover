@@ -2,6 +2,8 @@
 
 **In short.** `chunks` cuts one long result into short pieces, for example to make short audio clips. It cuts only between two positions where all sources agree. You do not need this page to use ROVER.
 
+New to this? Read [Line up the words](guide/alignment.md) first.
+
 ## A first example
 
 ```python

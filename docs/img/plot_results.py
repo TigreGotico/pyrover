@@ -1,4 +1,4 @@
-"""Plot the result files of docs/data. Every number comes from a result file.
+"""Plot the result files of docs/data. Every number comes from a result file, or from a run of the example data of the guide.
 
 Run: python docs/img/plot_results.py [name ...]
 For each figure the script writes docs/img/<name>.json, the values that the figure shows, and docs/img/<name>.png.
@@ -13,13 +13,17 @@ from pathlib import Path
 from plot_style import save
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT), str(ROOT / "bench")]
+sys.path[:0] = [str(ROOT), str(ROOT / "bench"), str(ROOT / "docs" / "guide")]
+import example  # noqa: E402
 from cnc import RATES  # noqa: E402
 from costs import wer_table  # noqa: E402
 from fuzz import by_class  # noqa: E402
 from report_public import NAMES, against_crowdkit  # noqa: E402
 from irover import PENALTY_ROWS, wer  # noqa: E402
 from results import load, mean  # noqa: E402
+
+from pyrover import ROVER, BayesROVER  # noqa: E402
+from pyrover import wer as text_wer  # noqa: E402
 
 POINTS = "difference in points, 95 % interval"
 WER_POINTS = f"WER {POINTS}"
@@ -954,6 +958,33 @@ def nbest():
         f"{error['NBestROVER']:.2f} %, and the best hypothesis of each list {error['best hypothesis of the list']:.2f} %.")
 
 
+def _guide(rates: list[float], votes: dict) -> dict:
+    """WER in % on the last 100 of 200 invented commands: each source, then each vote. A vote gets the first 100 to fit."""
+    said = example.commands(200, seed=1)
+    sources = [example.mishear(said, rate, seed) for seed, rate in enumerate(rates)]
+    items = list(zip(*sources))
+    rows = {f"source {n}": texts[100:] for n, texts in enumerate(sources)}
+    for name, vote in votes.items():
+        rows[name] = [vote(items[:100], said[:100])(texts) for texts in items[100:]]
+    return {name: round(100 * text_wer(said[100:], texts), 1) for name, texts in rows.items()}
+
+
+def guide_weights():
+    rows = _guide([0.35, 0.30, 0.25, 0.05], {
+        "ROVER, one vote each": lambda items, said: ROVER(), "BayesROVER, learned": lambda items, said: BayesROVER().fit(items, said)})
+    return {"columns": 1, "panels": [panel("Three weak sources and a good one", "bars", "WER, %", {"text": rows}, format=".1f")]}, (7, 2.8), (
+        f"Word error rate: the good source alone {rows['source 3']} %, ROVER with one vote for each source "
+        f"{rows['ROVER, one vote each']} %, and BayesROVER with learned accuracies {rows['BayesROVER, learned']} %.")
+
+
+def guide_choosing():
+    rows = _guide([0.10, 0.12, 0.15, 0.35, 0.40], {
+        "vote of all five": lambda items, said: ROVER(), "vote of 0, 1 and 2": lambda items, said: lambda texts: ROVER()(texts[:3])})
+    return {"columns": 1, "panels": [panel("Three good sources and two weak ones", "bars", "WER, %", {"text": rows}, format=".1f")]}, (7, 3), (
+        f"Word error rate: the vote of the three good sources {rows['vote of 0, 1 and 2']} %, the vote of all five "
+        f"{rows['vote of all five']} %, and source 0 alone {rows['source 0']} %.")
+
+
 FIGURES = {f.__name__.replace("_", "-"): f for f in (
     benchmark, benchmark_best, benchmark_rover, benchmark_sources, benchmark_shared, benchmark_order, benchmark_bounds,
     shared_errors, shared_errors_overlap, shared_errors_classes, shared_errors_order, ties_share, ties_difference,
@@ -963,7 +994,7 @@ FIGURES = {f.__name__.replace("_", "-"): f for f in (
     irover_confidence, irover_noise, irover_slots, irover_unequal, irover_penalty, dover, doverlap, calibration_scores, calibration_vote,
     agreement, agreement_benchmark, costs_wer, frames, anchors_costs, anchors_size, anchors_limits,
     system_weights, crowd_lm, label_tags, speakers_ami,
-    main_comparisons, sim_characters, sim_confidence, sim_posterior, sim_labels, crowd_labels, nbest)}
+    main_comparisons, sim_characters, sim_confidence, sim_posterior, sim_labels, crowd_labels, nbest, guide_weights, guide_choosing)}
 
 
 if __name__ == "__main__":

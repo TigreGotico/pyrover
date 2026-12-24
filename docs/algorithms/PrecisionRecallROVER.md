@@ -2,6 +2,8 @@
 
 **In short.** `PrecisionRecallROVER` is a vote on tags that also listens to silence. A tagger votes for its own tag. It also gives some support to the other tags, more when it often misses them.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

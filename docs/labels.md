@@ -114,4 +114,4 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`DOVERLap`](algorithms/DOVERLap.md) | recommended | - | [DOVER](algorithms/DOVER.md#run-on-ami) |
 
 ---
-[← Sources](sources.md) · [Home](index.md)
+[← Sources](sources.md) · [Home](index.md) · [All pages →](pages.md)

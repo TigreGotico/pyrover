@@ -9,6 +9,8 @@ see: contract.md
 
 **In short.** This page says what you can rely on when you use pyrover, and what you cannot. Read it when you need the same result each time, or when a result surprises you. You do not need this page to use ROVER.
 
+New to this? Read [Inside ROVER](guide/inside.md) first.
+
 The main facts:
 
 - The same input gives the same output with the same version of pyrover.

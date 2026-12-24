@@ -2,6 +2,8 @@
 
 **In short.** Many people type what they hear in the same recording, and they do not all agree. pyrover combines their answers into one text for each recording. This page is for people who collect such answers and need one of them, or one mix of them, per item.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 In a crowd task, several workers answer each item. A requester wants one answer for each item. CrowdSpeech (Pavlichenko, Stelmakh and Ustalov 2021) is a public set of crowd transcriptions of speech. Each recording has seven worker transcriptions. This page shows how to read the files, which pyrover classes apply, and how they compare with the published baselines.
 
 ## Read the files

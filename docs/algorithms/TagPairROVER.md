@@ -2,6 +2,8 @@
 
 **In short.** `TagPairROVER` learns what each pair of answers from two taggers usually means. It learns from data with correct tags. So it can give a tag that no tagger wrote.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

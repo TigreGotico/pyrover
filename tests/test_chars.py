@@ -880,7 +880,7 @@ def test_the_example_of_the_char_rover_page_prints_the_output_that_the_page_show
 
 
 def test_the_pages_are_in_the_index_the_sources_are_listed_and_the_flag_is_in_the_contract():
-    index = (ROOT / "docs" / "index.md").read_text()
+    index = (ROOT / "docs" / "pages.md").read_text()
     assert "algorithms/CharROVER.md" in index and "algorithms/ISRIVote.md" in index and "algorithms/TwoLevelROVER.md" in index
     sources = (ROOT / "docs" / "sources.md").read_text()
     for key in ("rice1996", "isri_vote", "wemhoener2013", "hieronymus2009", "correia2022"):

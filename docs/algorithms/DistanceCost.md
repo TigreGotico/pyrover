@@ -2,6 +2,8 @@
 
 **In short.** Before a vote, pyrover lines up the outputs side by side. `DistanceCost` lets you say which symbols are close to each other, such as two similar sounds or two keys that are neighbours, so that they land in the same place. You need it when your sources often swap a symbol for a close one.
 
+New to this? Read [Inside ROVER](../guide/inside.md) first.
+
 ## Example
 
 ```python

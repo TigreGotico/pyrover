@@ -2,6 +2,8 @@
 
 **In short.** You give this class a function that says how well each candidate word fits, for example by listening to the audio again. The class then decides with both the votes of the systems and the answers of your function.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

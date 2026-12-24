@@ -2,6 +2,8 @@
 
 **In short.** This is `ROVER` with the voting rules of `rover`, a program of the US standards institute NIST (in its SCTK tool set). Besides counting votes, it can use how sure each system was of each word. It does so only when you set it to.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

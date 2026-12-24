@@ -2,6 +2,8 @@
 
 **In short.** `CharROVER` takes several versions of a text and votes letter by letter, not word by word. So it can write a word correctly even when no version has it right.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 Three sources. Each has one wrong character, in another place. No source has the word:

@@ -2,6 +2,8 @@
 
 **In short.** `MemoryBasedROVER` remembers every set of answers that the taggers gave on practice data, with the correct tag. For a new word it looks up the most similar sets and takes their most common correct tag.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

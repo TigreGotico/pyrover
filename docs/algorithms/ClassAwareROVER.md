@@ -2,6 +2,8 @@
 
 **In short.** `ClassAwareROVER` knows that a source can be good at one kind of word, such as numbers, and weak at another. You name the kinds. The class learns from practice items with correct answers how good each source is at each kind, like asking a different friend for each subject of a quiz.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

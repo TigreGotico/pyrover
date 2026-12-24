@@ -2,6 +2,8 @@
 
 **In short.** Some sources say when each word starts and ends. pyrover can then give times to the words of the result, and this page says where those times come from. You do not need this page if your sources are plain text.
 
+New to this? Read [Use confidences](guide/confidence.md) first.
+
 ## A first example
 
 ```python

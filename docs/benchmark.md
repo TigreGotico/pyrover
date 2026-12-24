@@ -2,6 +2,8 @@
 
 **In short.** This page tests whether voting beats the best single speech recogniser on real recordings. On six public Italian sets, `ROVER()` made fewer word errors than the best single system. You do not need this page to use ROVER.
 
+New to this? Read [Did it help?](guide/measuring.md) first.
+
 The main facts:
 
 - On Common Voice, 4.01 of 100 words are wrong with the best single system, and 3.19 with the vote of 13 systems.

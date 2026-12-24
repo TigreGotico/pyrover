@@ -2,6 +2,8 @@
 
 **In short.** Several people (or programs) answered the same questions, and you do not have the correct answers. This class guesses how reliable each one is from how often their answers agree. Then it votes, and a reliable one counts for more.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

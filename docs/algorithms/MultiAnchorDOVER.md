@@ -2,6 +2,8 @@
 
 **In short.** It does the job of `DOVER` several times. Each time, a different source sets the names that the others are matched to. Then it votes on all the results.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

@@ -2,6 +2,8 @@
 
 **In short.** Crowd-Kit is a Python library that combines the answers of many people. This class gives, with its default settings, the same text as the `ROVER` of Crowd-Kit, and you can also give each source a weight. It mostly differs from plain `ROVER` in how it decides a draw: the longer word wins.
 
+New to this? Read [Count the votes](../guide/voting.md) first.
+
 ## Example
 
 ```python

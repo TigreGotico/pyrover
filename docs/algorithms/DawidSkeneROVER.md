@@ -2,6 +2,8 @@
 
 **In short.** `DawidSkeneROVER` learns how each source mixes up a few fixed answers, such as `spam` and `ham`. It needs no correct answers, only many items from the same sources. A filter that often misses spam but never blocks a good message is then believed when it says `spam`.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

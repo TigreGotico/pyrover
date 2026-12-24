@@ -2,6 +2,8 @@
 
 **In short.** `pyrover.io` reads files that speech recognisers, OCR programs (programs that read text from images) and crowd workers make, and puts the words in the form that pyrover combines. It can also write some of these formats. You do not need this page to use ROVER.
 
+New to this? Read [Use your own files](guide/files.md) first.
+
 ## A first example
 
 ```python

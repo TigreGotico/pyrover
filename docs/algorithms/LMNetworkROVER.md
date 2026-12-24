@@ -2,6 +2,8 @@
 
 **In short.** A language model is a table of which words usually follow each other. In this class the table chooses among all the words that any system wrote, and the votes count only when the table cannot tell. It did much worse than plain `ROVER` in a measurement.
 
+New to this? Read [Write your own part](../guide/custom-parts.md) first.
+
 ## Example
 
 ```python

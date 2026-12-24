@@ -2,6 +2,8 @@
 
 **In short.** These functions count the errors of a text against the correct text. Use them to see how good a system or a combination is. You do not need this page to use ROVER.
 
+New to this? Read [Did it help?](guide/measuring.md) first.
+
 ## Quick example
 
 ```python

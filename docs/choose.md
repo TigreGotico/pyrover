@@ -9,6 +9,8 @@ see: tune.md
 
 **In short.** pyrover has many classes (ways to vote), for different kinds of input. This page tells you which one to try first. If you have sentences from three or more speech recognisers or typists, and nothing else, start with `ROVER`: you do not need this page. For OCR text, translations, tags or whole answers, read the table.
 
+New to this? Read [Letters, labels, answers and speakers](guide/other-data.md) first.
+
 ```python
 from pyrover import ROVER
 
@@ -59,7 +61,7 @@ Four classes vote on labels, and they differ in what they know about each source
 
 The difference between the four classes on [real tags](algorithms/LabelROVER.md#which-class-to-choose) has no interval.
 
-The [index](index.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
+The [index](pages.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
 
 ## When more than one row matches
 

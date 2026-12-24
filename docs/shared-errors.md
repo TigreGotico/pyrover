@@ -2,6 +2,8 @@
 
 **In short.** A vote cannot fix a mistake that most systems make. This page measures with invented data how much of that a vote can stand. You do not need this page to use ROVER.
 
+New to this? Read [When a vote fails](guide/limits.md) first.
+
 ```python
 from pyrover import ROVER
 

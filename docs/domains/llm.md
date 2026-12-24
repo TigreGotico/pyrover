@@ -2,6 +2,8 @@
 
 **In short.** A language model can answer the same question several times, and the answers differ. pyrover takes the answer that most of them reach. This page is for people who call such a model and want a steadier answer.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

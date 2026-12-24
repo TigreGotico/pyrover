@@ -2,6 +2,8 @@
 
 **In short.** You give it several answers, and a function of your own that turns a text into numbers. It compares each answer with every other one, and gives back the one that is most like the rest.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

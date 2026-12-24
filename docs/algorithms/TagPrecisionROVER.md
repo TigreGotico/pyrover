@@ -2,6 +2,8 @@
 
 **In short.** `TagPrecisionROVER` is a vote on tags. It asks of each tagger: when you said this tag before, how often were you right? That share is the weight of the vote.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

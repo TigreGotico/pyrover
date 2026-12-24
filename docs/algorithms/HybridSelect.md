@@ -2,6 +2,8 @@
 
 **In short.** When your sources mostly agree, it mixes them word by word. When they disagree a lot, a mix can be nonsense, so it gives back one whole source.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

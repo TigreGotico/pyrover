@@ -2,6 +2,8 @@
 
 **In short.** Before the vote, pyrover puts the versions side by side and decides which word goes with which. An alignment cost is the rule that gives a price to each way to do this, and the lowest price wins. The default rule needs no setting. You do not need this page to use ROVER.
 
+New to this? Read [Inside ROVER](guide/inside.md) first.
+
 ## A first example
 
 ```python

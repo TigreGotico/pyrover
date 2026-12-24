@@ -2,6 +2,8 @@
 
 **In short.** Some systems give, for each position, not one word but several possible words, each with a number for how likely it is. This class lines up these lists, adds up the numbers for each word at each position, and takes the word with the largest total.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

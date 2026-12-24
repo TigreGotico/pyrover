@@ -1,68 +1,17 @@
 # The ROVER family
 <!-- agent-hint
-covers: what ROVER is, step by step, and what each variant changes
+covers: what each variant of ROVER changes
 source: pyrover/algorithms.py:catalogue
 generated: no
 verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_examples.py::test_docs_examples[docs/variants.md]" -q
 see: choose.md
 -->
 
-**In short.** ROVER makes one text out of several versions of it, by a vote on each word. This page explains that from zero, and shows how the classes of pyrover differ, so that you can find yours.
-
-## ROVER in three steps
-
-ROVER means Recognizer Output Voting Error Reduction. Fiscus published it in 1997 (`fiscus1997` in [Sources](sources.md)) for speech recognition: several recognisers hear the same recording, and each one makes its own mistakes. ROVER combines their outputs into one text with fewer mistakes.
-
-**1. Collect.** Three systems wrote down the same sentence, "turn on the light":
-
-```text
-A   turn on the light please
-B   turn on a light
-C   turn the light
-```
-
-Each system, with its text, is a **source**. You cannot compare them by position. The third word is "the" in A, "a" in B and "light" in C, because C lost a word.
-
-**2. Align.** ROVER puts equal words under each other. Each column is a **slot**, and `*` marks a system that has no word there:
-
-| | Slot 1 | Slot 2 | Slot 3 | Slot 4 | Slot 5 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| A | turn | on | the | light | please |
-| B | turn | on | a | light | * |
-| C | turn | * | the | light | * |
-
-**3. Vote.** In each slot, the entry that most systems have wins. "No word" is an entry too:
-
-| | Slot 1 | Slot 2 | Slot 3 | Slot 4 | Slot 5 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Votes | turn 3 | on 2, * 1 | the 2, a 1 | light 3 | * 2, please 1 |
-| Winner | turn | on | the | light | * |
-
-The output is "turn on the light". No system had it right, and the vote did.
-
-```python
-from pyrover import ROVER
-
-result = ROVER().combine(["turn on the light please", "turn on a light", "turn the light"])
-for decision in result.decisions:
-    print(decision.key or "*", {candidate.key or "*": len(candidate.sources) for candidate in decision.candidates})
-print(result.text)
-```
-
-```text
-turn {'turn': 3}
-on {'on': 2, '*': 1}
-the {'the': 2, 'a': 1}
-light {'light': 3}
-* {'*': 2, 'please': 1}
-turn on the light
-```
-
-The method knows nothing about speech or about words. It needs sequences that can be aligned, so it also works on characters, tags, labels and translations.
+**In short.** ROVER makes one text out of several versions of it, by a vote on each word. This page is the map: it shows, group by group, what each class of pyrover changes. The [guide](index.md) explains the ideas from zero.
 
 ## What a variant can change
 
-Each step has a weak point, and the variants come from there:
+ROVER (`fiscus1997` in [Sources](sources.md)) aligns the sources, then votes. Each step has a weak point, and the variants come from there:
 
 ```mermaid
 flowchart LR
@@ -212,7 +161,7 @@ Speaker diarization gives stretches of time with a speaker name, not words. Each
 
 ## Build your own
 
-`ROVER` takes a `voter`, an `aligner` and `policies`, so you can mix the ideas of this page or [add a part of your own](extend.md). [Concepts](concepts.md) has the terms, and the [contract](contract.md) has the exact rules.
+`ROVER` takes a `voter`, an `aligner` and `policies`, so you can mix the ideas of this page or [add a part of your own](extend.md). The [glossary](concepts.md) has the terms, and the [contract](contract.md) has the exact rules.
 
 ---
-[← Concepts](concepts.md) · [Home](index.md) · [Choose a class →](choose.md)
+[← A full example](guide/full-example.md) · [Home](index.md) · [Choose a class →](choose.md)
