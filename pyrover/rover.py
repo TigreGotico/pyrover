@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 
 from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner
 from pyrover.costs import Cost, TimeCost, UntimedSource
@@ -73,6 +73,8 @@ class ROVER:
         if aligner is not None and (order != "given" or cost is not None):
             raise ValueError("give order and cost to the aligner, or give no aligner")
         self.aligner = aligner or ProgressiveAligner(cost=cost, order=order)
+        if not isinstance(policies, Iterable):
+            raise TypeError(f"policies takes a list of objects, for example [Abstain()], not {policies!r}")
         self.policies = tuple(policies)
         for policy in self.policies:
             if isinstance(policy, type):  # a call of the class would build an object and change no result

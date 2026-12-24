@@ -45,6 +45,8 @@ class ArpaLM:
 
     @classmethod
     def parse(cls, lines: Iterable[str], *, unk_logprob: float = -99.0) -> ArpaLM:
+        if isinstance(lines, (str, os.PathLike)):
+            raise TypeError("ArpaLM.parse takes the lines of the file; for a path, call ArpaLM.read(path)")
         counts: dict[int, int] = {}
         found: dict[int, int] = {}
         probs: dict[tuple, float] = {}

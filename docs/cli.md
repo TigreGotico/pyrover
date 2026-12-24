@@ -49,6 +49,12 @@ For `segments` and `ctm`, the files must use the same keys. Two systems that wri
 `pyrover` prints one warning when, in at least one file, more than half of the items are in no other file. Single missing items give no warning, and one file alone gives none. The rule does not find every mismatch. There is no warning when exactly half of the items of a file match nothing. There is also none when each key is in two files or more, for example two files with `u1` against two files with `u1.wav`. Files that hold different parts of the data on purpose do give the warning. The rule counts the files of the systems and not the reference. In this example, `m1` and `m1.wav` do not match, and the warning gives the counts and one key for each file. The output has no `m1.wav`: its word and the empty output tie, and the first file wins.
 
 ```text
+# file: x.ctm
+m1 1 0.00 0.30 the
+m1 1 0.30 0.30 cat
+```
+
+```text
 # file: n.ctm
 m1.wav 1 0.00 0.30 the
 m1.wav 1 0.30 0.30 cat
@@ -77,7 +83,7 @@ One file is enough. The output then has the words of that file. `ROVER` breaks t
 - `--class` is the name of the class. The default is `ROVER`. `pyrover classes --format F` lists the accepted names. A class is accepted when the files meet all its needs: no needs for `text` and `segments`, and only confidences or times for `ctm`, where the output must also be writable as a CTM. Any other class, such as `IROVER`, is an error that names what the class needs. See [classes](#classes) for the lists.
 - A class that reads confidences stops at a word without one. The message names the file and the system. Give such words a confidence with `--param default_conf=VALUE`.
 - `--param NAME=VALUE` gives one parameter of the class. Repeat it for more parameters. The value is read as JSON, so `0.5`, `true` and `null` work. A value that is not JSON is plain text, for example `centroid`. A text for a parameter that takes a Python object, such as `voter`, is an error: use the class from Python. A name that the class does not take is an error. It names the parameters that the class has, and a close one if there is one. [tune](#tune) prints the parameters that it chose in this form.
-- With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file. The command writes it and gives one warning, which names the output and the first line out of order. `--class TimeROVER` keeps the time order more often, but not always: see [Output times](times.md).
+- With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file. The command writes it and gives one warning, which names the output and the first line out of order. `--class TimeROVER` keeps the time order more often, but not always, and the words can change with it: see [Output times](times.md).
 - `--weights` is one weight for each file, separated by commas. A weight is a finite number greater than 0. A count that is not the number of files is an error. `--weights` together with `--param weights=...` is an error.
 - `text`: one output line for each item, in order. A word is a part of the line between white space, a no-break space included.
 - `segments`: `name`, `start`, `end` and the text, separated by tabs. A word is a part of the text between spaces. The start is the start of the key. The end is the largest end of the systems that have the key. An item with an empty output keeps its row, with an empty text.

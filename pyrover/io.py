@@ -604,6 +604,9 @@ class _HocrParser(HTMLParser):
         return pages
 
 
+_TEXT_OF_FILE = "the text of the file, not its path, for example Path(p).read_text()"
+
+
 def read_crowd(
     text: str,
     item: str = "INPUT:audio",
@@ -618,6 +621,8 @@ def read_crowd(
     files of CrowdSpeech. A quote inside an unquoted field is text. A blank line is skipped.
     A CSV error is a `ValueError` with the line number. One leading BOM is not part of the first column name.
     """
+    if not isinstance(text, str):
+        raise TypeError(f"read_crowd takes {_TEXT_OF_FILE}, not {type(text).__name__}")
     rows = csv.reader(io.StringIO(text.removeprefix("\ufeff")), delimiter="\t", strict=True)
 
     def next_row():
@@ -635,7 +640,8 @@ def read_crowd(
     columns = []
     for name in (item, answer, worker):
         if name not in header:
-            raise ValueError(f"no column {name!r} in the header {header!r}")
+            hint = "" if "\n" in text else f"; read_crowd takes {_TEXT_OF_FILE}"
+            raise ValueError(f"no column {name!r} in the header {header!r}{hint}")
         columns.append(header.index(name))
     items: dict[str, list[Hypothesis]] = {}
     while (fields := next_row()) is not None:
@@ -653,11 +659,13 @@ def read_hocr(text: str, unit: str = "line") -> list[Hypothesis]:
 
     A token is an `ocrx_word` with its `x_wconf / 100` and `meta` `{"bbox", "page", "line"}`."""
     _check_unit(unit)
+    if not isinstance(text, str):
+        raise TypeError(f"read_hocr takes {_TEXT_OF_FILE}, not {type(text).__name__}")
     parser = _HocrParser()
     parser.feed(text)
     pages = parser.finish()
     if not pages:
-        raise ValueError(f"no hOCR page, line or word in the text; give the text of the file, not its path: {text[:60]!r}")
+        raise ValueError(f"no hOCR page, line or word in the text; give {_TEXT_OF_FILE}: {text[:60]!r}")
     return _hypotheses(pages, unit)
 
 
@@ -672,10 +680,14 @@ def read_alto(text: str, unit: str = "line", hyphen: str = "keep") -> list[Hypot
     _check_unit(unit)
     if hyphen not in ("keep", "join"):
         raise ValueError(f"hyphen must be 'keep' or 'join', got {hyphen!r}")
+    if isinstance(text, os.PathLike):
+        raise TypeError(f"read_alto takes {_TEXT_OF_FILE}, not {type(text).__name__}")
     try:
         root = ET.fromstring(text)
     except ET.ParseError as error:
-        raise ValueError(f"invalid ALTO XML: {error}") from None
+        # a path fails at the first character
+        hint = f"; give {_TEXT_OF_FILE}" if error.position == (1, 0) else ""
+        raise ValueError(f"invalid ALTO XML: {error}{hint}") from None
     namespace, _, local = root.tag[1:].rpartition("}") if root.tag.startswith("{") else ("", "", root.tag)
     if local != "alto" or (namespace and namespace not in _ALTO_NAMESPACES):
         raise ValueError(f"the root of an ALTO file is alto in the namespace v2, v3 or v4 or in none, got {root.tag!r}")

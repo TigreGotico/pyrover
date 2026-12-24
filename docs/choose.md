@@ -29,6 +29,8 @@ A development set is a set of items with correct answers (references) that you u
 | Speaker turns with overlapping speech, with speaker names that each source chose | [`DOVERLap`](algorithms/DOVERLap.md) | It maps the names of all sources at once, then keeps several speakers at one time. See [RTTM files](io.md#rttm-files) | recommended |
 | Translations, where word order differs between sources | [`ConsensusMT`](algorithms/ConsensusMT.md) | It reorders the translations, then aligns and votes. Not measured on real data | recommended |
 
+Labels from crowd workers, with no references: [`OneCoinROVER(by="source")`](algorithms/OneCoinROVER.md) after `fit`, when each worker labels many items and one accuracy for each worker is enough; [`DawidSkeneROVER(by="source")`](algorithms/DawidSkeneROVER.md) when workers confuse the labels in one direction (that case is [not measured](benchmark.md#planned-comparisons)).
+
 Four classes vote on labels, and they differ in what they know about each source:
 
 - [`LabelROVER`](algorithms/LabelROVER.md) counts one vote for each source. Start with it: it needs no qualities and no references.
@@ -44,7 +46,7 @@ The [index](index.md#classes-by-family) lists every class with what it needs. `p
 
 A set of CTM files, for example, holds plain words, times and confidences. Answer the questions in this order, and stop at the first class. A development set is the one that this page defines above.
 
-1. Is each source one transcript in words? If not (labels, N-best lists, characters, whole answers, intervals, speaker turns or translations), take the row of your input. Stop.
+1. Is each source one transcript in words? OCR text is not: you vote on its characters. If not (labels, N-best lists, characters, whole answers, intervals, speaker turns or translations), take the row of your input. Stop.
 2. Do you have three or more sources? If not, get a third source. With two sources of equal weight, `ROVER` returns the first one where they differ.
 3. Do you need what word times give? Word times are not a reason by themselves. Start with [`TimeROVER`](algorithms/TimeROVER.md) and stop when each word has a measured start and end time, and one of these is true:
    - The output needs its times in order, for example a CTM file that you read again.
