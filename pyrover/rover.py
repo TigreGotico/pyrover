@@ -18,7 +18,6 @@ from pyrover.voting import (
     SystemWeightedConfidenceVoter,
     Voter,
     build_candidates,
-    _add,
     rank,
     total_weight,
 )
