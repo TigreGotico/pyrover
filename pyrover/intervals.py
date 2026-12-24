@@ -11,7 +11,7 @@ from functools import partial
 from operator import itemgetter
 from typing import Any, NamedTuple
 
-from pyrover.tokens import _check_total, _check_weight_list, _is_number, _names_the_class, _plain, _refuse_mapping, _source_list
+from pyrover.tokens import _check_total, _check_weight_list, _is_number, _plain, _refuse_mapping, _source_list
 from pyrover.voting import TIE, _add
 
 __all__ = [
@@ -625,7 +625,6 @@ class DOVER:
     source in the caller list that introduced the label.
     """
 
-    @_names_the_class
     def __init__(
         self,
         *,

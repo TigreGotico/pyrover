@@ -1,17 +1,16 @@
 """A wrong argument raises an error that names the argument and what it takes."""
-import inspect
 from fractions import Fraction
 
 import pytest
 
 from pyrover import DOVER, ROVER, DOVERLap, GlobalMappingDOVER, Interval, IntervalVote, Labelling, MaxConfidenceROVER
-from pyrover import MemberGaps, MultiAnchorDOVER, TimeROVER, catalogue, tune
+from pyrover import MemberGaps, MultiAnchorDOVER, tune
 from pyrover.cn import ConfusionNetworkCombination
+from pyrover.cross import cross_posteriors
 from pyrover.io import read_alto, read_crowd, read_hocr
 from pyrover.lm import ArpaLM
 from pyrover.mt import ConsensusMT
 from pyrover.nbest import NBestList, NBestROVER
-from test_catalogue import required
 
 
 @pytest.mark.parametrize("name, value, takes", [
@@ -46,7 +45,7 @@ NBEST = [NBestList(["a b", "a c"], [[-1.0], [-2.0]]), NBestList(["a b"], [[-1.0]
     (DOVERLap, [[(0, 1, "A")], [(0, 1, "A")]]),
 ], ids=lambda x: getattr(x, "__name__", ""))
 def test_weights_that_are_not_a_list(make, sources, weights):
-    with pytest.raises(TypeError, match="^weights takes a list with one number for each source"):
+    with pytest.raises(TypeError, match="^weights takes a list with one number for each (source|system)"):
         make(weights=weights).combine(sources)
 
 
@@ -55,19 +54,24 @@ def test_weights_of_an_nbest_translation_vote_that_are_not_a_list():
         ConsensusMT().combine_nbest([["a b"], ["a c"]], {"a": 1, "b": 2})
 
 
+@pytest.mark.parametrize("weights", WEIGHTS, ids=lambda w: type(w).__name__)
+def test_model_weights_that_are_not_a_list(weights):
+    with pytest.raises(TypeError, match="^model_weights takes a list with one number for each model"):
+        cross_posteriors([[-1.0], [-2.0]], [1], model_weights=weights)
+
+
+def test_model_weights_of_another_length():
+    with pytest.raises(ValueError, match="^3 model weights for 2 models"):
+        cross_posteriors([[-1.0], [-2.0]], [1], model_weights=[1, 2, 3])
+
+
 def test_weights_as_a_tuple():
     assert ROVER(weights=(1, 2))(["a", "b"]) == "b"
 
 
-@pytest.mark.parametrize("name", list(catalogue()))
-def test_a_misspelt_argument_names_the_class(name):
-    row = catalogue()[name]
-    with pytest.raises(TypeError, match=rf"^{name}(\.__init__)?\(\) got an unexpected keyword argument 'alfa'"):
-        row.cls(**required(row.needs), alfa=1)
-
-
-def test_rover_keeps_an_explicit_signature():
-    assert "unknown" not in inspect.signature(ROVER).parameters
+def test_a_misspelt_argument_is_named():
+    with pytest.raises(TypeError, match="unexpected keyword argument 'alfa'"):
+        MaxConfidenceROVER(alfa=1)
 
 
 @pytest.mark.parametrize("lines", [b"\\data\\\n", [b"\n", b"\\data\\\n"], bytearray(b"\\data\\")])

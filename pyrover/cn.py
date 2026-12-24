@@ -10,7 +10,7 @@ from pyrover.align import ProgressiveAligner
 from pyrover.costs import Cost
 from pyrover.network import Network, Slot
 from pyrover.rover import ROVER
-from pyrover.tokens import Hypothesis, Token, _check_weight_list, _is_number, _names_the_class, _source_list
+from pyrover.tokens import Hypothesis, Token, _check_weight_list, _is_number, _source_list
 from pyrover.voting import Candidate, Voter, _add, build_candidates, total_weight
 
 __all__ = [
@@ -199,7 +199,6 @@ class ConfusionNetworkCombination(ROVER):
 
     voter_class = PosteriorVoter
 
-    @_names_the_class
     def __init__(
         self,
         *,

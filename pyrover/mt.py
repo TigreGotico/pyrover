@@ -309,7 +309,7 @@ class _SkeletonROVER(ROVER):
             raise ValueError("an N-best list needs at least one hypothesis")
         system = self.weights if weights is None else weights
         if system is not None:
-            _check_weight_list(system, len(lists), "systems")
+            _check_weight_list(system, len(lists), "system")
         flat = [h for entries in lists for h in entries]
         entry_weights = [
             (1.0 if system is None else system[i]) / (1 + rank)

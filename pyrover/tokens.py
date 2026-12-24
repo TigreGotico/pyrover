@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import dataclasses
-import inspect
 import math
 from collections.abc import Callable, Hashable, Iterable, Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
-from functools import wraps
 from numbers import Integral, Number, Real
 from typing import Any, ClassVar
 
@@ -48,28 +46,14 @@ def _refuse_unordered(data, what: str) -> None:
         raise TypeError(f"{what} is a {type(data).__name__}, which has no order: pass a list")
 
 
-def _check_weight_list(weights, n: int, of: str = "sources") -> None:
-    """`weights` is read by index: one number for each source."""
+def _check_weight_list(weights, n: int, each: str = "source", name: str = "weights") -> None:
+    """`weights` is read by index: one number for each source. `name` is the argument of the caller."""
     if type(weights) not in (list, tuple) and (  # the common cases, without the checks below
         isinstance(weights, (str, bytes, Mapping, Number)) or not hasattr(type(weights), "__getitem__")
     ):
-        raise TypeError(f"weights takes a list with one number for each source, not a {type(weights).__name__}")
+        raise TypeError(f"{name} takes a list with one number for each {each}, not a {type(weights).__name__}")
     if len(weights) != n:
-        raise ValueError(f"{len(weights)} weights for {n} {of}")
-
-
-def _names_the_class(init):
-    """The error of an unknown argument names the class of the object: Python names the class that defines `init`."""
-    names = frozenset(inspect.signature(init).parameters)
-
-    @wraps(init)  # `inspect.signature` gives the signature of `init`
-    def checked(self, *args, **kwargs):
-        if not names.issuperset(kwargs):
-            unknown = next(name for name in kwargs if name not in names)
-            raise TypeError(f"{type(self).__name__}() got an unexpected keyword argument {unknown!r}")
-        init(self, *args, **kwargs)
-
-    return checked
+        raise ValueError(f"{len(weights)} {name.replace('_', ' ')} for {n} {each}s")
 
 
 def _source_list(hyps, what: str = "sources", *, sets: bool = False) -> list:

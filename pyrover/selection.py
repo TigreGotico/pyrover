@@ -19,7 +19,7 @@ from pyrover.oracle import OracleROVER
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
 from pyrover.stacked import WPDVWordROVER
-from pyrover.tokens import Hypothesis, Token, _is_number, _names_the_class, _plain, _source_list
+from pyrover.tokens import Hypothesis, Token, _is_number, _plain, _source_list
 from pyrover.voting import TIE, _MissingConfidence, _add
 
 __all__ = [
@@ -69,7 +69,6 @@ class Select:
 
     _sources = ROVER._sources  # the input rules of ROVER
 
-    @_names_the_class
     def __init__(
         self,
         *,

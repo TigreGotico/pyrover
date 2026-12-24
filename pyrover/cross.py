@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from numbers import Integral
 
 from pyrover.llm import FLOOR
-from pyrover.tokens import _is_number
+from pyrover.tokens import _check_weight_list, _is_number
 
 __all__ = ["cross_posteriors"]
 
@@ -37,9 +37,9 @@ def cross_posteriors(
         raise ValueError(f"temperature must be a finite number greater than 0, got {temperature!r}")
     if not (_is_number(length_power) and length_power >= 0):
         raise ValueError(f"length_power must be a finite number of 0 or more, got {length_power!r}")
+    if model_weights is not None:
+        _check_weight_list(model_weights, len(rows), "model", "model_weights")
     weights = [1.0] * len(rows) if model_weights is None else list(model_weights)
-    if len(weights) != len(rows):
-        raise ValueError(f"{len(weights)} model weights for {len(rows)} models")
     if not all(_is_number(w) and w > 0 for w in weights):
         raise ValueError(f"every model weight must be a finite number greater than 0, got {weights!r}")
     for row in rows:

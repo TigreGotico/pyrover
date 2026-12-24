@@ -69,7 +69,7 @@ class NBestROVER(ROVER):
         """The sources with weight mu_i * P_i(h) > 0, and the hypotheses with weight 0.0 (they keep mu_i)."""
         mu = weights if weights is not None else self.weights
         if mu is not None:
-            _check_weight_list(mu, len(nbest_lists), "systems")
+            _check_weight_list(mu, len(nbest_lists), "system")
         if mu is not None and not all(_is_number(m) and m > 0 for m in mu):
             raise ValueError(f"every system weight must be a finite number greater than 0, got {list(mu)!r}")
         kept, kept_weights, dropped, dropped_weights = [], [], [], []
