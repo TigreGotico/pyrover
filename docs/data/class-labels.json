@@ -194,6 +194,13 @@
   "evidence": "benchmark.md#planned-comparisons|DawidSkeneROVER",
   "sentence": "`DawidSkeneROVER` had higher error than `OneCoinROVER(labels=3)` on crowd labels, with one dominant answer in some task sets, and its case, sources that confuse a small set of labels in one direction, is not measured ([planned comparisons](../benchmark.md#planned-comparisons))."
  },
+ "CATD": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "not measured",
+  "sentence": "This class is not measured: no run compares it with `OneCoinROVER`, so there is no interval."
+ },
  "LabelROVER": {
   "label": "recommended",
   "original": false,

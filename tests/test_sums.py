@@ -66,6 +66,11 @@ def test_speaking_times_of_fractions_stay_exact():
 # the Python version). A sum of floats goes through `_add` (fixed order) or `math.fsum` (any order).
 COUNT = "integers: counts, lengths or bools"
 ALLOWED = {
+    "align.py": {
+        'sum((column[a][1] != column[b][1] for column in columns for a in left for b in right))': (1, COUNT),
+        'sum((d * b if d > 0 else -d * a for d in (k, n - m - k)))': (1, COUNT),
+        'sum((len({x, y}) - 1 for x, y in pairs))': (1, COUNT),
+    },
     "bootstrap.py": {
         'sum(n)': (2, COUNT),
         'sum((1 for d in deltas if d < 0))': (1, COUNT),
@@ -76,6 +81,9 @@ ALLOWED = {
     "calibrate.py": {
         'sum(labels)': (2, COUNT),
         'sum((labels[i] for i in members))': (1, COUNT),
+    },
+    "chars.py": {
+        'sum((abs(c[pair] - n) for pair, n in middle.items()))': (1, "integers and halves: exact in floats"),
     },
     "cli.py": {
         'sum((c for _, c in rows), EditCounts(0, 0, 0, 0))': (1, "EditCounts of integers"),

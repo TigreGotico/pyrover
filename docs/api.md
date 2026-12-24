@@ -76,7 +76,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 
 ### Combine with learned accuracies
 
-`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `OneCoinROVER` can take known accuracies in place of `fit`.
+`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `OneCoinROVER` can take known accuracies in place of `fit`, and `CATD` can take known weights.
 
 | Name | What it does |
 | :--- | :--- |
@@ -86,6 +86,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`AgreementROVER`](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources |
 | [`OneCoinROVER`](algorithms/OneCoinROVER.md) | One accuracy for each source, learned by EM, with no references |
 | [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | One table of error rates for each source, learned by EM, with no references |
+| [`CATD`](algorithms/CATD.md) | One weight for each source, from its errors and its number of answers, with no references |
 | [`IROVER`](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate |
 | [`WeightedCharVote`](algorithms/WeightedCharVote.md) | `CharVote` with points from a ranking of the sources |
 
@@ -156,6 +157,7 @@ Give a cost to `ROVER(cost=...)` or an aligner to `ROVER(aligner=...)`.
 | [`ProgressiveAligner`](contract.md#44-progressivealigner) | The default aligner: merges the sources one at a time |
 | [`StarAligner`](contract.md#45a-staraligner) | Aligns each source to the most central source |
 | [`IterativeAligner`](contract.md#45b-iterativealigner) | Realigns each source with the others |
+| [`TreeAligner`](algorithms/TreeAligner.md) | Realigns groups of sources, by the edges of a tree |
 | [`POAligner`](contract.md#45c-poaligner-pyroverpoapy) | Aligns the sources to a partial order graph |
 | [`MBRAligner`](algorithms/MBRDecoding.md) | Aligns the sources to the word sequence that a loop of alignment and vote builds |
 | [`PositionalAligner`](contract.md#45-positionalaligner) | Slot j holds token j of each source |

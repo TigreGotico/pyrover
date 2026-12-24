@@ -3,7 +3,7 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Iterable, Sequence
 
-from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner
+from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, TreeAligner
 from pyrover.costs import Cost, TimeCost, UntimedSource
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
@@ -61,7 +61,7 @@ class ROVER:
         self,
         *,
         voter: Voter | None = None,
-        aligner: ProgressiveAligner | PositionalAligner | StarAligner | IterativeAligner | None = None,
+        aligner: ProgressiveAligner | PositionalAligner | StarAligner | IterativeAligner | TreeAligner | None = None,
         order="given",
         cost: Cost | None = None,
         policies: Sequence[Callable[[Result], None]] = (),

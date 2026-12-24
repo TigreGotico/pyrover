@@ -36,9 +36,13 @@ The rest of this page is for readers who want the exact behaviour.
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
 | `reject` | `None` | One character that gives no vote, compared with the character that the source wrote and not with a key. The ISRI tools use `~` (user guide, section 1.2). |
+| `suspect` | `None` | The marker in front of a suspect character of a source, one character other than `reject`. The ISRI tools use `^`. |
+| `suspect_weight` | 1.0 | The fraction of a vote of a suspect character, from 0 to 1. Another value than 1 needs `suspect`. |
+| `suspect_limit` | `None` | From 0 to 1. A character of the output with no more than this share of the votes gets the flag `suspect`. |
+| `nearest` | `None` | How many texts vote, an integer of at least 1. `None` lets all vote. The ISRI program has 3. |
 | `word_conf` | `True` | A character takes the confidence of its word. |
 
-Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` that is not one character. `TimeCost` needs characters with [their own times](CharROVER.md#times).
+Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` or a `suspect` that is not one character, and for one character in both. `TimeCost` needs characters with [their own times](CharROVER.md#times).
 
 ## Characters
 
@@ -68,9 +72,88 @@ Inside a disagreement region, the vote goes round by round from the left:
 
 A source keeps its place in its own text. Thus the vote is left-aligned inside the region and does not follow the slots of the network. The same region can give another output than [CharROVER](CharROVER.md).
 
-The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). The suspect marks and the `--optimize` voter choice of the ISRI tool are not in `ISRIVote`.
+The votes use the source weights. ISRI counts 1 for each vote (or `suspect_weight` for a suspect character). Suspect characters have [their own section](#suspect-characters). The choice of the voters, `-O`, has [its own section](#the-nearest-texts) too.
 
 With `reject` set, a source that gives the reject character in a round gives no vote. When every source gives the reject character in one round, the output is the reject character, as `winner()` does when `num_candidates` is 0.
+
+## Suspect characters
+
+An OCR program can mark a character that it is not sure of. The user guide (section 1.2, p. 1) says: "A circumflex (^) is interpreted as a suspect marker and serves to mark the following character as suspect. For example, in Ne^vada, the v is marked as suspect." Two options of the ISRI program read or write such marks (section 2.8, p. 15):
+
+- `-w`: "indicates the fraction of a vote that each input character receives if it is marked as suspect". Here it is `suspect_weight`, with the marker in `suspect`.
+- `-s`: "An output character is marked as suspect if it receives no more than the fraction of votes specified". Here it is `suspect_limit`. The base of the fraction is "the possible number of votes", which is the summed weight of the sources. The share of the winner is `Decision.agreement`.
+
+With `suspect` set, the markers leave the text before the alignment. The character after a marker votes with the weight of its source times `suspect_weight`. This rule also applies where all sources agree. The winner does not change there, but its share does.
+
+The guide does not say what these cases do, so the rules are pyrover's:
+
+- A marker with no character after it is dropped.
+- The markers are read after the `normalizer`.
+- A reject character of the output has no flag, as in the ISRI program (`isri_vote`, line 278).
+- The output has no markers. A decision under the limit has the flag `suspect`, and a policy that replaces the character removes it. The second example shows how to write the markers.
+
+The votes are floats. With int weights and a `Fraction` as `suspect_weight`, ties are exact.
+
+Two sources of three mark their "v", and the third reads "w". With a full vote for each, "v" wins. With a third of a vote, "v" has 2/3 of a vote and "w" has 1:
+
+```python
+from fractions import Fraction
+from pyrover import ISRIVote
+
+sources = ["Ne^vada", "Ne^vada", "Newada"]
+print(ISRIVote(suspect="^")(sources))
+print(ISRIVote(suspect="^", suspect_weight=Fraction(1, 3))(sources))
+```
+
+```text
+Nevada
+Newada
+```
+
+The "w" has one of the three possible votes, so the limit 1/3 marks it:
+
+```python
+vote = ISRIVote(suspect="^", suspect_weight=Fraction(1, 3), suspect_limit=Fraction(1, 3))
+result = vote.combine(sources)
+print("".join("^" * ("suspect" in d.flags) + t.value for d in result.decisions for t in d.tokens))
+```
+
+```text
+Ne^wada
+```
+
+## The nearest texts
+
+With many texts, bad ones can win a vote. `nearest=3` lets only the three most typical texts vote. This is the option `-O` of the ISRI program. The user guide says only that it "enables some important optimizations and should be specified to get the best results" (section 2.8, p. 15). It does not state the rule or the number of texts. The program does (`isri_vote`, lines 130 to 243):
+
+1. In each text, count each pair of neighbouring characters. The suspect markers are not counted.
+2. For each pair, take the median of its counts over all texts. A pair with a reject character has the median 0. With an even number of texts, the median is the mean of the two middle counts.
+3. The distance of a text is the sum over the pairs of the difference between its count and the median.
+4. Sort the texts by distance. Equal distances keep the order of the caller.
+5. Only the first three texts are aligned, the nearest first, and only they vote. The nearest text wins a tie.
+
+The program has the fixed number 3, and `nearest` takes any number from 1. When there are no more texts than that, all of them vote, and only the order changes. For `suspect_limit`, the possible votes are those of the voting texts.
+
+`Result.network` holds the voting texts in the order of their distance, and `Result.dropped` holds the others in the order of the caller. The order of the distance is also the merge order. With `order=` or an aligner that sets its own order, that order decides the ties.
+
+One rule is pyrover's: the weights of the sources have no part in the distance. The program has no weights.
+
+Two of these five texts are bad, but they start like the first one. So "1" has three votes of five:
+
+```python
+texts = ["1bcd", "1xxxx", "2bcd", "1yyyy", "2bcd"]
+print(ISRIVote()(texts)[0])
+print(ISRIVote(nearest=3)(texts))
+```
+
+```text
+1
+2bcd
+```
+
+The pairs "bc" and "cd" have the median 1, and each other pair has 0. The distance of the three good texts is 1, and that of the two bad ones is 6.
+
+No run of pyrover measures `nearest` or the suspect options.
 
 ## Decisions
 
@@ -145,7 +228,7 @@ The engines delete and insert characters, and `CharVote` and `WeightedCharVote` 
 
 ## Source
 
-Keys `rice1996` and `isri_vote` (the region vote), and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).
+Keys `rice1996` and `isri_vote` (the region vote, the suspect characters and the nearest texts), and `hieronymus2009` (the confidence of a word for its characters). See [sources](../sources.md).
 
 ---
 [← CharROVER](CharROVER.md) · [Home](../index.md) · [CharVote →](CharVote.md)

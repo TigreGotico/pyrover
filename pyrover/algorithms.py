@@ -19,7 +19,7 @@ from pyrover.naive_bayes import NaiveBayesROVER
 from pyrover.nbest import NBestROVER
 from pyrover.oracle import OracleROVER
 from pyrover.poa import POAROVER
-from pyrover.reliability import AgreementROVER, BayesROVER, ClassAwareROVER, OneCoinROVER
+from pyrover.reliability import CATD, AgreementROVER, BayesROVER, ClassAwareROVER, OneCoinROVER
 from pyrover.rover import (
     ROVER,
     AcousticROVER,
@@ -182,6 +182,11 @@ _TABLE = (
     Algorithm(
         DawidSkeneROVER, "dawid1979", "learned",
         "One full table of error rates for each source, learned by EM with no references, for a small set of labels",
+        frozenset({"fit-unlabelled"}), takes_weights=False,
+    ),
+    Algorithm(
+        CATD, "li2014", "learned",
+        "Source weights from the errors of each source and from its number of answers, learned with no references",
         frozenset({"fit-unlabelled"}), takes_weights=False,
     ),
 

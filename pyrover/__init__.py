@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pyrover.algorithms import catalogue
-from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner
+from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligner, StarAligner, TreeAligner
 from pyrover.bootstrap import paired_bootstrap
 from pyrover.calibrate import Calibrate
 from pyrover.chars import CharROVER, ISRIVote, TwoLevelROVER
@@ -27,7 +27,7 @@ from pyrover.nbest import NBestList, NBestROVER
 from pyrover.oracle import OracleROVER
 from pyrover.poa import POAROVER, POAligner
 from pyrover.policies import Abstain, Arbitrate, Blend, Protect
-from pyrover.reliability import AgreementROVER, BayesROVER, ClassAwareROVER, OneCoinROVER
+from pyrover.reliability import AgreementROVER, BayesROVER, CATD, ClassAwareROVER, OneCoinROVER
 from pyrover.result import Decision, Result
 from pyrover.rover import (
     AcousticROVER, AvgConfidenceROVER, IterativeROVER, MaxConfidenceROVER, MinRiskROVER, ROVER, SCTKROVER,
@@ -54,6 +54,7 @@ __all__ = [
     "BAYCOM",
     "BayesROVER",
     "Blend",
+    "CATD",
     "Calibrate",
     "CharCost",
     "CharROVER",
@@ -125,6 +126,7 @@ __all__ = [
     "TimeROVER",
     "Token",
     "TotPrecisionROVER",
+    "TreeAligner",
     "TwoLevelROVER",
     "WPDVContextROVER",
     "WPDVROVER",

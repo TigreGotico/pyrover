@@ -267,6 +267,38 @@ def test_equal_total_overlap_ranks_in_caller_order():
     assert DOVERLap(rank="centroid").combine(same).order == (0, 1, 2)
 
 
+def test_without_rank_weights_by_hand():
+    # x of the second source goes to a: 6 / 16 is the largest M. y has its own group.
+    # After 6, a and y have one source each. Rank 1 has the larger weight, so a wins. With equal weights they share the region.
+    sources = [L((0, 10, "a")), L((0, 6, "x"), (6, 10, "y"))]
+    assert spans(DOVERLap().combine(sources).intervals) == [(0, 10, "0:a")]
+    result = DOVERLap(rank="none").combine(sources)
+    assert spans(result.intervals) == [(0, 8, "0:a"), (8, 10, "1:y")]
+    assert (result.order, result.weights) == ((0, 1), (0.5, 0.5))
+    assert [vote.tally for vote in result.regions] == [(("0:a", 1.0),), (("0:a", 0.5), ("1:y", 0.5))]
+
+
+def test_without_rank_weights_the_order_is_that_of_the_caller():
+    assert DOVERLap(rank="none").combine(RANK_SOURCES[::-1]).order == (0, 1, 2)
+    assert DOVERLap(rank="none").combine(RANK_SOURCES).order == (0, 1, 2)
+
+
+def test_without_rank_weights_the_weights_of_the_caller_stay():
+    sources = [L((0, 10, "a")), L((0, 6, "x"), (6, 10, "y"))]
+    result = DOVERLap(rank="none", weights=[1, 3]).combine(sources)
+    assert spans(result.intervals) == [(0, 6, "0:a"), (6, 10, "1:y")]
+    assert result.weights == (0.25, 0.75)
+
+
+def test_without_rank_weights_a_mean_count_of_a_half_is_exact():
+    # Five sources with 3 labels and five with 2: the mean is 25 / 10 = 2.5, which rounds to 2.
+    # With ten weights of the float 0.1, the rounding error of the sum gives 3.
+    three, two = L((0, 1, "a"), (0, 1, "b"), (0, 1, "c")), L((0, 1, "a"), (0, 1, "b"))
+    (region,) = DOVERLap(rank="none").combine([three] * 5 + [two] * 5).regions
+    assert region.count == 2
+    assert sorted(share for _, share in region.tally)[-2:] == [1.0, 1.0]
+
+
 def test_overlap_rule_changes_the_rank_order():
     sources = [L((0, 10, "a")), L((5, 10, "b")), L((6, 10, "c")), L((1, 3, "d"))]
     # Common time: 0-1 5, 0-2 4, 0-3 2, 1-2 4, 1-3 0, 2-3 0. Speaking time 10, 5, 4, 2.

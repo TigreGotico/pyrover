@@ -518,6 +518,7 @@ Learn how good each source is
   AgreementROVER                 original            fit-unlabelled
   OneCoinROVER                   zhang2016           fit-unlabelled
   DawidSkeneROVER                dawid1979           fit-unlabelled
+  CATD                           li2014              fit-unlabelled
 
 Label sequences
   LabelROVER                     vanhalteren2001

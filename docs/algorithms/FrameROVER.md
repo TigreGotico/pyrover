@@ -34,8 +34,12 @@ The rest of this page is for readers who want the exact behaviour.
 | :--- | :--- | :--- |
 | `alpha` | 0.05 | From 0 to 1: how much of the length of a word divides its cost. The value of the paper. |
 | `frame` | 0.02 | The length of a frame in seconds, greater than 0. |
+| `error` | `"hyp"` | The normalisation: `"hyp"` (equation 5), `"path"` or `"arc"` ([the two symmetric errors](#the-two-symmetric-errors)). |
+| `gamma` | 0.5 | From 0 to 1, for `error="path"`: the part of the error by the words of the output. A larger value gives more deletions. |
 | `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
 | `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
+
+`alpha` with another `error` than `"hyp"`, and `gamma` with another `error` than `"path"`, raise `TypeError`: the equations do not have them.
 
 Every token needs a `start` and an `end`. `FrameROVER` raises `ValueError` for a token without times, for a token that ends before it starts, for a token that starts before the token in front of it, and for a list with no source.
 
@@ -78,13 +82,48 @@ The paper says about these parts:
 
 The cost of a word does not depend on the other words of the path, so the search is a shortest path. Its time grows with the number of words of all sources, times the number of sources.
 
+### The two symmetric errors
+
+The class has two more errors, as the thesis of the first author defines them (`hoffmeister2011`, section 4.2.2, pp. 55 and 56). The thesis takes the arc error from the thesis of Gibson (2008), who calls it SNFE, and the path error from a paper of Hoffmeister, Schlüter and Ney (2009). Equation 5 divides the wrong frames of a word of the output by the length of that word. The thesis calls it "hyp-nFE" and says that this normalisation "ignores deletions, while normalizing w.r.t. the reference ignores insertions" (p. 55). The two other errors are symmetric. `dur` is the length of an arc in frames, and `h(a, b)` is the number of frames that two arcs with the same word share.
+
+`error="path"` is "path-nFE", Eq. 4.5 (p. 55). It is the weighted mean, with `gamma`, of the error by the words of the output and the error by the words of the source, for an output path a_1..a_L and a source path b_1..b_K:
+
+```
+gamma * sum over l of (dur(a_l) - sum over k of h(a_l, b_k)) / dur(a_l)
++ (1 - gamma) * sum over k of (dur(b_k) - sum over l of h(b_k, a_l)) / dur(b_k)
+```
+
+"The parameter γ allows to bias the error towards deletions or insertions; symmetry is achieved for γ = 0.5." There is no `alpha`: it "could be easily included", but "it turned out not to be necessary for optimal performance" (p. 56). The thesis names a drawback: "Obviously, the error has a new bias: substitutions are penalized twice compared to insertions and deletions." It adds that the results "do not show a significantly increased fraction of insertions or deletions in the error rates" (p. 55).
+
+`error="arc"` is "arc-nFE", Eq. 4.4 (p. 55). It counts "the total number of frames at which two overlapping arcs differ, divided by the length of the shorter arc". The cost of an arc a is the sum over the arcs b of the sources that overlap it, each times the share of the weight of its source:
+
+```
+(max(end(a), end(b)) - min(beg(a), beg(b)) - h(a, b)) / min(dur(a), dur(b))
+```
+
+Figure 4.1 (p. 55) shows the bias. One path has the word "a", and the other has "b c" in the same frames:
+
+| Output | Source | By the output | By the source | `"path"` | `"arc"` |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| a | b c | 1 | 2 | 1.5 | 4 |
+| b c | a | 2 | 1 | 1.5 | 4 |
+
+The first two columns of numbers are those of the figure, for `gamma=1` and `gamma=0`.
+
+Two formulas of the thesis have a printing error, and pyrover follows the definition:
+
+- Eq. 4.4 prints "beg(a), beg(a)" in the minimum. The text asks for the frames where two arcs differ, so the second is beg(b).
+- The last line of Eq. 4.6 (p. 56) gives the second term a plus sign. The line above it has a minus, and so has Eq. 4.5. The last line also leaves out the constant gamma of each arc. The number of arcs is not the same in each path, so the constant is not free. pyrover computes the line above it.
+
+In the thesis, the sources are word graphs of recognisers. For Chinese with three systems, the character error rates on eval07 are 13.71 % for hyp, 14.09 % for arc and 13.64 % for path (Table 4.1, p. 56). On dev08, hyp and path are equal, with 12.22 %. The thesis tuned alpha, gamma and the weights of the systems on dev07, so these are not results for `gamma=0.5`. No run of pyrover compares the three errors.
+
 ## What pyrover adds
 
 The experiments of the paper use word graphs: "All experiments were done on word graphs" (p. 539). A word graph holds many outputs of one recogniser. `FrameROVER` takes one output from each source. These rules are not in the paper:
 
 1. **One output is a graph with one path.** So `p(w | S_l, t)` is 1 in the frames of the word `w` of the source, and 0 for every other word. The thesis of the first author (`hoffmeister2011`, p. 37) reads one output in this way for the slots of ROVER: "A single-best output can be interpreted as a CN with a single entry per slot". It does not say it for frames.
 2. **Weights.** `lambda_l` is the weight of the source divided by the sum of all weights. The class does not read confidences.
-3. **Gaps.** A frame between the first word and the last word of all sources that has no word of a source is a vote of that source for the empty word. Each gap of a source is one arc of the empty word, with the cost of equation 5.
+3. **Gaps.** A frame between the first word and the last word of all sources that has no word of a source is a vote of that source for the empty word. Each gap of a source is one arc of the empty word, with the cost of the chosen `error`. In Eq. 4.5, such an arc counts as a word of the path.
 4. **Change of source.** Two words of a path join only at a frame where a word or a gap of any source starts or ends. Between each such boundary and the next one there is also an arc of the empty word. So a path can go from a word that ends early to a word of another source that starts later. It pays for the empty frames.
 5. **Frames.** A time `t` in seconds is the frame `round(t / frame)`, and Python rounds a half to the even number. A word has one frame or more. When two words of a source share a frame after the rounding, the first word keeps it, and the second word starts after it. The rounding thus loses no word, but the start can move, and in a run of words shorter than a frame each word moves the next one further.
 6. **Ties.** Costs within 1e-12 of each other are a tie. The rule applies at each boundary of the path, from the start of the output: the word or the gap of the first source wins. The arcs of rule 4 come last.
@@ -157,6 +196,12 @@ the cat -2.759
 | hat, 0.4 to 1.0 | 6 | 6 * 1/3 = 2 | (6 - 2) / 1.25 = 3.2 |
 
 "the cat" costs 1.159 + 1.6 = 2.759, "a cat" costs 3.869 and "the hat" costs 4.359.
+
+With `error="path"`, "the cat" costs (2/3 + 5/7) / 2. By the output, each of its two words has 1/3 of wrong frames. By the sources, the errors are 0 for the first, 1 + 1/7 for the second and 1 for the third, and their mean is 5/7:
+
+```python
+print(round(FrameROVER(frame=0.1, error="path").combine([a, b, c]).score, 3))  # -0.69
+```
 
 ## Simulation
 
@@ -268,13 +313,13 @@ The paper found no gain over ROVER on real recognisers: "For the first experimen
   The path with the words of `a` and `c` costs 1.302. The path with the one word of `b` costs 1.449. So equation 5 gives the doubled word.
 - **In `HybridSelect`.** `HybridSelect(rover=FrameROVER())` raises `TypeError`, because `FrameROVER` gives no network. `HybridSelect(select=FrameROVER())` works with a `rover` on words. With `CharROVER` or `ISRIVote` as `rover`, each source must be a list of character tokens with their own times. The characters of a word have only [the times of the word](CharROVER.md#times), and `combine` raises `ValueError` for them.
 
-- **Deletions.** The cost has a bias to fewer and longer words. The thesis (`hoffmeister2011`, p. 55) says that the rule "causes a deletion bias", with "a high deletion ratio [...] which increases with larger α". With two sources of equal weight, a gap across two words of the other source costs less than the two words, and wins.
+- **Deletions.** The cost has a bias to fewer and longer words. The thesis (`hoffmeister2011`, p. 55) says that the rule "causes a deletion bias", with "a high deletion ratio [...] which increases with larger α". With two sources of equal weight, a gap across two words of the other source costs less than the two words, and wins. `error="path"` is symmetric with `gamma=0.5`, but it counts a substitution twice: see [the two symmetric errors](#the-two-symmetric-errors).
 - **Shifted times.** A source with a constant offset votes for the wrong word in the frames near each boundary.
 - **The vote is on equal words in equal frames.** A source with the right word at the wrong time gives it no support.
 
 ## Source
 
-Key `hoffmeister2006`: equations 4, 5 and 6, p. 538. Key `hoffmeister2011`: the thesis of the first author, which calls the decoder "min.hyp-nFE". See [sources](../sources.md).
+Key `hoffmeister2006`: equations 4, 5 and 6, p. 538. Key `hoffmeister2011`: the thesis of the first author, which calls the decoder "min.hyp-nFE", and Eq. 4.4 and 4.5 for the two symmetric errors. See [sources](../sources.md).
 
 ---
 [← SystemWeightedConfidenceROVER](SystemWeightedConfidenceROVER.md) · [Home](../index.md) · [AcousticROVER →](AcousticROVER.md)

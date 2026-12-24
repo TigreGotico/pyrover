@@ -98,6 +98,8 @@ A wrong alignment puts unrelated words into one slot, and then the vote is about
 | [`POAROVER`](algorithms/POAROVER.md) | The alignment is a graph, a method from the comparison of protein sequences |
 | [`TimeROVER`](algorithms/TimeROVER.md) | Words are paired by the time at which they were said |
 
+[TreeAligner](algorithms/TreeAligner.md) is an aligner for any class that takes `aligner=`: it takes out and aligns whole groups of sources.
+
 ## Confidences and times
 
 Many systems say how sure they are of each word. A vote can use that.
@@ -138,6 +140,7 @@ Equal votes waste a good source. These classes learn from many items, with `fit`
 | [`AgreementROVER`](algorithms/AgreementROVER.md) | How often each source agrees with the vote | no |
 | [`OneCoinROVER`](algorithms/OneCoinROVER.md) | One accuracy for each source, for example for crowd workers | no |
 | [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | Which labels each source confuses, for a small set of labels | no |
+| [`CATD`](algorithms/CATD.md) | One weight for each source, and a small one for a source with few answers | no |
 
 ## Tags and other labels
 
