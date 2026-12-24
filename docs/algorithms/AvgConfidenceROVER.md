@@ -1,16 +1,32 @@
 # AvgConfidenceROVER
 
+**In short.** Some systems say how sure they are of each word. This class uses the number of systems that wrote a word and the average of how sure they were. With its default settings, the sureness counts for much more than the number.
+
+## Example
+
+```python
+from pyrover import Hypothesis, Token, ROVER, AvgConfidenceROVER
+
+sources = [Hypothesis.of([Token("ship", conf=0.1)]), Hypothesis.of([Token("ship", conf=0.1)]),
+           Hypothesis.of([Token("sheep", conf=0.95)])]
+print(ROVER().combine(sources).text)  # ship
+print(AvgConfidenceROVER().combine(sources).text)  # sheep
+```
+
+`conf` says how sure a system is, from 0 to 1. Two systems wrote "ship" but were very unsure. `ROVER` only counts them. This class also weighs the sureness, so "sheep" wins.
+
+## When to use it
+
+- Use it when every system gives a confidence that is close to the chance that the word is right.
+- Use it when you have data with correct answers to choose two settings: `alpha`, how much the number of votes counts, and `null_conf`, how sure a source is when it has no word at a place.
+- Do not use it when your systems give no confidences (use [`ROVER`](ROVER.md)).
+- Do not use it as the first confidence class (use [`MaxConfidenceROVER`](MaxConfidenceROVER.md), which is the recommended one). In a simulation, `SCTKROVER` also had lower error than this class.
+
 **Label: special case.** In a simulation with informative confidences, `AvgConfidenceROVER` had fewer errors than `ROVER` (exploratory), and `SCTKROVER` had lower error than it in the planned comparison ([planned comparisons](../benchmark.md#planned-comparisons)) ([simulated data](../algorithms/AvgConfidenceROVER.md#run-on-simulated-data)). [The three labels](../labels.md).
 
-`AvgConfidenceROVER` mixes the share of votes with the average confidence of the supporters. A null cell takes a fixed confidence.
+## Details
 
-## Formula
-
-```
-score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
-```
-
-`C(k)` is the weight-weighted mean of the cell confidences of the supporters of `k`. With unit weights it is the plain mean. The confidence of a cell is the mean `conf` of its tokens. For `None`, `C` is `null_conf`.
+The rest of this page is for readers who want the exact behaviour.
 
 ## Parameters
 
@@ -22,7 +38,17 @@ score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
 
 Other keyword arguments go to `ROVER`.
 
-## Example
+## Formula
+
+`AvgConfidenceROVER` mixes the share of votes with the average confidence of the supporters. A [null](../concepts.md#glossary) cell takes a fixed confidence.
+
+```
+score(k) = alpha * W(k) / W + (1 - alpha) * C(k)
+```
+
+`C(k)` is the weight-weighted mean of the cell confidences of the supporters of `k`. With unit weights it is the plain mean. The confidence of a cell is the mean `conf` of its tokens. For `None`, `C` is `null_conf`.
+
+## A longer example
 
 ```python
 from pyrover import Hypothesis, Token, AvgConfidenceROVER
@@ -39,7 +65,7 @@ sources = [
 print(AvgConfidenceROVER().combine(sources).text)  # a c
 ```
 
-In the middle slot, `b` scores 0.66, `x` scores 0.37 and the null cell scores 0.69, so the null cell wins.
+In the middle [slot](../concepts.md#glossary), `b` scores 0.66, `x` scores 0.37 and the null cell scores 0.69, so the null cell wins.
 
 The vote reads `conf` as a probability. To calibrate the confidences of each source first, see [calibration](../calibration.md).
 

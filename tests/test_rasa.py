@@ -282,6 +282,7 @@ def test_the_items_of_a_fit_are_checked():
     (ValueError, {"reliabilities": {"a": math.inf}, "by": "source"}),
     (ValueError, {"default": -1.0, "by": "source"}),
     (ValueError, {"alpha": 0}),
+    (ValueError, {"alpha": 5e-324}),
     (ValueError, {"alpha": 1}),
     (ValueError, {"max_iter": 0}),
     (ValueError, {"max_iter": True}),

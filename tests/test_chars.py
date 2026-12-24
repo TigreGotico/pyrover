@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import bench, close, slow
+from helpers import assert_prints_its_comments, bench, close, docs_section, fenced, slow
 from pyrover import (
     Abstain, CharROVER, ConfusionNetwork, ConfusionNetworkCombination, Hypothesis, ISRIVote, MemberGaps, POAligner,
     PositionalAligner, ProgressiveAligner, ROVER, SplitMergeROVER, StarAligner, TagPairROVER, TimeCost, Token, TwoLevelROVER,
@@ -848,7 +848,7 @@ def blocks(page, kind):
     return [part.split("```")[0] for part in page.split(f"```{kind}\n")[1:]]
 
 
-@pytest.mark.parametrize("name", ["CharROVER", "ISRIVote", "TwoLevelROVER"])
+@pytest.mark.parametrize("name", ["ISRIVote", "TwoLevelROVER"])
 def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(name, capsys):
     page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text()
     code, shown = blocks(page, "python"), blocks(page, "text")
@@ -857,6 +857,11 @@ def test_the_examples_of_the_docs_print_the_output_that_the_page_shows(name, cap
     for c, s in zip(code, shown):
         exec(c, namespace)
         assert capsys.readouterr().out == s
+
+
+def test_the_example_of_the_char_rover_page_prints_the_output_that_the_page_shows():
+    (code,) = fenced(docs_section("algorithms/CharROVER.md", "Example"))
+    assert assert_prints_its_comments(code) == ["it was wxnderful", "it was wonderful"]
 
 
 def test_the_pages_are_in_the_index_the_sources_are_listed_and_the_flag_is_in_the_contract():

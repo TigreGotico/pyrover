@@ -34,7 +34,7 @@ from pyrover.rover import (
     StarROVER, SystemWeightedConfidenceROVER, TimeROVER, WeightedROVER,
 )
 from pyrover.selection import (
-    CharVote, ConfidenceSelect, HybridSelect, MBRSelect, MajoritySelect, OracleSelect, RASA, Selection,
+    BAYCOM, CharVote, ConfidenceSelect, HybridSelect, MBRSelect, MajoritySelect, OracleSelect, RASA, Selection,
     SequenceMajorityVoting, SequenceMaximumSimilarity, WeightedAverageSelect, WeightedCharVote, WeightedSumSelect,
     WeightedWordVote,
 )
@@ -51,6 +51,7 @@ __all__ = [
     "Arbitrate",
     "ArpaLM",
     "AvgConfidenceROVER",
+    "BAYCOM",
     "BayesROVER",
     "Blend",
     "CATD",

@@ -1,10 +1,57 @@
 # NBestROVER
 
+**In short.** A speech recogniser can give not one text but a list of its best guesses, each with a score. This class lets all the guesses of all systems vote, and a guess with a better score counts for more.
+
+## Example
+
+System A: "the x sat" with 0.55 and "the y sat" with 0.45. System B: "the z sat" with 0.55 and "the y sat" with 0.45. Both weights are 1.
+
+```python
+import math
+from pyrover import NBestList, NBestROVER
+
+a = NBestList(["the x sat", "the y sat"], [[math.log(0.55)], [math.log(0.45)]], source="A")
+b = NBestList(["the z sat", "the y sat"], [[math.log(0.55)], [math.log(0.45)]], source="B")
+print(NBestROVER()([a, b]))  # the y sat
+```
+
+The first guesses of the two systems differ in the second word: "x" and "z". Both systems have "y" as their second guess, and the two second guesses together (0.45 + 0.45 = 0.9) beat each first guess (0.55). `ROVER` sees only the first guesses.
+
+## When to use it
+
+- Use it when you have lists of guesses with log scores, from one system or from several.
+- Do not use it when you have one text from each system (use [`ROVER`](ROVER.md)).
+- Do not expect a gain from the list of one recogniser: in a measurement it did not beat the first guess of the list.
+
 **Label: recommended.** No gain shown: on the lists of one recogniser, `NBestROVER` had 0.071 points more errors than the first hypothesis [+0.000, +0.148], and it is the class to start with for N-best lists, those of one recogniser included ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
-`NBestROVER` is the N-best ROVER of Stolcke et al. (2000), section 5.2. Each system gives a list of hypotheses with log scores. All hypotheses of all systems vote in one network. The weight of a hypothesis is the weight of its system times its posterior in the list of its system.
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` (all 1.0) | One weight `mu_i` for each system, a finite number greater than 0. `combine(weights=...)` wins over this value. |
+| `order` | `"weight"`, or `"given"` with `aligner` | The merge order of the aligner. With `aligner`, give the order to the aligner. |
+
+Other keyword arguments (`tokenizer`, `detokenizer`, `normalizer`, `policies`, `cost`, `gaps`, `segment_bounds`) go to `ROVER`. `voter` raises `TypeError`.
+
+`NBestList(hypotheses, scores, lambdas=None, source="")`:
+
+| Parameter | Meaning |
+| :--- | :--- |
+| `hypotheses` | One or more `Hypothesis` objects or texts. The weight and the source name of a `Hypothesis` object are not used. |
+| `scores` | One sequence of log scores for each hypothesis, all of the same length J, at least 1. |
+| `lambdas` | J weights of the scores. Default: all 1.0. |
+| `source` | The name of the system, the prefix of the source names. Give each system its own name when a policy names an anchor: two sources with one name are an error there. |
+
+Every score and weight is a finite real number. `posteriors()` raises `ValueError` when a weighted sum of scores is not finite, or overflows on the way.
 
 ## Algorithm
+
+`NBestROVER` is the N-best ROVER of Stolcke et al. (2000), section 5.2. Each system gives a list of hypotheses with log scores. All hypotheses of all systems vote in one network. The weight of a hypothesis is the weight of its system times its posterior in the list of its system.
 
 The paper: "The "N-best ROVER" algorithm starts by word-aligning N-best hypotheses h from multiple systems S_i. Each system computes its own word posterior estimates by log-linear score weighting, followed by normalization over all hypotheses".
 
@@ -28,44 +75,11 @@ The paper adds: "This way, for example, two second-ranked hypotheses could overr
 3. All sources go into one network with `ProgressiveAligner`. The paper aligns all hypotheses of all systems but gives no merge order. The default order `"weight"` (the heaviest hypothesis first) is the choice of pyrover. Hypotheses of equal weight keep the order of the caller. Pass `order=` for another order ([order](../order.md)).
 4. `pyrover.voting.FrequencyVoter` scores a word with its summed weight divided by the total weight. That is equation (2) divided by the sum of the `mu_i`. The division does not change which word wins.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `weights` | `None` (all 1.0) | One weight `mu_i` for each system, a finite number greater than 0. `combine(weights=...)` wins over this value. |
-| `order` | `"weight"`, or `"given"` with `aligner` | The merge order of the aligner. With `aligner`, give the order to the aligner. |
-
-Other keyword arguments (`tokenizer`, `detokenizer`, `normalizer`, `policies`, `cost`, `gaps`, `segment_bounds`) go to `ROVER`. `voter` raises `TypeError`.
-
-`NBestList(hypotheses, scores, lambdas=None, source="")`:
-
-| Parameter | Meaning |
-| :--- | :--- |
-| `hypotheses` | One or more `Hypothesis` objects or texts. The weight and the source name of a `Hypothesis` object are not used. |
-| `scores` | One sequence of log scores for each hypothesis, all of the same length J, at least 1. |
-| `lambdas` | J weights of the scores. Default: all 1.0. |
-| `source` | The name of the system, the prefix of the source names. Give each system its own name when a policy names an anchor: two sources with one name are an error there. |
-
-Every score and weight is a finite real number. `posteriors()` raises `ValueError` when a weighted sum of scores is not finite, or overflows on the way.
+About the [example](#example). In [slot](../concepts.md#glossary) 1, "y" has (0.45 + 0.45) / 2 = 0.45, and "x" and "z" have 0.275 each. The second-ranked "y" of both systems beats the two first-ranked words. `ROVER` of the two first-ranked texts has a tie between "x" and "z".
 
 ## Dropped hypotheses
 
 A hypothesis with the weight 0.0 does not enter the network. It is in `Result.dropped` with the weight `mu_i` of its system. Its weight in the vote is 0. A policy can name it as `anchor` ([policies](../policies.md)): it is silent in every slot. A number as `anchor` is an index into the sources of the network, and the dropped hypotheses are not in it.
-
-## Example
-
-System A: "the x sat" with 0.55 and "the y sat" with 0.45. System B: "the z sat" with 0.55 and "the y sat" with 0.45. Both weights are 1.
-
-```python
-import math
-from pyrover import NBestList, NBestROVER
-
-a = NBestList(["the x sat", "the y sat"], [[math.log(0.55)], [math.log(0.45)]], source="A")
-b = NBestList(["the z sat", "the y sat"], [[math.log(0.55)], [math.log(0.45)]], source="B")
-print(NBestROVER()([a, b]))  # the y sat
-```
-
-In slot 1, "y" has (0.45 + 0.45) / 2 = 0.45, and "x" and "z" have 0.275 each. The second-ranked "y" of both systems beats the two first-ranked words. `ROVER` of the two first-ranked texts has a tie between "x" and "z".
 
 ## Run on N-best lists
 

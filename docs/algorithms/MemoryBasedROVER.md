@@ -1,12 +1,67 @@
 # MemoryBasedROVER
 
+**In short.** `MemoryBasedROVER` remembers every set of answers that the taggers gave on practice data, with the correct tag. For a new word it looks up the most similar sets and takes their most common correct tag.
+
+## Example
+
+```python
+from pyrover import MemoryBasedROVER
+
+items = [["a a a a a b b b", "x x x y y x y y"]]
+rover = MemoryBasedROVER().fit(items, ["P P Q Q Q P Q P"])
+result = rover.combine(["a a z", "x z x"])
+for d in result.decisions:
+    print({c.key: round(c.score, 3) for c in d.candidates})
+```
+
+```text
+{'P': 0.667, 'Q': 0.333}
+{'Q': 0.6, 'P': 0.4}
+{'P': 0.75, 'Q': 0.25}
+```
+
+The taggers wrote `a`, `x` and `z`, and the answers are `P` and `Q`, learnt from the stored cases. Each dictionary shows the share of each tag among the cases that the class used for one word. A plain vote could only choose a tag that a tagger wrote.
+
+## When to use it
+
+- Use it when you have data with correct tags, and you want to see which stored cases gave each result.
+- Do not use it when you have no correct tags (use [LabelROVER](LabelROVER.md)).
+- Do not use it when you do not need to see the stored cases (use [WPDVROVER](WPDVROVER.md): on real tags it showed no difference from this class).
+
 **Label: alternative.** No difference shown: Against `WPDVROVER`, `MemoryBasedROVER` shows no difference on real tags ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A case is the list of the tags that the sources gave to one token. A token is one word or one label. k is the number of nearest cases that the method takes. Other words are in the [glossary](../concepts.md#glossary).
 
 `MemoryBasedROVER` combines label sequences that are already aligned. It stores the tags that the sources gave to each training token, with the reference tag. For a token to combine, it finds the training tokens with the most similar source tags, and takes their most frequent reference tag. The winner can be a tag that no source proposed.
 
 Use it when training data with references is available and a vote must be easy to explain: each result comes from a set of training tokens. `fit` only counts, and the class has no parameter to choose.
 
 The alignment is `PositionalAligner`. Sources with different token counts raise `ValueError`.
+
+## About the example
+
+Two taggers and one training sentence of eight tokens. The tags are invented.
+
+The stored cases, with their reference tags:
+
+| Case | P | Q |
+| :--- | ---: | ---: |
+| a, x | 2 | 1 |
+| a, y | 0 | 2 |
+| b, x | 1 | 0 |
+| b, y | 1 | 1 |
+
+- (a, x) is a stored case: P has 2 of 3.
+- (a, z) is not. The cases (a, x) and (a, y) have one tag in common with it: P has 2 of 5 and Q has 3.
+- (z, x) has one tag in common with (a, x) and (b, x): P has 3 of 4.
+
+## Parameters
+
+`MemoryBasedROVER(**rover_kwargs)` has no parameter of its own. The keyword arguments, `fit(items, references)` and the errors are those of [TagPairROVER](TagPairROVER.md#parameters).
 
 ## Algorithm
 
@@ -27,43 +82,6 @@ The paper gives no rule for ties. These rules are choices of pyrover:
 - **Two tags with the same share.** The ranking and the flag `tie` are those of [TagPairROVER](TagPairROVER.md#ties): the tag of the most accurate source first.
 
 The paper has two more versions, MBL(Tags+Word) and MBL(Tags+Context), with k = 3 and a weight for each feature. They are not in pyrover. The paper does not say which cases are the three neighbours when several are equally near, or how the outputs of the neighbours are counted.
-
-## Parameters
-
-`MemoryBasedROVER(**rover_kwargs)` has no parameter of its own. The keyword arguments, `fit(items, references)` and the errors are those of [TagPairROVER](TagPairROVER.md#parameters).
-
-## Example
-
-Two taggers and one training sentence of eight tokens. The tags are invented.
-
-```python
-from pyrover import MemoryBasedROVER
-
-items = [["a a a a a b b b", "x x x y y x y y"]]
-rover = MemoryBasedROVER().fit(items, ["P P Q Q Q P Q P"])
-result = rover.combine(["a a z", "x z x"])
-for d in result.decisions:
-    print({c.key: round(c.score, 3) for c in d.candidates})
-```
-
-```text
-{'P': 0.667, 'Q': 0.333}
-{'Q': 0.6, 'P': 0.4}
-{'P': 0.75, 'Q': 0.25}
-```
-
-The stored cases, with their reference tags:
-
-| Case | P | Q |
-| :--- | ---: | ---: |
-| a, x | 2 | 1 |
-| a, y | 0 | 2 |
-| b, x | 1 | 0 |
-| b, y | 1 | 1 |
-
-- (a, x) is a stored case: P has 2 of 3.
-- (a, z) is not. The cases (a, x) and (a, y) have one tag in common with it: P has 2 of 5 and Q has 3.
-- (z, x) has one tag in common with (a, x) and (b, x): P has 3 of 4.
 
 ## Measurement
 

@@ -1,10 +1,44 @@
 # SequenceMaximumSimilarity
 
+**In short.** You give it several answers, and a function of your own that turns a text into numbers. It compares each answer with every other one, and gives back the one that is most like the rest.
+
+## Example
+
+```python
+from pyrover import SequenceMaximumSimilarity
+
+vectors = {"yes": (1.0, 0.0), "yeah": (0.9, 0.1), "no": (0.0, 1.0)}
+vote = SequenceMaximumSimilarity(lambda h: vectors[h.tokens[0].value])
+selection = vote.combine(["yes", "yeah", "no"])
+print(selection.text, [round(s, 3) for s in selection.scores])   # yeah [0.994, 1.104, 0.11]
+```
+
+"yeah" is the answer most like the other two. Plain `ROVER()` sees three different words and gives "yes", the first one.
+
+## When to use it
+
+- Use it when answers that differ as text can mean nearly the same, and you have a function that shows it.
+- Do not use it when you have no such function (use [MBRSelect](MBRSelect.md)).
+- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
+
 **Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `SequenceMaximumSimilarity` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
+| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+## Algorithm
 
 `SequenceMaximumSimilarity` returns the source whose embedding has the largest sum of similarities to the other sources. The caller gives the embedding function. The class builds no network and changes no word.
 
-## Algorithm
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way.
 
 Li and Fukumoto (2019), section 3.2, p. 26: "For each question, it extracts the worker answer which has largest sum of similarity with other answers of this question." The similarity (p. 26): "We use cosine similarity for sim computation." The paper adapts the method from Kobayashi (2018), which was not read for this page.
 
@@ -16,14 +50,7 @@ score(W) = sum of weight(W') * cos(e(W), e(W')) over the other sources W' (W' is
 
 The paper has no weights. The weighted sum is a choice of pyrover. With all weights 1.0 it is the sum of the paper. The own weight of W is not in its score. A zero vector has the cosine 0.0 with every vector. One source alone has the score 0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
-| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
-
-## Example
+## A longer example
 
 The class and [SequenceMajorityVoting](SequenceMajorityVoting.md) can choose different sources from the same vectors:
 

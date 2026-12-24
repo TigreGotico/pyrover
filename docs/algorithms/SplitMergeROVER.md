@@ -1,10 +1,49 @@
 # SplitMergeROVER
 
+**In short.** Some systems write two words where others write one, for example "ice cream" and "icecream". This class first sees that the letters are the same, so that both forms vote together. Then it votes as `CrowdKitROVER` does.
+
+## Example
+
+```python
+from pyrover import ROVER, SplitMergeROVER
+
+texts = ["I like icecream", "I like ice cream", "I like ice scream"]
+print(ROVER()(texts))            # I like ice icecream
+print(SplitMergeROVER()(texts))  # I like ice cream
+```
+
+`ROVER` lines up "icecream" with the second word of "ice cream", and the output repeats "ice". `SplitMergeROVER` joins "ice cream" to the form that another source wrote, and votes. Then it writes the spelling that has the most votes. Here each spelling has one vote, and the longer one wins.
+
+## When to use it
+
+- Use it when your systems often disagree about where one word ends and the next starts.
+- Use it when you have a list of forms that must be written in one way (the `convention` table).
+- Do not use it when the sources have no boundary disagreement (use [`CrowdKitROVER`](CrowdKitROVER.md)): it can then join two real words into one.
+- Do not expect a general gain: on six public speech sets the repair gave no clear one.
+
 **Label: alternative.** No difference shown: The repair of this class gave no clear gain over `CrowdKitROVER` on six public speech sets (exploratory, no interval) ([when it helps and hurts](../algorithms/SplitMergeROVER.md#when-it-helps-and-hurts)). The class is original to pyrover. [The three labels](../labels.md).
 
-`SplitMergeROVER` is `CrowdKitROVER` with a repair step for split and merged words. Different sources write "go on" and "goon" for the same word. Without repair, the two forms are two candidates in two slots. With repair, they vote in one slot.
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` (all 1) | One weight for each source. |
+| `null_penalty` | 1.0 | Factor on the weight of the null candidate. |
+| `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
+| `align21` | `False` | Use the cost of Part 2. The split/merge aligner has its own cost, so `align21=True` with a `cost` argument raises `ValueError`. With `align21=False`, `cost` goes to `CrowdKitROVER`. |
+| `max21` | 0.25 | The largest `c` of a 2:1 move. |
+| `convention` | `None` | A mapping from a form to its canonical form (Part 3). |
+| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. See [With a key](#with-a-key). |
+
+Other keyword arguments go to `CrowdKitROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build, and a non-default `mbr` or `null_penalty` with it raises `ValueError` (see [the contract](../contract.md), section 5.5). The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `pyrover.splitmerge.SplitMergeCost(max21)` is the cost of Part 2.
 
 ## Part 1: join the splits
+
+`SplitMergeROVER` is `CrowdKitROVER` with a repair step for split and merged words. Different sources write "go on" and "goon" for the same word. Without repair, the two forms are two candidates in two [slots](../concepts.md#glossary). With repair, they vote in one slot.
 
 `pyrover.splitmerge.JoinSplits` runs before alignment. It is always on. It joins only a run of `str` tokens, and only to a `str` value of another source. A value that is not a `str` is never joined and never changed. Let `V_i` be the set of `str` token values of source `i`. Let `O_i` be the union of `V_j` for every other source `j`, minus `V_i`.
 
@@ -81,21 +120,7 @@ print(SplitMergeROVER(convention=table, key=lower)(["in nyc", "In nyc"]))       
 print(SplitMergeROVER(key=lower)(["Ice Cream", "Ice Cream", "IceCream"]))             # Ice Cream
 ```
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `weights` | `None` (all 1) | One weight for each source. |
-| `null_penalty` | 1.0 | Factor on the weight of the null candidate. |
-| `mbr` | 0.0 | 0 is the count vote. A value above 0 is the minimum-risk vote. |
-| `align21` | `False` | Use the cost of Part 2. The split/merge aligner has its own cost, so `align21=True` with a `cost` argument raises `ValueError`. With `align21=False`, `cost` goes to `CrowdKitROVER`. |
-| `max21` | 0.25 | The largest `c` of a 2:1 move. |
-| `convention` | `None` | A mapping from a form to its canonical form (Part 3). |
-| `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. See [With a key](#with-a-key). |
-
-Other keyword arguments go to `CrowdKitROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build, and a non-default `mbr` or `null_penalty` with it raises `ValueError` (see [the contract](../contract.md), section 5.5). The stages are public: `JoinSplits(max_n=3, convention=None).join(hypotheses)` returns the joined hypotheses. `JoinSplits.spellings(joined)` returns the spelling of each joined value. `pyrover.splitmerge.SplitMergeCost(max21)` is the cost of Part 2.
-
-## Examples
+## A longer example
 
 ```python
 from pyrover import SplitMergeROVER

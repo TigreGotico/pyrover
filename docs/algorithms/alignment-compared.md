@@ -7,6 +7,38 @@ verify: .venv/bin/python bench/report_alignment_compared.py --check
 see: ../aligners.md
 -->
 
+**In short.** Before a vote, the outputs must be lined up word under word, and there is more than one way to do that. This page tests those ways on real and on made-up data. Read it if you wonder whether another way is better than the plain one of `ROVER`. For the outputs of speech recognisers, keep `ROVER`.
+
+## Example
+
+Each class lines up the sources in its own way. The call is the same for all of them.
+
+```python
+from pyrover import ROVER, IterativeROVER, StarROVER, POAROVER
+
+texts = ["meet at", "we will meet noon", "will meet at noon"]
+for cls in (ROVER, IterativeROVER, StarROVER, POAROVER):
+    print(cls.__name__, "|", cls()(texts))
+```
+
+```text
+ROVER | will meet noon
+IterativeROVER | will meet noon
+StarROVER | will meet at noon
+POAROVER | we will meet at noon
+```
+
+## Which one to use
+
+- You have the outputs of speech recognisers: use [`ROVER`](ROVER.md).
+- Your sources often drop words: try [`POAROVER`](POAROVER.md), and [measure](../measure.md) it on your data. It was better only in a simulation.
+- Your sources add words, or make a mix of errors: you can try [`IterativeROVER`](IterativeROVER.md). In the simulation it was better than `ROVER` on insertions and on mixed errors.
+- You do not want the order of the sources to matter much: see [`StarROVER`](StarROVER.md). On one public set it was worse than `ROVER`.
+
+## Results
+
+The words "aligner", "slot" and "null" are in the [glossary](../concepts.md#glossary) or in [aligners](../aligners.md).
+
 This page compares four aligners and two ways to read the partial order graph, on six public speech sets and on simulated sources.
 
 **`POAROVER` is worse than `ROVER` on real speech in two of the six sets, MINDS-14 and VoxPopuli, and it is not shown to be better on any set. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** On MINDS-14, one call of 28 words gives 19 of the 35 extra errors. On a sample of 2,000 of the 7,564 test utterances of Common Voice, the main comparison, it is not shown that either is better. Use `ROVER` for the outputs of speech recognisers. `POAROVER` has a clear gain only on simulated sources that drop many words.

@@ -7,7 +7,32 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
 see: contract.md
 -->
 
-This page lists each public name of pyrover. The first part lists the names of the top level, by task: `from pyrover import ROVER`. Every other name is public in its module, and only there. The second part lists these names by module: `from pyrover.io import read_ctm`.
+**In short.** This page lists every public name of pyrover, with one line for each. Use it to look up a name. To learn pyrover, start with the [Quickstart](quickstart.md). You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER
+
+result = ROVER().combine(["the cat sad", "a cat sat", "the bat sat"])
+print(result.text)  # the cat sat
+```
+
+`ROVER` is a name of the top level. It took three versions of a sentence and gave the word that most of them have at each place.
+
+## Common tasks
+
+- I want to combine several texts -> [Combine sources with a vote](#combine-sources-with-a-vote)
+- I want to choose one of the texts as it is -> [Choose one whole source](#choose-one-whole-source)
+- I want to read the parts of a result -> [Data and results](#data-and-results)
+- I want to count the errors of an output -> [Measure](#measure)
+- I want to change words after the vote -> [Change decisions after the vote](#change-decisions-after-the-vote)
+- I want to set weights and parameters -> [Set the weights and the parameters](#set-the-weights-and-the-parameters)
+- I want to find a name of a module -> [Modules](#modules)
+
+## How this list is arranged
+
+The first part lists the names of the top level, by task: `from pyrover import ROVER`. Every other name is public in its module, and only there. The second part lists these names by module: `from pyrover.io import read_ctm`.
 
 `tests/test_entry_pages.py` compares this list with the package. For the command line, see [Command line](cli.md).
 
@@ -101,6 +126,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`MBRSelect`](algorithms/MBRSelect.md) | The source with the lowest expected distance to all sources |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | The source with the highest mean confidence times weight |
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources |
+| [`BAYCOM`](algorithms/BAYCOM.md) | Bayesian model combination: the answer with the best evidence from the accuracy and the confidence of its sources, learned with `fit` |
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The source closest to the mean embedding of all sources |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources |
 | [`RASA`](algorithms/RASA.md) | The source closest to the mean embedding, weighted by a reliability of each source learned without references |

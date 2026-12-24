@@ -7,6 +7,16 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_example
 see: concepts.md
 -->
 
+**In short.** pyrover takes several versions of the same text, made by different systems or people, and writes one version that follows most of them. This page lists all the docs. Choose your line below.
+
+## Where to start
+
+- You have never heard of ROVER: read [the ROVER family](variants.md#rover-in-three-steps), then do the [quickstart](quickstart.md).
+- You have data and want the best result: [choose a class](choose.md), and read the [recipe](#recipes-for-one-kind-of-token) if your input has one (OCR text, speech sounds, language model samples or crowd answers). Then [tune](tune.md) it, and [measure](measure.md) the result on items that the tuning did not use.
+- You know the field and want the exact rules: the [contract](contract.md), the page of [each class](#classes-by-family), the [sources](sources.md), the [benchmark](benchmark.md) and how to [add a part](extend.md).
+
+## What a vote does
+
 pyrover combines several outputs for the same input into one: it aligns them into slots, then votes slot by slot.
 
 The error of one source alone and of the combination, on public data (only the last row was fixed as a comparison before the first score, and the other three are exploratory):
@@ -186,6 +196,7 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [MBRSelect](algorithms/MBRSelect.md) | The source with the lowest expected edit distance to all sources | — |
 | [ConfidenceSelect](algorithms/ConfidenceSelect.md) | The source with the highest mean token confidence times weight | `confidences` |
 | [WeightedWordVote](algorithms/WeightedWordVote.md) | The whole prediction with the most points, from a ranking of the sources | `fit` |
+| [BAYCOM](algorithms/BAYCOM.md) | Bayesian model combination: the answer with the best evidence from the accuracy and the confidence of its sources | `fit` |
 | [SequenceMajorityVoting](algorithms/SequenceMajorityVoting.md) | The source that is closest to the mean of all sources in an embedding space | `embed` |
 | [SequenceMaximumSimilarity](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources | `embed` |
 | [RASA](algorithms/RASA.md) | The mean embedding weighted by the reliability of each source, learned from many items with no references | `embed`, `fit-unlabelled` |

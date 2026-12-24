@@ -1,5 +1,20 @@
 # Output times
 
+**In short.** Some sources say when each word starts and ends. pyrover can then give times to the words of the result, and this page says where those times come from. You do not need this page if your sources are plain text.
+
+## A first example
+
+```python
+from pyrover import ROVER, Token
+
+result = ROVER().combine([[Token("hello", 0.0, 0.4)], [Token("hello")]])
+print(result.text, result.tokens[0].start, result.tokens[0].end)  # hello 0.0 0.4
+```
+
+Only the first source has times, so the word of the result has the times of the first source.
+
+## The rules for times
+
 Each output token can carry `start` and `end`. The rules for them are in the [contract](contract.md), section 6. This page shows each rule.
 
 A token has times when it has `start` and `end`. In the examples, `T` is `pyrover.Token`.

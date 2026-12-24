@@ -240,7 +240,7 @@ class TwoLevelROVER(ROVER):
         total = total_weight(network)
         for d in result.decisions:
             if self._is_contested(d) and any(c.sources for c in d.candidates):
-                self._char_vote(d, network, total)
+                self._char_vote(d, result, total)
         return result
 
     def _is_contested(self, d) -> bool:
@@ -249,7 +249,8 @@ class TwoLevelROVER(ROVER):
         winner = {c.key: c for c in d.candidates}[d.key]  # by hash: NaN is not equal to itself
         return winner.weight <= _add(c.weight for c in d.candidates) / 2
 
-    def _char_vote(self, d, network: Network, total: float) -> None:
+    def _char_vote(self, d, result: Result, total: float) -> None:
+        network = result.network
         voters = [s for s in network.order if any(s in c.sources for c in d.candidates)]
         forms = [form(network.key(network.values_of(s, d.cells[s]))) for s in voters]
         weights = [network.weight(s) for s in voters]
@@ -261,7 +262,7 @@ class TwoLevelROVER(ROVER):
                 raise TypeError(f"{type(self).__name__} writes a word from the text of the keys, and the key {odd[0]!r} is not a str")
             candidate = Candidate(text or None, 0.0, ())
             d.candidates.append(candidate)
-        _switch(d, candidate, network)
+        _switch(d, candidate, result)
         d.flags.add("char_vote")
         d.score = candidate.score
         rest = [c for c in d.candidates if c is not candidate]

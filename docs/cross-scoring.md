@@ -1,5 +1,32 @@
 # Cross-scoring
 
+**In short.** You have several models and several possible texts, and each model gives a score to each text. pyrover turns these scores into one weight for each text. This page is for people who have such models. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover.cross import cross_posteriors
+
+weights = cross_posteriors([[-3.0, -6.0]], [3, 3])
+print([round(w, 2) for w in weights])
+```
+
+```text
+[0.73, 0.27]
+```
+
+One model scored two texts of three words. The first text has the higher score, so it gets the larger weight. Scores that hold no information can make a result worse: see [the simulation](#effect-in-a-simulation).
+
+## Common tasks
+
+- I want to see the weights used in a vote -> [Example](#example)
+- I want to know the settings -> [Parameters](#parameters)
+- I want to know what happens with a missing score -> [Rules](#rules)
+- I want to know if it helps -> [Effect in a simulation](#effect-in-a-simulation)
+- I want to see the formulas -> [Formulas](#formulas)
+
+## What cross-scoring is
+
 Cross-scoring lets several models judge the hypotheses of each other. Each of M models gives a score to each of H hypotheses. A score is a log score: a teacher-forced log-likelihood, or a reverse score such as the negative loss of a model that predicts the input from the hypothesis. A higher score is better. `cross_posteriors` changes this matrix into one posterior for each hypothesis. The posteriors are the `weights=` argument of a `pyrover.selection.Select` class or of a `ROVER` class.
 
 pyrover calls no model. The caller computes the matrix.

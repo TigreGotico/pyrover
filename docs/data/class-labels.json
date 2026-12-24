@@ -298,13 +298,13 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/ConsensusMT.md#simulation",
-  "sentence": "Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower TER than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation))."
+  "sentence": "Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation))."
  },
  "MultiSkeletonMT": {
   "label": "special case",
   "original": false,
   "evidence": "algorithms/ConsensusMT.md#simulation",
-  "sentence": "In a simulation, `MultiSkeletonMT` had a lower TER than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation))."
+  "sentence": "In a simulation, `MultiSkeletonMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation))."
  },
  "MajoritySelect": {
   "label": "recommended",
@@ -343,6 +343,12 @@
   "original": false,
   "evidence": "benchmark.md#planned-comparisons|WeightedWordVote",
   "sentence": "On Common Voice 17, `WeightedWordVote` had higher error than `MajoritySelect` ([planned comparisons](../benchmark.md#planned-comparisons))."
+ },
+ "BAYCOM": {
+  "label": "special case",
+  "original": false,
+  "evidence": "not measured",
+  "sentence": "This class is not measured: it needs a fit on whole answers with references, and no benchmark of pyrover runs it."
  },
  "SequenceMajorityVoting": {
   "label": "alternative",

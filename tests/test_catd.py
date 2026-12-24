@@ -114,7 +114,7 @@ def test_the_squared_distance_with_three_keys_by_hand():
 
 
 def test_the_smallest_settings_give_finite_weights():
-    assert CATD(alpha=1e-10).fit([["a", "a", "b"]] * 20).reliabilities[2] < 1 / 3
+    assert CATD(alpha=1e-6).fit([["a", "a", "b"]] * 20).reliabilities[2] < 1 / 3
     assert CATD(floor=1e-100).fit([["a", "a"]] * 5).reliabilities == (0.5, 0.5)
 
 
@@ -147,7 +147,7 @@ def test_policies_and_settings():
     (lambda: CATD(rounds=0), ValueError, "rounds must be"),
     (lambda: CATD(floor=0), ValueError, "floor must be"),
     (lambda: CATD(floor=5e-324), ValueError, "floor must be"),
-    (lambda: CATD(alpha=1e-16), ValueError, "alpha must be"),
+    (lambda: CATD(alpha=1e-7), ValueError, "alpha must be"),
     (lambda: CATD([1, 1])(["x"]), ValueError, "2 reliabilities for 1 sources"),
     (lambda: CATD({"a": 1}, by="source")(item("b:x")), ValueError, "no reliability for the source 'b'"),
     (lambda: CATD({"a": 1}, by="source")(item("a:x", "a:y")), ValueError, "2 sources with the name 'a'"),

@@ -379,7 +379,7 @@ TEXT_SET = {
     "WeightedSumSelect", "WeightedAverageSelect", "HybridSelect",
 }
 NO_NETWORK = {
-    "CharVote", "WeightedCharVote", "MajoritySelect", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
+    "CharVote", "WeightedCharVote", "MajoritySelect", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "BAYCOM", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
     "RASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "MultiAnchorDOVER", "GlobalMappingDOVER", "DOVERLap",
 }
 # CharROVER, ISRIVote and CharVote write the space between two words as a token, which a CTM record cannot hold
@@ -1122,7 +1122,7 @@ def test_parameters_print_as_pairs():
 
 FIT_SET = {
     "BayesROVER", "IROVER", "NaiveBayesROVER", "PrecisionRecallROVER", "TagPairROVER", "TagPrecisionROVER", "TotPrecisionROVER",
-    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedCharVote", "WeightedWordVote",
+    "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedCharVote", "WeightedWordVote", "BAYCOM",
 }
 
 

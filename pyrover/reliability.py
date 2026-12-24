@@ -705,8 +705,8 @@ class CATD(_Fitted, ROVER):
             for r in reliabilities.values() if by == "source" else reliabilities:
                 if not _is_number(r) or r <= 0:
                     raise ValueError(f"a reliability must be a finite number greater than 0, got {r!r}")
-        if not _is_number(alpha) or not 1e-10 <= alpha < 1:  # below, 1 - alpha / 2 has too few digits
-            raise ValueError(f"alpha must be a number with 1e-10 <= alpha < 1, got {alpha!r}")
+        if not _is_number(alpha) or not 1e-6 <= alpha < 1:  # below, the rounding of 1 - alpha / 2 stops the steps of the quantile
+            raise ValueError(f"alpha must be a number with 1e-6 <= alpha < 1, got {alpha!r}")
         if start not in STARTS:
             raise ValueError(f"unknown start {start!r}; allowed: {', '.join(STARTS)}")
         if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 1:

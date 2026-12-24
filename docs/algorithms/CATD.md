@@ -40,7 +40,7 @@ The rest of this page is for readers who want the exact behaviour.
 | :--- | :--- | :--- |
 | `reliabilities` | `None` | One weight greater than 0 for each source. With `by="source"`, a mapping from a source name to a weight. With `None`, call `fit` before `combine`. |
 | `by` | `"index"` | `"index"`: the key of a source is its index in the list of the caller, and every item of a fit has the same number of sources. `"source"`: the key is `Hypothesis.source`, and items can have different sources. |
-| `alpha` | 0.05 | The significance level, at least 1e-10 and less than 1. The value of the paper (p. 431). |
+| `alpha` | 0.05 | The significance level, at least 1e-6 and less than 1. The value of the paper (p. 431). |
 | `start` | `"mean"` | The initial truth: `"mean"` or `"mode"`. |
 | `rounds` | 1 | How many times the weights are computed. An integer of at least 1. |
 | `floor` | 1e-5 | The smallest summed squared error of a source. A number of at least 1e-100. |

@@ -1,5 +1,28 @@
 # Metrics
 
+**In short.** These functions count the errors of a text against the correct text. Use them to see how good a system or a combination is. You do not need this page to use ROVER.
+
+## Quick example
+
+```python
+from pyrover import wer
+
+print(round(wer(["the cat sat"], ["the cat sad"]), 2))  # 0.33
+```
+
+One word of the three is wrong, so the word error rate (WER) is 0.33.
+
+## Common tasks
+
+- I want the error rate of a text: [edit_counts and wer](#edit_counts-and-wer).
+- I want to see which words do not match: [alignment](#alignment).
+- I want errors for one kind of word, such as numbers: [class_counts](#class_counts).
+- I want the fewest errors possible when each place takes what one source has there: [oracle_wer](#oracle_wer).
+- My counts differ from jiwer: [ties against jiwer](#ties-against-jiwer).
+- I want to count how much the sources differ: [sum_of_pairs](#sum_of_pairs).
+
+## How the functions read text
+
 All functions are in `pyrover.metrics`. `wer` and `edit_counts` are also in the top level of `pyrover`. A text argument is split with `str.split`. A list is used as it is. The `tokenizer` option changes the split. With `lower=True`, each string token is lowercased before the comparison.
 
 A `Token` counts by its value, so `result.tokens` and the tokens of a [CTM file](io.md) go in as they are. A `Hypothesis` counts by the values of its tokens. A `Result` raises `TypeError`, because its tokens are not always its words: `CharROVER` votes on characters. Pass `result.text` for the words or `result.tokens` for the tokens.

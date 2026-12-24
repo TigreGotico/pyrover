@@ -1,6 +1,35 @@
 # Command line
 
-The `pyrover` command combines the outputs of several systems that are in files. It needs no Python code. It uses only the standard library. `python -m pyrover` does the same as `pyrover`.
+**In short.** The `pyrover` command makes one text from the text files of several systems, and you write no Python code. It is for people whose outputs are already in files. You do not need this page to use ROVER.
+
+## A first example
+
+```bash
+printf 'the cat sat\n' > a.txt
+printf 'the cat sad\n' > b.txt
+printf 'a cat sat\n' > c.txt
+pyrover combine a.txt b.txt c.txt
+```
+
+```text
+the cat sat
+```
+
+Two of the files have one wrong word each, at different places. At each place most files have the right word, and the command keeps it.
+
+## Common tasks
+
+- I want to combine files into one -> [combine](#combine)
+- I want to know how many errors an output has -> [score](#score)
+- I want to see the vote word by word -> [inspect](#inspect)
+- I want to use files that have word times or segment times -> [Formats](#formats)
+- I want to compare the systems with each other -> [diagnose](#diagnose)
+- I want to see which classes the command can run -> [classes](#classes)
+- I want to choose the systems and the settings -> [tune](#tune)
+
+## What the command does
+
+The command uses only the standard library. `python -m pyrover` does the same as `pyrover`.
 
 ```text
 pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,... | --name NAME...] [--format F] [--output PATH]
@@ -357,7 +386,7 @@ Groups:
 
 A run with fewer than 2 groups is an error. One recording is one group, so a `segments` or `ctm` run needs 2 recordings or more.
 
-Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`) and `WeightedWordVote`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `OneCoinROVER`, whose `fit` takes no references.
+Classes: `tune` takes the classes that `combine` accepts, and those whose only other need is a `fit` with references. A class of the second kind is fitted on the training part of each fold. For the first kind, `tune` runs no fit. The classes of the second kind, for `text`, `segments` and `ctm`, are `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote` (not for `ctm`), `WeightedWordVote` and `BAYCOM`. `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER` and `WPDVROVER` need label files in which each item has the same number of labels in every system. `WeightedWordVote` and `WeightedCharVote` need at least four systems, for example `--ks 4,5`: with three, the output is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)). Any other class is an error that names the reason, for example `OneCoinROVER`, whose `fit` takes no references.
 
 Output: a table with one row for each fold, then a table with the summary.
 
@@ -520,6 +549,7 @@ Choose one whole source
   MBRSelect                      xu2011
   ConfidenceSelect               preiss2022          confidences
   WeightedWordVote               preiss2022          fit
+  BAYCOM                         lecouteux2008       fit
   SequenceMajorityVoting         li2019              embed
   SequenceMaximumSimilarity      li2019              embed
   RASA                           li2019              embed, fit-unlabelled

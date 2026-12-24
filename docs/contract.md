@@ -1,5 +1,27 @@
 # Architecture contract
 
+**In short.** This page has the exact rules of pyrover: what data it holds, what each step does and how a tie ends. It is for people who extend pyrover or who must know why a word won. You do not need this page to use ROVER.
+
+The main facts for `ROVER` with its default settings:
+
+- Each version of the text that you give is one source.
+- pyrover puts the sources side by side, one position for each word.
+- At each position, the word with the most votes wins. No word can win too.
+- When two words have equal votes, the word whose first source comes earlier in your list wins.
+- Words are compared exactly: "Cat" and "cat" are two words.
+- The package needs only Python 3.11 or later and its standard library.
+
+## Common tasks
+
+- I want to know which data pyrover holds -> [Data model](#2-data-model)
+- I want to know how a tie ends -> [Tie chain](#53-tie-chain)
+- I want to write my own vote -> [A custom voter](#55-a-custom-voter)
+- I want to know where the word times of the result come from -> [Output times](#output-times)
+- I want to know how the sources are put side by side -> [Alignment](#4-alignment-pyroveralignpy)
+- I want to see the rules that hold for all of pyrover -> [Fixed rules](#8-fixed-rules)
+
+## What this page defines
+
 This page defines the data model, the stage protocols and the fixed rules of pyrover. Every module implements this page.
 
 This page is the reference. The [design page](design.md) has the short list of promises that a user relies on.
@@ -321,7 +343,7 @@ class Candidate:
     weight: float              # summed source weight
     sources: tuple[int, ...]   # supporters, in merge order
     score: float = 0.0
-    vote_weight: float | None = None   # support: `weight`, times the voter's `null_penalty` for null
+    vote_weight: float | None = None   # support: `weight`, times the voter's `null_penalty` for null; the posterior sum for `PosteriorVoter`
 ```
 
 ### 5.2 `Voter`
@@ -370,7 +392,7 @@ The candidates of a slot are ranked by the keys of `tie_break`, in order:
 | :--- | :--- |
 | `score` | descending |
 | `weight` | descending |
-| `vote_weight` | descending: the support of the candidate. A voter with a `null_penalty` (`FrequencyVoter`, `MinRiskVoter`) sets it to `weight` times `null_penalty` for the null candidate. For every other candidate, and with every other voter, it is `weight` |
+| `vote_weight` | descending: the support of the candidate. A voter with a `null_penalty` (`FrequencyVoter`, `MinRiskVoter`) sets it to `weight` times `null_penalty` for the null candidate. `PosteriorVoter` sets it to the weighted sum of the posteriors. For every other candidate, and with every other voter, it is `weight` |
 | `order` | the position in merge order of the first supporter, ascending; a candidate with no source comes last |
 | `length` | the length of `form(key)` descending |
 | `text` | `form(key)` ascending, by code point |
@@ -388,7 +410,7 @@ A voter is a subclass of `Voter`. It has one required method and one optional at
 
 - `score(candidates, slot, net)` sets `Candidate.score` on every candidate of the slot. A higher score is better. `ROVER` calls it once for each slot, with the candidates in first-support order, then ranks them with `tie_break`. It returns nothing. A score must be a finite number. pyrover does not check it: a score of NaN gives a wrong output with no error. A voter that sets no score leaves every score at 0, so the tie chain alone ranks the candidates, by weight with the default `tie_break`.
 - `tie_break` is the tuple of keys of section 5.3. The default is `("score", "weight", "order")`. The constructor takes `tie_break=` to change it. A text raises `TypeError`: give a sequence of keys.
-- `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
+- `vote_weight` starts equal to `weight`. A voter may set it. `FrequencyVoter` and `MinRiskVoter` set it with their method `vote_weight(candidate, slot, net)`: `weight`, times `null_penalty` for the null candidate. A subclass that overrides this method changes the weights that the score uses. `PosteriorVoter` and its subclass `MaxPosteriorVoter` set it to the sum over the sources of the weight times the posterior. In `MinRiskVoter`, the same weights go into the risk and into the tie key. The tie key `vote_weight` and the `Abstain` rule of [policies](policies.md) read it.
 - A voter must not change `key`, `sources` or the network.
 - `total_weight(net)` of `pyrover.voting` is the summed weight of all sources. A voter divides the weight of a candidate by it to get the share.
 
@@ -429,7 +451,7 @@ the cot sat
 
 **Arguments that a class does not take.** An argument of `ROVER` that a class sets itself or does not use raises `TypeError` with the name of the argument, as an unexpected keyword argument does in Python. This holds for the stages (`voter`, `aligner`, `policies`) and for `order`, `cost`, `gaps`, `weights`, `tokenizer` and `detokenizer`. `ValueError` is for a wrong value, or for values that do not go together, of arguments that the class takes: `ROVER(aligner=..., cost=...)` raises it. `TimeROVER` sets a cost and `NaiveBayesROVER` sets an order by default, so both raise this `ValueError` of `ROVER` for `aligner`. An argument that a class keeps but fixes raises `TypeError` for any value other than the default: `tokenizer` of `ConsensusMT` and `MultiSkeletonMT`, and `gaps` of `POAROVER`.
 
-**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Six of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights. `MajoritySelect` and `CharVote` give each source one vote. `HybridSelect` takes the weights in `combine`.
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Seven of them raise `TypeError` for `weights` too. The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights, and so are the learned probabilities of `BAYCOM`. `MajoritySelect` and `CharVote` give each source one vote. `HybridSelect` takes the weights in `combine`.
 
 ## 6. Result (`pyrover/result.py`)
 

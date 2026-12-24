@@ -77,6 +77,7 @@ EXPECTED = {
     "MBRSelect": "xu2011",
     "ConfidenceSelect": "preiss2022",
     "WeightedWordVote": "preiss2022",
+    "BAYCOM": "lecouteux2008",
     "SequenceMajorityVoting": "li2019",
     "SequenceMaximumSimilarity": "li2019",
     "RASA": "li2019",
@@ -224,10 +225,10 @@ NOT_TAKEN = {
                      "WPDVROVER", "WPDVWordROVER", "WPDVContextROVER", "MemoryBasedROVER"), LABELS),
     **dict.fromkeys(("ConsensusMT", "MultiSkeletonMT"), "aligner order cost tokenizer"),
     **dict.fromkeys(("ConfusionNetworkCombination", "MaxPosteriorCombination"),
-                    "voter aligner cost policies gaps segment_bounds normalizer"),
+                    "voter aligner cost gaps segment_bounds normalizer"),
     **dict.fromkeys(("FrameROVER", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect",
                      "SequenceMajorityVoting", "SequenceMaximumSimilarity", "OracleSelect"), NO_VOTE_ON_SLOTS),
-    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "RASA"), NO_VOTE_ON_SLOTS + " weights"),
+    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "BAYCOM", "RASA"), NO_VOTE_ON_SLOTS + " weights"),
     **dict.fromkeys(("CharVote", "WeightedCharVote"), NO_VOTE_ON_SLOTS + " weights tokenizer detokenizer"),
     **dict.fromkeys(("IntervalVote", "MultiAnchorDOVER", "DOVERLap"), INTERVALS),
     **dict.fromkeys(("DOVER", "GlobalMappingDOVER"), INTERVALS.replace(" order", "")),
@@ -312,7 +313,7 @@ def test_the_docs_explain_each_need():
 # --- the sources ---------------------------------------------------------------------------------
 
 USES = ("Rule of `", "Background of `", "Tool `", "Format of `", "Metric `")
-ISSUES = {"li2020": 1, "sankar2005": 2, "kheang2015": 3}
+ISSUES = {"li2020": 1, "kheang2015": 3}
 
 
 def source_rows():

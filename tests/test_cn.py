@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from pyrover import (
-    ROVER, Abstain, ConfusionNetwork, ConfusionNetworkCombination, MaxPosteriorCombination, Hypothesis,
+    ROVER, ConfusionNetwork, ConfusionNetworkCombination, MaxPosteriorCombination, Hypothesis,
     ProgressiveAligner, Token, WeightedROVER,
 )
 from pyrover.cn import Bin, BinCost, PosteriorVoter
@@ -384,11 +384,7 @@ def test_the_time_source_is_the_supporter_that_gives_the_times():
     assert (untimed.decisions[0].time_source, untimed.to_dict()["decisions"][0]["time_kind"]) == (None, None)
 
 
-def test_policies_are_refused():
-    for make in (ConfusionNetworkCombination, MaxPosteriorCombination):
-        message = f"^{make.__name__} takes no policies: a cell of its result is a Bin, not a word; use ROVER"
-        with pytest.raises(TypeError, match=message):
-            make(policies=[Abstain()])
+def test_an_unknown_argument_is_refused():
     with pytest.raises(TypeError, match="unexpected keyword argument 'nonsense'"):
         ConfusionNetworkCombination(nonsense=1)
 

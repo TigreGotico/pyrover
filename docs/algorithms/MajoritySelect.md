@@ -1,10 +1,47 @@
 # MajoritySelect
 
+**In short.** You give it several answers to the same question. It gives back one of them, whole: one with the answer that most of them give. It is like a show of hands, with one vote for each source.
+
+## Example
+
+```python
+from pyrover import MajoritySelect
+
+texts = ["so it is 42", "I think 42", "maybe 17", "42"]
+selection = MajoritySelect(key=lambda h: h.tokens[-1].value).combine(texts)
+print(selection.text, selection.index, selection.scores)
+# so it is 42 0 (0.75, 0.75, 0.25, 0.75)
+```
+
+Three of the four texts end in 42, so the first of these three is the output. You tell the class to read the answer from the last word. Plain `ROVER()` votes word by word, and gives "is 42" here, a text that no source wrote.
+
+## When to use it
+
+- Use it when each output ends in a short answer, such as a number or a choice, and the wording around it differs.
+- Use it when you want one of the outputs as it is, and not a mix of them.
+- Do not use it when the outputs are long free text that is rarely equal (use [MBRSelect](MBRSelect.md)).
+- Do not use it when some sources are more reliable than others, and you have numbers for that (use [WeightedSumSelect](WeightedSumSelect.md)).
+
 **Label: recommended.** On six public speech sets, `MajoritySelect` had fewer errors than the best single system on five (exploratory), and `WeightedWordVote` had higher error than it on Common Voice 17 ([all classes](../benchmark.md#all-classes)). [The three labels](../labels.md).
 
-`MajoritySelect` returns a source with the answer that most sources give. Each source has one vote. The sources can differ in their words: the vote counts only the answer.
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `key` | `None` | `key(hypothesis)` gives a hashable answer, or `None` when the source has no answer that can be read. `None` uses the tuple of the token values. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+The class takes no `weights`: "each source has one vote". The weight of a `Hypothesis` has no effect.
 
 ## Algorithm
+
+`MajoritySelect` returns a source with the answer that most sources give. Each source has one vote. The sources can differ in their words: the vote counts only the answer.
 
 Wang et al. (2022, p. 3) describe self-consistency, which "applies a marginalization over r_i by taking a majority vote over a_i, i.e., arg max_a sum_{i=1}^{m} 1(a_i = a)". Table 1 names it "Unweighted sum (majority vote)".
 
@@ -20,26 +57,6 @@ A source whose key is `None` takes no part: its score is `None`, and it stays in
 With the default `key`, this is also the WordVote of Preiß (2022, printed p. 15): "The prediction that occurred most often is then used as the final result", and on a tie "the first found maximum is then chosen as the output".
 
 Table 1 of Wang et al. has two more methods, which use one weight for each source: [WeightedSumSelect](WeightedSumSelect.md) and [WeightedAverageSelect](WeightedAverageSelect.md).
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `key` | `None` | `key(hypothesis)` gives a hashable answer, or `None` when the source has no answer that can be read. `None` uses the tuple of the token values. |
-| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
-
-The class takes no `weights`: "each source has one vote". The weight of a `Hypothesis` has no effect.
-
-## Example
-
-```python
-from pyrover import MajoritySelect
-
-texts = ["so it is 42", "I think 42", "maybe 17", "42"]
-selection = MajoritySelect(key=lambda h: h.tokens[-1].value).combine(texts)
-print(selection.text, selection.index, selection.scores)
-# so it is 42 0 (0.75, 0.75, 0.25, 0.75)
-```
 
 ## Run on simulated data
 

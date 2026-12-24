@@ -7,7 +7,7 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_example
 see: choose.md
 -->
 
-This page explains ROVER for a reader who has never heard of it. Then it shows how the variants differ, so that you can find the one that fits your problem.
+**In short.** ROVER makes one text out of several versions of it, by a vote on each word. This page explains that from zero, and shows how the classes of pyrover differ, so that you can find yours.
 
 ## ROVER in three steps
 
@@ -191,6 +191,7 @@ A vote can build a sentence that nobody wrote. When you need a whole answer from
 | [`MBRSelect`](algorithms/MBRSelect.md) | The text that is closest to all the others |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | The text with the highest confidence |
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | The answer with the most points, from a ranking of the sources |
+| [`BAYCOM`](algorithms/BAYCOM.md) | The answer with the best evidence: how often its sources were right before, and how sure they are, learned with `fit` |
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The text closest to the mean of all embeddings |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The text with the most similar embedding to the others |
 | [`RASA`](algorithms/RASA.md) | The text closest to a mean embedding in which reliable sources count more, learned with `fit` |

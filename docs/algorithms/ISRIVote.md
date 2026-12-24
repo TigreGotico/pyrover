@@ -1,12 +1,54 @@
 # ISRIVote
 
+**In short.** This class is for text read from pictures of pages (OCR). It compares the readings letter by letter, and where they differ, the letters are voted on one at a time. It follows a program of a university lab (ISRI).
+
+## Example
+
+Three sources. Each has one wrong character, in another place. No source has the word:
+
+```python
+from pyrover import ISRIVote
+
+sources = ["it was wxnderful", "it was wonderfal", "it was wondertul"]
+print(ISRIVote()(sources))
+```
+
+```text
+it was wonderful
+```
+
+Plain `ROVER` takes the first source here. [CharROVER](CharROVER.md) also gives "it was wonderful".
+
+## When to use it
+
+- Use it when you want the vote of the ISRI `vote` program. It helps when the sources make independent character errors, and the errors of two sources are rarely in the same place.
+- Do not use it when sources share an error: it can hurt. The simulation of [CharROVER](CharROVER.md#when-it-helps) measures both cases for the two classes.
+- Do not use it as your first choice for characters (use [`CharROVER`](CharROVER.md)): in a simulation with independent errors it made more errors.
+
 **Label: alternative.** Higher error (simulation): In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines; with shared errors no difference is shown. The comparator of that run is `ROVER` with a character tokenizer, which gives the output of `CharROVER` for text strings ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data)). A second simulation gave a higher mean word error rate than `CharROVER` in all five seeds with independent errors and a lower one with shared errors, with no interval between them ([when it helps](../algorithms/CharROVER.md#when-it-helps)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `reject` | `None` | One character that gives no vote, compared with the character that the source wrote and not with a key. The ISRI tools use `~` (user guide, section 1.2). |
+| `suspect` | `None` | The marker in front of a suspect character of a source, one character other than `reject`. The ISRI tools use `^`. |
+| `suspect_weight` | 1.0 | The fraction of a vote of a suspect character, from 0 to 1. Another value than 1 needs `suspect`. |
+| `suspect_limit` | `None` | From 0 to 1. A character of the output with no more than this share of the votes gets the flag `suspect`. |
+| `nearest` | `None` | How many texts vote, an integer of at least 1. `None` lets all vote. The ISRI program has 3. |
+| `word_conf` | `True` | A character takes the confidence of its word. |
+
+Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` or a `suspect` that is not one character, and for one character in both. `TimeCost` needs characters with [their own times](CharROVER.md#times).
+
+## Characters
 
 `ISRIVote` is the region vote of the ISRI `vote` program, for OCR text. The tokens are the characters of the sources, the space included. The sources are aligned, and inside each region of disagreement they vote round by round from the left.
 
 The vote follows `place_vote`, `winner` and `perform_vote` in the ISRI `vote` program (`isri_vote`, lines 246 to 307). Rice and Nartker (1996, section 2.8) describe it as: "The input files are first aligned so that agreements and disagreements among the page readers are evident. Then a majority vote is taken to resolve the disagreements."
-
-## Characters
 
 The sources become characters as in [CharROVER](CharROVER.md#characters). With `word_conf=True`, a character of a word takes the `conf` of its word. Hieronymus et al. (2009) write: "The confidence score of each word is assigned to each character it contains." The vote counts source weights, so the confidences do not change the winner. They stay on the output tokens.
 
@@ -14,7 +56,7 @@ The sources become characters as in [CharROVER](CharROVER.md#characters). With `
 
 The ISRI tool finds its synchronisation regions with its own `synchronize` step. That step is not in the source file that was read. The regions of pyrover are a choice of pyrover. They come from the aligned network:
 
-- An agreement slot is a slot where every source has the same non-null token. Its token is the output.
+- An agreement [slot](../concepts.md#glossary) is a slot where every source has the same non-null token. Its token is the output.
 - A disagreement region is the run of slots between two agreement slots (or the ends of the text).
 
 The text of a source in a region is the concatenation of its tokens in the slots of the region.
@@ -23,7 +65,7 @@ The text of a source in a region is the concatenation of its tokens in the slots
 
 Inside a disagreement region, the vote goes round by round from the left:
 
-1. Each source gives the next character of its text of the region, or "no character" (the null candidate) when its text is exhausted.
+1. Each source gives the next character of its text of the region, or "no character" (the [null](../concepts.md#glossary) candidate) when its text is exhausted.
 2. A reject character gives no vote.
 3. The candidate with the most votes wins. A tie goes to the candidate that the first source in merge order placed.
 4. When the null candidate wins, the region ends. The characters that remain in the longer texts are cut.
@@ -129,33 +171,7 @@ No run of pyrover measures `nearest` or the suspect options.
 
 Each output character is a character that a source proposed in that round. The output string can still be a string that no source wrote, because the rounds take characters from different sources.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `reject` | `None` | One character that gives no vote, compared with the character that the source wrote and not with a key. The ISRI tools use `~` (user guide, section 1.2). |
-| `suspect` | `None` | The marker in front of a suspect character of a source, one character other than `reject`. The ISRI tools use `^`. |
-| `suspect_weight` | 1.0 | The fraction of a vote of a suspect character, from 0 to 1. Another value than 1 needs `suspect`. |
-| `suspect_limit` | `None` | From 0 to 1. A character of the output with no more than this share of the votes gets the flag `suspect`. |
-| `nearest` | `None` | How many texts vote, an integer of at least 1. `None` lets all vote. The ISRI program has 3. |
-| `word_conf` | `True` | A character takes the confidence of its word. |
-
-Other keyword arguments go to `ROVER`, for example `order`, `cost`, `aligner`, `policies` and `weights`. `ISRIVote` sets `tokenizer`, `detokenizer` and `voter` itself. `TypeError` follows for `tokenizer`, `detokenizer`, `voter` and `gaps`. `ValueError` follows for a `reject` or a `suspect` that is not one character, and for one character in both. `TimeCost` needs characters with [their own times](CharROVER.md#times).
-
-## Examples
-
-Three sources. Each has one wrong character, in another place. No source has the word:
-
-```python
-from pyrover import ISRIVote
-
-sources = ["it was wxnderful", "it was wonderfal", "it was wondertul"]
-print(ISRIVote()(sources))
-```
-
-```text
-it was wonderful
-```
+## A longer example
 
 The same regions can give another output than `CharROVER`. In the network of the next sources, the second slot holds `p` of the first source alone, and the third slot holds `q`, `q` and `r`. The aligned vote gives the null candidate (2 votes) in slot 2 and `q` in slot 3. The region texts are `pq`, `q` and `r`. In round 0 of the region vote, `p`, `q` and `r` tie and the first source wins. In round 1, two sources have no character, so the null candidate wins and the region ends.
 
@@ -186,10 +202,6 @@ In the first vote, `B`, `C` and `D` tie in round 0 and `B` wins. In round 1, the
 aBz
 aDEFz
 ```
-
-## When it helps
-
-It helps when the sources make independent character errors, and the errors of two sources are rarely in the same place. It can hurt when sources share an error. The simulation of [CharROVER](CharROVER.md#when-it-helps) measures both cases for the two classes.
 
 ## Run on simulated data
 

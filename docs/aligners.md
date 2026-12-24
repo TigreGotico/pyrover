@@ -1,5 +1,33 @@
 # Aligners
 
+**In short.** An aligner is the part of pyrover that puts the versions side by side, word by word, before the vote. This page compares the aligners, for people who want to change the default one. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER
+
+print(ROVER().align(["the cat sat", "the cat sat down", "a cat sat"]).pretty())
+```
+
+```text
+the cat sat *
+the cat sat down
+a   cat sat *
+```
+
+Each line is one source and each column is one position, called a [slot](concepts.md#glossary). `*` means that the source has no word there.
+
+## Common tasks
+
+- I want to see which aligners exist -> [The aligners](#the-aligners)
+- I want to know what the columns of the tables mean -> [Measures](#measures)
+- I want to see which aligner makes the fewest errors -> [Substitutions, deletions and insertions](#substitutions-deletions-and-insertions)
+- I want to see the case where no word is missing or added -> [Substitutions only](#substitutions-only)
+- I want to know what the results do not show -> [Limits](#limits)
+
+## The aligners
+
 An aligner puts the sources into one network of slots. Seven aligner classes decide the slots in different ways, and the vote on the network gives a different text when the slots differ.
 
 | Aligner | How it builds the network |

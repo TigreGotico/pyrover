@@ -1,5 +1,21 @@
 # Class labels
 
+**In short.** Each class has a label that says whether to try it first. You do not need this page to use ROVER.
+
+The main facts:
+
+- **recommended**: try this class first for its kind of input.
+- **special case**: use it when you have what it needs, or its kind of input.
+- **alternative**: it works, but no measurement here shows a reason to prefer it.
+
+## Common tasks
+
+- I want the label of one class: [all classes](#all-classes).
+- I want the exact rule for each label: [what a label means](#what-a-label-means).
+- I want help to choose a class: [choose a class](choose.md).
+
+## What a label means
+
 Each class of pyrover has one of three labels. The labels are the classification of this project. They are not a standard, and no cited paper gives them. A label tells you which class to try first. It does not say that a class is better in general: each label rests on the evidence that its class page names.
 
 | Label | Criterion |
@@ -27,7 +43,7 @@ The evidence sentence of an alternative class starts with what was found. "Highe
 
 ## All classes
 
-The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 26 special cases and 27 alternative classes.
+The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 27 special cases and 27 alternative classes.
 
 | Class | Label | Finding | Evidence |
 | :--- | :--- | :--- | :--- |
@@ -85,6 +101,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`MBRSelect`](algorithms/MBRSelect.md) | special case | - | [crowd](domains/crowd.md#results) |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | special case | - | [benchmark](benchmark.md#planned-comparisons) |
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | alternative | higher error | [benchmark](benchmark.md#planned-comparisons) |
+| [`BAYCOM`](algorithms/BAYCOM.md) | special case | - | not measured |
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
 | [`RASA`](algorithms/RASA.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |

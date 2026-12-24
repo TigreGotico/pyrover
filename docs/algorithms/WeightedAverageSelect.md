@@ -1,10 +1,47 @@
 # WeightedAverageSelect
 
+**In short.** You give it several answers and a number for each that says how much to trust it. For each different answer, it takes the average of the numbers of the sources that gave it. The answer with the highest average wins. How many sources give an answer does not count.
+
+## Example
+
+```python
+from pyrover import WeightedAverageSelect
+
+selection = WeightedAverageSelect().combine(["7", "7", "7", "3"], weights=[0.5, 0.5, 0.5, 0.9])
+print(selection.text, selection.scores)
+# 3 (0.5, 0.5, 0.5, 0.9)
+```
+
+[WeightedSumSelect](WeightedSumSelect.md) gives 7 for the same input.
+
+The one answer of 3 has the number 0.9, and each of the three answers of 7 has 0.5, so 3 wins. A vote by the count, or by the total of the numbers, gives 7.
+
+## When to use it
+
+- Use it when you repeat one of the two published methods that use this rule.
+- Do not use it when you only want the most accurate answer: in tests with made-up data it was usually less accurate than a plain majority (use [MajoritySelect](MajoritySelect.md) or [WeightedSumSelect](WeightedSumSelect.md)).
+- Do not use it when many sources that agree must count for more than one sure source.
+
 **Label: alternative.** Higher error (simulation): In a simulation, `WeightedAverageSelect` had lower accuracy than the majority vote, with the interval below 0 in 31 of 45 runs with normalized weights and in 41 of 45 with unnormalized weights, and above 0 in 2 runs ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `key` | `None` | As in [MajoritySelect](MajoritySelect.md#parameters). |
+| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | Give one weight for each source: a probability or a confidence, greater than 0. With no weights, all answers tie and the first source is the output. |
+
+The class does not read `Token.conf`. For AvgProb, give the confidence of each prediction as its weight.
+
+## Algorithm
 
 `WeightedAverageSelect` returns a source with the answer that has the largest mean weight. The number of sources with an answer does not count for it.
 
-## Algorithm
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 
 Two papers give the same rule:
 
@@ -23,27 +60,6 @@ A source whose key is `None` takes no part, and its score is `None`. When every 
 ### Ties
 
 Ties go to the higher weight, then to the first source in the order of the caller, as in every `pyrover.selection.Select` class. Wang et al. give no tie rule. Preiß (p. 15) takes "the first found maximum" and does not name the order of the search. A search in the order of the caller can give another answer when two answers have the same mean and different weights.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `key` | `None` | As in [MajoritySelect](MajoritySelect.md#parameters). |
-| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | Give one weight for each source: a probability or a confidence, greater than 0. With no weights, all answers tie and the first source is the output. |
-
-The class does not read `Token.conf`. For AvgProb, give the confidence of each prediction as its weight.
-
-## Example
-
-```python
-from pyrover import WeightedAverageSelect
-
-selection = WeightedAverageSelect().combine(["7", "7", "7", "3"], weights=[0.5, 0.5, 0.5, 0.9])
-print(selection.text, selection.scores)
-# 3 (0.5, 0.5, 0.5, 0.9)
-```
-
-[WeightedSumSelect](WeightedSumSelect.md) gives 7 for the same input.
 
 ## Limits
 

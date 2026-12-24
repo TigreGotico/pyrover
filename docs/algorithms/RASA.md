@@ -1,10 +1,74 @@
 # RASA
 
+**In short.** Several people answer many questions. The class learns, without the right answers, whose answers are usually near the group, and trusts those people more. For each question it then gives back one person's answer. You supply a function that turns a text into numbers.
+
+## Example
+
+Worker w3 is careless. The second item has two answers, and the one of w3 comes first.
+
+```python
+from pyrover import RASA, Hypothesis, SequenceMajorityVoting
+
+def item(*pairs):
+    return [Hypothesis.of(text, source=worker) for worker, text in (p.split(":") for p in pairs)]
+
+def letters(hypothesis):
+    text = " ".join(t.value for t in hypothesis.tokens)
+    return [text.count(c) for c in " abcdefghijklmnopqrstuvwxyz"]
+
+items = [
+    item("w1:the red cup", "w2:the red cup", "w3:a bad cap"),
+    item("w3:he said dawn", "w1:we sat down"),
+]
+rasa = RASA(letters, by="source").fit(items)
+print(rasa(items[1]))                              # we sat down
+print(SequenceMajorityVoting(letters)(items[1]))   # he said dawn
+```
+
+The class learned from both items that w1 is more reliable than w3, so it takes the answer of w1. A choice by the plain average takes the answer of w3, and so does plain `ROVER()`, which gives a tie to the first source.
+
+## When to use it
+
+- Use it when the same workers or systems answer many items, and you can compare their answers as lists of numbers.
+- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
+- Do not use it when you cannot check the result: one source can take over and decide alone (see [the iteration collapses](#the-iteration-collapses)).
+- Do not use it when you have only one item (use [SequenceMajorityVoting](SequenceMajorityVoting.md)).
+
 **Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `RASA` had more errors than `ROVER()` on three of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## About the example
+
+With two answers, neither one has a majority, and the cosine to the plain mean is higher for the longer vector. The reliabilities come from both items.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
+| `reliabilities` | `None` | One number greater than 0 for each source. With `by="source"`, a mapping from a source name to a number. With `None`, call `fit` before `combine`. |
+| `by` | `"index"` | `"index"`: the key of a source is its index in the list of the caller, and every item has the same number of sources. `"source"`: the key is `Hypothesis.source`. |
+| `default` | `None` | With `by="source"`, the reliability of a name that `reliabilities` lacks. `fit` sets it. With `None`, such a name raises `ValueError`. |
+| `alpha` | 0.05 | The significance level of the quantile, between 0 and 1. |
+| `max_iter` | 1000 | The largest number of rounds. An integer of at least 1. |
+| `tol` | 1e-7 | The summed squared change that stops the loop. A finite number of at least 0. |
+| `floor` | 1e-5 | The smallest sum of squared distances of a source. A number greater than 0. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+The class takes no `weights`: "the reliabilities are the weights". The paper estimates one reliability for each worker, so crowd answers need `by="source"`. With `by="source"`, items may have different numbers of sources, and two sources of one item with the same name raise `ValueError`.
+
+The paper has no rule for a worker that the fit did not see. `default` is a choice of pyrover: the equation of beta for one source that gave all the answers of the fit. It has the same role as the pooled accuracy of [BayesROVER](BayesROVER.md#worker-key).
+
+`tol` and `floor` are squared distances, so their effect depends on the scale of the embedding. The defaults fit vectors with a length of about 1.
+
+## Algorithm
 
 `RASA` (Reliability Aware Sequence Aggregation) returns the source whose embedding is closest to a weighted mean embedding. The weight of a source is its reliability. The class learns the reliabilities from many items, without references. The caller gives the embedding function. The class builds no network and changes no word.
 
-## Algorithm
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way. The reliability of a source is its weight in the average. A quantile of the chi-square distribution is a number from a standard statistics table.
 
 Li and Fukumoto (2019), section 3.3, p. 26: "Both SMV and SMS do not consider the worker reliability." The steps are: encode the answers, estimate "the embeddings of the true answers considering worker reliability", and for each question extract "a worker answer which is most similar with the embeddings of the estimated true answer" (pp. 26 and 27). SMV is [SequenceMajorityVoting](SequenceMajorityVoting.md) and SMS is [SequenceMaximumSimilarity](SequenceMaximumSimilarity.md).
 
@@ -34,53 +98,6 @@ After `fit`, `reliabilities` holds the values, `iterations` is the number of rou
 - An item with one answer counts in |V_k| and adds the distance 0. The paper has no rule for it.
 - A zero vector has the cosine 0.0 with every vector.
 - Ties go to the source with the higher `Hypothesis.weight`, then to the first source in the order of the caller. The `weight` has no other effect.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
-| `reliabilities` | `None` | One number greater than 0 for each source. With `by="source"`, a mapping from a source name to a number. With `None`, call `fit` before `combine`. |
-| `by` | `"index"` | `"index"`: the key of a source is its index in the list of the caller, and every item has the same number of sources. `"source"`: the key is `Hypothesis.source`. |
-| `default` | `None` | With `by="source"`, the reliability of a name that `reliabilities` lacks. `fit` sets it. With `None`, such a name raises `ValueError`. |
-| `alpha` | 0.05 | The significance level of the quantile, between 0 and 1. |
-| `max_iter` | 1000 | The largest number of rounds. An integer of at least 1. |
-| `tol` | 1e-7 | The summed squared change that stops the loop. A finite number of at least 0. |
-| `floor` | 1e-5 | The smallest sum of squared distances of a source. A number greater than 0. |
-| `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
-
-The class takes no `weights`: "the reliabilities are the weights". The paper estimates one reliability for each worker, so crowd answers need `by="source"`. With `by="source"`, items may have different numbers of sources, and two sources of one item with the same name raise `ValueError`.
-
-The paper has no rule for a worker that the fit did not see. `default` is a choice of pyrover: the equation of beta for one source that gave all the answers of the fit. It has the same role as the pooled accuracy of [BayesROVER](BayesROVER.md#worker-key).
-
-`tol` and `floor` are squared distances, so their effect depends on the scale of the embedding. The defaults fit vectors with a length of about 1.
-
-## Example
-
-Worker w3 is careless. The last item has two answers, and the one of w3 comes first.
-
-```python
-from pyrover import RASA, Hypothesis, SequenceMajorityVoting
-
-def item(*pairs):
-    return [Hypothesis.of(text, source=worker) for worker, text in (p.split(":") for p in pairs)]
-
-def letters(hypothesis):
-    text = " ".join(t.value for t in hypothesis.tokens)
-    return [text.count(c) for c in " abcdefghijklmnopqrstuvwxyz"]
-
-items = [
-    item("w1:the red cup", "w2:the red cup", "w3:a bad cap"),
-    item("w1:go to the shop", "w3:goat a chop", "w4:go to the shops"),
-    item("w2:rain all day", "w3:ran old bay", "w4:rain all day"),
-    item("w3:he said dawn", "w1:we sat down"),
-]
-rasa = RASA(letters, by="source").fit(items)
-print(rasa(items[3]))                              # we sat down
-print(SequenceMajorityVoting(letters)(items[3]))   # he said dawn
-```
-
-With two answers, neither one has a majority, and the cosine to the plain mean is higher for the longer vector. The reliabilities come from all four items.
 
 ## The iteration collapses
 

@@ -44,7 +44,7 @@ def definitions(name):
 
 
 def test_the_top_level_is_the_catalogue_and_the_listed_types():
-    assert len(pyrover.catalogue()) == 64
+    assert len(pyrover.catalogue()) == 65
     assert pyrover.__all__ == sorted([*pyrover.catalogue(), *TYPES])
     for name in pyrover.__all__:
         assert hasattr(pyrover, name), name
