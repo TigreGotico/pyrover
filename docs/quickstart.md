@@ -7,6 +7,18 @@ verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands
 see: concepts.md
 -->
 
+**In short.** Install pyrover, give it several versions of the same text, and get one combined version. Start here if you want to try it. No knowledge of ROVER is necessary.
+
+After [the installation](#install), this is the smallest use, in Python:
+
+```python
+from pyrover import ROVER
+
+print(ROVER()(["the cat sad", "a cat sat", "the bat sat"]))  # the cat sat
+```
+
+Each of the three texts has one wrong word, and the result has none of them.
+
 This page takes you from the installation to a combined result, first with files and then with Python. You need text that several systems or people wrote for the same input.
 
 ## Install

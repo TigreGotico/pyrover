@@ -482,3 +482,13 @@ def test_the_time_class_states_the_need_that_leads_to_it():
     (row,) = [line for line in (DOCS / "choose.md").read_text().splitlines() if line.startswith("|") and "[`TimeROVER`]" in line]
     for text in (row, LABELS["TimeROVER"]["sentence"]):
         assert "in order" in text and "whole parts" in text, text
+
+
+@pytest.mark.parametrize("name", sorted(catalogue()))
+def test_the_page_of_a_class_goes_from_plain_words_to_detail(name):
+    lines = (DOCS / f"algorithms/{name}.md").read_text().split("\n")
+    levels = ["**In short.**", "## Example", "## When to use it", "**Label:", "## Details"]
+    found = [[i for i, line in enumerate(lines) if line.startswith(level)] for level in levels]
+    assert [len(at) for at in found] == [1] * len(levels), dict(zip(levels, found))
+    assert found == sorted(found)
+    assert lines[found[0][0] - 1] in ("", "-->")

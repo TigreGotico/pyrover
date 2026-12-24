@@ -1,21 +1,49 @@
 # MBRDecoding
 
+**In short.** This class looks for a text that needs few word changes to match all the outputs, taken together. It starts from one output and changes it step by step while that helps, so it does not always find the best text. The result can be a text that no system wrote.
+
+## Example
+
+```python
+from pyrover import ROVER, MBRDecoding
+
+texts = ["so we met at noon", "we met noon today", "we met at noon today"]
+print(ROVER()(texts))        # we met noon today
+print(MBRDecoding()(texts))  # we met at noon today
+```
+
+The class starts from the first text, drops "so" and adds "today". Its output is 3 word changes away from the three texts in total. The output of `ROVER` is 4 away, because `ROVER` loses "at".
+
+## When to use it
+
+- Use it when you want the word sequence with a low number of expected word errors, and it can mix the words of several sources.
+- Use it when each system gives a list of guesses with scores: each guess then counts by its score.
+- Do not use it when the output must be a sentence that one system wrote (use [`MBRSelect`](MBRSelect.md)).
+- Do not use it for the answers of crowd workers (use [`ROVER`](ROVER.md)): on such transcripts it has more errors than `ROVER()`. See [Measurement](#measurement).
+
 **Label: alternative.** No difference shown: the planned comparison with `ROVER()` on Common Voice shows none, and exploratory runs had more errors on crowd transcripts and fewer on mTEDx and VoxPopuli ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` (all 1.0) | One weight for each system, the λ of the paper. `combine(weights=...)` wins over this value. |
+
+The other keyword arguments go to `ROVER`. The loop aligns and votes, so `aligner`, `order`, `cost`, `gaps` and `voter` raise `TypeError`.
+
+The sources are all word sequences or all `NBestList` objects. A mix raises `TypeError`. The posteriors of a list are those of [NBestROVER](NBestROVER.md).
+
+`MBRAligner` is the loop alone. `ROVER(aligner=MBRAligner(), voter=...)` votes with another voter on its network.
+
+## Algorithm
 
 `MBRDecoding` builds a word sequence with a low expected edit distance to all sources: the minimum Bayes risk decoding for system combination of Xu et al. (2011), section 7.4. It repeats an alignment and a vote until the vote changes nothing. The output need not be one of the sources.
 
 [MBRSelect](MBRSelect.md) has the same aim, but it only chooses one of the sources.
-
-## When to use it
-
-- You want the word sequence with a low number of expected word errors, and it can mix the words of several sources.
-- You have N-best lists with scores: each hypothesis then counts with its posterior.
-
-Use `MBRSelect` when the output must be a sentence that one system wrote.
-
-On crowd transcripts, the class has more errors than `ROVER()`: see [Measurement](#measurement).
-
-## Algorithm
 
 The risk of a word sequence W is its expected edit distance to the sources (Eq. 14, p. 16). λ_i is the weight of system i, and the weights have the sum 1. P_i is the probability that system i gives to W':
 
@@ -26,7 +54,7 @@ R(W) = sum_i λ_i sum_W' P_i(W' | X) L(W, W')
 The loop is Fig. 6 (p. 15). R is the current word sequence:
 
 1. R starts as the output of one system: "In system combination mode, at the beginning of the algorithm we initialize R to the one-best (MAP) output of one of the systems, e.g. the best single system as measured on a development set." (p. 16).
-2. A null goes before, between and after the words of R, "(ε w1 ε w2 . . . wn ε)" (p. 14). A null position can take a word that R lacks.
+2. A [null](../concepts.md#glossary) goes before, between and after the words of R, "(ε w1 ε w2 . . . wn ε)" (p. 14). A null position can take a word that R lacks.
 3. Each source is aligned with R. γ(q, s) is the weight share of the sources that have the symbol s at position q (Eq. 15, p. 16).
 4. Each position takes the symbol with the largest γ: "picking the most likely symbol at each word position on each iteration" (p. 11). The symbols that are not null are the next R.
 5. The loop stops when no position gains.
@@ -41,21 +69,9 @@ The loop, the null positions, the order of the choices in the alignment and the 
 - **The start.** R starts as the source of the highest weight, and the first one in a tie. Give the best system the highest weight, or put it first. For N-best lists, the weight of a hypothesis is the weight of its list times its posterior.
 - **The small constant.** The paper adds a small cost δ to a word that takes no position. Here, the alignment takes the lowest number of edits, then the lowest number of such words. That is the result of the paper for each δ that is small enough.
 - **Ties.** A tie between two symbols goes to the one with the first source in the order of the caller. The paper gives no rule for it.
-- **The output.** The last alignment is a network. A word that takes no position gets a slot of its own, which the null wins. Thus the times, the policies and the flags are those of `ROVER`. `Decision.score` is γ.
+- **The output.** The last alignment is a network. A word that takes no position gets a [slot](../concepts.md#glossary) of its own, which the null wins. Thus the times, the policies and the flags are those of `ROVER`. `Decision.score` is γ.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `weights` | `None` (all 1.0) | One weight for each system, the λ of the paper. `combine(weights=...)` wins over this value. |
-
-The other keyword arguments go to `ROVER`. The loop aligns and votes, so `aligner`, `order`, `cost`, `gaps` and `voter` raise `TypeError`.
-
-The sources are all word sequences or all `NBestList` objects. A mix raises `TypeError`. The posteriors of a list are those of [NBestROVER](NBestROVER.md).
-
-`MBRAligner` is the loop alone. `ROVER(aligner=MBRAligner(), voter=...)` votes with another voter on its network.
-
-## Example
+## A longer example
 
 The example of the paper (Fig. 1, p. 4) has the risks 1.2, 1.1 and 1.1 for its three sources. "a d c" is in no source and has the risk 1.0.
 

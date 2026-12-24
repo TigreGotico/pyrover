@@ -1,14 +1,56 @@
 # FrameROVER
 
+**In short.** This class is for outputs that say when each word was spoken. It does not line up words: it cuts time into very short pieces, and the systems vote on each piece. It works well only when the times are very exact.
+
+## Example
+
+```python
+from pyrover import ROVER, FrameROVER, Token
+
+a = [Token("red", 0.0, 0.4)]  # word, start and end in seconds
+b = [Token("car", 0.5, 1.0)]
+c = [Token("red", 0.0, 0.4), Token("car", 0.5, 1.0)]
+print(ROVER()([a, b, c]))       # car
+print(FrameROVER()([a, b, c]))  # red car
+```
+
+The first two sources each have one word, at other times. `FrameROVER` uses the times and writes "red car". `ROVER` reads no times, puts "red" and "car" under each other, and writes "car".
+
+## When to use it
+
+- Use it when you have three or more sources, their word times come from the same audio, and the word boundaries are very exact (an error of about 10 ms or less).
+- Do not use it when you do not know how good the times are, or the boundaries are wrong by 50 ms or more (use [`ROVER`](ROVER.md)).
+- **Do not use it when no word may be lost or doubled** (use [`ROVER`](ROVER.md)): it can drop a word that all sources have, or write it two times. See [Limits](#limits).
+
 **Label: special case.** In a simulation, `FrameROVER` had fewer errors than `ROVER` in 5 of 12 rows and more in 4 ([simulation](../algorithms/FrameROVER.md#simulation)). [The three labels](../labels.md).
 
-`FrameROVER` combines sources with word times, and it aligns nothing. Time is cut into frames of equal length. In each frame, each source votes for the word that it has there, or for no word. The output is the path from the first frame to the last that has the lowest frame word error. A path is made of the words of the sources.
+## Details
 
-Use it when all of these hold: you have three or more sources, their word times come from the same audio, and the error of a word boundary is about 10 ms or less (standard deviation). In the [simulation](#simulation) with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. With 20 ms, there is no measurable difference for words of 170 ms or more, and `FrameROVER` is worse for words of 110 ms. With 50 ms, it is worse for each word length. Use `ROVER` then, and when you do not know how good the times are. The simulation has three sources, and no words with a median below 110 ms: for shorter words and for more sources there is no result.
+The rest of this page is for readers who want the exact behaviour.
 
-The output can drop a word that all sources have, or hold it two times, also with 10 ms of noise. This occurs with short words, for two or more sources: see [Limits](#limits).
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `alpha` | 0.05 | From 0 to 1: how much of the length of a word divides its cost. The value of the paper. |
+| `frame` | 0.02 | The length of a frame in seconds, greater than 0. |
+| `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
+| `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
+
+Every token needs a `start` and an `end`. `FrameROVER` raises `ValueError` for a token without times, for a token that ends before it starts, for a token that starts before the token in front of it, and for a list with no source.
+
+`combine` returns a `Selection`, the result type of the classes that make no [slots](../concepts.md#glossary):
+
+- `text`, `tokens` and `values`: the output. Each token is a token of a source, with its own times and confidence. So two neighbours from different sources can overlap, by about one frame in most cases and by more after words shorter than a frame. The starts can also decrease. `FrameROVER` refuses such an output as a source.
+- `score`: minus the cost of the output path, so 0 is the best value.
+- `scores`: minus the cost of the path of each source. `score` is not below any of them.
+- `index`: `None`, because the output can mix sources. `sources` holds the sources.
+
+There are no slots, so there is no `Decision`, and policies do not apply.
 
 ## Algorithm
+
+`FrameROVER` combines sources with word times, and it aligns nothing. Time is cut into frames of equal length. In each frame, each source votes for the word that it has there, or for no word. The output is the path from the first frame to the last that has the lowest frame word error. A path is made of the words of the sources.
 
 The paper is Hoffmeister, Klein, Schlüter and Ney 2006, p. 538. It replaces the word error by the "time frame word error (fWER)", which "takes the word boundary times of a word into account and calculates the cost based on the time frames covered". "[w; t] denotes a sequence of words together with their ending times, where t_0 = 0 and t_N = T".
 
@@ -86,27 +128,7 @@ The output depends on the point where time 0 is, because a constant that is adde
 
 The paper does not give its frame length. The thesis gives "the standard frame shift for ASR systems of around 10ms" (`hoffmeister2011`, p. 5). The default of pyrover is 0.02. The simulation below chose it.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `alpha` | 0.05 | From 0 to 1: how much of the length of a word divides its cost. The value of the paper. |
-| `frame` | 0.02 | The length of a frame in seconds, greater than 0. |
-| `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
-| `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
-
-Every token needs a `start` and an `end`. `FrameROVER` raises `ValueError` for a token without times, for a token that ends before it starts, for a token that starts before the token in front of it, and for a list with no source.
-
-`combine` returns a `Selection`, the result type of the classes that make no slots:
-
-- `text`, `tokens` and `values`: the output. Each token is a token of a source, with its own times and confidence. So two neighbours from different sources can overlap, by about one frame in most cases and by more after words shorter than a frame. The starts can also decrease. `FrameROVER` refuses such an output as a source.
-- `score`: minus the cost of the output path, so 0 is the best value.
-- `scores`: minus the cost of the path of each source. `score` is not below any of them.
-- `index`: `None`, because the output can mix sources. `sources` holds the sources.
-
-There are no slots, so there is no `Decision`, and policies do not apply.
-
-## Example
+## A longer example
 
 Three sources of 1 s. The example uses frames of 0.1 s, so that the counts are small:
 
@@ -137,6 +159,10 @@ the cat -2.759
 "the cat" costs 1.159 + 1.6 = 2.759, "a cat" costs 3.869 and "the hat" costs 4.359.
 
 ## Simulation
+
+Use `FrameROVER` when all of these hold: you have three or more sources, their word times come from the same audio, and the error of a word boundary is about 10 ms or less (standard deviation). In this simulation, with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. With 20 ms, there is no measurable difference for words of 170 ms or more, and `FrameROVER` is worse for words of 110 ms. With 50 ms, it is worse for each word length. Use `ROVER` then, and when you do not know how good the times are. The simulation has three sources, and no words with a median below 110 ms: for shorter words and for more sources there is no result.
+
+The output can drop a word that all sources have, or hold it two times, also with 10 ms of noise. This occurs with short words, for two or more sources: see [Limits](#limits).
 
 `bench/frames.py` writes the numbers to `docs/data/frames.json` and prints the tables. The word times are simulated: pyrover has no public data with word times of several recognisers. Each row has 200 cases of 30 words. The length of a word is lognormal, with the median of the row, and 15 % of the words follow a pause. The noise is the standard deviation of a normal error on each word boundary, drawn for each source.
 

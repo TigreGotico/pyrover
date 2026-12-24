@@ -1,5 +1,32 @@
 # Policies
 
+**In short.** A policy is a rule that runs after the vote, for example to mark the words on which the sources disagree, so that a person can check them. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER, Abstain
+
+rover = ROVER(policies=[Abstain()])
+print(rover(["the cat sat", "the hat sat", "the mat sat"]))  # the <?> sat
+```
+
+Each source has a different second word, so the policy `Abstain` writes the mark `<?>` in that place.
+
+## Common tasks
+
+- I want to mark the places where the sources disagree -> [Abstain](#abstain)
+- I want to keep the words of a trusted source there -> [keep_anchor](#keep_anchor)
+- I want to guard words such as "not" or numbers -> [Protect](#protect)
+- I want to find guarded words that the result lost -> [Lost words](#lost-words)
+- I want to let a language model change the vote -> [Blend](#blend)
+- I want to run several policies -> [Policy order](#policy-order)
+- I want to let a person or a program decide -> [Arbitrate](#arbitrate)
+- I want to run a policy on a confusion network -> [Confusion networks](#confusion-networks)
+- I want to see more examples -> [Examples](#examples)
+
+## What a policy does
+
 A policy is a callable `policy(result) -> None`. It changes the decisions of a `Result` in place. A `ROVER` runs its policies in order, after the vote and after the time interpolation. Give an object, such as `Abstain()`: a class in `policies` raises `TypeError`. See the [contract](contract.md), section 1.
 
 ## Abstain

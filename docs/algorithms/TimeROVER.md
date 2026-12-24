@@ -1,38 +1,6 @@
 # TimeROVER
 
-**Label: recommended.** The first class to try when the output needs its word times in order, or a source leaves out or repeats whole parts. Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation)). [The three labels](../labels.md).
-
-`TimeROVER` is `ROVER` with the time distance of the SCTK `rover -T` option. It aligns each source with the words that stand at the same times, and then picks the most frequent candidate in each slot.
-
-## Formula
-
-The vote is the same as for `ROVER`. The alignment uses `TimeCost` instead of `ZeroOne`. For a token and a word of a slot:
-
-```
-cost = |start - start'| + |end - end'| + (mismatch when the words differ)
-```
-
-An insertion costs the duration of the token. A deletion costs the smallest duration in the slot, or 0 when the slot holds the null candidate. A slot holds more than one word, so the match takes the smallest value over the timed cells of the slot. The rules, the quotes of the SCTK code and the cases without times are in [costs](../costs.md).
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `mismatch` | 0.001 | Cost added when two words differ. The value of SCTK. |
-| `untimed` | `None` | For a token or slot without times: `None` raises `ValueError`, a number `s` makes each such move cost `s` times its `ZeroOne` cost. |
-
-Other keyword arguments (`voter` for another voter, see [the contract](../contract.md), section 5.5; `weights`, `order`, `policies`, `tokenizer`, `detokenizer`, `normalizer`) go to `ROVER`. Do not give `cost` or `aligner`: `TimeROVER` sets the cost, and the exact DP always runs, because `TimeCost` does not use anchors.
-
-## When it helps
-
-- The sources have measured word times from the same audio, such as the CTM files of several recognisers (`pyrover.io.read_ctm`).
-- The sources make many substitution errors. A wrong word at the right time shares the slot of the right word.
-
-## When it hurts
-
-- A source has shifted or bad times, such as a constant offset, or times that come from a spread over a segment. Its words pair with the wrong neighbours.
-- The sources have no word times. `TimeROVER` raises `ValueError`, or with `untimed=1` it aligns like `ROVER`.
-- The sources are long: the DP is exact and has no band, so the memory grows with the product of the lengths.
+**In short.** This is `ROVER` for outputs that also say when each word was spoken. It uses those times to decide which words of different systems belong together, and then it votes.
 
 ## Example
 
@@ -55,7 +23,43 @@ a b
 b *
 ```
 
-`ROVER` puts the `b` of the second source under the `b` of the first. `TimeROVER` puts it under `a`, because both stand at 0 to 1 and the `b` of the first source stands at 1 to 2.
+Each line is one source, and `*` is no word. `ROVER` puts the `b` of the second source under the `b` of the first. `TimeROVER` puts it under `a`, because both stand at 0 to 1 and the `b` of the first source stands at 1 to 2.
+
+## When to use it
+
+- Use it when the output needs its word times in order (it helps, but gives no guarantee), or a source leaves out or repeats whole parts.
+- Use it when the sources have measured word times from the same audio, such as the CTM files of several recognisers (`pyrover.io.read_ctm`).
+- Use it when the sources often write a wrong word in place of the right one. A wrong word at the right time shares the slot of the right word.
+- Do not use it when a source has shifted or bad times, such as a constant offset, or times that come from a spread over a segment. Its words pair with the wrong neighbours (use [`ROVER`](ROVER.md)).
+- Do not use it when the sources have no word times (use [`ROVER`](ROVER.md)). `TimeROVER` raises `ValueError`, or with `untimed=1` it aligns like `ROVER`.
+- Do not use it for very long sources: the alignment is exact and takes no shortcut, so the memory grows with the product of the lengths.
+
+**Label: recommended.** The first class to try when the output needs its word times in order, or a source leaves out or repeats whole parts. Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `mismatch` | 0.001 | Cost added when two words differ. The value of SCTK. |
+| `untimed` | `None` | For a token or slot without times: `None` raises `ValueError`, a number `s` makes each such move cost `s` times its `ZeroOne` cost. |
+
+Other keyword arguments (`voter` for another voter, see [the contract](../contract.md), section 5.5; `weights`, `order`, `policies`, `tokenizer`, `detokenizer`, `normalizer`) go to `ROVER`. Do not give `cost` or `aligner`: `TimeROVER` sets the cost, and the exact DP always runs, because `TimeCost` does not use anchors.
+
+## Formula
+
+`TimeROVER` is `ROVER` with the time distance of the SCTK `rover -T` option. It aligns each source with the words that stand at the same times, and then picks the most frequent candidate in each [slot](../concepts.md#glossary).
+
+The vote is the same as for `ROVER`. The alignment uses `TimeCost` instead of `ZeroOne`. For a token and a word of a slot:
+
+```
+cost = |start - start'| + |end - end'| + (mismatch when the words differ)
+```
+
+An insertion costs the duration of the token. A deletion costs the smallest duration in the slot, or 0 when the slot holds the [null](../concepts.md#glossary) candidate. A slot holds more than one word, so the match takes the smallest value over the timed cells of the slot. The rules, the quotes of the SCTK code and the cases without times are in [costs](../costs.md).
 
 ## Source
 

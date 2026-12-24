@@ -1,25 +1,6 @@
 # ConfidenceSelect
 
-**Label: special case.** In a simulation with equal sources and informative confidences, `ConfidenceSelect` had lower error than the best source, but it had 6.9 to 9.8 points more errors than `ROVER` in all three scenarios, and 3.2 points more than the best source with one good source (exploratory) ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
-
-`ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognisers give and does not compare the sources with each other.
-
-## Algorithm
-
-Preiß (2022), section 4.3.3, printed p. 16, MaxProb: "the base learner prediction with the highest confidence score is simply returned at the end." A prediction of the thesis has one confidence score. pyrover has one confidence for each token, so it takes their mean. The mean and the weight are additions of pyrover. With one token in each source and no weights, the score is that of the thesis.
-
-```
-score(W) = (sum of conf(t) over the tokens t of W / number of tokens of W) * weight(W)
-```
-
-A token without `conf` takes `default_conf`. A source with no tokens has the score 0.0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `default_conf` | `None` | The confidence of a token without `conf`. With `None`, such a token raises `ValueError` that names the source. |
-| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+**In short.** Each source gives a text and says how sure it is of each word. The class gives back the text that its own source is most sure of, on average. It does not compare the texts with each other.
 
 ## Example
 
@@ -32,6 +13,41 @@ selection = ConfidenceSelect().combine([a, b])
 print(selection.text, selection.index, selection.scores)
 # turn off 1 (0.7, 0.8)
 ```
+
+The second text is surer on average (0.8 against 0.7), so it wins. Plain `ROVER()` does not read the confidence by default, and gives "turn on" here, because a tie goes to the first source.
+
+## When to use it
+
+- Use it when your sources give confidences that you can trust, on one scale.
+- Do not use it when your sources give no confidence (use [MBRSelect](MBRSelect.md)).
+- Do not use it when you want the sources to correct each other word by word (use [ROVER](ROVER.md)).
+
+**Label: special case.** In a simulation with equal sources and informative confidences, `ConfidenceSelect` had lower error than the best source, but it had 6.9 to 9.8 points more errors than `ROVER` in all three scenarios, and 3.2 points more than the best source with one good source (exploratory) ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). A confidence is a number that says how sure the source is of a token.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `default_conf` | `None` | The confidence of a token without `conf`. With `None`, such a token raises `ValueError` that names the source. |
+| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+## Algorithm
+
+`ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognisers give and does not compare the sources with each other.
+
+Preiß (2022), section 4.3.3, printed p. 16, MaxProb: "the base learner prediction with the highest confidence score is simply returned at the end." A prediction of the thesis has one confidence score. pyrover has one confidence for each token, so it takes their mean. The mean and the weight are additions of pyrover. With one token in each source and no weights, the score is that of the thesis.
+
+```
+score(W) = (sum of conf(t) over the tokens t of W / number of tokens of W) * weight(W)
+```
+
+A token without `conf` takes `default_conf`. A source with no tokens has the score 0.0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller.
 
 ## Run on simulated data
 

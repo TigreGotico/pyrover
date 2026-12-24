@@ -1,6 +1,22 @@
 # Member gaps
 
-A source can be silent over a long part of the segment. Its null cells then vote for the null, and they can remove words that other sources have. With member gaps, a silent source does not vote in those slots. The option is off by default.
+**In short.** Sometimes one source misses a long part of what was said, and its silence then counts as a vote against those words. With the member gaps option, a source does not vote where it is silent for a long run. It is off by default. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import ROVER, MemberGaps
+
+sources = ["good morning how are you today", "good morning today"]
+print(ROVER(weights=[1, 3])(sources))                       # good morning today
+print(ROVER(weights=[1, 3], gaps=MemberGaps(3))(sources))   # good morning how are you today
+```
+
+The second source counts three times as much, so its silence removes three words. With `MemberGaps(3)`, a silence of three words or more does not vote, and the words stay.
+
+## How it works
+
+A source can be silent over a long part of the segment. Its null cells then vote for the null, and they can remove words that other sources have. With member gaps, a silent source does not vote in those slots.
 
 ```python
 from pyrover import CrowdKitROVER, MemberGaps

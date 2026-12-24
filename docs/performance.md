@@ -1,5 +1,15 @@
 # Performance
 
+**In short.** This page says how fast pyrover is and how much memory it needs. Read it if your inputs are long or many. You do not need this page to use ROVER.
+
+The main facts, on the [machine](#machine) below:
+
+- `ROVER` combines 5 sources of 30 words 476 times each second.
+- Very long inputs take longer. `ROVER(aligner=ProgressiveAligner(anchor="auto"))` makes their alignment much cheaper, but the result is then not always the best one ([limits of anchors](#limits-of-anchors)).
+- Counting the errors between 2 texts of 20,000 words takes about a minute, with little memory.
+
+## The measurement script
+
 These numbers come from `bench/speed.py`. The script takes no arguments and runs in about 85 seconds.
 
 ## Measurements

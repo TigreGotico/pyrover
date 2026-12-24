@@ -1,20 +1,29 @@
 # MinRiskROVER
 
+**In short.** Like `ROVER`, this class votes word by word. It also looks at spelling: a word that looks much like the other words written at that place can win against a word that looks like none of them.
+
+## Example
+
+```python
+from pyrover import ROVER, MinRiskROVER
+
+texts = ["kat", "cat", "cap"]
+print(ROVER()(texts))         # kat
+print(MinRiskROVER()(texts))  # cat
+```
+
+Each word has one vote, so `ROVER` takes the word of the first source. "cat" differs by one letter from each of the other two, so it is the closest to all of them.
+
+## When to use it
+
+- Use it when systems often write near-miss spellings of the same word and you want to test a vote that sees this.
+- Do not use it when you have no test data to compare it (use [`ROVER`](ROVER.md)): on two of six public speech sets it had more errors, and on none fewer.
+
 **Label: alternative.** Higher error (exploratory): Against `ROVER()`, `MinRiskROVER` had more errors on two of six public speech sets and fewer on none ([benchmark](../benchmark.md#classes-against-rover)). The class is original to pyrover. [The three labels](../labels.md).
 
-`MinRiskROVER` picks the candidate with the lowest expected distance to the other candidates of the slot. It prefers a candidate that is close in form to the others, not only a frequent one.
+## Details
 
-## Formula
-
-```
-w'(k)     = W(k)        times null_penalty when k is None
-risk(a)   = sum over the other candidates b of  w'(b) * ((1 - mbr) + mbr * d(a, b))
-score(a)  = -risk(a)
-```
-
-`d` is the character edit distance (insert, delete, substitute, cost 1) between `form(a)` and `form(b)`. `form(None)` is the empty string. With `mbr = 0`, the scores order the candidates as the frequency vote with the same `null_penalty` does.
-
-Ties go, in order, to the higher weight `w'` (the weight in the risk, with `null_penalty` on the null candidate), the longer form, and the form that is first by code point.
+The rest of this page is for readers who want the exact behaviour.
 
 ## Parameters
 
@@ -25,7 +34,21 @@ Ties go, in order, to the higher weight `w'` (the weight in the risk, with `null
 
 `pyrover.voting.MinRiskVoter` also takes `distance(form_a, form_b)` for another distance and `tie_break` (`"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"`, `"text_desc"`). Other keyword arguments of `MinRiskROVER` go to `ROVER`.
 
-## Example
+## Formula
+
+`MinRiskROVER` picks the candidate with the lowest expected distance to the other candidates of the [slot](../concepts.md#glossary). It prefers a candidate that is close in form to the others, not only a frequent one.
+
+```
+w'(k)     = W(k)        times null_penalty when k is None
+risk(a)   = sum over the other candidates b of  w'(b) * ((1 - mbr) + mbr * d(a, b))
+score(a)  = -risk(a)
+```
+
+`d` is the character edit distance (insert, delete, substitute, cost 1) between `form(a)` and `form(b)`. `form(None)` is the empty string. With `mbr = 0`, the scores order the candidates as the frequency vote with the same `null_penalty` does.
+
+Ties go, in order, to the higher weight `w'` (the weight in the risk, with `null_penalty` on the [null](../concepts.md#glossary) candidate), the longer form, and the form that is first by code point.
+
+## A longer example
 
 ```python
 from pyrover import Hypothesis, Token, MinRiskROVER

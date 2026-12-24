@@ -1,6 +1,35 @@
 # Command line
 
-The `pyrover` command combines the outputs of several systems that are in files. It needs no Python code. It uses only the standard library. `python -m pyrover` does the same as `pyrover`.
+**In short.** The `pyrover` command makes one text from the text files of several systems, and you write no Python code. It is for people whose outputs are already in files. You do not need this page to use ROVER.
+
+## A first example
+
+```bash
+printf 'the cat sat\n' > a.txt
+printf 'the cat sad\n' > b.txt
+printf 'a cat sat\n' > c.txt
+pyrover combine a.txt b.txt c.txt
+```
+
+```text
+the cat sat
+```
+
+Two of the files have one wrong word each, at different places. At each place most files have the right word, and the command keeps it.
+
+## Common tasks
+
+- I want to combine files into one -> [combine](#combine)
+- I want to know how many errors an output has -> [score](#score)
+- I want to see the vote word by word -> [inspect](#inspect)
+- I want to use files that have word times or segment times -> [Formats](#formats)
+- I want to compare the systems with each other -> [diagnose](#diagnose)
+- I want to see which classes the command can run -> [classes](#classes)
+- I want to choose the systems and the settings -> [tune](#tune)
+
+## What the command does
+
+The command uses only the standard library. `python -m pyrover` does the same as `pyrover`.
 
 ```text
 pyrover combine FILE... [--class CLASS] [--param NAME=VALUE]... [--weights W,W,...] [--names N,N,... | --name NAME...] [--format F] [--output PATH]

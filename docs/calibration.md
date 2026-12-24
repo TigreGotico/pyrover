@@ -1,5 +1,31 @@
 # Calibration of word confidences
 
+**In short.** Some recognisers say how sure they are of each word, but that number is often wrong. pyrover can learn from texts with known correct answers how to correct the number. You need this only for the classes that read this number. You do not need this page to use ROVER.
+
+## A first example
+
+```python
+from pyrover import Calibrate, Hypothesis, Token
+from pyrover.calibrate import HistogramBinning
+
+said = Hypothesis((Token("red", conf=0.9), Token("cap", conf=0.9)))
+fitted = Calibrate(HistogramBinning(1)).fit([[said]], ["red cup"])
+print([token.conf for token in fitted.apply([said])[0].tokens])  # [0.5, 0.5]
+```
+
+The source was 90 % sure of each word, but one word of the two is right. After the fit, its number is 0.5.
+
+## Common tasks
+
+- I want to correct the confidences of my sources -> [Calibrate](#calibrate)
+- I want to see a longer example -> [Example](#example)
+- I want to copy confidences to the output of another decoder -> [Carry](#carry)
+- I want to measure how good the confidences are -> [Measures](#measures)
+- I want to choose a method -> [Methods](#methods)
+- I want to know the limits -> [Limits](#limits)
+
+## Why calibrate
+
 `AvgConfidenceROVER`, `MaxConfidenceROVER` and `SCTKROVER` read `conf` as the probability that a word is right. A recogniser seldom gives that: its scores can be too high, too low or only a rank. `Calibrate` maps the confidences of each source to probabilities, with a development set that has references. Two measures, `pyrover.calibrate.nce` and `pyrover.calibrate.ece`, show how good the confidences are.
 
 ## Labels

@@ -1,28 +1,6 @@
 # SequenceMajorityVoting
 
-**Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `SequenceMajorityVoting` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
-
-`SequenceMajorityVoting` returns the source whose embedding is closest to the mean embedding of all sources. The caller gives the embedding function. The class builds no network and changes no word.
-
-## Algorithm
-
-Li and Fukumoto (2019), section 3.1, p. 26: "it first estimates the embeddings of the true answers by ê_i = mean(e(L_i)); after that it extracts the worker answer ẑ_i = arg max_{a_i^k} sim(e(a_i^k), ê_i) as the true answer." L_i is the set of the answers to question i, and e is the encoder. The similarity (p. 26): "We use cosine similarity for sim computation."
-
-In plain text:
-
-```
-mean     = sum of weight(W) * e(W) over all sources / sum of all weights
-score(W) = cos(e(W), mean)
-```
-
-The paper has no weights. The weighted mean is a choice of pyrover. With all weights 1.0 it is the mean of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
-| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+**In short.** You give it several answers, and a function of your own that turns a text into numbers. It gives back the answer whose numbers are closest to the average of all of them.
 
 ## Example
 
@@ -35,7 +13,47 @@ selection = vote.combine(["yes", "yeah", "no"])
 print(selection.text, [round(s, 3) for s in selection.scores])   # yeah [0.865, 0.915, 0.501]
 ```
 
-The mean is (1.9, 1.1) / 3. An embedding can also be a count of words or characters:
+"yeah" is closest to the average of the three. Plain `ROVER()` sees three different words and gives "yes", the first one.
+
+## When to use it
+
+- Use it when answers that differ as text can mean nearly the same, and you have a function that shows it.
+- Do not use it when you have no such function (use [MBRSelect](MBRSelect.md)).
+- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
+
+**Label: alternative.** Higher error (exploratory): On crowd transcripts, with character pairs as the embedding, `SequenceMajorityVoting` had more errors than `ROVER()` on two of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes)). [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `embed` | required | `embed(hypothesis)` gives a sequence of finite numbers. All vectors of one item must have the same length, else `ValueError`. |
+| `weights`, `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | |
+
+## Algorithm
+
+`SequenceMajorityVoting` returns the source whose embedding is closest to the mean embedding of all sources. The caller gives the embedding function. The class builds no network and changes no word.
+
+A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way.
+
+Li and Fukumoto (2019), section 3.1, p. 26: "it first estimates the embeddings of the true answers by ê_i = mean(e(L_i)); after that it extracts the worker answer ẑ_i = arg max_{a_i^k} sim(e(a_i^k), ê_i) as the true answer." L_i is the set of the answers to question i, and e is the encoder. The similarity (p. 26): "We use cosine similarity for sim computation."
+
+In plain text:
+
+```
+mean     = sum of weight(W) * e(W) over all sources / sum of all weights
+score(W) = cos(e(W), mean)
+```
+
+The paper has no weights. The weighted mean is a choice of pyrover. With all weights 1.0 it is the mean of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
+
+## A longer example
+
+The mean of the [example](#example) at the top is (1.9, 1.1) / 3. An embedding can also be a count of words or characters:
 
 ```python
 from pyrover import SequenceMajorityVoting
