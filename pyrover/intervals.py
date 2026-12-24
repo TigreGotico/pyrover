@@ -494,6 +494,8 @@ def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | Non
         for w in weights:
             _check_weight(w, "a weight")
         out = [own * _plain(w) for own, w in zip(out, weights)]
+        if not all(out):
+            raise ValueError("the weight of a source times its weight in `weights` is too small for a float")
     _check_total(out)
     return out
 
