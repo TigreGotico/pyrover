@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import random
+
 import pytest
 
 from helpers import SpanCost, build, check_invariant, hyps, lev, random_cases
-from pyrover import ProgressiveAligner, ZeroOne
+from pyrover import ROVER, CrowdKitROVER, IterativeROVER, ProgressiveAligner, SplitMergeROVER, ZeroOne
 from pyrover.align import PREFER, Step, align
 from pyrover.network import Network, Span
 
@@ -213,6 +215,79 @@ def test_prefer_with_an_unknown_move_raises():
     net = seeded("a b")
     with pytest.raises(ValueError, match="insrt"):
         align(net.sources[0].tokens, net.slots, ZeroOne(), net, prefer=("pair", "insrt"))
+
+
+def test_prefer_with_an_unknown_rule_raises():
+    net = seeded("a b")
+    with pytest.raises(ValueError, match="'fewest'.*'most_equal'"):
+        align(net.sources[0].tokens, net.slots, ZeroOne(), net, prefer="fewest")
+
+
+def test_most_equal_takes_the_gaps_that_pair_an_equal_word():
+    # "b c" against "c d": two pairs cost 2 with no equal word; a deletion, "c" with "c" and an insertion cost 2 too.
+    net = seeded("a b c", "a c d")
+    tokens = net.sources[1].tokens
+    assert steps_for(net, 1) == [Step((0, 1), (0, 1)), Step((1, 2), (1, 2)), Step((2, 3), (2, 3))]
+    assert align(tokens, net.slots, ZeroOne(), net, "most_equal") == [
+        Step((0, 1), (0, 1)), Step((1, 1), (1, 2)), Step((1, 2), (2, 3)), Step((2, 3), (3, 3)),
+    ]
+
+
+def every_alignment(n, m):
+    """All move sequences from (0, 0) to (n, m), as tuples of steps."""
+    if not n and not m:
+        yield ()
+        return
+    for di, dj in ((1, 1), (0, 1), (1, 0)):
+        if di <= n and dj <= m:
+            for path in every_alignment(n - di, m - dj):
+                yield (*path, (di, dj))
+
+
+def most_equal_by_hand(words, slots, boundary):
+    """The alignment by enumeration: lowest cost, most equal pairs, then pair, deletion, insertion from the end."""
+    ranked = []
+    for path in every_alignment(len(words), len(slots)):
+        cost = equal = i = j = 0
+        for di, dj in path:
+            i, j = i + di, j + dj
+            edge = boundary == "unit" and (not i or not j)
+            if di and dj:
+                equal += words[i - 1] in slots[j - 1]
+                cost += words[i - 1] not in slots[j - 1]
+            else:
+                cost += edge or bool(di) or None not in slots[j - 1]
+        ranked.append((cost, -equal, [((1, 1), (0, 1), (1, 0)).index(move) for move in reversed(path)]))
+    return min(ranked)
+
+
+@pytest.mark.parametrize("boundary", ["cumulative", "unit"])
+def test_most_equal_against_every_alignment(boundary):
+    rng = random.Random(0)
+    changed = 0
+    for _ in range(300):
+        texts = [" ".join(rng.choice("abcd") for _ in range(rng.randint(0, 4))) for _ in range(3)]
+        net = build(texts[:2], boundary=boundary)
+        words = texts[2].split()
+        tokens = hyps(texts)[2].tokens
+        steps = align(tokens, net.slots, ZeroOne(), net, "most_equal", boundary)
+        moves = [(s.items[1] - s.items[0], s.slots[1] - s.slots[0]) for s in steps]
+        _, _, want = most_equal_by_hand(words, [set(s.weights) for s in net.slots], boundary)
+        assert [((1, 1), (0, 1), (1, 0)).index(move) for move in reversed(moves)] == want, (texts, boundary)
+        changed += steps != align(tokens, net.slots, ZeroOne(), net, PREFER, boundary)
+    assert changed > 10
+
+
+@pytest.mark.parametrize("make", [
+    lambda: ROVER(aligner=ProgressiveAligner(prefer="most_equal")),
+    lambda: IterativeROVER(base=ProgressiveAligner(prefer="most_equal")),
+    lambda: CrowdKitROVER(prefer="most_equal"),
+    lambda: SplitMergeROVER(prefer="most_equal"),
+    lambda: SplitMergeROVER(prefer="most_equal", align21=True),
+])
+def test_the_classes_that_take_the_rule(make):
+    # a: 3 votes. b: 1 against 2 nulls. c: 3 votes. d: 1 against 2 nulls.
+    assert make()(["a b c", "a c d", "a c"]) == "a c"
 
 
 def test_prefer_without_a_needed_move_raises():

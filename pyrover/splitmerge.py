@@ -192,7 +192,8 @@ class SplitMergeROVER(CrowdKitROVER):
             if mbr > 0:
                 self.voter = MinRiskVoter(mbr, null_penalty, tie_break=self.voter.tie_break, join="")
             self.aligner = ProgressiveAligner(
-                cost=SplitMergeCost(max21), order=self.aligner.order, key=self.aligner.key, boundary="unit"
+                cost=SplitMergeCost(max21), order=self.aligner.order, prefer=self.aligner.prefer,
+                key=self.aligner.key, boundary="unit",
             )
 
     def prepare(self, sources):

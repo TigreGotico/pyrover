@@ -202,7 +202,7 @@ Give policies to `ROVER(policies=[...])`.
 | :--- | :--- |
 | [`align`](contract.md#42-align) | The alignment of one source with a network, as a list of steps |
 | [`Step`](contract.md#41-step) | One move of `align` |
-| [`PREFER`](contract.md#42-align) | The default order of the moves when their costs tie |
+| [`PREFER`](contract.md#42-align) | The default order of the moves when their costs tie. The string `"most_equal"` is the other rule: see [ties of the alignment](order.md#ties-of-the-alignment) |
 
 ### `pyrover.costs`
 

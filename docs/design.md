@@ -31,7 +31,7 @@ from pyrover import ROVER
 print(ROVER()(["cat", "hat"]), ROVER()(["hat", "cat"]))  # cat hat
 ```
 
-`order="canonical"` makes the output independent of the order of the caller. See [source order](order.md).
+`order="canonical"` makes the output independent of the order of the caller. See [source order](order.md). Two alignments can also have the same cost, and then a fixed rule decides: see [ties of the alignment](order.md#ties-of-the-alignment).
 
 ## Text is compared as given
 

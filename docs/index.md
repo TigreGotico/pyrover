@@ -216,7 +216,7 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [Alignment compared](algorithms/alignment-compared.md) | Progressive, iterative, star and partial order alignment on public speech and simulated sources, with paired intervals |
 | [Alignment costs](costs.md) | `ZeroOne`, `CharCost`, `DistanceCost` and `TimeCost`, and when each one helps |
 | [DistanceCost](algorithms/DistanceCost.md) | The alignment cost with a distance from the caller |
-| [Source order](order.md) | The merge orders, and how to make the output independent of the caller order |
+| [Source order](order.md) | The merge orders, how to make the output independent of the caller order, and what decides a tie |
 | [Member gaps](gaps.md) | A source that is silent over a long run does not vote there |
 | [Output times](times.md) | The rules and the flags for token times |
 | [Policies](policies.md) | `Abstain`, `Protect`, `Arbitrate` and `Blend` change decisions after the vote |

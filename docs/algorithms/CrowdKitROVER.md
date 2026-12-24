@@ -36,6 +36,7 @@ Crowd-Kit drops the empty winners before it joins the words. With `keep_empty=Fa
 | `keep_empty` | `False` | Keep the empty winners in the text. |
 | `cost` | `None` (`ZeroOne`) | The alignment cost, for example `CharCost()`. See [costs](../costs.md). |
 | `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. Words with one key are one candidate, and the output is a word that a source wrote. See [the contract](../contract.md), section 2.4. |
+| `prefer` | `PREFER` | The rule for equal costs in the alignment. The default is the rule of Crowd-Kit. `"most_equal"` takes the alignment with the most equal words: see [ties of the alignment](../order.md#ties-of-the-alignment). |
 
 Other keyword arguments go to `ROVER`, except `aligner`. The aligner is part of the cited method, so `aligner` raises `TypeError`, also for `SplitMergeROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build; with a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5). An `mbr` outside 0 to 1 raises `ValueError`.
 
@@ -68,7 +69,7 @@ The two forms have the same weight, so the output has the form of the first sour
 
 Key `pavlichenko2021`. See [sources](../sources.md).
 
-`weights`, `mbr`, `null_penalty` and `key` are additions of pyrover: Crowd-Kit does not have them. With no `key`, each word is its own candidate, as in Crowd-Kit. With `mbr` above 0, the vote is that of [MinRiskROVER](MinRiskROVER.md).
+`weights`, `mbr`, `null_penalty`, `key` and `prefer` are additions of pyrover: Crowd-Kit does not have them. With no `key`, each word is its own candidate, as in Crowd-Kit. With `mbr` above 0, the vote is that of [MinRiskROVER](MinRiskROVER.md).
 
 Behaviour of the ROVER class of Crowd-Kit (Apache-2.0, Copyright 2020 Crowd-Kit team authors); pyrover's code is its own.
 
