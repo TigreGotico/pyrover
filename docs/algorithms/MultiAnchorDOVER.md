@@ -12,7 +12,7 @@ The paper is Stolcke and Yoshioka (2019), key `stolcke2019`, section 2.4 (PDF p.
 
 "Another, more costly, approach is to run the algorithm N times, once for each input as the anchor. Then, the N DOVER outputs are themselves combined again (with equal weights) in another run of the algorithm. For N inputs, this multiplies the overall computation by a factor of N + 1."
 
-1. For each source k, run DOVER with k first. The mapping, the vote and the rule for ties are those of [DOVER](DOVER.md).
+1. For each source k, run DOVER with k first. The mapping, the vote and the rule for ties are those of [DOVER](DOVER.md), with the rule of pyrover for [label maps that are equal](DOVER.md#label-maps-that-are-equal).
 2. Run DOVER on the N outputs, with the weight 1 for each output.
 
 The paper gives this strategy no name and no result. The name of the class comes from pyrover.
@@ -110,16 +110,15 @@ In the rows "other label names", each source has its own label names, which is t
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| other label names | `MultiAnchorDOVER` | diarization error | 9.92 [9.65, 10.19] | -0.048 [-0.270, +0.198] to `DOVER` | -17.609 [-18.310, -16.944] |
-| other label names | `DOVER` | diarization error | 9.97 [9.71, 10.23] | - | -17.561 [-18.193, -16.936] |
-| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.561 [+16.936, +18.193] to `DOVER` | - |
+| other label names | `MultiAnchorDOVER` | diarization error | 9.92 [9.65, 10.19] | -0.049 [-0.271, +0.196] to `DOVER` | -17.613 [-18.313, -16.948] |
+| other label names | `DOVER` | diarization error | 9.96 [9.71, 10.23] | - | -17.564 [-18.194, -16.939] |
+| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.564 [+16.939, +18.194] to `DOVER` | - |
 
 ## Limits
 
 - The intervals of one source must not overlap, as in `DOVER`. `combine` raises `ValueError` for a `Labelling(overlap=True)`.
 - The result has no mapping from the labels of a source to the common labels. A label of a source can have another partner in each run.
 - The time is that of N + 1 runs of `DOVER` with `order="given"`.
-- The label assignment does not have the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied). When two assignments have the same summed duration, float rounding selects one, so a change of the time origin can change the output.
 
 ## Source
 

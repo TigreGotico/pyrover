@@ -16,6 +16,12 @@ The paper is Stolcke and Yoshioka (2019), key `stolcke2019`. Page numbers are PD
 
 The mapping of source i to an earlier source k is an injective map of labels that has the largest summed overlap duration. The speech and non-speech mismatch does not depend on the map, so the overlap is all that matters. Raj et al. (2021, key `raj2021`, p. 3) give the same: "the edge weights Mij are computed as the overlap duration between the corresponding speaker labels i and j", and the Hungarian method solves it (p. 2). pyrover implements the Hungarian method in pure Python, for a rectangular matrix. A pair with overlap 0 is not mapped.
 
+### Label maps that are equal
+
+Two or more maps can have the same summed duration. The paper states no rule for this case. The rule is a choice of pyrover: it takes the first of these maps. The labels of the two sides are in order of first appearance. Each label of the first side, in that order, takes the earliest partner that a map with the largest sum allows. It has no partner only when no such map gives it one. In `DOVER`, the first side is the source that is mapped. In `interval_error`, it is the reference.
+
+Two sums are equal when they differ by no more than 1e-12 * max(sum, s), where s is the largest absolute time of the sources of the mapping, as in the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied). Therefore a change of the time origin does not change the map, unless the times are very large against the turns. The pairs of a map share this tolerance. A map whose sum is inside the tolerance, but differs from the largest sum by more than the tolerance divided by the number of labels, can be left out. The rounding of a sum grows with the number of turns, so two sums that are equal in exact arithmetic can also differ by more than this limit. An example is 10 labels with 1,000 turns of 0.1 s each at 86,400 s: the first map can be missed, and a change of the time origin can then change the output.
+
 **Voting** (p. 2): the weights of the sources add up for each label, and the label with the highest tally wins. "In our experiments, we break ties by picking the first label" (section 2.3). The speech rule is the one of [IntervalVote](IntervalVote.md).
 
 **Order** (p. 3, section 2.4): "The input diarization hypotheses are ranked by their average DER to all the other hypotheses." The weight of the source of rank i is `w_i = 1 / i^0.1`. "If the inputs came with externally supplied ranks, we multiply them with the rank-based weights."
@@ -51,7 +57,7 @@ The sources vote and tie in the order of `order`. A common label is the string `
 
 The rule is the diarization error of the NIST plan (key `nist_rt09_plan`, section 6.1, PDF p. 4): the sum over the segments of dur * (max(N_Ref, N_Sys) - N_Correct), over the sum of dur * N_Ref, with segments cut at every change point. The plan computes "an optimum one-to-one mapping of reference speaker IDs to system output speaker IDs", which maximises the time that is attributed to both a reference label and its mapped label. With one label at a time in each source, N is 0 or 1, and the rule equals (missed + false alarm + confusion) over the reference time. With overlap, a segment adds dur * max(N_Ref - N_Sys, 0) to the missed time, dur * max(N_Sys - N_Ref, 0) to the false alarm and dur * (min(N_Ref, N_Sys) - N_Correct) to the confusion. N_Correct is the number of reference labels in the segment whose mapped label is active. Both sides can be a `Labelling(overlap=True)`, or a plain list of intervals, which counts as one. `md-eval.pl` (key `nist_md_eval`, lines 2407 to 2409) computes the same sum over its evaluated time.
 
-The evaluated time is different. `interval_error` scores all time of the two labellings, so hypothesis time before the first or after the last reference interval counts as false alarm. Without a UEM file, `md-eval.pl` scores only the span from the first to the last reference interval (line 626 and `uem_from_rttm`, line 2245). To get the result of `md-eval.pl`, cut the hypothesis to that span first. With the same evaluated time, the two give the same error, except when two maps have the same overlap and a collar is used: then the tie can choose a different map. The map `map_speakers` is at line 2455.
+The evaluated time is different. `interval_error` scores all time of the two labellings, so hypothesis time before the first or after the last reference interval counts as false alarm. Without a UEM file, `md-eval.pl` scores only the span from the first to the last reference interval (line 626 and `uem_from_rttm`, line 2245). To get the result of `md-eval.pl`, cut the hypothesis to that span first. With the same evaluated time, the two give the same error, except when two maps have the same overlap and a collar is used. Equal maps have the same error with no collar, but the collar can remove different time from them, so their errors differ. `interval_error` takes the [first of the equal maps](#label-maps-that-are-equal), and `md-eval.pl` can take another one. The map `map_speakers` is at line 2455.
 
 With `collar` above 0, time within the collar of each boundary of a reference interval is not scored. The boundaries are those of the intervals as the caller gives them, so two touching intervals of one label keep the boundary between them, as in `md-eval.pl`. A `Labelling(overlap=True)` joins such intervals, so their common boundary has no zone. The map is computed on all time first, as `md-eval.pl` does (lines 1907 to 1913), and the zones come after. The default collar is 0, the default of `md-eval.pl` (line 185). The plan uses 0.25 s (option `-c` of `md-eval.pl`).
 
@@ -162,10 +168,10 @@ In the rows "other label names", each source has its own label names, which is t
 | intervals | `DOVER` | interval error | 9.93 [9.69, 10.19] | - | -17.234 [-18.002, -16.479] |
 | intervals | `IntervalVote` | interval error | 9.80 [9.55, 10.08] | -0.128 [-0.260, +0.014] to `DOVER` | -17.362 [-18.165, -16.583] |
 | intervals | best source | interval error | 27.16 [26.42, 27.90] | +17.234 [+16.479, +18.002] to `DOVER` | - |
-| other label names | `DOVER` | diarization error | 9.97 [9.71, 10.23] | - | -17.561 [-18.193, -16.936] |
-| other label names | `MultiAnchorDOVER` | diarization error | 9.92 [9.65, 10.19] | -0.048 [-0.270, +0.198] to `DOVER` | -17.609 [-18.310, -16.944] |
-| other label names | `GlobalMappingDOVER` | diarization error | 9.92 [9.66, 10.19] | -0.047 [-0.214, +0.090] to `DOVER` | -17.608 [-18.283, -16.963] |
-| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.561 [+16.936, +18.193] to `DOVER` | - |
+| other label names | `DOVER` | diarization error | 9.96 [9.71, 10.23] | - | -17.564 [-18.194, -16.939] |
+| other label names | `MultiAnchorDOVER` | diarization error | 9.92 [9.65, 10.19] | -0.049 [-0.271, +0.196] to `DOVER` | -17.613 [-18.313, -16.948] |
+| other label names | `GlobalMappingDOVER` | diarization error | 9.92 [9.66, 10.19] | -0.044 [-0.212, +0.093] to `DOVER` | -17.608 [-18.283, -16.963] |
+| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.564 [+16.939, +18.194] to `DOVER` | - |
 
 ## Limits
 
@@ -173,7 +179,6 @@ In the rows "other label names", each source has its own label names, which is t
 - The intervals of one source must not overlap. `combine` raises `ValueError` for a `Labelling(overlap=True)`. [DOVERLap](DOVERLap.md) takes such sources and can give several labels in one region. It had the lower error in the [run on AMI](#run-on-ami).
 - The mapping is greedy and depends on the order of the sources, as the paper says (section 2.4). [MultiAnchorDOVER](MultiAnchorDOVER.md) uses each source once as the first one, and [GlobalMappingDOVER](GlobalMappingDOVER.md) has a mapping that does not follow the order. The paper says that a "non-greedy, global optimization of the label mapping for all N inputs would be exponential in the number of inputs N" (section 2.4). `GlobalMappingDOVER` looks at all sources at once, but it is greedy, so it is not that optimization.
 - A tie goes to the first source in the order.
-- The label assignment does not have the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied). When two assignments have the same summed duration, float rounding selects one, so a change of the time origin can change the output.
 
 ## Source
 

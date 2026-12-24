@@ -88,9 +88,9 @@ In the rows "other label names", each source has its own label names, which is t
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| other label names | `GlobalMappingDOVER` | diarization error | 9.92 [9.66, 10.19] | -0.047 [-0.214, +0.090] to `DOVER` | -17.608 [-18.283, -16.963] |
-| other label names | `DOVER` | diarization error | 9.97 [9.71, 10.23] | - | -17.561 [-18.193, -16.936] |
-| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.561 [+16.936, +18.193] to `DOVER` | - |
+| other label names | `GlobalMappingDOVER` | diarization error | 9.92 [9.66, 10.19] | -0.044 [-0.212, +0.093] to `DOVER` | -17.608 [-18.283, -16.963] |
+| other label names | `DOVER` | diarization error | 9.96 [9.71, 10.23] | - | -17.564 [-18.194, -16.939] |
+| other label names | best source | diarization error | 27.53 [26.75, 28.33] | +17.564 [+16.939, +18.194] to `DOVER` | - |
 
 ## Limits
 

@@ -64,6 +64,7 @@ Totals and tuple costs are sums of rounded ratios of time differences, so two th
 | Value | s |
 | :--- | :--- |
 | A common duration | T, the largest absolute time |
+| The summed duration of a [label map](DOVER.md#label-maps-that-are-equal) | T |
 | A mean error rate of `DOVER` | the mean, over the rates, of T / (reference time of the rate); the largest of these means |
 | A total | T times the sum of 1 / (divisor of M_ij) over the M_ij above 0 of a source; the largest of these sums |
 | A tuple cost | T times the sum of 1 / (divisor of M_ij) over the pairs of the tuple. Each tuple has its own s |
@@ -167,7 +168,6 @@ With one label in each overlap, each output has a higher error rate: VB 25.74 % 
 - There is no smoothing of the region matrix.
 - Equal tallies are equal floating-point numbers. A tie that is only equal in exact arithmetic can be missed.
 - Two values that are not equal and differ by no more than the tolerance count as tied. The tolerance grows with T. Times far from 0, such as seconds since 1970, make it large. Very large times together with very short turns give a worse result: a short turn makes a large s, so values that differ are tied, and the label index order or the caller order replaces the rank order. Subtract an origin from such times.
-- The label assignment of `DOVER` and `MultiAnchorDOVER` does not have the tie rule. When two assignments have the same summed duration, float rounding selects one, so a change of the time origin can change the output.
 - A source with exactly one label counts like any other source. The code gives it weight 0.
 
 ## Source

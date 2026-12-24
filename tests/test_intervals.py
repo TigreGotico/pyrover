@@ -776,3 +776,38 @@ def test_rttm_fraction_times_are_written(tmp_path):
 def test_rttm_removes_a_bom_from_the_first_line_only():
     out = read_rttm([speaker("a", 0.0), "\ufeff" + speaker("b", 1.0)])
     assert [iv.label for iv in out["m"]] == ["a"]
+
+
+def first_optimum(matrix):
+    """By brute force in exact arithmetic: of the maps with the largest sum, the one with the smallest columns row by row."""
+    rows, cols = len(matrix), len(matrix[0])
+    maps = []
+    for p in itertools.permutations(range(max(rows, cols)), rows):
+        pairs = [(i, j) for i, j in enumerate(p) if j < cols and matrix[i][j] > 0]
+        columns = dict(pairs)
+        maps.append((sum(matrix[i][j] for i, j in pairs), [columns.get(i, cols) for i in range(rows)], pairs))
+    best = max(total for total, _, _ in maps)
+    return min((columns, pairs) for total, columns, pairs in maps if total == best)[1]
+
+
+@pytest.mark.parametrize("offset", [0, 36000, 864000])
+def test_max_assignment_is_the_first_best_map_on_matrices_with_many_ties(offset):
+    # Weights in tenths: as differences of rounded times, equal sums of them are not equal floats.
+    rng = random.Random(7)
+    long = [(1, 7), (7, 1), (2, 6), (6, 2)]
+    for case in range(400):
+        rows, cols = long[case % 4] if case < 80 else (rng.randint(1, 5), rng.randint(1, 5))
+        exact = [[rng.choice([0, 0, 1, 2, 3]) for _ in range(cols)] for _ in range(rows)]
+        floats = [[(offset + w) * 0.1 - offset * 0.1 for w in row] for row in exact]
+        assert max_assignment(floats, offset * 0.1) == first_optimum(exact), exact
+
+
+@pytest.mark.parametrize("offset", [0, 36000])
+def test_dover_gives_the_first_label_of_two_with_the_same_common_time(offset):
+    # "y" and "x" of the second source each have 1 unit in common with "y" of the first: the first one takes it.
+    def later(*turns):
+        return [((offset + start) * 0.1, (offset + end) * 0.1, label) for start, end, label in turns]
+
+    a = later((0, 1, "y"), (1, 4, "y"))
+    b = later((0, 1, "y"), (2, 3, "x"))
+    assert DOVER(order="given").combine([a, b]).mapping[1] == {"y": "0:y", "x": "1:x"}

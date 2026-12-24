@@ -141,25 +141,96 @@ def _overlaps(a: Sequence[Interval], b: Sequence[Interval]) -> dict[tuple, float
     return out
 
 
-def max_assignment(matrix: Sequence[Sequence[float]]) -> list[tuple[int, int]]:
+def max_assignment(matrix: Sequence[Sequence[float]], scale: float = 0) -> list[tuple[int, int]]:
     """Pairs (row, column) of an injective map with the largest summed weight, by the Hungarian method.
 
     The matrix is rectangular and has weights of 0 or more. A pair of weight 0 is not returned. Pairs are in row order.
+
+    Of several maps with that sum it gives the first one: each row in turn takes the smallest column that such a map
+    allows, and no column only when no column is allowed. Sums are equal within `TIE * max(sum, scale)`; `scale` is
+    the largest absolute time when the weights are durations.
     """
     n = len(matrix)
     m = len(matrix[0]) if n else 0
     if n == 0 or m == 0:
         return []
+    # The method takes the shorter side as its rows. cost - u - v is 0 for its matched cells and 0 or more for the others.
     transposed = n > m
-    w = [list(col) for col in zip(*matrix)] if transposed else matrix
-    pairs = _hungarian_min([[-x for x in row] for row in w])
+    cost = [[-x for x in line] for line in (zip(*matrix) if transposed else matrix)]
+    partner, u, v = _hungarian_min(cost)
+    # A map is a best one when all its cells have a reduced cost of 0. k pairs share the tolerance of the sum.
+    k = max(n, m)
+    limit = TIE * max(-_add([line[j] for line, j in zip(cost, partner)]), scale) / k
+    tight = [
+        [j for j, (x, w) in enumerate(zip(line, v)) if x - above - w <= limit or j == best]
+        for line, above, best in zip(cost, u, partner)
+    ]
+    if all(len(cells) == 1 for cells in tight):  # no other best map
+        pairs = sorted((j, i) for i, j in enumerate(partner)) if transposed else enumerate(partner)
+        return [(i, j) for i, j in pairs if matrix[i][j] > 0]
+    # A k x k matching: a row or column with no partner takes an added one, which has no weight and the potential 0.
+    # Such a row or column has the potential 0 itself, so only one with a potential of 0 can take an added one.
+    free = sorted(set(range(k)) - set(partner))
+    loose = [j for j, w in enumerate(v) if -w <= limit]
     if transposed:
-        pairs = [(j, i) for i, j in pairs]
-    return [(i, j) for i, j in sorted(pairs) if matrix[i][j] > 0]
+        column = [m + free.index(i) if i in free else 0 for i in range(n)]
+        for j, i in enumerate(partner):
+            column[i] = j
+        allowed = [set() for _ in range(n)]
+        for j, rows in enumerate(tight):
+            for i in rows:
+                allowed[i].add(j)
+        for i in loose:
+            allowed[i].add(m)  # stands for every added column, m to k - 1
+    else:
+        column = partner + free
+        allowed = [set(cells) for cells in tight] + [set(loose)] * (k - n)  # the added rows do not change
+    if any(len(columns) > 1 for columns in allowed):
+        owner = {j: i for i, j in enumerate(column)}
+        for i in range(n):
+            weighted = sorted(j for j in allowed[i] if j < m and matrix[i][j] > 0)
+            for j in weighted:
+                if column[i] == j or _move(i, j, m, allowed, column, owner):
+                    allowed[i] = {j}
+                    break
+            else:
+                allowed[i].difference_update(weighted)  # the row stays without a partner
+    return [(i, j) for i, j in enumerate(column[:n]) if j < m and matrix[i][j] > 0]
 
 
-def _hungarian_min(cost: Sequence[Sequence[float]]) -> list[tuple[int, int]]:
-    """Kuhn and Munkres with potentials, for n rows and m >= n columns; every row is matched."""
+def _move(row: int, target: int, m: int, allowed: list[set[int]], column: list[int], owner: dict[int, int]) -> bool:
+    """Give `target` to `row` in the matching `column`, if the other rows can change their columns in `allowed`.
+
+    This is a search for a path from the row that holds `target` to the column that `row` leaves. In `allowed`, `m`
+    stands for every column from m."""
+    first, free = owner[target], column[row]
+    taker: dict[int, int] = {}  # column -> the row that would take it
+    queue = [first]
+    for r in queue:  # the loop adds to the queue
+        for j in (j for c in allowed[r] for j in (range(m, len(column)) if c == m else (c,))):
+            if j == target or j in taker:
+                continue
+            taker[j] = r
+            if j != free:
+                queue.append(owner[j])
+                continue
+            while True:
+                r = taker[j]
+                left = column[r]
+                column[r], owner[j] = j, r
+                if r == first:
+                    break
+                j = left
+            column[row], owner[target] = target, row
+            return True
+    return False
+
+
+def _hungarian_min(cost: Sequence[Sequence[float]]) -> tuple[list[int], list[float], list[float]]:
+    """Kuhn and Munkres with potentials, for n rows and m >= n columns; every row is matched.
+
+    Gives the column of each row and the potentials u of the rows and v of the columns: cost - u - v is 0 or more,
+    and 0 for the matched pairs."""
     n, m = len(cost), len(cost[0])
     u, v = [0] * (n + 1), [0] * (m + 1)
     owner, way = [0] * (m + 1), [0] * (m + 1)  # owner[j]: the row matched to column j (1-based, 0 for none)
@@ -190,7 +261,11 @@ def _hungarian_min(cost: Sequence[Sequence[float]]) -> list[tuple[int, int]]:
             j1 = way[j0]
             owner[j0] = owner[j1]
             j0 = j1
-    return [(owner[j] - 1, j - 1) for j in range(1, m + 1) if owner[j]]
+    column = [0] * n
+    for j in range(1, m + 1):
+        if owner[j]:
+            column[owner[j] - 1] = j - 1
+    return column, u[1:], v[1:]
 
 
 class _Match(NamedTuple):
@@ -199,12 +274,12 @@ class _Match(NamedTuple):
     overlap: float  # duration with a label in both
 
 
-def _best_map(a: Sequence[Interval], b: Sequence[Interval]) -> _Match:
+def _best_map(a: Sequence[Interval], b: Sequence[Interval], scale: float) -> _Match:
     """The injective map of the labels of `a` to those of `b` with the longest summed common duration."""
     common = _overlaps(a, b)
     rows, cols = _labels(a), _labels(b)
     matrix = [[common.get((r, c), 0) for c in cols] for r in rows]
-    pairs = [(rows[i], cols[j], matrix[i][j]) for i, j in max_assignment(matrix)]
+    pairs = [(rows[i], cols[j], matrix[i][j]) for i, j in max_assignment(matrix, scale)]
     return _Match(pairs, _add(d for _, _, d in pairs), _add(common.values()))
 
 
@@ -306,7 +381,7 @@ def interval_error(reference, hypothesis, *, collar: float = 0.0) -> IntervalErr
         for r in ref_active:
             for h in hyp_active:
                 joint[r][h] += hi - lo
-    partner = dict(max_assignment(joint))
+    partner = dict(max_assignment(joint, _largest_time((ref, hyp))))
     if collar > 0:
         segments = _clip(segments, _no_score_zones(given, collar))
     missed = false_alarm = confusion = ref_time = 0
@@ -517,7 +592,7 @@ def _incremental_mapping(sources: Sequence[Labelling], order: Sequence[int]) -> 
         pairs = [
             (label, target, d, q)
             for q, mapped in enumerate(earlier)
-            for label, target, d in _best_map(sources[s].intervals, mapped.intervals).pairs
+            for label, target, d in _best_map(sources[s].intervals, mapped.intervals, largest).pairs
         ]
         chosen = _resolve(pairs, largest)
         mapping[s] = {label: chosen.get(label, f"{s}:{label}") for label in names[s]}
