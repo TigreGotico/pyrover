@@ -1,8 +1,47 @@
 # WeightedCharVote
 
+**In short.** `WeightedCharVote` is `CharVote` with a ranking: the best source gets the most points and the worst gets one. At each place, the letter with most points wins.
+
+## Example
+
+```python
+from pyrover import CharVote, WeightedCharVote
+
+texts = ["ax", "by", "by", "ay"]
+print(WeightedCharVote([0, 1, 2, 3])(texts))    # ay
+print(WeightedCharVote([1, 0, 2, 3])(texts))    # by
+```
+
+The same four texts give two results, because the ranking decides which letter wins the first place. Plain `ROVER` votes on whole words and gives `by`.
+
+## When to use it
+
+- Use it when you study or reproduce the method of the paper, with texts of equal length and at least four ranked sources.
+- Do not use it when you have three sources: the result is always the text of the best one.
+- Do not use it when you want few errors on text: a letter that is missing moves all later ones (use [CharROVER](CharROVER.md)).
+
 **Label: alternative.** Higher error (simulation): In a simulation, `WeightedCharVote` had higher error than `CharVote()` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+A ranking is the order of the sources from best to worst. Other words are in the [glossary](../concepts.md#glossary).
+
 `WeightedCharVote` is the vote of [CharVote](CharVote.md) with the points of [WeightedWordVote](WeightedWordVote.md). The best of k sources gives k points to each of its characters, the second gives k - 1, and the last gives 1.
+
+## About the example
+
+With the first ranking, position 1 has 4 + 1 = 5 points for `a` and 3 + 2 = 5 for `b`. The tie goes to the best source, which has `a`. In position 2, `y` has 6 points and `x` has 4. With the second ranking, `b` has 4 + 2 = 6 points.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `ranking` | `None` | The indexes of the sources in the list of the caller, the best source first. Each index from 0 to k - 1 occurs once, else `ValueError`. With `None`, call `fit` before `combine`. |
+| `normalizer` | `None` | As in `CharVote`. It also applies to the references of `fit`. |
+
+Every item must have k sources in the same order, else `ValueError`. The class takes no `weights`: "the points of the ranking are the weights". The result is a `Selection`, as in [CharVote](CharVote.md#result), and the `weight` of each source is its points.
 
 ## Algorithm
 
@@ -18,27 +57,6 @@ out[i]    = the character with the largest sum of points(W) over the sources W t
 A tie goes to the character of the best source among the tied ones, as in [WeightedWordVote](WeightedWordVote.md#ties).
 
 `fit(hyps_list, references)` makes the ranking with the rule of [WeightedWordVote](WeightedWordVote.md#the-ranking): the number of items where the whole text equals the reference. The comparison is without the blanks at the end, because the vote cuts them.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `ranking` | `None` | The indexes of the sources in the list of the caller, the best source first. Each index from 0 to k - 1 occurs once, else `ValueError`. With `None`, call `fit` before `combine`. |
-| `normalizer` | `None` | As in `CharVote`. It also applies to the references of `fit`. |
-
-Every item must have k sources in the same order, else `ValueError`. The class takes no `weights`: "the points of the ranking are the weights". The result is a `Selection`, as in [CharVote](CharVote.md#result), and the `weight` of each source is its points.
-
-## Example
-
-```python
-from pyrover import CharVote, WeightedCharVote
-
-texts = ["ax", "by", "by", "ay"]
-print(WeightedCharVote([0, 1, 2, 3])(texts))    # ay
-print(WeightedCharVote([1, 0, 2, 3])(texts))    # by
-```
-
-With the first ranking, position 1 has 4 + 1 = 5 points for `a` and 3 + 2 = 5 for `b`. The tie goes to the best source, which has `a`. In position 2, `y` has 6 points and `x` has 4. With the second ranking, `b` has 4 + 2 = 6 points.
 
 ## Measurement
 

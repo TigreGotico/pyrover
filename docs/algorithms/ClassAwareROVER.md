@@ -1,10 +1,62 @@
 # ClassAwareROVER
 
+**In short.** `ClassAwareROVER` knows that a source can be good at one kind of word, such as numbers, and weak at another. You name the kinds. The class learns from practice items with correct answers how good each source is at each kind, like asking a different friend for each subject of a quiz.
+
+## Example
+
+```python
+from pyrover import ROVER, ClassAwareROVER
+
+refs = list("123456abcdef")
+first = list("123456") + list("axcyez")
+second = ["1", "9", "3", "9", "5", "9"] + list("abcdef")
+third = ["q", "2", "3", "q", "5", "6", "a", "q", "c", "d", "q", "f"]
+items = [list(row) for row in zip(first, second, third)]
+
+rover = ClassAwareROVER({"digit": lambda v: v.isdigit()}, k=2, labels=3).fit(items, refs)
+print([{c: round(p, 3) for c, p in row.items()} for row in rover.accuracies])
+# [{'digit': 0.929, 'other': 0.554, 'null': 0.714}, {'digit': 0.554, 'other': 0.929, 'null': 0.714}, {'digit': 0.661, 'other': 0.661, 'null': 0.643}]
+print(ROVER()(["4", "8", "8"]))     # 8
+print(rover(["4", "8", "8"]))       # 4
+```
+
+One source says `4` and two say `8`, so plain `ROVER` gives `8`. `ClassAwareROVER` gives `4`, because the first source was the good one on digits in the practice items.
+
+## When to use it
+
+- Use it when you have items with correct answers, and you can say which kinds of word the sources differ on.
+- Do not use it when you have no correct answers (use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
+- Do not use it when each source is equally good on every kind of word (use [BayesROVER](BayesROVER.md)).
+
 **Label: special case.** In a simulation in which the accuracy of a source depends on the class of the word, `ClassAwareROVER` had fewer errors than `ROVER` ([simulation](../algorithms/ClassAwareROVER.md#simulation)). The class is original to pyrover. [The three labels](../labels.md).
+
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+The posterior is the probability of an answer after the class sees the votes. Shrinkage moves a number that comes from few items toward the average of the source. Other words are in the [glossary](../concepts.md#glossary).
 
 `ClassAwareROVER` is a ROVER whose vote weighs each source by its accuracy on the class of the word. A source can be good on numbers and weak on short words. The class counts one accuracy for each source and class on a development set that has a reference for each item.
 
 Original to pyrover: one accuracy for each source and class, the shrinkage toward the accuracy of the source, and the counting on a development set. The vote is Eq. 14 of Zhang et al. (2016) with an accuracy that depends on the class of the candidate. See [BayesROVER](BayesROVER.md) for the one-accuracy form.
+
+## About the example
+
+Three sources, 12 items of one word. The first source is good on digits, the second on letters, and the third is average. On the test item, the first source says 4, and the other two say 8. `ROVER` takes 8. The class vote takes the word of the source that is good on digits. With `labels=3`, one source that is right on nearly all digits wins against two sources that agree.
+
+The first source has the accuracy 0.929 on digits and 0.554 on other words, the second source has the reverse, and the third has 0.661 on both. The null class has the pooled accuracy, because no slot of the development set has a null reference.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `classes` | required | The mapping of a class name to a collection or a predicate. |
+| `k` | 10.0 | The shrinkage. A finite number of at least 0. |
+| `labels` | 10 | The number of labels of a slot. An integer of at least 2. |
+
+The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`. `class_of(key)` gives the class of a key.
+
+With a very large `k`, the accuracies become p_i and the output equals that of `BayesROVER` fitted on the same data. The test suite asserts this with `k=1e12`. For a finite `k` the class accuracy of a class that holds all slots is (hits + k p_i) / (n + k), which is not p_i.
 
 ## Algorithm
 
@@ -39,40 +91,6 @@ During `fit`, the class of a slot is the class of the key of the reference in th
 - Each accuracy is kept in [1e-6, 1 - 1e-6]. With `k=0`, p_ig is the raw rate hits / slots, so a class where the source is always right gets 1 - 1e-6.
 
 The shrinkage is a choice of pyrover. A class with few slots gets an accuracy close to p_i, and a class with many slots gets its own rate. After `fit`, `accuracies` is a tuple with one dict for each source, in the order of the classes of the mapping, then `other` and `null`.
-
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `classes` | required | The mapping of a class name to a collection or a predicate. |
-| `k` | 10.0 | The shrinkage. A finite number of at least 0. |
-| `labels` | 10 | The number of labels of a slot. An integer of at least 2. |
-
-The other keyword arguments go to `ROVER`. The class sets its own voter, so `voter` raises `TypeError`. It takes no `weights`. `class_of(key)` gives the class of a key.
-
-With a very large `k`, the accuracies become p_i and the output equals that of `BayesROVER` fitted on the same data. The test suite asserts this with `k=1e12`. For a finite `k` the class accuracy of a class that holds all slots is (hits + k p_i) / (n + k), which is not p_i.
-
-## Example
-
-Three sources, 12 items of one word. The first source is good on digits, the second on letters, and the third is average. On the test item, the first source says 4, and the other two say 8. `ROVER` takes 8. The class vote takes the word of the source that is good on digits. With `labels=3`, one source that is right on nearly all digits wins against two sources that agree.
-
-```python
-from pyrover import ROVER, ClassAwareROVER
-
-refs = list("123456abcdef")
-first = list("123456") + list("axcyez")
-second = ["1", "9", "3", "9", "5", "9"] + list("abcdef")
-third = ["q", "2", "3", "q", "5", "6", "a", "q", "c", "d", "q", "f"]
-items = [list(row) for row in zip(first, second, third)]
-
-rover = ClassAwareROVER({"digit": lambda v: v.isdigit()}, k=2, labels=3).fit(items, refs)
-print([{c: round(p, 3) for c, p in row.items()} for row in rover.accuracies])
-# [{'digit': 0.929, 'other': 0.554, 'null': 0.714}, {'digit': 0.554, 'other': 0.929, 'null': 0.714}, {'digit': 0.661, 'other': 0.661, 'null': 0.643}]
-print(ROVER()(["4", "8", "8"]))     # 8
-print(rover(["4", "8", "8"]))       # 4
-```
-
-The first source has the accuracy 0.929 on digits and 0.554 on other words, the second source has the reverse, and the third has 0.661 on both. The null class has the pooled accuracy, because no slot of the development set has a null reference.
 
 ## Simulation
 
