@@ -10,11 +10,12 @@ from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse
 from pyrover.tokens import Hypothesis, _check_classes, _is_number, _item_lists, _source_list
-from pyrover.voting import Candidate, Voter
+from pyrover.voting import Candidate, FrequencyVoter, Voter
 
 __all__ = [
     "AgreementROVER",
     "BayesROVER",
+    "CATD",
     "ClassAwareROVER",
     "ClassReliabilityVoter",
     "OneCoinROVER",
@@ -229,6 +230,10 @@ class _Fitted(_Items):
             raise ValueError(self._unfitted)
         return super().vote(network)
 
+    def _unweighted(self, hyps):
+        """The network of one item of a fit."""
+        return self.align(hyps)
+
     def _scored(self, references, items):
         """For each slot of each item, aligned with its reference: the key of the reference, and for each source
         with a cell (its worker key) whether the cell has that key. The reference is never silent."""
@@ -250,7 +255,7 @@ class _Fitted(_Items):
 
         The source `reference` is never silent. A vote has no slot for a word that only the reference has,
         so such a slot does not count in the length of a gap."""
-        net = self.align(hyps)
+        net = self._unweighted(hyps)
         silent = set()
         if self.gaps:
             voted = [j for j, slot in enumerate(net.slots) if any(c for s, c in slot.cells.items() if s != reference)]
@@ -612,3 +617,145 @@ def _em(counts: Counter, m: int, labels: int, max_iter: int, tol: float, prior: 
             return p, iteration, True, log_likelihood, pooled
         previous = p
     return p, max_iter, False, log_likelihood, pooled
+
+
+STARTS = ("mean", "mode")
+FLOOR = 1e-5  # the default of `floor`
+
+
+class CATD(_Fitted, ROVER):
+    """ROVER with the source weights of CATD (Li et al. 2014, Algorithm 1): the weight of a source is the lower
+    `alpha / 2` quantile of a chi-square variable with one degree of freedom for each slot of the source, divided by the
+    sum of its squared errors (Eq. 7). `fit` learns the weights without references, and they add up to 1.
+
+    `reliabilities[i]` is the weight of the source at index i of the caller. With `by="source"`, `reliabilities` is a
+    dict from `Hypothesis.source` to a weight."""
+
+    _no_weights = "takes no weights: the reliabilities are the weights"
+
+    def __init__(
+        self,
+        reliabilities: Sequence[float] | Mapping[str, float] | None = None,
+        *,
+        by: str = "index",
+        alpha: float = 0.05,
+        start: str = "mean",
+        rounds: int = 1,
+        floor: float = FLOOR,
+        **rover_kwargs,
+    ):
+        _refuse(self, rover_kwargs, "voter")
+        _refuse(self, rover_kwargs, "weights", why=self._no_weights)
+        if by not in ("index", "source"):
+            raise ValueError(f"by must be 'index' or 'source', got {by!r}")
+        if reliabilities is not None:
+            if isinstance(reliabilities, Mapping) != (by == "source"):
+                raise TypeError("reliabilities is a mapping from a source name with by='source', and a sequence with by='index'")
+            reliabilities = dict(reliabilities) if by == "source" else tuple(reliabilities)
+            for r in reliabilities.values() if by == "source" else reliabilities:
+                if not _is_number(r) or r <= 0:
+                    raise ValueError(f"a reliability must be a finite number greater than 0, got {r!r}")
+        if not _is_number(alpha) or not 0 < alpha < 1:
+            raise ValueError(f"alpha must be a number with 0 < alpha < 1, got {alpha!r}")
+        if start not in STARTS:
+            raise ValueError(f"unknown start {start!r}; allowed: {', '.join(STARTS)}")
+        if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 1:
+            raise ValueError(f"rounds must be an integer of at least 1, got {rounds!r}")
+        if not _is_number(floor) or floor <= 0:
+            raise ValueError(f"floor must be a finite number greater than 0, got {floor!r}")
+        super().__init__(voter=FrequencyVoter(), **rover_kwargs)
+        self.reliabilities = reliabilities
+        self.by = by
+        self.alpha = alpha
+        self.start = start
+        self.rounds = rounds
+        self.floor = floor
+
+    def align(self, hyps, weights=None):
+        """The network of the sources, with their reliabilities as weights."""
+        if weights is not None:
+            raise TypeError(f"{type(self).__name__} {self._no_weights}")
+        if self.reliabilities is None:
+            raise ValueError("call fit() first or give reliabilities")
+        hyps = _source_list(hyps)
+        if self.by == "index":
+            if len(hyps) != len(self.reliabilities):
+                raise ValueError(f"{len(self.reliabilities)} reliabilities for {len(hyps)} sources")
+            return ROVER.align(self, hyps, self.reliabilities)
+        names = [h.source if isinstance(h, Hypothesis) else "" for h in hyps]
+        _distinct(names, "the vote")
+        for name in names:
+            if name not in self.reliabilities:
+                raise ValueError(f"no reliability for the source {name!r}")
+        return ROVER.align(self, hyps, [self.reliabilities[name] for name in names])
+
+    def _unweighted(self, hyps):
+        return ROVER.align(self, hyps)
+
+    def fit(self, hyps_list) -> CATD:
+        """Set the reliabilities from the slots of all items. A key is a vector with one 1, and the truth of a slot is a
+        vector with one share for each key (section 3.2.4 of the paper)."""
+        items = self._items(hyps_list)
+        patterns: Counter = Counter()  # the pairs (worker, key) of a slot, in the order of the caller
+        for j, hyps in enumerate(items):
+            workers = self._workers(hyps, j)
+            for slot in self._keys(hyps):
+                patterns[tuple((workers[i], slot[i]) for i in sorted(slot))] += 1
+        del patterns[()]  # the slots where every source is silent
+        claims: Counter = Counter()
+        for pattern, n in patterns.items():
+            for w, _ in pattern:
+                claims[w] += n
+        if not claims:
+            raise ValueError("no source has a cell in any slot")
+        for i in range(len(items[0])) if self.by == "index" else ():
+            if i not in claims:
+                raise ValueError(f"source {i} has no cell in any slot")
+        quantiles = {n: _chi2_isf(1 - self.alpha / 2, n) for n in set(claims.values())}
+        truths = [_shares(pattern, dict.fromkeys(claims, 1.0)) for pattern in patterns]
+        if self.start == "mode":
+            truths = [{max(truth, key=truth.get): 1.0} for truth in truths]  # the first of equal shares
+        for done in range(1, self.rounds + 1):
+            errors = defaultdict(list)
+            for (pattern, n), truth in zip(patterns.items(), truths):
+                for w, key in pattern:
+                    others = [q * q for value, q in truth.items() if value != key]
+                    errors[w].append(n * math.fsum([(1 - truth.get(key, 0.0)) ** 2, *others]))
+            weights = {w: quantiles[n] / max(math.fsum(errors[w]), self.floor) for w, n in claims.items()}
+            if done < self.rounds:
+                truths = [_shares(pattern, weights) for pattern in patterns]
+        total = math.fsum(weights.values())
+        self.reliabilities = {w: weights[w] / total for w in sorted(weights)}
+        if self.by == "index":
+            self.reliabilities = tuple(self.reliabilities.values())
+        return self
+
+
+def _shares(pattern: Sequence[tuple], weights: Mapping) -> dict[Hashable, float]:
+    """The share of the weight of the slot that each key has (Eq. 1 of Li et al. 2014)."""
+    terms = defaultdict(list)
+    for w, key in pattern:
+        terms[key].append(weights[w])
+    total = math.fsum(weights[w] for w, _ in pattern)
+    return {key: math.fsum(ws) / total for key, ws in terms.items()}
+
+
+def _chi2_isf(q: float, n: int) -> float:
+    """The x with P(X > x) = q, for a chi-square variable X with n degrees of freedom.
+
+    For an integer n, P(X > 2h) is a finite sum of h^s e^-h / Gamma(s + 1) over s = n/2 - 1, n/2 - 2, ... down to 0 or 1/2,
+    plus erfc(sqrt(h)) when n is odd. The bisection stops at neighbouring floats."""
+
+    def tail(h: float) -> float:
+        terms = (math.exp(s * math.log(h) - h - math.lgamma(s + 1)) for s in (n / 2 - j for j in range(1, n // 2 + 1)))
+        return math.fsum(terms) + (math.erfc(math.sqrt(h)) if n % 2 else 0.0)
+
+    low, high = 0.0, float(n)
+    while tail(high) > q:
+        low, high = high, 2 * high
+    while low < (middle := (low + high) / 2) < high:
+        if tail(middle) > q:
+            low = middle
+        else:
+            high = middle
+    return 2 * high

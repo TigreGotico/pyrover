@@ -14,7 +14,7 @@ from pyrover.cn import ConfusionNetworkCombination
 from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
 from pyrover.metrics import edit_counts
 from pyrover.mt import _SkeletonROVER
-from pyrover.reliability import _distinct, _Items
+from pyrover.reliability import _chi2_isf, _distinct, _Items
 from pyrover.oracle import OracleROVER
 from pyrover.result import Result
 from pyrover.rover import ROVER, _refuse
@@ -483,27 +483,6 @@ NO_WEIGHTS = "RASA takes no weights: the reliabilities are the weights"
 def _weighted_mean(vectors: list[list[float]], weights: list[float]) -> list[float]:
     total = math.fsum(weights)
     return [math.fsum(map(operator.mul, weights, column)) / total for column in zip(*vectors)]
-
-
-def _chi2_isf(q: float, n: int) -> float:
-    """The x with P(X > x) = q, for a chi-square variable X with n degrees of freedom.
-
-    For an integer n, P(X > 2h) is a finite sum of h^s e^-h / Gamma(s + 1) over s = n/2 - 1, n/2 - 2, ... down to 0 or 1/2,
-    plus erfc(sqrt(h)) when n is odd. The bisection stops at neighbouring floats."""
-
-    def tail(h: float) -> float:
-        terms = (math.exp(s * math.log(h) - h - math.lgamma(s + 1)) for s in (n / 2 - j for j in range(1, n // 2 + 1)))
-        return math.fsum(terms) + (math.erfc(math.sqrt(h)) if n % 2 else 0.0)
-
-    low, high = 0.0, float(n)
-    while tail(high) > q:
-        low, high = high, 2 * high
-    while low < (middle := (low + high) / 2) < high:
-        if tail(middle) > q:
-            low = middle
-        else:
-            high = middle
-    return 2 * high
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

@@ -71,7 +71,7 @@ FITTED = {
     "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedCharVote", "WeightedWordVote",
 }
 NOT_FUZZED = {
-    "AcousticROVER", "AgreementROVER", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "GlobalMappingDOVER", "IntervalVote",
+    "AcousticROVER", "AgreementROVER", "CATD", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "GlobalMappingDOVER", "IntervalVote",
     "LMNetworkROVER", "LMROVER", "LMSearchROVER", "MultiAnchorDOVER", "NBestROVER", "OneCoinROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
     "SystemWeightedConfidenceROVER", "WPDVWordROVER", "WeightedROVER",
 }

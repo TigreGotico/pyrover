@@ -27,7 +27,7 @@ from pyrover.nbest import NBestList, NBestROVER
 from pyrover.oracle import OracleROVER
 from pyrover.poa import POAROVER, POAligner
 from pyrover.policies import Abstain, Arbitrate, Blend, Protect
-from pyrover.reliability import AgreementROVER, BayesROVER, ClassAwareROVER, OneCoinROVER
+from pyrover.reliability import AgreementROVER, BayesROVER, CATD, ClassAwareROVER, OneCoinROVER
 from pyrover.result import Decision, Result
 from pyrover.rover import (
     AcousticROVER, AvgConfidenceROVER, IterativeROVER, MaxConfidenceROVER, MinRiskROVER, ROVER, SCTKROVER,
@@ -53,6 +53,7 @@ __all__ = [
     "AvgConfidenceROVER",
     "BayesROVER",
     "Blend",
+    "CATD",
     "Calibrate",
     "CharCost",
     "CharROVER",

@@ -139,6 +139,7 @@ Each class has a [label](labels.md).
 | [AgreementROVER](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources, with no references | `fit-unlabelled` |
 | [OneCoinROVER](algorithms/OneCoinROVER.md) | One accuracy for each source, learned by EM with no references, and its limit with sources that share errors | `fit-unlabelled` |
 | [DawidSkeneROVER](algorithms/DawidSkeneROVER.md) | One full table of error rates for each source, learned by EM with no references, for a small set of labels | `fit-unlabelled` |
+| [CATD](algorithms/CATD.md) | Source weights from the errors of each source and from its number of answers, learned with no references | `fit-unlabelled` |
 
 #### Label sequences
 

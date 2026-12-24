@@ -136,4 +136,4 @@ The tagger errors go to the other tags without a bias, so the taggers differ in 
 Key `vanhalteren2001` in [sources](../sources.md): Figure 1, p. 202, and the qualities, p. 203. The tie rule extends that of Brill and Wu (1998), key `brill1998`, section 3.1, p. 194. The fallback of a tag with no count is a choice of pyrover.
 
 ---
-[← DawidSkeneROVER](DawidSkeneROVER.md) · [Home](../index.md) · [TotPrecisionROVER →](TotPrecisionROVER.md)
+[← CATD](CATD.md) · [Home](../index.md) · [TotPrecisionROVER →](TotPrecisionROVER.md)

@@ -51,7 +51,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 
 ### Combine with learned accuracies
 
-`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `OneCoinROVER` can take known accuracies in place of `fit`.
+`fit` learns from many items. `BayesROVER`, `AgreementROVER` and `OneCoinROVER` can take known accuracies in place of `fit`, and `CATD` can take known weights.
 
 | Name | What it does |
 | :--- | :--- |
@@ -61,6 +61,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`AgreementROVER`](algorithms/AgreementROVER.md) | Accuracies counted against the consensus of the sources |
 | [`OneCoinROVER`](algorithms/OneCoinROVER.md) | One accuracy for each source, learned by EM, with no references |
 | [`DawidSkeneROVER`](algorithms/DawidSkeneROVER.md) | One table of error rates for each source, learned by EM, with no references |
+| [`CATD`](algorithms/CATD.md) | One weight for each source, from its errors and its number of answers, with no references |
 | [`IROVER`](algorithms/IROVER.md) | A classifier, trained against references, chooses the candidate |
 | [`WeightedCharVote`](algorithms/WeightedCharVote.md) | `CharVote` with points from a ranking of the sources |
 

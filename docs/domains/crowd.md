@@ -33,6 +33,7 @@ The seven workers of one recording are not the seven workers of the next recordi
 | Yes | `MBRSelect`, `MajoritySelect`, `HybridSelect` | The choice uses the answers of one item only. |
 | Yes, as a bound | `OracleSelect` | It needs the reference. |
 | Yes, with `by="source"` | `BayesROVER`, `OneCoinROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
+| Yes, with `by="source"` | [`CATD`](../algorithms/CATD.md) | It keeps one weight for each worker name, and a worker with few answers gets a small one. It is not measured on this page. |
 | Yes, with an embedding function | `SequenceMajorityVoting`, `SequenceMaximumSimilarity` | The choice uses the answers of one item only. |
 | Yes, with an embedding function and `by="source"` | `RASA` | It keeps one reliability for each worker name. |
 | No, for transcripts | `DawidSkeneROVER` | It is for a small set of labels, with `by="source"` for crowd workers. See [when to use it](../algorithms/DawidSkeneROVER.md#when-to-use-it). On one set of crowd labels it had more errors than `OneCoinROVER`, see [Run on crowd labels](#run-on-crowd-labels). |

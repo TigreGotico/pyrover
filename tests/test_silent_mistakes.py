@@ -7,7 +7,7 @@ import pytest
 
 from pyrover import (
     DOVER, IROVER, ROVER, Abstain, AgreementROVER, Arbitrate, BayesROVER, Blend, CharROVER, ClassAwareROVER, CrowdKitROVER,
-    DawidSkeneROVER, DOVERLap, GlobalMappingDOVER, Hypothesis, Interval, IntervalVote, Labelling, LabelROVER, LMNetworkROVER,
+    CATD, DawidSkeneROVER, DOVERLap, GlobalMappingDOVER, Hypothesis, Interval, IntervalVote, Labelling, LabelROVER, LMNetworkROVER,
     LMROVER, LMSearchROVER, MajoritySelect, MBRDecoding, MBRSelect, MinRiskROVER, MultiAnchorDOVER, NaiveBayesROVER,
     OneCoinROVER, Protect, SplitMergeROVER,
 )
@@ -153,7 +153,7 @@ FITTED = [
 ]
 
 
-@pytest.mark.parametrize("make", [AgreementROVER, OneCoinROVER, DawidSkeneROVER])
+@pytest.mark.parametrize("make", [AgreementROVER, OneCoinROVER, DawidSkeneROVER, CATD])
 def test_fit_refuses_the_mapping_of_a_reader(make, ctm_items):
     with pytest.raises(TypeError, match="hyps_list is a dict"):
         make().fit(ctm_items)
