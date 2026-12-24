@@ -7,21 +7,19 @@ verify: .venv/bin/python -m pytest "tests/test_entry_pages.py::test_the_commands
 see: concepts.md
 -->
 
-This page takes you from a clone to a combined result, first with files and then with Python. You need text that several systems or people wrote for the same input.
+This page takes you from the installation to a combined result, first with files and then with Python. You need text that several systems or people wrote for the same input.
 
 ## Install
 
-pyrover needs Python 3.11 or later and has no dependencies. Install it from a checkout:
+pyrover needs Python 3.11 or later and has no dependencies. Make an environment and install it:
 
 ```bash
-git clone https://github.com/TigreGotico/pyrover
-cd pyrover
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
+python3 -m venv ~/pyrover-env
+source ~/pyrover-env/bin/activate
+pip install git+https://github.com/TigreGotico/pyrover
 ```
 
-Without uv, use `python3 -m venv .venv` and `pip install -e .`. Keep the environment active. The `pyrover` command then works in every folder.
+Keep the environment active. The `pyrover` command then works in every folder.
 
 ## Files
 
@@ -133,7 +131,7 @@ The first line is the output. Each other line is a source, each column is a posi
 
 - Words are compared as they are written. `Cat,` and `cat` differ, and so do two Unicode forms of one letter. Give all sources **and the reference** the same case, punctuation and [Unicode form](design.md#text-is-compared-as-given). No warning tells you when they differ.
 - An empty line is a source with no words, and it votes for no word. Two empty lines of three give an empty output line. In Python, [member gaps](gaps.md) can stop a silent source from voting.
-- Use three sources or more. With two sources of equal weight, each difference is a tie, and the first source wins it.
+- Use three sources or more. With two sources of equal weight and no confidences, each difference is a tie, and the first source wins it.
 - To pick a class for confidences, times or other input, see [choose a class](choose.md).
 
 A written reference against text with no capitals and no full stop gives a high WER, although each word is right:
