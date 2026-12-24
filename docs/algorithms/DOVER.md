@@ -4,25 +4,19 @@
 
 ## Example
 
-Three annotators mark stretches of a rail of 100 m. Each uses its own labels.
-
 ```python
 from pyrover import DOVER
 
-a = [(0, 30, "x"), (30, 60, "y"), (70, 100, "x")]
-b = [(0, 28, "p"), (28, 62, "q"), (62, 100, "p")]
-c = [(5, 35, 1), (35, 60, 2), (75, 100, 1)]
-result = DOVER(order="given", rank_weights=False).combine([a, b, c])
-print(result.mapping)
-# ({'x': '0:x', 'y': '0:y'}, {'p': '0:x', 'q': '0:y'}, {1: '0:x', 2: '0:y'})
-for i in result.intervals:
+a = [(0, 30, "Ann"), (30, 60, "Bob")]  # start and end in seconds, speaker
+b = [(0, 28, "spk1"), (28, 60, "spk2")]
+c = [(0, 35, "A"), (35, 60, "B")]
+for i in DOVER().combine([a, b, c]).intervals:
     print(i.start, i.end, i.label)
-# 0 30 0:x
-# 30 60 0:y
-# 70 100 0:x
+# 0 30 0:Ann
+# 30 60 0:Bob
 ```
 
-The class found that "x", "p" and 1 are one name, and that "y", "q" and 2 are another. Plain `ROVER` votes on words, not on stretches of time.
+Three programs say that two people speak, one after the other. They use other names, and they put the change at 28, 30 and 35 seconds. The class matches the names and takes 30. The `0:` before a name says that the name is that of the first source.
 
 ## When to use it
 
@@ -91,6 +85,28 @@ Two sums are equal when they differ by no more than 1e-12 * max(sum, s), where s
 **Voting** (p. 2): the weights of the sources add up for each label, and the label with the highest tally wins. "In our experiments, we break ties by picking the first label" (section 2.3). The speech rule is the one of [IntervalVote](IntervalVote.md).
 
 **Order** (p. 3, section 2.4): "The input diarization hypotheses are ranked by their average DER to all the other hypotheses." The weight of the source of rank i is `w_i = 1 / i^0.1`. "If the inputs came with externally supplied ranks, we multiply them with the rank-based weights."
+
+## A longer example
+
+Three annotators mark stretches of a rail of 100 m. Each uses its own labels.
+
+```python
+from pyrover import DOVER
+
+a = [(0, 30, "x"), (30, 60, "y"), (70, 100, "x")]
+b = [(0, 28, "p"), (28, 62, "q"), (62, 100, "p")]
+c = [(5, 35, 1), (35, 60, 2), (75, 100, 1)]
+result = DOVER(order="given", rank_weights=False).combine([a, b, c])
+print(result.mapping)
+# ({'x': '0:x', 'y': '0:y'}, {'p': '0:x', 'q': '0:y'}, {1: '0:x', 2: '0:y'})
+for i in result.intervals:
+    print(i.start, i.end, i.label)
+# 0 30 0:x
+# 30 60 0:y
+# 70 100 0:x
+```
+
+The class found that "x", "p" and 1 are one name, and that "y", "q" and 2 are another. Plain `ROVER` votes on words, not on stretches of time.
 
 ## Where the source is not exact
 

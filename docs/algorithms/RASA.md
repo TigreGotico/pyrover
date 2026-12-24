@@ -4,7 +4,7 @@
 
 ## Example
 
-Worker w3 is careless. The last item has two answers, and the one of w3 comes first.
+Worker w3 is careless. The second item has two answers, and the one of w3 comes first.
 
 ```python
 from pyrover import RASA, Hypothesis, SequenceMajorityVoting
@@ -18,16 +18,14 @@ def letters(hypothesis):
 
 items = [
     item("w1:the red cup", "w2:the red cup", "w3:a bad cap"),
-    item("w1:go to the shop", "w3:goat a chop", "w4:go to the shops"),
-    item("w2:rain all day", "w3:ran old bay", "w4:rain all day"),
     item("w3:he said dawn", "w1:we sat down"),
 ]
 rasa = RASA(letters, by="source").fit(items)
-print(rasa(items[3]))                              # we sat down
-print(SequenceMajorityVoting(letters)(items[3]))   # he said dawn
+print(rasa(items[1]))                              # we sat down
+print(SequenceMajorityVoting(letters)(items[1]))   # he said dawn
 ```
 
-The class learned from all four items that w1 is more reliable than w3, so it takes the answer of w1. A choice by the plain average takes the answer of w3, and so does plain `ROVER()`, which gives a tie to the first source. With two answers, neither one has a majority, and the cosine to the plain mean is higher for the longer vector. The reliabilities come from all four items.
+The class learned from both items that w1 is more reliable than w3, so it takes the answer of w1. A choice by the plain average takes the answer of w3, and so does plain `ROVER()`, which gives a tie to the first source.
 
 ## When to use it
 
@@ -41,6 +39,10 @@ The class learned from all four items that w1 is more reliable than w3, so it ta
 ## Details
 
 The rest of this page is for readers who want the exact behaviour.
+
+## About the example
+
+With two answers, neither one has a majority, and the cosine to the plain mean is higher for the longer vector. The reliabilities come from both items.
 
 ## Parameters
 

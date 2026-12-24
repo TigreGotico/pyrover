@@ -1,10 +1,45 @@
 # ConfusionNetworkCombination
 
+**In short.** Some systems give, for each position, not one word but several possible words, each with a number for how likely it is. This class lines up these lists, adds up the numbers for each word at each position, and takes the word with the largest total.
+
+## Example
+
+```python
+from pyrover import ROVER, ConfusionNetwork, ConfusionNetworkCombination
+
+a = ConfusionNetwork.of([{"the": 1}, {"cat": 0.6, "hat": 0.4}, {None: 0.6, "sat": 0.4}])
+b = ConfusionNetwork.of([{"the": 1}, {"hat": 0.7, "cat": 0.3}, {"sat": 0.9, None: 0.1}])
+print(ROVER()(["the cat", "the hat sat"]))    # the cat
+print(ConfusionNetworkCombination()([a, b]))  # the hat sat
+```
+
+`None` means "no word here". `ROVER` sees only the most likely text of each system, and each difference is a draw. This class also uses the numbers, so "hat" and "sat" win.
+
+## When to use it
+
+- Use it when your systems give several words for each position, each with its probability.
+- Do not use it when each system gives one text (use [`ROVER`](ROVER.md)).
+- Do not use it when your systems give a list of whole guesses with scores (use [`NBestROVER`](NBestROVER.md)).
+
 **Label: special case.** In a simulation with posteriors, `MaxPosteriorCombination` had higher error than this class ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
-`ConfusionNetworkCombination` combines confusion networks. A confusion network is a list of bins. Each bin holds the words that a system considers for one position, with a posterior for each word. The class aligns the networks, adds the posteriors of each word over the systems, and takes the word with the largest sum in each bin.
+## Details
+
+The rest of this page is for readers who want the exact behaviour.
+
+## Parameters
+
+| Parameter | Default | Meaning |
+| :--- | :--- | :--- |
+| `weights` | `None` | One weight for each source, finite and greater than 0. `combine(weights=...)` wins over this value. A weight on a `ConfusionNetwork` is used when no weight is given here. |
+| `order` | `"given"` | The merge order of the sources, as for `ROVER`. |
+| `tokenizer`, `detokenizer` | `str.split`, `" ".join` | For text sources and for `Result.text`. |
+
+`Result.text` and the other fields of `Result` work as for `ROVER`. The tokens of `Result.network` hold `Bin` objects.
 
 ## Input
+
+`ConfusionNetworkCombination` combines confusion networks. A confusion network is a list of bins. Each bin holds the words that a system considers for one position, with a posterior for each word. The class aligns the networks, adds the posteriors of each word over the systems, and takes the word with the largest sum in each bin.
 
 A source is one of these:
 
@@ -43,17 +78,7 @@ Ties go, in order, to the larger summed weight of the sources whose bin holds th
 
 A winning word gives one token with the word as value and the score as confidence. The times are those of the bin of the supporter with the largest `lambda_l * p_l(w)` among the supporters whose bin has both times. A tie goes to the earlier source. When no supporter has times, the token has none. The rules of [Output times](../times.md) for interpolation then apply as for `ROVER`. A null winner gives no token.
 
-## Parameters
-
-| Parameter | Default | Meaning |
-| :--- | :--- | :--- |
-| `weights` | `None` | One weight for each source, finite and greater than 0. `combine(weights=...)` wins over this value. A weight on a `ConfusionNetwork` is used when no weight is given here. |
-| `order` | `"given"` | The merge order of the sources, as for `ROVER`. |
-| `tokenizer`, `detokenizer` | `str.split`, `" ".join` | For text sources and for `Result.text`. |
-
-`Result.text` and the other fields of `Result` work as for `ROVER`. The tokens of `Result.network` hold `Bin` objects.
-
-## Example
+## A longer example
 
 Two systems, weights 1 and 1.
 
