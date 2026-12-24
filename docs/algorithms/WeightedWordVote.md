@@ -132,4 +132,4 @@ The items are single words, and the engines draw their errors for each character
 Key `preiss2022`: Preiß 2022, section 4.3.3, printed pp. 15 and 16 (PDF pp. 29 and 30). See [sources](../sources.md).
 
 ---
-[← ConfidenceSelect](ConfidenceSelect.md) · [Home](../index.md) · [SequenceMajorityVoting →](SequenceMajorityVoting.md)
+[← ConfidenceSelect](ConfidenceSelect.md) · [Home](../index.md) · [BAYCOM →](BAYCOM.md)

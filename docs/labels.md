@@ -43,7 +43,7 @@ The evidence sentence of an alternative class starts with what was found. "Highe
 
 ## All classes
 
-The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 26 special cases and 26 alternative classes.
+The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 27 special cases and 26 alternative classes.
 
 | Class | Label | Finding | Evidence |
 | :--- | :--- | :--- | :--- |
@@ -100,6 +100,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`MBRSelect`](algorithms/MBRSelect.md) | special case | - | [crowd](domains/crowd.md#results) |
 | [`ConfidenceSelect`](algorithms/ConfidenceSelect.md) | special case | - | [benchmark](benchmark.md#planned-comparisons) |
 | [`WeightedWordVote`](algorithms/WeightedWordVote.md) | alternative | higher error | [benchmark](benchmark.md#planned-comparisons) |
+| [`BAYCOM`](algorithms/BAYCOM.md) | special case | - | not measured |
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
 | [`RASA`](algorithms/RASA.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |

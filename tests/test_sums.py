@@ -134,6 +134,7 @@ ALLOWED = {
     },
     "selection.py": {
         'sum((h.weight for h in sources))': (1, "the points of CharVote are small whole numbers: every partial sum is exact"),
+        'sum((right for _, right in row))': (2, COUNT),
         'counts.total()': (1, COUNT),
     },
     "stacked.py": {

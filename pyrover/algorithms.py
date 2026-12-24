@@ -34,6 +34,7 @@ from pyrover.rover import (
     WeightedROVER,
 )
 from pyrover.selection import (
+    BAYCOM,
     RASA,
     CharVote,
     ConfidenceSelect,
@@ -251,6 +252,11 @@ _TABLE = (
     ),
     Algorithm(
         WeightedWordVote, "preiss2022", "selection", "The whole prediction with the most points, from a ranking of the sources",
+        frozenset({"fit"}), takes_weights=False,
+    ),
+    Algorithm(
+        BAYCOM, "lecouteux2008", "selection",
+        "Bayesian model combination: the answer with the best evidence from the accuracy and the confidence of its sources",
         frozenset({"fit"}), takes_weights=False,
     ),
     Algorithm(

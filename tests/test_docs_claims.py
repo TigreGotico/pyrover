@@ -158,7 +158,7 @@ def test_the_wer_table_of_costs():
 
 
 def test_each_class_with_no_measurement_says_so_in_one_form():
-    names = ("AcousticROVER",)
+    names = ("AcousticROVER", "BAYCOM")
     for name in names:
         page = (ROOT / "docs" / "algorithms" / f"{name}.md").read_text(encoding="utf-8")
         assert "No measurement of this class exists." in page, name

@@ -77,4 +77,4 @@ print(SequenceMajorityVoting(letters)(["the red cup", "the red cap", "a bed cup"
 Key `li2019`: Li and Fukumoto 2019, section 3.1, p. 26. See [sources](../sources.md).
 
 ---
-[← WeightedWordVote](WeightedWordVote.md) · [Home](../index.md) · [SequenceMaximumSimilarity →](SequenceMaximumSimilarity.md)
+[← BAYCOM](BAYCOM.md) · [Home](../index.md) · [SequenceMaximumSimilarity →](SequenceMaximumSimilarity.md)
