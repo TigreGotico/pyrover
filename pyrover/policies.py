@@ -8,7 +8,7 @@ from itertools import groupby, islice
 from pyrover.network import Network, Span, default_key
 from pyrover.result import FINAL_FLAGS, Decision, Result, _silent_sources, replace_words
 from pyrover.rover import ROVER, _retime, _span
-from pyrover.tokens import Token, _timed, own_words
+from pyrover.tokens import Token, _check_classes, _timed, own_words
 from pyrover.voting import Candidate, _add, total_weight
 
 __all__ = ["Abstain", "Arbitrate", "Blend", "ContestedSpan", "Protect", "SpanForm"]
@@ -343,6 +343,7 @@ class Protect:
     ):
         if action not in self.ACTIONS:
             raise ValueError(f"unknown action {action!r}; allowed: {', '.join(self.ACTIONS)}")
+        _check_classes(classes)
         self.classes = classes
         self.action = action
         self.mask = mask
@@ -476,6 +477,8 @@ class Blend:
     ):
         self.scorer = scorer
         self.threshold = threshold
+        if protect is not None:
+            _check_classes(protect)
         self.protect = protect
 
     def __call__(self, result: Result) -> None:

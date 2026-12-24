@@ -94,7 +94,7 @@ class NaiveBayesROVER(_Fitted, ROVER):
         reference has the key x. A source with no token in a slot has the null key, and so has a reference with no
         token. The accuracy of a source is the share of the slots where it has the key of the reference."""
         items = self._items(hyps_list)
-        references = list(references)
+        references = _source_list(references, "references")
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")
         m = len(items[0])

@@ -8,8 +8,8 @@ from typing import Any
 
 from pyrover.edits import next_row
 from pyrover.network import Network
-from pyrover.result import Result
-from pyrover.tokens import Hypothesis, Token, _source_list, own_words
+from pyrover.result import Result, _refuse_result
+from pyrover.tokens import Hypothesis, Token, _check_classes, _source_list, own_words
 
 __all__ = [
     "ClassCounts",
@@ -71,8 +71,7 @@ def sum_of_pairs(net: Network) -> int:
 
 def _prepare(seq: str | Hypothesis | Sequence[Any], tokenizer: Callable[[str], list], lower: bool) -> list:
     """The values to compare. A `Token` counts by its value."""
-    if isinstance(seq, Result):  # its tokens are not its words after a vote on characters, so the caller chooses
-        raise TypeError("expected a text or a sequence of tokens, got a Result: pass result.text for its words, or result.tokens for its tokens")
+    _refuse_result(seq)
     if isinstance(seq, Hypothesis):
         seq = seq.tokens
     items = tokenizer(seq) if isinstance(seq, str) else seq
@@ -214,6 +213,7 @@ def class_counts(
     ref = _prepare(reference, tokenizer, lower)
     hyp = _prepare(hypothesis, tokenizer, lower)
     pairs = _pairs(ref, hyp)
+    _check_classes(classes)
     out = {}
     for name, members in classes.items():
         holds = members if callable(members) else members.__contains__

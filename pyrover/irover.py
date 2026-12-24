@@ -169,7 +169,7 @@ class IROVER(ROVER):
     def fit(self, hyps_list, references) -> IROVER:
         """Train the classifier on items with a reference: `hyps_list[j]` holds the sources of item j."""
         items = [_source_list(hyps) for hyps in hyps_list]
-        references = list(references)
+        references = _source_list(references, "references")
         if not items:
             raise ValueError("hyps_list is empty")
         if len(references) != len(items):

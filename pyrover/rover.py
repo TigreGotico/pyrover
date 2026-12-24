@@ -7,7 +7,7 @@ from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligne
 from pyrover.costs import Cost, TimeCost, UntimedSource
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
-from pyrover.result import Decision, Result
+from pyrover.result import Decision, Result, _refuse_result
 from pyrover.tokens import Hypothesis, Token, _check_total, _is_number, _source_list, _timed
 from pyrover.voting import (
     AcousticVoter,
@@ -74,6 +74,9 @@ class ROVER:
             raise ValueError("give order and cost to the aligner, or give no aligner")
         self.aligner = aligner or ProgressiveAligner(cost=cost, order=order)
         self.policies = tuple(policies)
+        for policy in self.policies:
+            if isinstance(policy, type):  # a call of the class would build an object and change no result
+                raise TypeError(f"policies takes objects, not classes: write {policy.__name__}(), with its arguments")
         self.weights = weights
         self.tokenizer = tokenizer
         self.detokenizer = detokenizer
@@ -87,6 +90,8 @@ class ROVER:
     def _sources(self, hyps, weights: Sequence[float] | None) -> list[Hypothesis]:
         weights = weights if weights is not None else self.weights
         hyps = _source_list(hyps)
+        for h in hyps:
+            _refuse_result(h)
         if weights is not None and len(weights) != len(hyps):
             raise ValueError(f"{len(weights)} weights for {len(hyps)} sources")
         sources = [

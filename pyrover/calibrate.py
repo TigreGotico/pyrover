@@ -247,7 +247,7 @@ class Calibrate:
     def fit(self, hyps_list, references, *, tokenizer: Callable[[str], list] = str.split) -> Calibrate:
         """`hyps_list[j]` holds the sources of item j and `references[j]` its reference."""
         items = [[Hypothesis.of(h) for h in _source_list(hyps)] for hyps in hyps_list]
-        references = list(references)
+        references = _source_list(references, "references")
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")
         if not items:

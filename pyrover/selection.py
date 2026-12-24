@@ -245,7 +245,7 @@ class _RankedSelect(_Items, _PointSelect):
     def fit(self, hyps_list, references):
         """Rank the sources by the number of items where the prediction equals the reference; the first source wins a tie."""
         items = self._items(hyps_list)
-        references = list(references)
+        references = _source_list(references, "references")
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")
         hits = [0] * len(items[0])

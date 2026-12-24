@@ -233,7 +233,7 @@ def read_items(rover: ROVER, hyps_list, references):
 
     Returns the number of sources and, for each item, the tag lists of its sources and its reference tags."""
     items = [_source_list(hyps) for hyps in hyps_list]
-    references = list(references)
+    references = _source_list(references, "references")
     if not items:
         raise ValueError("hyps_list is empty")
     if len(references) != len(items):

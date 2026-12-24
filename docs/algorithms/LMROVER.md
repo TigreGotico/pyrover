@@ -46,7 +46,7 @@ The null penalty is a value that the caller chooses. With a penalty of 0, a path
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. |
+| `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. A path raises `TypeError`: read the file with `ArpaLM.read(path)`. |
 | `null_penalty` | `0.0` | The amount that a chosen null subtracts from the path score. A finite number. |
 | `beam` | `None` | The number of states that the search keeps. `None` keeps all. An integer of at least 1. |
 

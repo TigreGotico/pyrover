@@ -655,7 +655,10 @@ def read_hocr(text: str, unit: str = "line") -> list[Hypothesis]:
     _check_unit(unit)
     parser = _HocrParser()
     parser.feed(text)
-    return _hypotheses(parser.finish(), unit)
+    pages = parser.finish()
+    if not pages:
+        raise ValueError(f"no hOCR page, line or word in the text; give the text of the file, not its path: {text[:60]!r}")
+    return _hypotheses(pages, unit)
 
 
 _ALTO_NAMESPACES = tuple(f"http://www.loc.gov/standards/alto/ns-v{v}#" for v in (2, 3, 4))

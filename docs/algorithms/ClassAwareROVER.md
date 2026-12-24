@@ -20,7 +20,7 @@ pyrover uses p_ig for the label l, with g the class of l. A candidate of the cla
 
 ### The classes
 
-`classes` is a mapping of a name to a collection of values or to a predicate on a token value, as the classes of `Protect` are. The class of a slot:
+`classes` is a mapping of a name to a collection of values or to a predicate on a token value, as the classes of `Protect` are. A `str` in the place of the collection raises `TypeError`: give a list. The class of a slot:
 
 - A value in no class has the class `"other"`.
 - A value in two classes takes the first class in the order of the mapping.

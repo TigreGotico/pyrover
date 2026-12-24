@@ -1,6 +1,6 @@
 # Policies
 
-A policy is a callable `policy(result) -> None`. It changes the decisions of a `Result` in place. A `ROVER` runs its policies in order, after the vote and after the time interpolation. See the [contract](contract.md), section 1.
+A policy is a callable `policy(result) -> None`. It changes the decisions of a `Result` in place. A `ROVER` runs its policies in order, after the vote and after the time interpolation. Give an object, such as `Abstain()`: a class in `policies` raises `TypeError`. See the [contract](contract.md), section 1.
 
 ## Abstain
 
@@ -70,7 +70,7 @@ print(ROVER(policies=[keep]).combine(["turn on the light please", "turn on a lig
 Protect(classes, action="flag", anchor="heaviest", mask="<?>")
 ```
 
-`classes` maps a class name to a collection of values or to a predicate `value -> bool`. A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none.
+`classes` maps a class name to a collection of values or to a predicate `value -> bool`. A `str` in the place of the collection raises `TypeError`: give a list. The same applies to `protect` of `Blend`. A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none.
 
 The values of a candidate are:
 

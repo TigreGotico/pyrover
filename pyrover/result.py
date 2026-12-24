@@ -237,6 +237,12 @@ def _check_number(name: str, value: Any, low: float, *, strict: bool) -> None:
         raise ValueError(f"{name} must be a finite number {bound} {low}, got {value!r}")
 
 
+def _refuse_result(seq) -> None:
+    """A `Result` is no sequence of words: after a vote on characters its tokens are not its words, so the caller chooses."""
+    if isinstance(seq, Result):
+        raise TypeError("expected a text or a sequence of tokens, got a Result: pass result.text for its words, or result.tokens for its tokens")
+
+
 def _form(key: Hashable) -> str | None:
     return None if key is None else form(key)
 

@@ -71,7 +71,7 @@ The slot with `b`, `x` and `b` has 2 differing pairs. The last slot holds `c`, `
 
 ## class_counts
 
-`class_counts(reference, hypothesis, classes)` counts the errors of each class of tokens. `classes` maps a name to a collection of values or to a predicate. A predicate is tested by truthiness, so `re.compile(r"\d").fullmatch` works. A token counts in each class that holds it. The result maps each name to a `ClassCounts`.
+`class_counts(reference, hypothesis, classes)` counts the errors of each class of tokens. `classes` maps a name to a collection of values or to a predicate. A `str` in the place of the collection raises `TypeError`: give a list. A predicate is tested by truthiness, so `re.compile(r"\d").fullmatch` works. A token counts in each class that holds it. The result maps each name to a `ClassCounts`.
 
 | Field | Meaning |
 | :--- | :--- |

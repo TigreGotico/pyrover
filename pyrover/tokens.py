@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from collections.abc import Callable, Hashable, Iterable
+from collections.abc import Callable, Hashable, Iterable, Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
 from numbers import Integral, Real
@@ -45,6 +45,15 @@ def _source_list(hyps, what: str = "sources") -> list:
         if isinstance(h, (bytes, bytearray)):
             raise TypeError(f"{what}[{i}] is {type(h).__name__}, which would vote on numbers: decode it to a str")
     return hyps
+
+
+def _check_classes(classes) -> None:
+    """A str as the values of a class would be read as its characters."""
+    if not isinstance(classes, Mapping) or any(isinstance(members, str) for members in classes.values()):
+        raise TypeError(
+            f"classes maps a name to a list of values or to a predicate, for example {{'negation': ['not']}}, "
+            f"or {{'vowel': list('aeiou')}} for single characters, got {classes!r}"
+        )
 
 
 def _timed(tokens) -> bool:

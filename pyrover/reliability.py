@@ -9,7 +9,7 @@ from collections.abc import Callable, Hashable, Mapping, Sequence
 from pyrover.costs import UntimedSource
 from pyrover.policies import Classes, _member, _values
 from pyrover.rover import ROVER, _refuse
-from pyrover.tokens import Hypothesis, _is_number, _source_list
+from pyrover.tokens import Hypothesis, _check_classes, _is_number, _source_list
 from pyrover.voting import Candidate, Voter
 
 __all__ = [
@@ -387,7 +387,7 @@ class BayesROVER(_WorkerKeyed):
         With `by="source"`, the accuracy of a worker is (hits + k p) / (slots + k), with k = `prior`,
         p = (H + 1) / (N + 2) the pooled accuracy and H, N the sums over all workers; `default` is p."""
         items = self._items(hyps_list)
-        references = list(references)
+        references = _source_list(references, "references")
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")
         hits, slots = defaultdict(int), defaultdict(int)
@@ -407,6 +407,7 @@ class ClassAwareROVER(_ReliabilityROVER):
     class `"null"`. The class of a key of two or more values is the class of its first value."""
 
     def __init__(self, classes: Classes, *, k: float = 10.0, labels: int = 10, **rover_kwargs):
+        _check_classes(classes)
         reserved = [name for name in (OTHER, NULL) if name in classes]
         if reserved:
             raise ValueError(f"the class name {reserved[0]!r} is reserved")
@@ -435,7 +436,7 @@ class ClassAwareROVER(_ReliabilityROVER):
         and p_i = (hits + 1) / (slots + 2) over all classes. The accuracy of the class is
         (hits + k * p_i) / (slots + k), and p_i for a class with no slot. Each is kept in [CLIP, 1 - CLIP]."""
         items = self._items(hyps_list)
-        references = list(references)
+        references = _source_list(references, "references")
         if len(references) != len(items):
             raise ValueError(f"{len(references)} references for {len(items)} items")
         names = [*self.classes, OTHER, NULL]

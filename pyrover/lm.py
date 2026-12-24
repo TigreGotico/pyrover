@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import math
+import os
 import re
 import sys
 from collections.abc import Callable, Iterable
@@ -133,6 +134,8 @@ class LMROVER(ROVER):
             raise ValueError(f"null_penalty must be a finite number, got {null_penalty!r}")
         if beam is not None and (isinstance(beam, bool) or not isinstance(beam, int) or beam < 1):
             raise ValueError(f"beam must be None or an integer of at least 1, got {beam!r}")
+        if isinstance(lm, (str, os.PathLike)):
+            raise TypeError(f"lm is a language model, not a path: pass ArpaLM.read({str(lm)!r})")
         super().__init__(**rover_kwargs)
         self.lm = lm
         self.null_penalty = null_penalty
