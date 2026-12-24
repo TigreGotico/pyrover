@@ -439,6 +439,110 @@ def test_entry_point_is_declared():
     assert '[project.scripts]\npyrover = "pyrover.cli:run"' in text
 
 
+# a reference in text lines for segments and ctm
+
+# the file holds rec2 before rec10, and the sorted order of the keys is rec10, rec2
+CTM = "rec2 1 0.0 0.5 turn\nrec2 1 0.5 0.3 on\nrec10 1 0.0 0.4 stop\n"
+
+
+def rows(out):
+    return [line.split() for line in out.splitlines()]
+
+
+def test_text_reference_of_ctm(tmp_path, capsys):
+    write(tmp_path, out_ctm="utt1 1 0.0 0.5 turn\nutt1 1 0.5 0.3 on\n", ref_txt="turn on\n")
+    code, out, err = run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "text")
+    assert (code, err) == (0, "")
+    assert rows(out)[0] == ["hits", "2"]
+    assert rows(out)[-1] == ["WER", "(%)", "0.00"]
+
+
+def test_text_reference_takes_the_items_in_sorted_order(tmp_path, capsys):
+    # line 1 is rec10 (stop: 1 hit), line 2 is rec2 (turn off against turn on: 1 hit, 1 substitution)
+    write(tmp_path, out_ctm=CTM, ref_txt="stop\nturn off\n")
+    code, out, err = run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "text", "--per-item")
+    assert code == 0
+    assert rows(out)[1:] == [
+        ["rec10:1", "1", "0", "0", "0", "1", "0.00"],
+        ["rec2:1", "1", "1", "0", "0", "2", "50.00"],
+        ["total", "2", "1", "0", "0", "3", "33.33"],
+    ]
+    assert err.startswith("pyrover: warning: the items of ") and "(line 1: rec10:1)" in err and err.count("\n") == 1
+
+
+def test_text_reference_of_segments_in_time_order(tmp_path, capsys):
+    # 2.0 is before 10.0 as a number, not as text
+    write(tmp_path, h_tsv="a\t2.0\t3.0\tone\na\t10.0\t11.0\ttwo\n", ref_txt="one\ntwo\n")
+    code, out, err = run(capsys, "score", tmp_path / "ref.txt", tmp_path / "h.tsv", "--format", "segments", "--reference-format", "text")
+    assert (code, err) == (0, "")
+    assert rows(out)[-1] == ["WER", "(%)", "0.00"]
+
+
+@pytest.mark.parametrize("text, lines", [("stop\n", 1), ("stop\nturn on\ngo\n", 3), ("", 0)])
+def test_text_reference_with_another_number_of_lines(tmp_path, capsys, text, lines):
+    write(tmp_path, out_ctm=CTM, ref_txt=text)
+    err = error_line(*run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "text"))
+    assert f"ref.txt has {lines} lines" in err and "have 2 items" in err and "--reference-format keyed" in err
+
+
+def test_keyed_reference(tmp_path, capsys):
+    # rec3 has no record: an empty output, 2 deletions. The order of the lines has no effect
+    write(tmp_path, out_ctm=CTM, ref_txt="rec3:1 go home\nrec2:1 turn off\n\nrec10:1 stop\n")
+    code, out, err = run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm", "--reference-format", "keyed", "--per-item")
+    assert (code, err) == (0, "")
+    assert rows(out)[1:] == [
+        ["rec10:1", "1", "0", "0", "0", "1", "0.00"],
+        ["rec2:1", "1", "1", "0", "0", "2", "50.00"],
+        ["rec3:1", "0", "0", "2", "0", "2", "100.00"],
+        ["total", "2", "1", "2", "0", "5", "60.00"],
+    ]
+
+
+def test_keyed_reference_of_segments(tmp_path, capsys):
+    # the start is a number: 0.50 is the key 0.5. A line with a key and no word is an empty reference: 1 insertion
+    write(tmp_path, h_tsv="my@home\t0.5\t2.0\tred cup\nx\t0\t1\tum\n", ref_txt="my@home@0.50\tred cup\nx@0\n")
+    code, out, err = run(capsys, "score", tmp_path / "ref.txt", tmp_path / "h.tsv", "--format", "segments", "--reference-format", "keyed")
+    assert (code, err) == (0, "")
+    assert rows(out)[:5] == [["hits", "2"], ["substitutions", "0"], ["deletions", "0"], ["insertions", "1"], ["reference", "words", "2"]]
+
+
+@pytest.mark.parametrize("fmt, text, message", [
+    ("ctm", "rec2 turn on\n", "line 1: the line must start with the key of an item, waveform:channel, got 'rec2'"),
+    ("segments", "a@b turn on\n", "line 1: the line must start with the key of an item, name@start, got 'a@b'"),
+    ("ctm", "rec2:1 turn\nrec2:1 on\n", "line 2: repeated key 'rec2:1'"),
+    ("ctm", "rec2:1 turn on\n", "item rec10:1 is not in the reference"),
+    ("text", "1 turn on\n", "--reference-format keyed needs --format segments or ctm"),
+])
+def test_keyed_reference_errors(tmp_path, capsys, fmt, text, message):
+    hyp = {"ctm": CTM, "segments": "a\t0\t1\tturn\n", "text": "turn on\n"}[fmt]
+    write(tmp_path, h_x=hyp, ref_txt=text)
+    err = error_line(*run(capsys, "score", tmp_path / "ref.txt", tmp_path / "h.x", "--format", fmt, "--reference-format", "keyed"))
+    assert message in err
+
+
+def test_reference_without_the_option_names_it(tmp_path, capsys):
+    write(tmp_path, out_ctm=CTM, ref_txt="turn on\n")
+    err = error_line(*run(capsys, "score", tmp_path / "ref.txt", tmp_path / "out.ctm", "--format", "ctm"))
+    assert "--reference-format text or keyed" in err
+
+
+@pytest.mark.parametrize("ref_format, text", [("text", "stop\nturn on\n"), ("keyed", "rec2:1 turn on\nrec10:1 stop\n")])
+@pytest.mark.parametrize("command", ["diagnose", "tune"])
+def test_reference_format_of_diagnose_and_tune(tmp_path, capsys, command, ref_format, text):
+    # the oracle is the same run with the reference in ctm form
+    write(tmp_path, a_ctm=CTM, b_ctm=CTM.replace("on", "off"), c_ctm=CTM, ref_ctm=CTM, ref_txt=text)
+    argv = [command, tmp_path / "a.ctm", tmp_path / "b.ctm", tmp_path / "c.ctm", "--format", "ctm", "--ref"]
+    code, expected, _ = run(capsys, *argv, tmp_path / "ref.ctm")
+    assert code == 0
+    code, out, _ = run(capsys, *argv, tmp_path / "ref.txt", "--reference-format", ref_format)
+    assert (code, out) == (0, expected)
+
+
+def test_diagnose_reference_format_needs_a_reference(abc, capsys):
+    err = error_line(*run(capsys, "diagnose", abc / "a.txt", abc / "b.txt", "--reference-format", "text"))
+    assert "--reference-format needs --ref" in err
+
+
 # the examples of docs/cli.md
 
 def doc_blocks():
@@ -462,7 +566,7 @@ def test_doc_examples(tmp_path, capsys, monkeypatch):
             assert out == rest, first
             assert err == (following if following.startswith("pyrover: warning: ") else ""), first
             ran += 1
-    assert ran == 16
+    assert ran == 18
 
 
 # classes that need confidences or times
