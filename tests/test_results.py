@@ -1,8 +1,8 @@
 """The docs tables of simulated results, their files in docs/data and the bench scripts agree.
 
-The page shows the table of the file, and the script gives a small part of the file again. The simulations of
-agreement, calibration, chars, class-aware, consensus-mt, dover, fuzz, irover and labels are in the test files of their
-classes, which run them again.
+The page shows the table of the file, and the script gives a small part of the file again. Every simulation is a script
+in bench/. The test files of the classes run agreement, calibration, chars, class-aware, consensus-mt, dover, fuzz,
+irover and labels again.
 """
 from __future__ import annotations
 

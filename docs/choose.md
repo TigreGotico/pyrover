@@ -29,6 +29,15 @@ A development set is a set of items with correct answers (references) that you u
 | Speaker turns with overlapping speech, with speaker names that each source chose | [`DOVERLap`](algorithms/DOVERLap.md) | It maps the names of all sources at once, then keeps several speakers at one time | recommended |
 | Translations, where word order differs between sources | [`ConsensusMT`](algorithms/ConsensusMT.md) | It reorders the translations, then aligns and votes. Not measured on real data | recommended |
 
+Four classes vote on labels, and they differ in what they know about each source:
+
+- [`LabelROVER`](algorithms/LabelROVER.md) counts one vote for each source. Use it when you have no references.
+- [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) uses the precision and the recall of each source on each label. Use it when you have references and the quality of a source differs by label. In the [simulation](algorithms/LabelROVER.md#simulation) of that case, it had fewer errors than `LabelROVER`.
+- [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) uses one accuracy for each source. Use it when the references hold too few tokens of each label to count a quality by label. With three sources that are each right on more than half of the tokens, it gives the output of a fitted `LabelROVER`.
+- [`TagPrecisionROVER`](algorithms/TagPrecisionROVER.md) uses the precision of each source on each label, and not the recall. Use it when a source must not add to the vote for a label that it did not give.
+
+The difference between the four classes on [real tags](algorithms/LabelROVER.md#which-class-to-choose) has no interval.
+
 The [index](index.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
 
 ---

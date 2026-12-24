@@ -129,6 +129,16 @@ def test_the_block_moves_to_the_word_that_the_alignment_pairs_with_the_reference
     assert r.shifted == tuple("a b b b b a b".split())
 
 
+def test_a_block_that_moves_behind_its_own_word_stops_at_the_end_of_the_hypothesis():
+    # By the rules of docs/ter.md. The alignment pairs "b a a b" with the words 4, 5, 6 and 9 of the reference, so only
+    # the first "b" is wrong and the distance is 12 - 3 = 9. The longest stretch of the reference that starts with
+    # it is "b a a", at 9 to 11. Its destinations are behind word 2, the end of the block itself, and behind word 3.
+    # Behind word 2 is 2 words forward, but only 1 word remains: `to` is min(2, 4 - 3) = 1. Behind word 3 is 3 - 2 = 1.
+    # "b b a a" pairs all 4 words, so the distance is 12 - 4 = 8, and no shift can go lower.
+    r = ter("b a a b", "a a a a a a a b b b a a", max_shift=7, max_distance=5)
+    assert r.shifts == (Shift(start=0, length=3, to=1),) and r.shifted == ("b", "b", "a", "a") and r.edits == 1 + 8
+
+
 def test_a_shift_that_cuts_the_distance_by_one_is_taken_and_it_does_not_change_the_edits():
     # "b d d a" against "d a d b": the distance is 3 (hand count: delete b, insert a, substitute a by b).
     # "d a" moves to the front and leaves the distance 2: a net gain of 0. Then "b" moves to the end, to distance 0.

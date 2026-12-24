@@ -178,6 +178,12 @@ def test_the_first_seeds_give_the_errors_of_the_result_file(case, seeds):
     assert {name: [e for _, e in row] for name, row in counts.items()} == {name: row[: 100 * len(seeds)] for name, row in stored.items()}
 
 
+@pytest.mark.parametrize("case", _agreement.CASES)
+def test_the_intervals_of_the_result_file_follow_from_its_errors(case):
+    stored = bench("results").load("agreement")[case]
+    assert close(_agreement.intervals(stored["errors"]), stored["against"])
+
+
 @pytest.mark.slow
 @pytest.mark.parametrize("correlation", [0.0, 0.3, 0.5])
 def test_the_simulation_gives_the_result_file(correlation):

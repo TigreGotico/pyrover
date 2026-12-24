@@ -24,6 +24,17 @@ def test_the_golden_file_holds_3004_pairs_and_the_beam_cuts_one():
     assert sum(r["beam1000"]["reference"] == 1 for r in ROWS) > 20
 
 
+def shifted(hyp, shifts):
+    """`hyp` after the shifts: `to` is the position of the block in the hypothesis without it (docs/ter.md)."""
+    words = hyp.split()
+    for s in shifts:
+        block = words[s.start : s.start + s.length]
+        del words[s.start : s.start + s.length]
+        assert 0 <= s.to <= len(words), (hyp, s)
+        words[s.to : s.to] = block
+    return " ".join(words)
+
+
 @pytest.mark.parametrize("step", [15, slow(1)])  # every 15th pair, or every pair
 def test_ter_equals_tercom_with_a_wide_beam(step):
     wrong = []
@@ -32,7 +43,7 @@ def test_ter_equals_tercom_with_a_wide_beam(step):
         got = ter(row["hyp"], row["refs"])
         if (got.reference, got.edits, len(got.shifts), " ".join(got.shifted)) != (
             want["reference"], want["edits"], want["shifts"], want["shifted"]
-        ):
+        ) or shifted(row["hyp"], got.shifts) != want["shifted"]:
             wrong.append((index, row["hyp"], row["refs"], want, got))
     assert not wrong, f"{len(wrong)} pairs differ; first: {wrong[0]}"
 

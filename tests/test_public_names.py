@@ -104,3 +104,21 @@ def test_no_docs_text_names_an_attribute_that_does_not_exist():
                 wrong.append((str(page.relative_to(ROOT)), found[0]))
     assert wrong == []
     assert in_a_module > 20
+
+
+def test_no_docs_text_names_an_attribute_of_an_imported_module_that_does_not_exist():
+    """`tune.Item`, after `from pyrover import tune` or in inline code, is a public name of the module. In inline code,
+    `network`, `result` and `lm` are objects of the example, and `labels.json` is a file."""
+    wrong, found = [], 0
+    for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")]:
+        text = page.read_text()
+        named = [(m[1], m[2]) for m in re.finditer(r"`(\w+)\.(?!(?:json|md|png|py)\b)([A-Za-z_]\w*)[^`\n]*`", text)
+                 if m[1] in {*MODULES} - {"network", "result", "lm"}]
+        for block in re.findall(r"^```python[^\n]*\n(.*?)^```", text, re.M | re.S):
+            for line in re.finditer(r"^[ \t]*from pyrover import ([\w ,]+)", block, re.M):
+                for name in {*re.split(r"[ ,]+", line[1])} & {*MODULES}:
+                    named += [(name, member) for member in re.findall(rf"(?<![\w.]){name}\.([A-Za-z_]\w*)", block)]
+        found += len(named)
+        wrong += [(str(page.relative_to(ROOT)), f"{name}.{member}") for name, member in named if member not in module(name).__all__]
+    assert wrong == []
+    assert found > 15

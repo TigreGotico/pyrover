@@ -54,7 +54,7 @@ With 300 words instead of 26 letters, the second row is 139 of 150. Use the exac
 
 `bench/anchors.py` uses a 2,000-token reference and a second source with 5 to 30 % random substitutions, deletions and insertions. It runs 1,000 pairs with `anchor=3` and `exact_cells=1`. For each pair, it compares the anchored cost with the Levenshtein distance from an independent Myers implementation. This distance is the optimal cost under `ZeroOne`. The script does not run the exact DP on these pairs.
 
-The anchored cost is optimal on 1,000 of 1,000 pairs (100 %). `anchor="auto"` chooses n = 3 on each of these pairs, so it is the same measurement. The script needs `pip install -e '.[test]'`.
+The anchored cost is optimal on 1,000 of 1,000 pairs (100 %). `anchor="auto"` chooses n = 3 on each of these pairs, so it is the same measurement.
 
 ```bash
 python bench/anchors.py

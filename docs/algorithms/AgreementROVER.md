@@ -74,7 +74,7 @@ With `by="index"` the class is the class of the sections above, bit for bit.
 
 ## Simulation
 
-Five sources with the accuracies 0.95, 0.85, 0.7, 0.7 and 0.6. Each deletes and inserts a word with 0.02. A reference has 20 words from a vocabulary of 500. Each seed has 100 development items for `fit` and 100 test items. WER in percent, pooled over 5 seeds (10 000 test words). The difference is the WER of the class minus the WER of `ROVER()`, in points, with the 95 % interval of the paired bootstrap (2000 samples). `bench/agreement.py` writes the numbers to `docs/data/agreement.json` and prints the tables of this page. The generator is in `bench/agreement.py`.
+Five sources with the accuracies 0.95, 0.85, 0.7, 0.7 and 0.6. Each deletes and inserts a word with 0.02. A reference has 20 words from a vocabulary of 500. Each seed has 100 development items for `fit` and 100 test items. WER in percent, pooled over 5 seeds (10 000 test words). The difference is the WER of the class minus the WER of `ROVER()`, in points, with the 95 % interval of the paired bootstrap (2000 samples). `bench/agreement.py` writes the numbers to `docs/data/agreement.json` and prints the tables of this page. The generator is `make_items` in `bench/generators.py`.
 
 ![With shared errors at a correlation of 0.5, AgreementROVER is +0.23 and OneCoinROVER +0.25 points from ROVER, and both 95 % intervals are above 0. With independent errors and at a correlation of 0.3, the intervals hold 0.](../img/agreement.png)
 
