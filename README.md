@@ -7,62 +7,114 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py tests/test_readme_l
 see: docs/index.md
 -->
 
-pyrover combines several outputs for the same input into one. It aligns the outputs into slots, then votes slot by slot. A slot is one position: it holds the word, or the gap, of each output.
 
-Use it when several speech recognisers, OCR engines, translators, taggers or people wrote the same content and their errors differ. pyrover implements ROVER (Fiscus 1997) and the methods that came from it. A token can be any hashable value except `None`, so one engine serves all of these fields. For speaker diarization, `DOVER` votes on labelled time intervals. The package has no dependencies.
+**Several systems gave you different answers for the same input. pyrover combines them into one better answer.**
 
-On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for the vote of 13 recognisers and 4.01 % for the best single one: a difference of -0.82 points, with a 95 % interval of [-0.94, -0.70]. The [benchmark](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) has the method and five more sets.
+```text
+recogniser A   turn on the light please
+recogniser B   turn on a   light
+recogniser C   turn    the light
+               ------------------------
+pyrover        turn on the light
+```
+
+It lines the answers up word by word, then lets them vote at each position. Each answer above has a mistake, and the result has none. The method is called ROVER (Fiscus 1997). pyrover has it and the methods that grew out of it: 63 classes, one for each published algorithm or idea, behind one interface.
+
+- **Not only speech.** Words, characters, tags, translations, whole answers and speaker turns.
+- **No models and no training needed.** You bring the outputs. If you have reference answers, some classes learn which source to trust.
+- **No dependencies.** Pure Python, 3.11 or later.
 
 ## Install
 
-pyrover needs Python 3.11 or later. It is not on PyPI, so install it from a checkout:
-
 ```bash
-git clone https://github.com/TigreGotico/pyrover
-cd pyrover
-uv venv --python 3.11
-source .venv/bin/activate
-uv pip install -e .
+pip install git+https://github.com/TigreGotico/pyrover
 ```
 
-## Quickstart
+## Use it
+
+```python
+from pyrover import ROVER, CharROVER, LabelROVER, MajoritySelect
+
+# Speech recognisers, or people who typed what they heard
+print(ROVER()(["turn on the light please", "turn on a light", "turn the light"]))
+
+# OCR engines: vote on characters
+print(CharROVER()(["he1lo world", "hello w0rld", "hello wor1d"]))
+
+# Taggers: one label for each word
+print(LabelROVER()(["DET NOUN VERB", "DET VERB VERB", "DET NOUN NOUN"]))
+
+# Whole answers, for example several samples of a language model
+print(MajoritySelect()(["42", "41", "42"]))
+```
+
+```text
+turn on the light
+hello world
+DET NOUN VERB
+42
+```
+
+`combine` returns the details: the alignment, the score of each word, and which sources agreed.
 
 ```python
 from pyrover import ROVER
 
 result = ROVER().combine(["turn on the light please", "turn on a light", "turn the light"])
-print(result.text)
 print(result.network.pretty())
 ```
 
 ```text
-turn on the light
 turn on the light please
 turn on a   light *
 turn *  the light *
 ```
 
-The first line is the output. Each other line is a source, and `*` marks a position where it has no word. Words are compared as they are written, so give all sources, and the reference that you score against, the same case, punctuation and Unicode form. No warning tells you when they differ: the reference `Turn on the light.` against `turn on the light` gives a word error rate of 50 %. `pyrover score --lower` removes the case difference and leaves the punctuation, so the rate is then 25 %.
+There is a command for files too: `pyrover combine a.txt b.txt c.txt`.
+
+## Which class?
+
+| You have | Start with |
+| :--- | :--- |
+| Text from three or more sources | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/ROVER.md) |
+| Text with a confidence for each word | [`MaxConfidenceROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/MaxConfidenceROVER.md) |
+| OCR text | [`CharROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/CharROVER.md) |
+| Tags or other labels, one for each token | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md) |
+| One whole answer from each source | [`MajoritySelect`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/MajoritySelect.md) |
+| Translations | [`ConsensusMT`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/ConsensusMT.md) |
+| Speaker turns | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVERLap.md) |
+| Many crowd workers of different quality | [`OneCoinROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/OneCoinROVER.md) |
+
+[Choose a class](https://github.com/TigreGotico/pyrover/blob/dev/docs/choose.md) has the full table, and the [index](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md) lists all 63.
+
+## Does it help?
+
+Often, when the sources are about equally good and make different mistakes. Results on public data:
+
+| What was combined | Language | One source alone | Combined | Class |
+| :--- | :--- | ---: | ---: | :--- |
+| Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/domains/crowd.md) |
+| Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md) |
+| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md) |
+| 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) |
+
+A vote cannot remove a mistake that most sources share, and weak sources can make the result worse than your best source. On the same meetings, the older method `DOVER` did worse than the best system: 24.56 %. So [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) on your own data. The class pages give the data, the method and the intervals.
+
+## Good to know
+
+- Use three sources or more. With two, each difference is a tie, and the first source wins.
+- Words are compared exactly as written. Give all sources the same case and punctuation first, or `Light.` and `light` count as different words.
 
 ## Documentation
 
-| Page | What you get there |
-| :--- | :--- |
-| [Quickstart](https://github.com/TigreGotico/pyrover/blob/dev/docs/quickstart.md) | Install, and a first result from text files and from Python |
-| [Concepts](https://github.com/TigreGotico/pyrover/blob/dev/docs/concepts.md) | Sources, alignment, vote, policies and the result |
-| [Choose a class](https://github.com/TigreGotico/pyrover/blob/dev/docs/choose.md) | The class to start with for your kind of input |
-| [Tune](https://github.com/TigreGotico/pyrover/blob/dev/docs/tune.md) | Fit the sources and the parameters to your data |
-| [Measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) | Whether the combination beats your best source |
-| [Documentation index](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md) | All pages, and every class |
-| [Command line](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) | Each command and file format: text, segments and CTM |
-| [API reference](https://github.com/TigreGotico/pyrover/blob/dev/docs/api.md) | Each public name, with one line and a link |
-| [Benchmark](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) | The classes against the best single recogniser on six public speech sets |
-| [Design and promises](https://github.com/TigreGotico/pyrover/blob/dev/docs/design.md) | What you can rely on: values, order, ties and text comparison |
-| [Architecture contract](https://github.com/TigreGotico/pyrover/blob/dev/docs/contract.md) | The exact rules of the data model, the alignment and the vote |
+- [Quickstart](https://github.com/TigreGotico/pyrover/blob/dev/docs/quickstart.md): a first result from files and from Python
+- [Concepts](https://github.com/TigreGotico/pyrover/blob/dev/docs/concepts.md): alignment, vote and policies, with one example
+- [Tune](https://github.com/TigreGotico/pyrover/blob/dev/docs/tune.md) and [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md): fit it to your data, and check that it helps
+- [Command line](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) and [API reference](https://github.com/TigreGotico/pyrover/blob/dev/docs/api.md)
+- [Add your own part](https://github.com/TigreGotico/pyrover/blob/dev/docs/extend.md): a voter, an aligner or a class
+- [All pages](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md)
 
-## Status and development
-
-pyrover is alpha software: a class or a parameter can change between versions. To work on pyrover, see [AGENTS.md](https://github.com/TigreGotico/pyrover/blob/dev/AGENTS.md) for the layout, the tests and the rules. Report a problem in the [issues](https://github.com/TigreGotico/pyrover/issues).
+pyrover is alpha software: a class or a parameter can change between versions. To work on it, see [AGENTS.md](https://github.com/TigreGotico/pyrover/blob/dev/AGENTS.md). Report a problem in the [issues](https://github.com/TigreGotico/pyrover/issues).
 
 ## Licence
 

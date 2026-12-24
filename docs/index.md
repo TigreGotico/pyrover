@@ -9,11 +9,16 @@ see: concepts.md
 
 pyrover combines several outputs for the same input into one: it aligns them into slots, then votes slot by slot.
 
-![WER of ROVER minus WER of the best single recogniser, in points: Common Voice -0.82, FLEURS -0.59, MINDS-14 -0.91, MLS -1.29, mTEDx -0.33, VoxPopuli -0.87.](img/benchmark.png)
+The error of one source alone and of the combination, on public data:
 
-On the Italian part of Common Voice 17, the word error rate (WER) is 3.19 % for the vote of 13 recognisers and 4.01 % for the best single one: a difference of -0.82 points, with a 95 % interval of [-0.94, -0.70]. The [benchmark](benchmark.md) has the method and the limits. A vote can also lose, when the sources make the same errors: see [shared errors](shared-errors.md).
+| What was combined | Language | One source alone | Combined | Class |
+| :--- | :--- | ---: | ---: | :--- |
+| Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | [`ROVER`](domains/crowd.md#results) |
+| Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | [`LabelROVER`](algorithms/LabelROVER.md) |
+| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](algorithms/DOVER.md#result) |
+| 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](benchmark.md) |
 
-`docs/img/plot_results.py` makes the figure from `docs/data/public.json`.
+A vote can also lose to the best source, when most sources share an error or some are weak. The class pages give the data, the method and the intervals, and the [benchmark](benchmark.md) compares the classes on six speech sets.
 
 ## Quickstart
 

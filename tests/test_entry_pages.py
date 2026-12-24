@@ -114,23 +114,26 @@ def result(name):
 
 
 @pytest.mark.parametrize("page", ["README.md", "docs/index.md"])
-def test_the_numbers_of_the_headline_come_from_the_result_file(page):
-    cell = result("public")["sets"]["commonvoice"]
-    single, rover = cell["best_single"], cell["classes"]["ROVER"]
-    vote_wer, single_wer = f"{rover['test_wer']:.2f}", f"{single['test_wer']:.2f}"
-    interval = [f"{rover[key]:.2f}" for key in ("delta", "delta_low", "delta_high")]
-    sentence = next(s for s in re.split(r"\.\s|\n", (ROOT / page).read_text()) if "Common Voice 17" in s)
-    assert "Italian" in sentence
-    assert sorted(re.findall(r"-?\d+(?:\.\d+)?", sentence)) == sorted(
-        ["17", str(rover["k"]), vote_wer, single_wer, "95", *interval]
-    )
-    at = sentence.index
-    assert (at("vote") < at("best single")) == (at(vote_wer) < at(single_wer)), "the two WERs are swapped"
-    assert f"[{interval[1]}, {interval[2]}]" in sentence
+def test_the_result_table_comes_from_the_result_files(page):
+    crowd, tags, speakers = result("crowd")["splits"]["test-clean"], result("tags")["classes"], result("speakers")["classes"]
+    speech = result("public")["sets"]["commonvoice"]
+    expected = [
+        ("ROVER", crowd["Random"]["mean_wer"], crowd["classes"]["ROVER"]["mean_wer"]),
+        ("LabelROVER", tags["best tagger"]["error"], tags["LabelROVER"]["error"]),
+        ("DOVERLap", speakers["VB"]["error"], speakers["DOVERLap"]["error"]),
+        ("ROVER", speech["best_single"]["test_wer"], speech["classes"]["ROVER"]["test_wer"]),
+    ]
+    assert speakers["VB"]["error"] == min(speakers[name]["error"] for name in ("VB", "SC", "RPN"))
+    text = (ROOT / page).read_text()
+    rows = re.findall(r"^\| .+? \| (?:English|Italian) \| ([\d.]+) % .+? \| ([\d.]+) % \| \[`(\w+)`\]", text, re.M)
+    assert rows == [(f"{alone:.2f}", f"{combined:.2f}", name) for name, alone, combined in expected]
+    assert f"| {speech['classes']['ROVER']['k']} speech recognisers |" in text
+    if page == "README.md":
+        assert f"best system: {speakers['DOVER']['error']:.2f} %" in text
 
 
 def test_the_numbers_of_the_figure_text_come_from_the_result_file():
-    alt = re.search(r"!\[([^\]]+)\]\(img/benchmark\.png\)", (DOCS / "index.md").read_text())[1]
+    alt = re.search(r"!\[([^\]]+)\]\(img/benchmark\.png\)", (DOCS / "benchmark.md").read_text())[1]
     titles = {
         "commonvoice": "Common Voice", "fleurs": "FLEURS", "minds14": "MINDS-14",
         "mls": "MLS", "mtedx": "mTEDx", "voxpopuli": "VoxPopuli",
