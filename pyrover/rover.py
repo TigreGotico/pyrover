@@ -7,7 +7,7 @@ from pyrover.align import IterativeAligner, PositionalAligner, ProgressiveAligne
 from pyrover.costs import Cost, TimeCost, UntimedSource
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
-from pyrover.result import Decision, Result, _refuse_result
+from pyrover.result import Decision, Result, _bounds, _output_tokens, _refuse_result, _retime
 from pyrover.tokens import Hypothesis, Token, _check_total, _check_weight_list, _is_number, _source_list, _timed
 from pyrover.voting import (
     AcousticVoter,
@@ -18,7 +18,6 @@ from pyrover.voting import (
     SystemWeightedConfidenceVoter,
     Voter,
     build_candidates,
-    _add,
     rank,
     total_weight,
 )
@@ -197,38 +196,7 @@ class ROVER:
     def __call__(self, hyps, weights: Sequence[float] | None = None) -> str:
         return self.combine(hyps, weights).text
 
-    @staticmethod
-    def _output_tokens(win, slot, network):
-        """Output tokens, time flag and time source of one slot (contract 6, rules 1, 2 and 5)."""
-        if win.key is None:
-            return (), None, None
-        cells = {s: tuple(network.sources[s].tokens[i] for i in slot.cells[s]) for s in network.order if s in slot.cells}
-        if not win.sources:  # a key that no source proposed: one token with the span of the timed cell of the largest weight
-            donors = sorted((s for s in cells if cells[s] and _timed(cells[s])), key=lambda s: -network.weight(s))
-            if not donors:
-                return (Token(win.key),), None, None
-            donor = cells[donors[0]]
-            return _retime((Token(win.key),), *_span(donor)), "time_borrowed", donors[0]
-        by_weight = sorted(win.sources, key=lambda s: -network.weight(s))
-        values = {s: tuple(t.value for t in cells[s]) for s in win.sources}
-        forms: dict[tuple, list[int]] = {}
-        for s in win.sources:
-            forms.setdefault(values[s], []).append(s)
-        weight = {f: _add(network.weight(s) for s in group) for f, group in forms.items()}
-        top = max(weight.values())
-        form = next(values[s] for s in by_weight if weight[values[s]] == top)
-        supporters = [s for s in by_weight if values[s] == form]
-        for s in supporters:
-            if _timed(cells[s]):
-                return cells[s], None, s
-        donors = sorted(
-            (s for s in cells if s not in supporters and cells[s] and _timed(cells[s])),
-            key=lambda s: -network.weight(s),
-        )
-        if not donors:
-            return cells[supporters[0]], None, None
-        donor = cells[donors[0]]
-        return _retime(cells[supporters[0]], *_span(donor)), "time_borrowed", donors[0]
+    _output_tokens = staticmethod(_output_tokens)
 
     @staticmethod
     def _interpolate(decisions, span):
@@ -270,16 +238,6 @@ def _segment_span(network):
     return min(s for s, _ in spans), max(e for _, e in spans)
 
 
-def _bounds(start, end, k):
-    """k + 1 boundaries of k equal parts; the last one is exactly `end`."""
-    return [start + (end - start) * i / k for i in range(k)] + [end]
-
-
-def _span(tokens):
-    """(start, end, own_times) of timed tokens."""
-    return tokens[0].start, tokens[-1].end, all(t.own_times for t in tokens)
-
-
 def _with_mark(token, normalized):
     """The normalized token. It keeps `own_times=False` of `token`, also with other times."""
     if not isinstance(normalized, Token):
@@ -287,14 +245,6 @@ def _with_mark(token, normalized):
     if token.own_times:
         return normalized
     return dataclasses.replace(normalized, own_times=False)
-
-
-def _retime(tokens, start, end, own_times):
-    """The tokens with their times replaced by equal parts of [start, end]."""
-    bounds = _bounds(start, end, len(tokens))
-    return tuple(
-        dataclasses.replace(t, start=bounds[i], end=bounds[i + 1], own_times=own_times) for i, t in enumerate(tokens)
-    )
 
 
 def _refuse(engine, kwargs, *names, why="sets its own {0}; use ROVER({0}=...) for another {0}"):

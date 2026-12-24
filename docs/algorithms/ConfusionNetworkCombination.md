@@ -33,6 +33,7 @@ The rest of this page is for readers who want the exact behaviour.
 | :--- | :--- | :--- |
 | `weights` | `None` | One weight for each source, finite and greater than 0. `combine(weights=...)` wins over this value. A weight on a `ConfusionNetwork` is used when no weight is given here. |
 | `order` | `"given"` | The merge order of the sources, as for `ROVER`. |
+| `policies` | `()` | The policies to run after the vote, in order. See [Policies](#policies). |
 | `tokenizer`, `detokenizer` | `str.split`, `" ".join` | For text sources and for `Result.text`. |
 
 `Result.text` and the other fields of `Result` work as for `ROVER`. The tokens of `Result.network` hold `Bin` objects.
@@ -106,6 +107,19 @@ a = ConfusionNetwork.of([{"the": 1}, {"cat": 0.6, "hat": 0.4}, {None: 0.6, "sat"
 b = ConfusionNetwork.of([{"the": 1}, {"hat": 0.7, "cat": 0.3}, {"sat": 0.9, None: 0.1}])
 print(ConfusionNetworkCombination()([a, b]))                  # the hat sat
 print(ConfusionNetworkCombination(weights=[3, 1])([a, b]))    # the cat sat
+```
+
+## Policies
+
+`Abstain`, `Protect`, `Blend` and `Arbitrate` work on the result. The [rules for confusion networks](../policies.md#confusion-networks) say how each one reads the bins. In the example, the margin of slot 2 is .55 - .45 = .1, and the margin of slot 3 is .65 - .35 = .3. With a limit of .15, only slot 2 is contested:
+
+```python
+from pyrover import Abstain, ConfusionNetwork, ConfusionNetworkCombination
+
+a = ConfusionNetwork.of([{"the": 1}, {"cat": 0.6, "hat": 0.4}, {None: 0.6, "sat": 0.4}])
+b = ConfusionNetwork.of([{"the": 1}, {"hat": 0.7, "cat": 0.3}, {"sat": 0.9, None: 0.1}])
+print(ConfusionNetworkCombination(policies=[Abstain(0.15)])([a, b]))  # the <?> sat
+print(ConfusionNetworkCombination(policies=[Abstain(0.15, outcome="keep_anchor", anchor=0)])([a, b]))  # the cat sat
 ```
 
 ## Input of 1-best hypotheses
@@ -183,7 +197,6 @@ The form of the posteriors is a choice of this study, and the size of the differ
 ## Limits
 
 - No lattice input. The caller gives the bins.
-- No policies. `Abstain`, `Protect`, `Arbitrate` and `Blend` read the source tokens and the source weights of a candidate, and the token of a confusion network is a `Bin`, so a value of `policies` that is not empty raises `TypeError`. Do not set the attribute `policies` after the construction. To use a policy, give it to `ROVER(policies=[...])` with the words of each system, or read `Decision.candidates` in your own code.
 - `agreement` and `supporters` count every source whose bin has the word with a posterior above 0, whatever the posterior. The posterior is in `score`.
 - The `normalizer`, `gaps` and `segment_bounds` options of `ROVER` are not available.
 - The alignment cost is original to pyrover. Evermann and Woodland 2000 was not read, so the cost may differ from the method of Hoffmeister et al.
