@@ -32,7 +32,7 @@ Cleo 15.8%
 vote 0.0%
 ```
 
-For files, the command is `pyrover score`, with the reference first. Clean the reference in the same way as the sources, or right words count as wrong.
+For files, the command is `pyrover score`, with the reference first. Both must be clean in the same way, or right words count as wrong. So with the program of the [previous page](files.md#the-same-with-files), use the files that start with `clean-`.
 
 ```bash
 pyrover combine ann.txt bob.txt cleo.txt --output combined.txt

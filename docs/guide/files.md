@@ -89,17 +89,27 @@ It keeps the point in "21.5", because that point is inside the word. Numbers nee
 
 ## The same with files
 
-This reads the three files, cleans each line, votes, and writes the result:
+This program is complete. It writes a clean copy of each file, votes, and writes the result:
 
 ```python
 from pathlib import Path
+from pyrover import ROVER
+
+def clean(text):
+    return " ".join(word.strip(".,!?") for word in text.lower().split())
 
 def read(name):
     return [clean(line) for line in Path(name).read_text(encoding="utf-8").splitlines()]
 
+def write(name, lines):
+    Path(name).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+for name in ("said.txt", "ann.txt", "bob.txt", "cleo.txt"):
+    write("clean-" + name, read(name))
+
 files = [read(name) for name in ("ann.txt", "bob.txt", "cleo.txt")]
 combined = [ROVER()(texts) for texts in zip(*files, strict=True)]
-Path("combined.txt").write_text("\n".join(combined) + "\n", encoding="utf-8")
+write("combined.txt", combined)
 print(combined[0])
 ```
 
@@ -107,7 +117,7 @@ print(combined[0])
 turn on the light
 ```
 
-Use the names of your own files, and the code is ready for your data. `strict=True` gives an error when the files do not have the same number of lines.
+Put the names of your own files in it. `said.txt` is the correct text, which the next page needs. Leave it out if you have none. `strict=True` gives an error when the files do not have the same number of lines.
 
 For other kinds of files, with word times for example, see [the command line](../cli.md). The next page measures how good the result is.
 

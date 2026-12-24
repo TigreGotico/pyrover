@@ -61,7 +61,13 @@ With `alpha=1` only the count matters, and you have plain ROVER again. With `alp
 
 ## Confidences in files
 
-A text file has no place for a confidence. A CTM file has one: each line has one word with its time and its confidence, and `pyrover combine --format ctm` reads it. See [CTM](../io.md#ctm).
+A text file has no place for a confidence. A CTM file has one: each line has one word with its time and its confidence. To use them in the vote, name the class:
+
+```bash
+pyrover combine a.ctm b.ctm c.ctm --format ctm --class MaxConfidenceROVER --param alpha=0.5
+```
+
+Without `--class`, `ROVER` only counts the votes. See [CTM](../io.md#ctm).
 
 ## Be careful
 

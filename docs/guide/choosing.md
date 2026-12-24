@@ -81,6 +81,8 @@ the choice        3.9%
 
 The same function tries settings. Give the values to try as `grid`, for example `grid={"alpha": [0.3, 0.5, 0.7]}` for `MaxConfidenceROVER`. See [Tune](../tune.md).
 
+For your own files, make the lists with `read` of [Use your own files](files.md#the-same-with-files), and make one `Item` for each line. Use `group=i` when the lines have nothing in common. A number in `ks` cannot be higher than the number of your sources. A few lines are not enough: the result is then luck.
+
 Up to here, all sources are texts made of words. The next page has other kinds of data.
 
 **Next:** [Letters, labels, answers and speakers](other-data.md)

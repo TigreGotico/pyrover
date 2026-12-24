@@ -155,7 +155,7 @@ def test_the_claims_of_the_start_table_hold_in_the_result_files():
     assert all(cell["classes"]["MaxConfidenceROVER"]["vs_rover"]["high"] < 0 for cell in cells)
 
 
-@pytest.mark.parametrize("page", ["docs/guide/files.md", "docs/measure.md", "docs/tune.md"])
+@pytest.mark.parametrize("page", ["docs/guide/files.md", "docs/guide/measuring.md", "docs/measure.md", "docs/tune.md"])
 def test_the_commands_of_a_page_run_as_written(page, tmp_path):
     fences = re.findall(r"^```(\w+)\n(.*?)^```", (ROOT / page).read_text(), re.M | re.S)
     examples = [
@@ -164,6 +164,8 @@ def test_the_commands_of_a_page_run_as_written(page, tmp_path):
     ]
     assert examples
     shutil.copy(DOCS / "guide" / "example.py", tmp_path)
+    if page == "docs/guide/measuring.md":  # the reader has the files from the page before
+        subprocess.run([sys.executable, "example.py"], cwd=tmp_path, check=True, capture_output=True)
     for commands, (language, shown) in examples:
         assert language == "text", f"no output after {commands!r}"
         script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\npython() {{ "{sys.executable}" "$@"; }}\n{commands}'

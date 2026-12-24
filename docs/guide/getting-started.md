@@ -80,7 +80,7 @@ lock the front door
 
 Compare this with `said`: all eight commands are right.
 
-One question is open. The third word is "the" for Ann, "a" for Bob and "light" for Cleo. The next page shows how pyrover knows which words to compare.
+The third word is "the" for Ann, "a" for Bob and "light" for Cleo. The next page shows how pyrover knows which words to compare.
 
 **Next:** [Line up the words](alignment.md)
 

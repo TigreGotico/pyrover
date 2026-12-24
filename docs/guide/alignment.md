@@ -51,7 +51,7 @@ The table of all slots is called the **network**.
 
 ## How does it choose the gaps?
 
-There are many ways to put gaps in. pyrover takes the one with the fewest differences. Each word that lands on a different word costs 1, and each gap costs 1. Equal words cost nothing, and so does a gap where an earlier source has one. The cheapest alignment wins. ([Alignment costs](../costs.md) has the exact prices.)
+There are many ways to put gaps in. pyrover takes the one with the fewest differences. Each word that lands on a different word costs 1, and each gap costs 1. Equal words cost nothing. A gap costs nothing in a slot where an earlier source already has one. The cheapest alignment wins. ([Alignment costs](../costs.md) has the exact prices.)
 
 So with "turn the light", it is cheaper to leave one gap than to put "the" under "on" and "light" under "the".
 
