@@ -72,31 +72,47 @@ The paper adds: "This way, for example, two second-ranked hypotheses could overr
 
 ## Steps in pyrover
 
-1. `NBestList.posteriors()` gives `P_i(h) = exp(a_h) / sum of exp(a_h')` with `a_h = sum_j lambda_j * s_j(h)`. The sum over the hypotheses that contain a word is the sum of the weights that the vote adds up (step 3). The largest `a_h` is subtracted before `exp`, so large scores do not overflow. A posterior that underflows stays 0.0.
+1. `NBestList.posteriors()` gives `P_i(h) = exp(a_h) / sum of exp(a_h')` with `a_h = sum_j lambda_j * s_j(h)`. The sum over the hypotheses that contain a word is the sum of the weights that the vote adds up (step 4).
 2. Each hypothesis becomes one source with the weight `mu_i * P_i(h)`, the name `"<list.source>#<rank>"` (rank from 1, in the given order) and the tokens of the hypothesis.
-3. All sources go into one network with `ProgressiveAligner`. The paper aligns all hypotheses of all systems but gives no merge order. The default order `"weight"` (the heaviest hypothesis first) is the choice of pyrover. Hypotheses of equal weight keep the order of the caller. Pass `order=` for another order ([order](../order.md)).
+3. All sources go into one network with `ProgressiveAligner`, by default the heaviest hypothesis first.
 4. `pyrover.voting.FrequencyVoter` scores a word with its summed weight divided by the total weight. That is equation (2) divided by the sum of the `mu_i`. The division does not change which word wins.
 
-About the [example](#example). In [slot](../concepts.md#glossary) 1, "y" has (0.45 + 0.45) / 2 = 0.45, and "x" and "z" have 0.275 each. The second-ranked "y" of both systems beats the two first-ranked words. `ROVER` of the two first-ranked texts has a tie between "x" and "z".
+**The merge order.** The paper aligns all hypotheses of all systems but gives no merge order. The default order `"weight"` (the heaviest hypothesis first) is the choice of pyrover. Hypotheses of equal weight keep the order of the caller. Pass `order=` for another order ([order](../order.md)).
+
+**Very large and very small scores.** The largest `a_h` is subtracted before `exp`, so large scores do not overflow. A posterior that underflows stays 0.0.
+
+**The [example](#example).** In [slot](../concepts.md#glossary) 1, "y" has (0.45 + 0.45) / 2 = 0.45, and "x" and "z" have 0.275 each. The second-ranked "y" of both systems beats the two first-ranked words. `ROVER` of the two first-ranked texts has a tie between "x" and "z".
 
 ## Dropped hypotheses
 
-A hypothesis with the weight 0.0 does not enter the network. It is in `Result.dropped` with the weight `mu_i` of its system. Its weight in the vote is 0. A policy can name it as `anchor` ([policies](../policies.md)): it is silent in every slot. A number as `anchor` is an index into the sources of the network, and the dropped hypotheses are not in it.
+A hypothesis with the weight 0.0 does not enter the network, and its weight in the vote is 0. It is in `Result.dropped` with the weight `mu_i` of its system.
+
+- A policy can name it as `anchor` ([policies](../policies.md)): it is silent in every slot.
+- A number as `anchor` is an index into the sources of the network, and the dropped hypotheses are not in it.
 
 ## Run on N-best lists
 
-`bench/nbest_lists.py` compares `NBestROVER` with the first hypothesis of the list on the WSJ files of [HyPoradise](https://huggingface.co/datasets/PeacefulData/HyPoradise-v0) (Chen et al. 2023, tagged MIT by the publisher). Each item has 5 hypotheses of one recogniser with their scores, so this is a vote inside one list and not a combination of systems. The script gets both files (30 MB) into `DIR`.
+On the lists of one recogniser, no difference is shown between `NBestROVER` and the first hypothesis of the list. `bench/nbest_lists.py` makes this comparison on the WSJ files of [HyPoradise](https://huggingface.co/datasets/PeacefulData/HyPoradise-v0) (Chen et al. 2023, tagged MIT by the publisher).
+
+Each item has 5 hypotheses of one recogniser with their scores, so this is a vote inside one list and not a combination of systems. The script gets both files (30 MB) into `DIR`.
 
 ```bash
 uv pip install -e .
 python bench/nbest_lists.py --data DIR --work WORK --jobs 2
 ```
 
-The factor of the score takes 0, 0.5, 1, 2, 5, 10, 20 and 50 on 2,000 random training lists, and the factor with the fewest word errors of `NBestROVER` is used. [MBRDecoding](MBRDecoding.md) and [MBRSelect](MBRSelect.md) take the same weights. The table also has the hypothesis of each list with the fewest errors, which is a bound and needs the reference. The group of the intervals and of the test is the reference text: the test file has 836 utterances with 775 distinct references, and the repeats of one sentence are not independent. The files name no speaker, so an interval can be too narrow.
+### Method
 
-The text is scored as published. Of the 14,038 tokens of the first hypotheses of the test file, 89 hold a comma, a point or a dollar sign, and 163 hold one of these or a hyphen. No reference does. In 332 of the 836 lists the five hypotheses are one text, so every system gives the first hypothesis there.
+- **Factor of the score.** It takes 0, 0.5, 1, 2, 5, 10, 20 and 50 on 2,000 random training lists, and the factor with the fewest word errors of `NBestROVER` is used.
+- **Other systems.** [MBRDecoding](MBRDecoding.md) and [MBRSelect](MBRSelect.md) take the same weights. The table also has the hypothesis of each list with the fewest errors, which is a bound and needs the reference.
+- **Group.** The group of the intervals and of the test is the reference text: the test file has 836 utterances with 775 distinct references, and the repeats of one sentence are not independent.
+- **Speakers.** The files name no speaker, so an interval can be too narrow.
+- **Text.** The text is scored as published. Of the 14,038 tokens of the first hypotheses of the test file, 89 hold a comma, a point or a dollar sign, and 163 hold one of these or a hyphen. No reference does.
+- **Equal lists.** In 332 of the 836 lists the five hypotheses are one text, so every system gives the first hypothesis there.
 
 The script writes `docs/data/nbest.json`. `WORK` keeps the partial results, so a second start continues the run. `--dry` runs the script on invented lists.
+
+### Result
 
 | System | Kind | Word error rate, 95 % interval | Difference to the first hypothesis, 95 % interval |
 | :--- | ---: | ---: | ---: |

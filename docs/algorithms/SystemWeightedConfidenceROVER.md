@@ -49,13 +49,24 @@ Other keyword arguments go to `ROVER`. The voter is `pyrover.voting.SystemWeight
 
 The formula is Eq. 2, in [Source](#source). The paper does not say these points:
 
+### The confidence of a word
+
 - `conf_l(w, i)` is 0 when system `l` does not have `w` in the [slot](../concepts.md#glossary). So a word that few systems have gets a small confidence term.
 - The [null](../concepts.md#glossary) word is a word of the vote. A system with a null cell has `delta = 1` for it and the confidence `null_conf`, which its weight multiplies too.
-- The weights are not normalised. Only their size against 1 and against each other counts, and a larger scale gives the confidence term more effect. A weight is finite and 0 or greater. A score is not a probability, and it can be greater than 1.
-- A source weight of `ROVER` (`weights`) is not a system weight. A source with the source weight 2 counts as two equal systems: `L` is the sum of the source weights.
 - The confidence of a cell is the mean `conf` of its tokens.
+
+### The weights
+
+- The weights are not normalised. Only their size against 1 and against each other counts, and a larger scale gives the confidence term more effect.
+- A weight is finite and 0 or greater. A score is not a probability, and it can be greater than 1.
+- A source weight of `ROVER` (`weights`) is not a system weight. A source with the source weight 2 counts as two equal systems: `L` is the sum of the source weights.
+
+### The other settings
+
 - `alpha` and `null_conf` have no default, because the paper gives no value for them.
 - Equal scores are decided by the tie chain `score`, `weight`, `order`.
+
+### The order of the sources
 
 The paper says on page 537 that its experiments gave the best results when the systems are ordered by increasing word error rate. pyrover merges in the given order, so give the sources in that order to do the same.
 
@@ -96,13 +107,27 @@ In the middle slot:
 
 `python bench/shared.py --system-weights` writes `docs/data/system-weights.json`.
 
+In the main comparison, with two noisy sources, the class shows no difference against `MaxConfidenceROVER`. With one good source and shared errors, the system weights lower the error against unit weights.
+
+### The simulated data
+
 The simulated data are those of [shared errors](../shared-errors.md#method): references of 25 words, five sources, a development part and a test part of 200 references each, and the 20 seeds 100 to 119. A right word gets a confidence from 0.3 to 1.0, and a wrong word from 0.0 to 0.7. There are three scenarios:
 
 - "equal": each source substitutes a word with 0.08.
 - "one good": the first source substitutes with 0.04, and the other four with 0.14.
 - "two noise": each source substitutes with 0.12. The confidence of the last two sources is a number from 0.0 to 1.0 that does not depend on the word.
 
-The development part chooses all parameters. `alpha` is one of 0.2, 0.5, 0.8 and `null_conf` is one of 0.0, 0.3, 0.5. First, `alpha` and `null_conf` are chosen with all system weights at 1. Then one weight at a time takes the values 0, 0.5, 1, 2, 4, 8 and 16, for at most two passes, and a value stays when it gives fewer errors. Last, `alpha` and `null_conf` are chosen again with these weights, and a pair replaces the first one when it gives fewer errors. The column "Unit weights" is the class with all system weights 1.
+### How the weights are chosen
+
+The development part chooses all parameters. `alpha` is one of 0.2, 0.5, 0.8 and `null_conf` is one of 0.0, 0.3, 0.5.
+
+1. `alpha` and `null_conf` are chosen with all system weights at 1.
+2. One weight at a time takes the values 0, 0.5, 1, 2, 4, 8 and 16, for at most two passes. A value stays when it gives fewer errors.
+3. `alpha` and `null_conf` are chosen again with these weights. A pair replaces the first one when it gives fewer errors.
+
+The column "Unit weights" is the class with all system weights 1.
+
+### The numbers
 
 The main comparison is the class against `MaxConfidenceROVER` in "two noise" at a correlation of 0.2. It was fixed before the run. The other comparisons are exploratory. The table compares nine cells, and its intervals have no correction for several comparisons.
 
@@ -122,19 +147,38 @@ WER in percent on the test part, pooled over the 20 seeds. A difference is the c
 
 ![The main comparison with MaxConfidenceROVER shows no difference: +0.006 points of WER, and the interval holds 0. With one good source at a correlation of 0.5, the weights change the WER by -2.619 points against unit weights, and the class is -0.105 points from MaxConfidenceROVER.](../img/system-weights.png)
 
+### What the numbers show
+
 - The main comparison shows no difference: +0.006 points against `MaxConfidenceROVER`, interval [-0.010, +0.022].
-- The sign of a difference this small depends on the sample. In the main cell, 9 of the 20 seeds give a difference below 0, 4 give 0 and 7 give a difference above 0. The differences of one seed range from -0.06 to +0.10.
+- The sign of a difference this small depends on the sample. In the main cell, 9 of the 20 seeds give a difference below 0, 4 give 0 and 7 give a difference above 0.
+- The differences of one seed range from -0.06 to +0.10 in the main cell.
 - The largest weight that a seed chooses is 8, so no chosen weight reaches the end of the grid, 16. In "one good" at a correlation of 0.5, 16 seeds give the good source 8 and 4 seeds give it 4.
 - With one good source, the system weights help against unit weights: -0.245 points at a correlation of 0.2 and -2.619 points at 0.5. Both intervals exclude 0.
 - Against `MaxConfidenceROVER`, two other intervals exclude 0, both in favour of the class: "equal" at a correlation of 0.2 (-0.018 points, [-0.032, -0.004]) and "one good" at 0.5 (-0.105 points, [-0.204, -0.006]).
 - In "equal", the chosen weights are worse than unit weights: +0.014 points at a correlation of 0, interval [+0.003, +0.025], and +0.008 points at 0.5, interval [+0.002, +0.015].
 - In "two noise", the search rarely lowers both weights of the two sources with random confidence. It does so in at most 1 of 20 seeds in each cell.
 
-A correction for the nine cells uses the errors of each seed: an exact two-sided sign-flip test on the 20 differences, at the Bonferroni level 0.05/9. No difference against `MaxConfidenceROVER` passes it, and the smallest p is 0.027. Against unit weights, the two gains in "one good" at correlations of 0.2 and 0.5 pass it, with p below 0.00001, and no other cell passes. Two cells against unit weights cannot pass: in "equal", only 6 seeds differ from 0 at a correlation of 0.2 and 7 at 0.5, so the smallest p that this test can give there is 0.0312 and 0.0156.
+### With a correction for nine cells
+
+A correction for the nine cells uses the errors of each seed: an exact two-sided sign-flip test on the 20 differences, at the Bonferroni level 0.05/9.
+
+- No difference against `MaxConfidenceROVER` passes it, and the smallest p is 0.027.
+- Against unit weights, the two gains in "one good" at correlations of 0.2 and 0.5 pass it, with p below 0.00001, and no other cell passes.
+- Two cells against unit weights cannot pass. In "equal", only 6 seeds differ from 0 at a correlation of 0.2 and 7 at 0.5. So the smallest p that this test can give there is 0.0312 and 0.0156.
 
 ## Limits
 
-No public data set with confidences from several systems is part of these measurements. The paper reports word error rates on parliament speeches. On its evaluation sets, the weights lower the word error rate of ROVER with confidence scores by 0.1 to 0.4 points: from 12.0 % to 11.9 % (Table 3), from 11.2 % to 10.8 % with one external system (Table 4) and from 10.5 % to 10.4 % (Table 5), all on p. 540. pyrover does not reproduce these numbers.
+No public data set with confidences from several systems is part of these measurements.
+
+The paper reports word error rates on parliament speeches. On its evaluation sets, the weights lower the word error rate of ROVER with confidence scores by 0.1 to 0.4 points (all on p. 540):
+
+| Table of the paper | Without weights | With weights |
+| :--- | ---: | ---: |
+| Table 3 | 12.0 % | 11.9 % |
+| Table 4, with one external system | 11.2 % | 10.8 % |
+| Table 5 | 10.5 % | 10.4 % |
+
+pyrover does not reproduce these numbers.
 
 ## Source
 

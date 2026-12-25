@@ -70,17 +70,25 @@ Returns `{(name, start): Hypothesis}`. One file is one system. Use `sep=" "` for
 - Words are the parts of the text between single spaces.
 - A time that is not a number, is not finite or has `start > end` raises `ValueError` with the line number.
 - A repeated `(name, start)` raises `ValueError` with the line number. A line with a wrong number of fields raises `ValueError` with the line number.
-- By default the tokens have no times. With `spread_times=True`, each word gets an equal part of `[start, end]`, in order. The last end is exactly `end`. Each token has `meta={"time": "segment", "segment": (name, start)}`, so a time rule can tell a spread time from a measured time.
+- By default the tokens have no times.
+- With `spread_times=True`, each word gets an equal part of `[start, end]`, in order. The last end is exactly `end`.
+- With `spread_times=True`, each token has `meta={"time": "segment", "segment": (name, start)}`, so a time rule can tell a spread time from a measured time.
 
 ### `union_segments(files)`
 
-Takes a list of `read_segments` results or of `read_ctm` results, one for each system. Returns `{key: [Hypothesis, ...]}` with the keys of all files, sorted. A key is `(name, start)` for segments and `(waveform, channel)` for CTM. Each list has one `Hypothesis` for each file, in the order of the files. A file with no entry for a key gives an empty `Hypothesis`. The source of that hypothesis is the first part of the key, the name or the waveform, and not the name of the system.
+Collects the hypotheses of all systems for each segment. It takes a list of `read_segments` results or of `read_ctm` results, one for each system. It returns `{key: [Hypothesis, ...]}` with the keys of all files, sorted.
+
+- A key is `(name, start)` for segments and `(waveform, channel)` for CTM.
+- Each list has one `Hypothesis` for each file, in the order of the files.
+- A file with no entry for a key gives an empty `Hypothesis`. The source of that hypothesis is the first part of the key, the name or the waveform, and not the name of the system.
 
 ## Vosk JSON
 
-`read_vosk(path)` reads the JSON of one recording and returns one `Hypothesis`. Each token has the word, the measured start and end, and the confidence.
+`read_vosk(path)` reads the JSON of one recording and returns one `Hypothesis`. Each token has the word, the measured start and end, and the confidence. The file has one of two forms.
 
-One object with `words`:
+### One object with `words`
+
+The object holds all words of the recording:
 
 ```json
 {"uid": "kitchen", "audio_s": 4.2, "decode_s": 0.8,
@@ -90,7 +98,9 @@ One object with `words`:
 
 The source is `uid`. The `meta` holds `audio_s` and `decode_s` when they are present.
 
-Final results with `result`. The file holds JSON lines (one result on each line), one JSON array of results, or one result:
+### Final results with `result`
+
+The file holds JSON lines (one result on each line), one JSON array of results, or one result:
 
 ```json
 {"result": [{"conf": 0.95, "end": 0.9, "start": 0.5, "word": "red"}], "text": "red"}
@@ -98,15 +108,37 @@ Final results with `result`. The file holds JSON lines (one result on each line)
 {"result": [{"conf": 0.88, "end": 4.4, "start": 4.0, "word": "cup"}], "text": "cup"}
 ```
 
-A result with no speech is `{"text": ""}` and has no `result` key. The reader skips it. A result with a non-empty `text` and no `result` key has no word times: the reader raises `ValueError`, so run the recogniser with word times. The source is the file stem and `meta` is `None`.
+- The source is the file stem and `meta` is `None`.
+- A result with no speech is `{"text": ""}` and has no `result` key. The reader skips it.
+- A result with a non-empty `text` and no `result` key has no word times: the reader raises `ValueError`, so run the recogniser with word times.
+- The reader joins the results in file order. The start times must not decrease.
 
-The reader joins the results in file order. The start times must not decrease. If one does, the reader raises `ValueError` with the index of the word. A result with an `alternatives` key raises `ValueError`. Text that is not JSON raises `ValueError` with the path, the line and the column. Any other shape raises `ValueError` that names the keys it found.
+### Errors
 
-The reader checks each word in file order, and the first bad word raises `ValueError` with the path and the word index. The index counts the words of the whole file, across all results. A word is bad when it is not an object, when it has no `word`, `start` or `end` key, when `word` is not a string, or when a `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers. A missing `conf` gives `None`.
+Each of these cases raises `ValueError`:
+
+| Case | The message has |
+| :--- | :--- |
+| A start time is smaller than the one before it | The index of the word |
+| A result has an `alternatives` key | - |
+| The text is not JSON | The path, the line and the column |
+| The JSON has any other shape | The keys that the reader found |
+| A word is bad | The path and the word index |
+
+The reader checks each word in file order, and the first bad word raises the error. The index counts the words of the whole file, across all results. A word is bad in these cases:
+
+- It is not an object.
+- It has no `word`, `start` or `end` key.
+- Its `word` is not a string.
+- Its `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers.
+
+A missing `conf` is not an error: it gives `None`.
 
 ## Word lists
 
-`read_words(path, *, value="word", start="start", end="end", conf="conf", kind=None)` reads a JSON file of word objects and returns one `Hypothesis`. The file holds one object with a `words` list, or a bare list of word objects. The source is the file stem. With the defaults, the `words` object of Vosk JSON gives the same tokens as `read_vosk`.
+`read_words(path, *, value="word", start="start", end="end", conf="conf", kind=None)` reads a JSON file of word objects and returns one `Hypothesis`. The source is the file stem.
+
+The file holds one object with a `words` list, or a bare list of word objects. With the defaults, the `words` object of Vosk JSON gives the same tokens as `read_vosk`.
 
 - `value`, `start`, `end` and `conf` name the keys of a word object. With `conf=None`, no confidence is read and each token has `conf=None`.
 - `kind=(key, wanted)` keeps the objects with `item[key] == wanted`. The other objects are skipped, and their keys are not checked.
@@ -146,7 +178,20 @@ The CTM format is the time-marked input of the SCTK programs `sclite` and `rover
 <F> <C> <BT> <DUR> <WORD> [<CONF>]
 ```
 
-`F` is the waveform name, `C` the channel, `BT` the begin time in seconds, `DUR` the duration in seconds, `WORD` the word and `CONF` an optional confidence. The fields are separated by ASCII white space: space, tab, line feed, carriage return, form feed and vertical tab. Every other character is part of a field, so `10\u00a0000` (with a no-break space) is one word. The file is sorted by `F`, then `C`, then `BT`. A line that begins with `;;` is a comment. Blank lines are ignored. Example:
+| Field | Meaning |
+| :--- | :--- |
+| `F` | The waveform name |
+| `C` | The channel |
+| `BT` | The begin time in seconds |
+| `DUR` | The duration in seconds |
+| `WORD` | The word |
+| `CONF` | An optional confidence |
+
+- The fields are separated by ASCII white space: space, tab, line feed, carriage return, form feed and vertical tab. Every other character is part of a field, so `10\u00a0000` (with a no-break space) is one word.
+- The file is sorted by `F`, then `C`, then `BT`.
+- A line that begins with `;;` is a comment. Blank lines are ignored.
+
+Example:
 
 ```text
 ;; two channels of waveform 7654
@@ -161,18 +206,33 @@ Returns `{(waveform, channel): Hypothesis}`, with one hypothesis for each pair, 
 
 - A token has `value=WORD`, `start=BT`, `end=BT + DUR` and `conf=CONF`. A record with 5 fields gives `conf=None`.
 - The end is the sum of the two decimal numbers in the file, so `0.1` and `0.2` give `0.3` and not `0.30000000000000004`.
-- `ValueError` with the path and the line number, for: a line that has not 5 or 6 fields; a begin time, a duration or a confidence that is not a finite number, or that is too large for a float (for example `1e400`); a begin time plus a duration that is too large for a float (for example `1e308 1e308`); a negative duration; a begin time that is smaller than the begin time of the previous record of the same waveform and channel.
 - The alternation tags `<ALT_BEGIN>`, `<ALT>` and `<ALT_END>` mark alternative transcripts in reference files. The reader refuses them with `ValueError`.
+
+Each of these cases raises `ValueError` with the path and the line number:
+
+- A line has not 5 or 6 fields.
+- A begin time, a duration or a confidence is not a finite number, or is too large for a float (for example `1e400`).
+- A begin time plus a duration is too large for a float (for example `1e308 1e308`).
+- A duration is negative.
+- A begin time is smaller than the begin time of the previous record of the same waveform and channel.
 
 ### `write_ctm(path, items, *, decimals=3)`
 
-`items` maps `(waveform, channel)` to a `Result`, a `Hypothesis` or a sequence of `Token`. The writer makes one record for each token, in the order of `items`, and the UTF-8 file ends each line with `\n`. The begin time and the end are rounded to `decimals` decimals, and the duration is the difference of the two rounded values, written with `decimals` decimals. The confidence is written as `repr(float(conf))`.
+Writes one record for each token, in the order of `items`. `items` maps `(waveform, channel)` to a `Result`, a `Hypothesis` or a sequence of `Token`.
 
-- A token without times or a token that ends before it starts raises `ValueError`. A `Token` cannot hold a time that is not finite.
-- A word, waveform or channel that is empty or has ASCII white space raises `ValueError`.
-- A confidence that is not a finite real number (a `bool` is not one), a waveform or channel that starts with `;;`, and a word that is an alternation tag (`<ALT_BEGIN>`, `<ALT>`, `<ALT_END>`) raise `ValueError`.
-- `read_ctm` of the written file gives the same tokens when all times have at most `decimals` decimals. Other times come back within half a unit of the last decimal: a token from `0.0004` to `0.0006` with `decimals=3` is written as `0.000 0.001`.
+- The file is UTF-8, and each line ends with `\n`.
+- The begin time and the end are rounded to `decimals` decimals. The duration is the difference of the two rounded values, written with `decimals` decimals.
+- The confidence is written as `repr(float(conf))`.
 - The writer does not sort. Give the tokens of each pair in the order of their begin times, or `read_ctm` refuses the file.
+- `read_ctm` of the written file gives the same tokens when all times have at most `decimals` decimals. Other times come back within half a unit of the last decimal: a token from `0.0004` to `0.0006` with `decimals=3` is written as `0.000 0.001`.
+
+Each of these cases raises `ValueError`:
+
+- A token has no times, or ends before it starts. A `Token` cannot hold a time that is not finite.
+- A word, waveform or channel is empty or has ASCII white space.
+- A confidence is not a finite real number (a `bool` is not one).
+- A waveform or channel starts with `;;`.
+- A word is an alternation tag (`<ALT_BEGIN>`, `<ALT>`, `<ALT_END>`).
 
 ### Combine CTM files
 
@@ -221,7 +281,11 @@ Returns one `Hypothesis` for the recording `name`. The segments are in start ord
 
 ### `cut(hypothesis, start, end)`
 
-Returns the tokens whose midpoint `(token.start + token.end) / 2` is in `[start, end)`. The range is half-open: a token with its midpoint at `end` is out. A token without times raises `ValueError`. The result keeps `source` and `weight`. It keeps `meta` as a copy, and a numeric `meta["start"]` or `meta["end"]` is limited to the window: the new start is the larger of the old start and `start`, and the new end is the smaller of the old end and `end`. A `meta` value that is not a finite number stays as it is.
+Returns the tokens whose midpoint `(token.start + token.end) / 2` is in `[start, end)`. The range is half-open: a token with its midpoint at `end` is out. A token without times raises `ValueError`.
+
+- The result keeps `source` and `weight`. It keeps `meta` as a copy.
+- A numeric `meta["start"]` or `meta["end"]` is limited to the window: the new start is the larger of the old start and `start`, and the new end is the smaller of the old end and `end`.
+- A `meta` value that is not a finite number stays as it is.
 
 ## Example
 
@@ -270,18 +334,29 @@ The fields are the record type, the file id, the channel, the onset, the duratio
 
 ### `read_rttm(source, *, encoding="utf-8-sig")`
 
-`source` is a path or an iterable of lines. The fields are separated by ASCII white space, as in CTM. One BOM at the start of the first line is not part of the record type. Returns `{file_id: [Interval]}` in file order. The label of an interval is the speaker name. The end is the onset plus the duration, added as decimals.
+Returns `{file_id: [Interval]}` in file order. `source` is a path or an iterable of lines.
 
+- The label of an interval is the speaker name. The end is the onset plus the duration, added as decimals.
+- The fields are separated by ASCII white space, as in CTM.
+- One BOM at the start of the first line is not part of the record type. A BOM is an invisible mark that some programs put at the start of a file.
 - Other record types, comment lines (`;;`) and blank lines are skipped.
 - A line with fewer than 8 fields, a number that is not finite, or a duration of 0 or less raises `ValueError` with the line number.
 - A file id with two channels raises `ValueError`.
 - The reader does not keep the channel. `write_rttm` writes the channel that it is given, `"1"` by default.
 - A speaker name `<NA>` is a label like any other, so all `<NA>` records of one file have the same label. In the plan, `<NA>` makes no claim about the identity of the speaker.
-- Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1", overlap=True)`. An RTTM file can hold overlapping speech. Without `overlap=True`, `Labelling` raises `ValueError` for it. With `overlap=True`, intervals of different speakers can overlap, intervals that touch and have one speaker are joined, and two intervals of one speaker that overlap raise `ValueError`. Use such a source with [DOVERLap](algorithms/DOVERLap.md) and `pyrover.intervals.interval_error`.
+
+**Use the intervals as a source.** Build a source with `Labelling.of(read_rttm(path)["meeting1"], source="system1", overlap=True)`. An RTTM file can hold overlapping speech, and `overlap` says what `Labelling` does with it:
+
+- Without `overlap=True`, overlapping speech raises `ValueError`.
+- With `overlap=True`, intervals of different speakers can overlap, and intervals that touch and have one speaker are joined. Two intervals of one speaker that overlap raise `ValueError`.
+
+[DOVERLap](algorithms/DOVERLap.md) and `pyrover.intervals.interval_error` take a source with `overlap=True`.
 
 ### `write_rttm(path, items, *, decimals=3, channel="1")`
 
-`items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference. A name with ASCII white space, or an interval that rounds to no duration, raises `ValueError`.
+`items` maps a file id to a `Labelling` or an iterable of `Interval`. Times have `decimals` decimals: the onset and the end are rounded, and the duration is their difference.
+
+A name with ASCII white space, or an interval that rounds to no duration, raises `ValueError`.
 
 The result of a diarization vote is not such an iterable: give `result.intervals`. The next example reads three RTTM files, combines them and writes one RTTM file.
 
@@ -315,7 +390,15 @@ SPEAKER meeting1 1 4.000 3.000 <NA> <NA> 0:B <NA> <NA>
 
 ## hOCR and ALTO
 
-`read_hocr` and `read_alto` read the text of an OCR file, not a path. They give one `Hypothesis` for each line or for each page. A token is a word. The token `value` is the word and `conf` is the confidence of the engine, scaled to 0 to 1, or `None` when the file has none. The `meta` of a token is a dict with `bbox` and the indexes `page` and `line`, both from 0. The `meta` of a `Hypothesis` is `{"page": p, "line": n}` for a line and `{"page": p}` for a page. The `source` is empty: give it with `Hypothesis.of(h, source="engine A")`.
+`read_hocr` and `read_alto` give one `Hypothesis` for each line or for each page of an OCR file. They read the text of the file, not a path. A token is a word.
+
+| Part | What it holds |
+| :--- | :--- |
+| `value` of a token | The word |
+| `conf` of a token | The confidence of the engine, scaled to 0 to 1, or `None` when the file has none |
+| `meta` of a token | A dict with `bbox` and the indexes `page` and `line`, both from 0 |
+| `meta` of a `Hypothesis` | `{"page": p, "line": n}` for a line and `{"page": p}` for a page |
+| `source` of a `Hypothesis` | Empty: give it with `Hypothesis.of(h, source="engine A")` |
 
 Sources: hOCR 1.2, <https://kba.github.io/hocr-spec/1.2/>, and ALTO 4.4, <https://www.loc.gov/standards/alto/v4/alto-4-4.xsd>. Keys `hocr_1_2` and `alto_4_4` in [sources](sources.md). Not an algorithm: the readers only move data into `Token`.
 
@@ -339,14 +422,28 @@ print([(t.value, t.conf, t.meta["bbox"]) for t in line.tokens])
 
 The reader uses `html.parser` of the standard library, so it accepts XHTML and loose HTML. That parser makes no safety claim for untrusted input, and the reader adds no limit: bound the size of an untrusted file.
 
+#### Which elements count
+
 - An hOCR element has exactly one class name that starts with `ocr_` or `ocrx_` (section 2.2.1). An element with two such names is not an hOCR element for the reader.
-- A line is an element with the class `ocr_line`, `ocrx_line`, `ocr_header`, `ocr_footer`, `ocr_caption` or `ocr_textfloat`. A word is an element with the class `ocrx_word`. A page is an element with the class `ocr_page`. A file with no `ocr_page` is one page. Text with no page, line or word raises `ValueError`, such as an empty text or a path. Lines or words before the first `ocr_page` form an extra page, page 0, and the first `ocr_page` is then page 1. An `ocr_page` closes every open line: the words after it belong to the new page.
-- The text of a word is all the text inside its element, nested elements included, with white space at both ends removed. Character references are decoded, and the text of a `<![CDATA[...]]>` section is word text. The body of a `<script>` or `<style>` element inside a word is also word text. A word with empty text gives no token.
-- A line with no words is an empty `Hypothesis` and keeps its index. A line that holds other lines, and has no word of its own, is no line.
-- A word outside every line is its own line, in document order. With `unit="line"` it gives one `Hypothesis` with one token.
+- A line is an element with the class `ocr_line`, `ocrx_line`, `ocr_header`, `ocr_footer`, `ocr_caption` or `ocr_textfloat`. A line with no words is an empty `Hypothesis` and keeps its index.
+- A word is an element with the class `ocrx_word`.
+- A page is an element with the class `ocr_page`. A file with no `ocr_page` is one page.
+- Text with no page, line or word raises `ValueError`, such as an empty text or a path.
+
+#### The word, its box and its confidence
+
+- The text of a word is all the text inside its element, nested elements included, with white space at both ends removed. A word with empty text gives no token.
+- Character references are decoded, and the text of a `<![CDATA[...]]>` section is word text. The body of a `<script>` or `<style>` element inside a word is also word text.
 - The `title` follows section 2.4: properties are separated by `;`, a key and its value by white space, and a double-quoted string can hold `;`. An unclosed quote raises `ValueError`.
 - `bbox` is four non-negative integers (section 4.2). A malformed `bbox`, or a `bbox` or `x_wconf` that appears twice in one title, raises `ValueError`. A word with no `bbox` has `meta["bbox"]` equal to `None`.
 - `conf` is `x_wconf / 100`. Section 4.21 sets no range for `x_wconf`. pyrover refuses a value outside 0 to 100, and a value that is not a number, with a `ValueError` that names the word and the value.
+
+#### Rare cases
+
+- Lines or words before the first `ocr_page` form an extra page, page 0, and the first `ocr_page` is then page 1.
+- An `ocr_page` closes every open line: the words after it belong to the new page.
+- A line that holds other lines, and has no word of its own, is no line.
+- A word outside every line is its own line, in document order. With `unit="line"` it gives one `Hypothesis` with one token.
 
 ### `read_alto(text, unit="line", hyphen="keep")`
 
@@ -366,17 +463,46 @@ print([t.value for h in read_alto(text) for t in h.tokens])                   # 
 print([t.value for h in read_alto(text, hyphen="join") for t in h.tokens])    # ['international']
 ```
 
-The reader uses `xml.etree.ElementTree`.
+The reader uses `xml.etree.ElementTree`. For a file that you do not trust, read [Safety of the XML parser](#safety-of-the-xml-parser) first.
+
+#### Lines and words
 
 - The root is `alto` in the namespace of v2, v3 or v4 (`http://www.loc.gov/standards/alto/ns-v2#`, `ns-v3#`, `ns-v4#`), or in no namespace. Any other root, and text that is not well-formed XML, raises `ValueError`.
-- A line is a `TextLine`, found at any depth of a `Page`. A word is a `String`. `SP` and `HYP` give no token. A `String` with no `CONTENT` raises `ValueError`. A `String` with empty `CONTENT` gives no token. A line with no token is an empty `Hypothesis` and keeps its index.
+- A line is a `TextLine`, found at any depth of a `Page`. A line with no token is an empty `Hypothesis` and keeps its index.
+- A word is a `String`. `SP` and `HYP` give no token.
+- A `String` with no `CONTENT` raises `ValueError`. A `String` with empty `CONTENT` gives no token.
 - `conf` is `WC`, which is 0 (unsure) to 1 (sure). A `WC` outside 0 to 1, or not a number, raises `ValueError` that names the word and the value. `CC` is not read.
-- `meta["bbox"]` is `(HPOS, VPOS, HPOS + WIDTH, VPOS + HEIGHT)` as floats, and `None` when one of the four is missing. The sum is exact in decimals, so `0.1 + 0.2` gives `0.3`. A value that is not a number raises `ValueError`. `meta["unit"]` is the `MeasurementUnit` of the `Description` (`pixel`, `mm10` or `inch1200`), or `None`. pyrover does not convert units.
-- `SUBS_CONTENT` is the complete word of a hyphenated pair, and a position can be negative: ALTO positions are `xsd:float`, so `HPOS="-5"` is accepted and gives a negative box value.
-- `hyphen="keep"` gives each part of a hyphenated word as written.
-- `hyphen="join"`: a `String` with `SUBS_TYPE="HypPart1"` gives one token with the value of its `SUBS_CONTENT`, in the line of part 1. The `String` with `SUBS_TYPE="HypPart2"` that is the next `String` to give a token after part 1, also on another page, gives no token. A `String` with empty `CONTENT` between the two parts does not count, and a `String` that gives a token between them cancels the drop. The joined token keeps the `conf`, `bbox` and `unit` of part 1, and it exists also when the `CONTENT` of part 1 is empty. A `HypPart1` with no `SUBS_CONTENT`, or with an empty one, raises `ValueError`. A `HypPart2` with no `HypPart1` before it stays as written. `Abbreviation` strings stay as written in both modes. Any other `hyphen` raises `ValueError`.
+- `meta["bbox"]` is `(HPOS, VPOS, HPOS + WIDTH, VPOS + HEIGHT)` as floats, and `None` when one of the four is missing. The sum is exact in decimals, so `0.1 + 0.2` gives `0.3`. A value that is not a number raises `ValueError`.
+- A position can be negative: ALTO positions are `xsd:float`, so `HPOS="-5"` is accepted and gives a negative box value.
+- `meta["unit"]` is the `MeasurementUnit` of the `Description` (`pixel`, `mm10` or `inch1200`), or `None`. pyrover does not convert units.
 
-Safety of the XML parser. `read_alto` uses `xml.etree.ElementTree`, which parses with Expat. The Python documentation (<https://docs.python.org/3/library/xml.html>, section "XML security") says: "Expat versions lower than 2.7.2 may be vulnerable to the "billion laughs", "quadratic blowup" and "large tokens" vulnerabilities, or to disproportional use of dynamic memory." It also says: "Python may be vulnerable if it uses such older versions of Expat. Check `pyexpat.EXPAT_VERSION`." and "By default, Expat itself does not access local files or create network connections." The reader adds no limit on the size of the text or on the depth of the elements. Do not read an ALTO file from an untrusted source without your own limit on its size.
+#### Hyphenated words
+
+In ALTO, a word that a line break cuts is two `String` elements, `HypPart1` and `HypPart2`. `SUBS_CONTENT` is the complete word of such a pair. `hyphen` says what the reader does with the pair:
+
+- `hyphen="keep"` gives each part of a hyphenated word as written.
+- `hyphen="join"` joins the pair: a `String` with `SUBS_TYPE="HypPart1"` gives one token with the value of its `SUBS_CONTENT`, in the line of part 1. The token keeps the `conf`, `bbox` and `unit` of part 1.
+- Any other `hyphen` raises `ValueError`.
+
+The exact rules of `hyphen="join"`:
+
+- The `String` with `SUBS_TYPE="HypPart2"` that is the next `String` to give a token after part 1, also on another page, gives no token.
+- A `String` with empty `CONTENT` between the two parts does not count. A `String` that gives a token between them cancels the drop.
+- The joined token exists also when the `CONTENT` of part 1 is empty.
+- A `HypPart1` with no `SUBS_CONTENT`, or with an empty one, raises `ValueError`.
+- A `HypPart2` with no `HypPart1` before it stays as written.
+
+`Abbreviation` strings stay as written in both modes.
+
+#### Safety of the XML parser
+
+Do not read an ALTO file from an untrusted source without your own limit on its size. The reader adds no limit on the size of the text or on the depth of the elements.
+
+`read_alto` uses `xml.etree.ElementTree`, which parses with Expat. The Python documentation (<https://docs.python.org/3/library/xml.html>, section "XML security") says:
+
+- "Expat versions lower than 2.7.2 may be vulnerable to the "billion laughs", "quadratic blowup" and "large tokens" vulnerabilities, or to disproportional use of dynamic memory."
+- "Python may be vulnerable if it uses such older versions of Expat. Check `pyexpat.EXPAT_VERSION`."
+- "By default, Expat itself does not access local files or create network connections."
 
 ## Crowd answers
 
@@ -394,16 +520,24 @@ clip2	it is on the table	w3
 
 Takes the text of the file, not a path. Returns `{item: [Hypothesis, ...]}`.
 
+#### The result
+
 - The items are in order of first appearance. The answers of an item are in file order.
 - `Hypothesis.source` is the worker. The reader does not change a token: normalise in `tokenizer`.
+- A worker who answers an item twice gives two `Hypothesis` objects with the same source.
+- An empty answer is an empty `Hypothesis`.
+
+#### The header and the lines
+
 - The three column names select columns of the header, in any order. A name that the header lacks raises `ValueError` that names it. Text with no header line raises `ValueError`.
 - A line with another number of fields than the header raises `ValueError` with the line number. A blank line is skipped.
-- An empty answer is an empty `Hypothesis`.
-- The reader follows the CSV rules for quotes, with a tab as the separator. A field in quotes can hold a quote (written twice), a tab or a line break. A quote inside a field that does not start with a quote is text.
-- A worker who answers an item twice gives two `Hypothesis` objects with the same source.
-- One leading BOM (`\ufeff`) is not part of the first column name. A column name that the header holds more than once raises `ValueError`.
-- A CSV error, such as a bare carriage return in an unquoted field, or a closing quote followed by text, raises `ValueError` with the line number.
 - A line with only spaces is a row with one field, so it raises like any row with the wrong field count.
+- One leading BOM (`\ufeff`) is not part of the first column name. A column name that the header holds more than once raises `ValueError`.
+
+#### Quotes
+
+- The reader follows the CSV rules for quotes, with a tab as the separator. A field in quotes can hold a quote (written twice), a tab or a line break. A quote inside a field that does not start with a quote is text.
+- A CSV error, such as a bare carriage return in an unquoted field, or a closing quote followed by text, raises `ValueError` with the line number.
 - A stray opening quote joins the following lines into one field, as the CSV rules say. The field count may not catch it.
 - A quote that is open at the end of the file raises `ValueError`. The line number is the last line of the file.
 

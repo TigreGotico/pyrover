@@ -42,7 +42,13 @@ The rest of this page is for readers who want the exact behaviour.
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way.
 
-Li and Fukumoto (2019), section 3.1, p. 26: "it first estimates the embeddings of the true answers by ê_i = mean(e(L_i)); after that it extracts the worker answer ẑ_i = arg max_{a_i^k} sim(e(a_i^k), ê_i) as the true answer." L_i is the set of the answers to question i, and e is the encoder. The similarity (p. 26): "We use cosine similarity for sim computation."
+### The rule of the paper
+
+Li and Fukumoto (2019), section 3.1, p. 26:
+
+> "it first estimates the embeddings of the true answers by ê_i = mean(e(L_i)); after that it extracts the worker answer ẑ_i = arg max_{a_i^k} sim(e(a_i^k), ê_i) as the true answer."
+
+L_i is the set of the answers to question i, and e is the encoder. The similarity (p. 26): "We use cosine similarity for sim computation."
 
 In plain text:
 
@@ -51,7 +57,9 @@ mean     = sum of weight(W) * e(W) over all sources / sum of all weights
 score(W) = cos(e(W), mean)
 ```
 
-The paper has no weights. The weighted mean is a choice of pyrover. With all weights 1.0 it is the mean of the paper. A zero vector has the cosine 0.0 with every vector. The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
+The source with the highest score is the output. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
+
+The paper has no weights. The weighted mean is a choice of pyrover. With all weights 1.0 it is the mean of the paper. A zero vector has the cosine 0.0 with every vector.
 
 ## A longer example
 

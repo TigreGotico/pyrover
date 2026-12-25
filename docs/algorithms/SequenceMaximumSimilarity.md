@@ -42,7 +42,13 @@ The rest of this page is for readers who want the exact behaviour.
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). An embedding is a list of numbers that stands for a text. The cosine similarity of two lists is high when they point the same way.
 
-Li and Fukumoto (2019), section 3.2, p. 26: "For each question, it extracts the worker answer which has largest sum of similarity with other answers of this question." The similarity (p. 26): "We use cosine similarity for sim computation." The paper adapts the method from Kobayashi (2018), which was not read for this page.
+### What the source says
+
+Li and Fukumoto (2019), section 3.2, p. 26: "For each question, it extracts the worker answer which has largest sum of similarity with other answers of this question." The similarity (p. 26): "We use cosine similarity for sim computation."
+
+The paper adapts the method from Kobayashi (2018), which was not read for this page.
+
+### The score
 
 In plain text:
 
@@ -50,7 +56,16 @@ In plain text:
 score(W) = sum of weight(W') * cos(e(W), e(W')) over the other sources W' (W' is not W)
 ```
 
-The paper has no weights. The weighted sum is a choice of pyrover. With all weights 1.0 it is the sum of the paper. The own weight of W is not in its score. A zero vector has the cosine 0.0 with every vector. One source alone has the score 0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
+The source with the highest score is the output. The own weight of W is not in its score.
+
+The paper has no weights. The weighted sum is a choice of pyrover. With all weights 1.0 it is the sum of the paper.
+
+### Ties and rare cases
+
+- Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ.
+- Ties go to the higher weight, then to the first source in the order of the caller, as in every [`pyrover.selection.Select` class](MBRSelect.md#algorithm).
+- A zero vector has the cosine 0.0 with every vector.
+- One source alone has the score 0.
 
 ## A longer example
 

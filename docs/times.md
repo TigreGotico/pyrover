@@ -31,9 +31,17 @@ A token has times when it has `start` and `end`. In the examples, `T` is `pyrove
 
 ## Output form
 
-With a custom network `key`, the supporters of the winner can write the word in different forms, for example `"120"` and `"centoventi"` under a key that maps both to one candidate. The output form is the form with the largest summed weight. The rules below pick the tokens and the times inside that form. With the default key, the winner has one form.
+With the default key, the winner has one form. The rest of this section is for a custom key.
 
-`Decision.time_source` is the index of the source whose times the output tokens carry: the supporter of rule 1, the donor of rule 2, and `None` for rule 3 and for a slot without times.
+With a custom network `key`, the supporters of the winner can write the word in different forms, for example `"120"` and `"centoventi"` under a key that maps both to one candidate. The output form is the form with the largest summed weight. The rules below pick the tokens and the times inside that form.
+
+## The source of the times
+
+`Decision.time_source` is the index of the source whose times the output tokens carry:
+
+- the supporter of rule 1;
+- the donor of rule 2;
+- `None` for rule 3 and for a slot without times.
 
 ## Rule 1: a supporter has times
 
@@ -109,7 +117,9 @@ for t, d in zip(result.tokens, result.decisions):
 
 ## Segment bounds
 
-With `ROVER(segment_bounds=True)`, a run of untimed decisions that has one timed neighbour uses the segment span in place of the missing one. The span is the smallest `meta["start"]` and the largest `meta["end"]` of the sources whose `Hypothesis.meta` has both keys as finite numbers. A `bool` is not a number. The mode is off by default. When no source has the keys, nothing changes.
+With `ROVER(segment_bounds=True)`, a run of untimed decisions that has one timed neighbour uses the segment span in place of the missing one. The mode is off by default.
+
+The span is the smallest `meta["start"]` and the largest `meta["end"]` of the sources whose `Hypothesis.meta` has both keys as finite numbers. A `bool` is not a number. When no source has the keys, nothing changes.
 
 ```python
 from pyrover import Hypothesis
@@ -135,7 +145,12 @@ A decision that votes for the null has no tokens and no times.
 
 ## Limits
 
-The output starts do not always grow along the output. Rule 2 can copy the time of a cell that the alignment placed out of order with its neighbours. Sources with different clocks can give decreasing times through rule 1. Interpolation only reads the times from rules 1 and 2.
+The output starts do not always grow along the output:
+
+- Rule 2 can copy the time of a cell that the alignment placed out of order with its neighbours.
+- Sources with different clocks can give decreasing times through rule 1.
+
+Interpolation only reads the times from rules 1 and 2.
 
 ---
 [← Member gaps](gaps.md) · [Home](index.md) · [Policies →](policies.md)

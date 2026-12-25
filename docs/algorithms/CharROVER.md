@@ -24,7 +24,7 @@ Plain `ROVER` sees three different words and takes the first one. `CharROVER` ta
 - Do not use it when the sources often share the same mistake (use [ROVER](ROVER.md)).
 - Do not use it when the sources are speech transcripts from crowd workers: the class had more word errors than `ROVER` there.
 
-**Label: recommended.** In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+**Label: recommended.** In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings (exploratory) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). On crowd speech transcripts, it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). In a simulation, `CharVote` had higher error than it ([CharVote](../algorithms/CharVote.md#run-on-simulated-data)). [The three labels](../labels.md).
 
 ## Details
 
@@ -32,7 +32,9 @@ The rest of this page is for readers who want the exact behaviour.
 
 A token here is one character. A slot is one position after the texts are lined up, and the null is the answer that a position is empty. Other words are in the [glossary](../concepts.md#glossary).
 
-`CharROVER` votes on characters. The tokens are the characters of the sources, the space included. A text that no source wrote can win, because each character is a decision. The output word can differ from every source. This is the use for OCR: Wemhoener, Yalniz and Manmatha (2013) write that "it is not necessary for a word to be correct in any of the sequences".
+`CharROVER` votes on characters. The tokens are the characters of the sources, the space included. A text that no source wrote can win, because each character is a decision. The output word can differ from every source.
+
+This is the use for OCR: Wemhoener, Yalniz and Manmatha (2013) write that "it is not necessary for a word to be correct in any of the sequences".
 
 The class is `ROVER` on character tokens: it aligns the characters, then votes in each slot. Any voter works. [ISRIVote](ISRIVote.md) is the region vote of the ISRI `vote` program on the same characters.
 
@@ -60,13 +62,31 @@ The string form of the word value gives the characters.
 
 ### Times
 
-The `start` and `end` of a character of a word are those of the word. They are not the times of the character, so `Token.own_times` is `False`, and a cost or a vote on times does not read them. A `normalizer` that changes the times does not make them the times of the character. An output token with times from such a character has `own_times=False` too. This includes a borrowed or an interpolated time and the mask of `Abstain`. A file does not hold this mark: do not read the characters back from a file for a cost on times. `CharROVER(cost=TimeCost())` raises `ValueError` for a `Hypothesis` of timed words, for example `source 1, token 0 ('d') is a character with only the times of its word`. `TimeCost(untimed=s)` takes these characters as tokens without times. The same holds for `ISRIVote`, and for `FrameROVER` in a [HybridSelect](HybridSelect.md).
+A character of a word has the `start` and `end` of the word. They are not the times of the character, so `Token.own_times` is `False`, and a cost or a vote on times does not read them.
 
 A source that is a list of `Token` objects gives the characters with their own times, and `TimeCost` reads them.
 
+#### Costs that read times
+
+- `CharROVER(cost=TimeCost())` raises `ValueError` for a `Hypothesis` of timed words, for example `source 1, token 0 ('d') is a character with only the times of its word`.
+- `TimeCost(untimed=s)` takes these characters as tokens without times.
+
+The same holds for `ISRIVote`, and for `FrameROVER` in a [HybridSelect](HybridSelect.md).
+
+#### Where the mark stays and where it is lost
+
+- A `normalizer` that changes the times does not make them the times of the character.
+- An output token with times from such a character has `own_times=False` too. This includes a borrowed or an interpolated time and the mask of `Abstain`.
+- A file does not hold this mark: do not read the characters back from a file for a cost on times.
+
 ## Vote
 
-The aligner builds a network of characters. Each slot votes alone, as in [ROVER](ROVER.md). With `order="centroid"`, the method is close to the pivot method of Wemhoener et al. (2013). It is not the same. Their method aligns each text with one pivot text (a centre-star alignment). The aligner of pyrover merges the sources one by one into the network (a progressive alignment).
+The aligner builds a network of characters. Each slot votes alone, as in [ROVER](ROVER.md).
+
+With `order="centroid"`, the method is close to the pivot method of Wemhoener et al. (2013). It is not the same:
+
+- Their method aligns each text with one pivot text (a centre-star alignment).
+- The aligner of pyrover merges the sources one by one into the network (a progressive alignment).
 
 A slot where the winner is the null candidate gives no character. A character that only one source has, for example an inserted character, loses to the null candidate when most of the other sources have no character in that slot.
 
@@ -76,7 +96,14 @@ It helps when the sources make independent character errors, and the errors of t
 
 It can hurt when sources share an error. The character vote then keeps the shared character, and the null candidate removes characters that the word vote would keep. `TwoLevelROVER` limits the character vote to the slots that the word vote leaves open.
 
-`bench/chars.py` runs a simulation and writes `docs/data/chars.json`. The generator is in `bench/chars.py`. Five sources write 150 lines of 5 words from a list of 36 words. "The best source" is the source with the lowest mean over the seeds. The mean word error and character error (in percent) over 5 seeds:
+### A simulation of both cases
+
+`bench/chars.py` runs a simulation and writes `docs/data/chars.json`. The generator is in `bench/chars.py`. Five sources write 150 lines of 5 words from a list of 36 words. "The best source" is the source with the lowest mean over the seeds.
+
+- In "independent", each source changes each character alone (5 % substitution, 2 % deletion, 2 % insertion).
+- In "shared", sources 0, 1 and 2 write the same wrong character in a quarter of the words, and each source adds light noise.
+
+The mean word error and character error (in percent) over 5 seeds:
 
 ![With independent errors, every character vote has a word error rate of at most 1.73 %, against 10.21 % for ROVER. With shared errors, only TwoLevelROVER with contested="tie" has a lower word error rate than ROVER, 22.00 % against 23.36 %, and its 95 % interval is below 0 in 5 of 5 seeds.](../img/chars.png)
 
@@ -89,9 +116,15 @@ It can hurt when sources share an error. The character vote then keeps the share
 | `CharROVER` | 1.12 | 0.17 | 24.51 | 3.55 |
 | `ISRIVote` | 1.73 | 0.26 | 24.40 | 3.55 |
 
-In "independent", each source changes each character alone (5 % substitution, 2 % deletion, 2 % insertion). In "shared", sources 0, 1 and 2 write the same wrong character in a quarter of the words, and each source adds light noise. A paired bootstrap against `ROVER` (B = 2000, two-sided 95 %) puts every interval of "independent" below 0, on both measures and on every seed. In "shared", the word error of `CharROVER` is above that of `ROVER` on every seed, with an interval above 0 on 3 of 5 seeds. The word error of `ISRIVote` is not below that of `ROVER` on any seed, with an interval above 0 on 2 of 5 seeds.
+A paired bootstrap against `ROVER` (B = 2000, two-sided 95 %) gives this:
+
+- **Independent errors.** It puts every interval of "independent" below 0, on both measures and on every seed.
+- **Shared errors.** In "shared", the word error of `CharROVER` is above that of `ROVER` on every seed, with an interval above 0 on 3 of 5 seeds.
+- **`ISRIVote` with shared errors.** The word error of `ISRIVote` is not below that of `ROVER` on any seed, with an interval above 0 on 2 of 5 seeds.
 
 ## Run on simulated data
+
+The only run on real data is on crowd transcripts of speech, in [crowd answers](../domains/crowd.md#results). No run uses real OCR text.
 
 The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
 

@@ -221,3 +221,16 @@ def test_a_page_of_the_guide_is_short_and_leads_to_the_next_one(name):
 @pytest.mark.parametrize("name", sorted(pyrover.catalogue()))
 def test_the_page_of_a_class_links_the_guide(name):
     assert "](../guide/" in (DOCS / f"algorithms/{name}.md").read_text().split("## Example")[0]
+
+
+@pytest.mark.parametrize("path", sorted(DOCS.rglob("*.md")), ids=lambda p: str(p.relative_to(DOCS)))
+def test_a_page_has_no_wall_of_text(path):
+    """At most 60 words in a paragraph and 45 in a list item. Tables, code and quotes of a source are free."""
+    text = re.sub(r"^```.*?^```|<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
+    for block in text.split("\n\n"):
+        for part in re.split(r"\n(?=\s*(?:-|\d+\.) )", block.strip()):
+            item = re.match(r"\s*(?:-|\d+\.) ", part)
+            own = re.sub(r'^(\s*(?:-|\d+\.) )"[^"]*"', r"\1", part)  # an item that starts with a quote: the words after it
+            words = len(re.sub(r"\]\([^)]*\)", "]", own).split())
+            quote = part.startswith((">", "|"))
+            assert quote or words <= (45 if item else 60), f"{words} words: {part[:80]}"

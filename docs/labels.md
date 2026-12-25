@@ -16,7 +16,9 @@ The main facts:
 
 ## What a label means
 
-Each class of pyrover has one of three labels. The labels are the classification of this project. They are not a standard, and no cited paper gives them. A label tells you which class to try first. It does not say that a class is better in general: each label rests on the evidence that its class page names.
+Each class of pyrover has one of three labels. A label tells you which class to try first. It does not say that a class is better in general: each label rests on the evidence that its class page names.
+
+The labels are the classification of this project. They are not a standard, and no cited paper gives them.
 
 | Label | Criterion |
 | :--- | :--- |
@@ -28,9 +30,16 @@ A class that fits both of the first two criteria is recommended.
 
 Examples of "something that you must have" are a fit on labelled data, confidences and times. Others are a language model, an N-best list, or labels in place of words.
 
-For the 18 planned comparisons, the final table with the Holm correction decides: "lower error", "higher error" or "no difference shown". A result of a simulation supports a label only as a result "in a simulation". The classes that are original to pyrover get their labels by the same criteria, and their label lines say that they are original to pyrover. Each alternative class stays in the package and works as before.
+### Which evidence counts
 
-The evidence sentence of an alternative class starts with what was found. "Higher error" needs one of two things. A planned comparison shows it. Or, for a class without a planned comparison, exploratory 95 % intervals are above 0 on at least two data sets (or settings of a simulation), and on more of them than below 0. The comparison is against the class that it is an alternative to. A planned comparison decides first, also when it is a simulation. Without one, the real data sets are counted alone. The settings of a simulation are counted only for a class with no interval on real data. For the three embedding classes, the splits of one corpus count as data sets. The first words say which evidence it is:
+- For the 18 planned comparisons, the final table with the Holm correction decides: "lower error", "higher error" or "no difference shown".
+- A result of a simulation supports a label only as a result "in a simulation".
+- The classes that are original to pyrover get their labels by the same criteria, and their label lines say that they are original to pyrover.
+- Each alternative class stays in the package and works as before.
+
+### The first words of an alternative class
+
+The evidence sentence of an alternative class starts with what was found. The first words say which evidence it is:
 
 | First words | Evidence |
 | :--- | :--- |
@@ -39,7 +48,23 @@ The evidence sentence of an alternative class starts with what was found. "Highe
 | Higher error (simulation): | A simulation, planned or not |
 | No difference shown: | All other runs. The sentence says "no interval" when there is none |
 
-"No difference shown" does not mean equal. A recommended class with evidence from a simulation only, and no run on real data, starts with "Not measured on real data:". One with no gain in its own evidence starts with that or with "No gain shown:".
+"No difference shown" does not mean equal.
+
+"Higher error" needs one of two things. The comparison is against the class that it is an alternative to.
+
+1. A planned comparison shows it. A planned comparison decides first, also when it is a simulation.
+2. For a class without a planned comparison, exploratory 95 % intervals are above 0 on at least two data sets (or settings of a simulation), and on more of them than below 0.
+
+For the second case, these rules say what counts:
+
+- The real data sets are counted alone.
+- The settings of a simulation are counted only for a class with no interval on real data.
+- For the three embedding classes, the splits of one corpus count as data sets.
+
+### The first words of a recommended class
+
+- A recommended class with evidence from a simulation only, and no run on real data, starts with "Not measured on real data:".
+- One with no gain in its own evidence starts with that or with "No gain shown:".
 
 ## All classes
 

@@ -31,15 +31,27 @@ Systems 0 and 1 wrote the same words (1.0), and system 2 differs from both in on
 
 ## The functions
 
-Original to pyrover. The functions of `pyrover.diagnostics` tell you why a combination helps or does not help. `agreement` and `error_overlap` look at the sources before the vote. `contested` looks at the results after the vote. They are not algorithms, so they are not in `pyrover.catalogue()`. Import them from `pyrover.diagnostics`.
+The functions of `pyrover.diagnostics` tell you why a combination helps or does not help. They are original to pyrover.
+
+- `agreement` and `error_overlap` look at the sources before the vote.
+- `contested` looks at the results after the vote.
+
+They are not algorithms, so they are not in `pyrover.catalogue()`. Import them from `pyrover.diagnostics`.
 
 ## Input
 
-`agreement` and `error_overlap` take `items`: a list with one entry for each utterance. An entry is a list of the hypotheses of the sources, in the same source order for all entries. A hypothesis is a string, a list of tokens or a `Hypothesis`. A source is its position in the entry. Its name is the `source` of the first entry when that is a `Hypothesis` with a source, else the position as a string. `tokenizer` and `lower` work as in [edit_counts](metrics.md). All counts add over the items. The functions return one record for each pair of sources `(a, b)` with `a < b`, in lexicographic order.
+`agreement` and `error_overlap` take `items`: a list with one entry for each utterance.
+
+- An entry is a list of the hypotheses of the sources, in the same source order for all entries.
+- A hypothesis is a string, a list of tokens or a `Hypothesis`.
+- A source is its position in the entry. Its name is the `source` of the first entry when that is a `Hypothesis` with a source, else the position as a string.
+- `tokenizer` and `lower` work as in [edit_counts](metrics.md).
+
+All counts add over the items. The functions return one record for each pair of sources `(a, b)` with `a < b`, in lexicographic order.
 
 ## agreement
 
-`agreement(items)` needs no reference. It returns `PairAgreement(a, b, names, hits, tokens_a, tokens_b, agreement)`.
+`agreement(items)` says how alike two sources are, and it needs no reference. It returns `PairAgreement(a, b, names, hits, tokens_a, tokens_b, agreement)`.
 
 - `hits`: the hits of `edit_counts(a, b)`, added over the items. The count is the same with `a` and `b` swapped.
 - `tokens_a`, `tokens_b`: the tokens of each source.
@@ -49,7 +61,12 @@ Sources with a high agreement make the same words, so a vote between them adds l
 
 ## error_overlap
 
-`error_overlap(references, items)` aligns each source to the reference with `pyrover.metrics.alignment`. A reference word is wrong when the alignment deletes it or pairs it with another token. The wrong output of a word is that token, or a marker for a deleted word. Two deleted words have the same wrong output. It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only, b_only, same_share, joint_ratio)`.
+`error_overlap(references, items)` counts the mistakes that two sources share. It aligns each source to the reference with `pyrover.metrics.alignment`.
+
+- A reference word is wrong when the alignment deletes it or pairs it with another token.
+- The wrong output of a word is that token, or a marker for a deleted word. Two deleted words have the same wrong output.
+
+It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only, b_only, same_share, joint_ratio)`:
 
 | Field | Meaning |
 | :--- | :--- |
@@ -62,19 +79,37 @@ Sources with a high agreement make the same words, so a vote between them adds l
 | `same_share` | `same` / `both`; `None` when `both` is 0 |
 | `joint_ratio` | `both` * `words` / (`wrong_a` * `wrong_b`); `None` when `wrong_a` or `wrong_b` is 0 |
 
-A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A vote cannot remove a shared error, and a shared wrong output wins the vote. See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
+A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A vote cannot remove a shared error, and a shared wrong output wins the vote.
+
+See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
 
 ## contested
 
-`contested(results)` takes the `Result` list of a vote and returns `Contest(slots, contested, ties, wins, sole_wins, names, unmatched)`.
+`contested(results)` says which source the vote follows when the sources differ. It takes the `Result` list of a vote and returns `Contest(slots, contested, ties, wins, sole_wins, names, unmatched)`.
 
 - `slots`: all decisions. `contested`: decisions with 2 or more candidates. `ties`: decisions with the flag `tie`.
 - `wins[i]`: contested decisions where source `i` supports the winning candidate, the candidate whose key is the key of the decision.
 - `sole_wins[i]`: of those, the decisions where source `i` is the only supporter.
-- `unmatched`: contested decisions with no winner among the sources. The key of the decision is no candidate key, as after `Abstain(outcome="mask")`, or the decision has the flag `abstained`, as after `Abstain(outcome="null")`, or the winner has no source, as in `TagPairROVER` when no source proposed the winning tag. They give no win to any source. A decision with the flag `kept_anchor` gives the win to the sources of the anchor word.
-- A source index is the index in the network, which is the position in the list that the caller gave to `combine`. It does not depend on `order`. For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists. `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result. So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
+- `unmatched`: contested decisions with no winner among the sources. They give no win to any source.
 
 A source with many `wins` is the source that the vote follows when the sources differ. A source with no `sole_wins` never decides a slot alone.
+
+### When a decision is unmatched
+
+- The key of the decision is no candidate key, as after `Abstain(outcome="mask")`.
+- The decision has the flag `abstained`, as after `Abstain(outcome="null")`.
+- The winner has no source, as in `TagPairROVER` when no source proposed the winning tag.
+
+A decision with the flag `kept_anchor` gives the win to the sources of the anchor word.
+
+### What a source index means
+
+A source index is the index in the network, which is the position in the list that the caller gave to `combine`. It does not depend on `order`.
+
+- For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists.
+- `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+
+So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
 
 ## Example
 
@@ -125,7 +160,11 @@ for decision in result.decisions:
 3 winner: on votes: {'on': (0, 1), None: (2,)} []
 ```
 
-`decision.key` is the winner. `candidates` holds each word of the slot, best first, and `sources` are the positions of the sources that gave it. The key `None` is the null: the source has no word there. The flag `tie` marks a slot where the two best candidates have the same score. For files, `pyrover inspect` prints all slots of one item: see [inspect](cli.md#inspect). The fields are in the [contract](contract.md#6-result-pyroverresultpy).
+- `decision.key` is the winner. The key `None` is the null: the source has no word there.
+- `candidates` holds each word of the slot, best first, and `sources` are the positions of the sources that gave it.
+- The flag `tie` marks a slot where the two best candidates have the same score.
+
+For files, `pyrover inspect` prints all slots of one item: see [inspect](cli.md#inspect). The fields are in the [contract](contract.md#6-result-pyroverresultpy).
 
 ## Limits
 

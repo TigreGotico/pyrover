@@ -81,11 +81,21 @@ The other keyword arguments go to `ROVER`, with the refusals of [ConsensusMT](Co
 
 ## Algorithm
 
-1. For each source `k`, build the network with `k` as skeleton, as steps 2 and 3 of [ConsensusMT](ConsensusMT.md#steps) do, and vote it. The weight of `k` in its own network is multiplied by `1 + primary_bonus`. The multiplication is the reading of pyrover, and it changes the votes inside the network of `k`.
-2. The output of each vote is a consensus `c_k`. Choose the consensus with the lowest `sum_j TER(E_j, c_k)` over the original, unreordered sources `E_j`. `TER` counts edits here. This rule is a choice of pyrover, in the spirit of Eq. 8 of Rosti et al. (2007, `rosti2007`) and in the same direction: the edits of `E_j` against the reference `c_k`.
-3. A tie goes to the consensus with the lower `sum_j TER(c_k, E_j)`, then to the skeleton earliest in caller order. These tie rules are choices of pyrover.
+1. For each source `k`, build the network with `k` as skeleton, as steps 2 and 3 of [ConsensusMT](ConsensusMT.md#steps) do, and vote it. The weight of `k` in its own network is multiplied by `1 + primary_bonus`.
+2. The output of each vote is a consensus `c_k`. Choose the consensus with the lowest `sum_j TER(E_j, c_k)` over the original, unreordered sources `E_j`. `TER` counts edits here.
+3. A tie goes to the consensus with the lower `sum_j TER(c_k, E_j)`, then to the skeleton earliest in caller order.
+
+These parts are choices of pyrover:
+
+- **The bonus.** The multiplication is the reading of pyrover, and it changes the votes inside the network of `k`.
+- **The rule of step 2.** It is in the spirit of Eq. 8 of Rosti et al. (2007, `rosti2007`) and in the same direction: the edits of `E_j` against the reference `c_k`.
+- **The tie rules of step 3.**
+
+### Why the original order decides
 
 The original word order is the evidence that the reordering cannot hide: every network agrees with its own skeleton order after the reordering, so only the original sources can tell which order the majority wrote.
+
+### The network of the result
 
 `Result.network` is the network of the chosen consensus. Its attributes are those of [ConsensusMT](ConsensusMT.md#steps). The weight of the chosen skeleton in `network.sources` includes the bonus.
 
@@ -95,10 +105,24 @@ The original word order is the evidence that the reordering cannot hide: every n
 
 ## Limits
 
-- With M sources, the class builds and votes M networks. It makes at most `M(M-1) + 2M^2` TER calls (`3M - 1` for each skeleton), and `ConsensusMT` makes `M(M-1)`. The M calls from the consensus to the sources decide only a tie, so a consensus with a higher first sum than the best one does not need them. For 5 systems, each a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words, `ConsensusMT` took 0.04 s and `MultiSkeletonMT` took 0.13 s for the sentence (the best of 5, Python 3.11, AMD Ryzen 5 7600).
-- TER tries more shifts when the words are few. The time grows sharply for long sources over a very small vocabulary, such as two words. Six sources of 44 to 52 tokens over two words took 3.9 s on the same machine.
+- The class is slower than `ConsensusMT`: with M sources, it builds and votes M networks. See [Cost](#cost).
 - Each policy runs once for each skeleton, and the choice uses the output after the policies. `Abstain` can change which consensus wins.
 - The limits of [ConsensusMT](ConsensusMT.md#limits) on reordered times apply.
+
+### Cost
+
+| Class | TER calls with M sources |
+| :--- | :--- |
+| `MultiSkeletonMT` | At most `M(M-1) + 2M^2` (`3M - 1` for each skeleton) |
+| `ConsensusMT` | `M(M-1)` |
+
+The M calls from the consensus to the sources decide only a tie, so a consensus with a higher first sum than the best one does not need them.
+
+**A measured case.** `ConsensusMT` took 0.04 s and `MultiSkeletonMT` took 0.13 s for one sentence with 5 systems (the best of 5, Python 3.11, AMD Ryzen 5 7600). Each system is a copy of one sentence of 60 distinct words (`random.Random(2).sample` of `w0` to `w299`) with one moved block of 1 to 8 words.
+
+**Few different words.** TER tries more shifts when the words are few. The time grows sharply for long sources over a very small vocabulary, such as two words. Six sources of 44 to 52 tokens over two words took 3.9 s on the same machine.
+
+### Comparison with other classes
 
 A comparison with `ROVER` and `ConsensusMT` on simulated systems is in [ConsensusMT](ConsensusMT.md#simulation).
 

@@ -33,11 +33,17 @@ The function `report` ran after the vote and named the word on which the two sou
 
 ## The parts that you can change
 
-A combination has [stages](contract.md#1-pipeline). You can give `ROVER` your own voter, aligner or policy. You can also write a class that sets these stages, or a class that chooses one whole source. This page gives the smallest protocol for each and one example. The examples run in the order of the page, and each uses the names of the examples before it. For a word that you do not know, see the [glossary](concepts.md#glossary).
+A combination has [stages](contract.md#1-pipeline). You can make your own combination in three ways:
+
+- Give `ROVER` your own [voter](#a-voter), [aligner](#an-aligner) or [policy](#a-policy).
+- Write a [class that sets these stages](#a-class-that-sets-its-stages).
+- Write a [class that chooses one whole source](#a-class-that-chooses-one-whole-source).
+
+This page gives the smallest protocol for each and one example. The examples run in the order of the page, and each uses the names of the examples before it. For a word that you do not know, see the [glossary](concepts.md#glossary).
 
 ## A voter
 
-A voter is a subclass of `Voter`. Its method `score(candidates, slot, net)` sets `score` on each candidate of one slot. A higher score is better. The key of a candidate is `None` for "no word".
+A voter decides which word wins in each slot. It is a subclass of `Voter`. Its method `score(candidates, slot, net)` sets `score` on each candidate of one slot. A higher score is better. The key of a candidate is `None` for "no word".
 
 A score must be a finite number. pyrover does not check it: a score of NaN gives a wrong output with no error. A voter that sets no score leaves the vote by weight.
 
@@ -66,7 +72,7 @@ The [custom voter](contract.md#55-a-custom-voter) section of the contract has th
 
 ## An aligner
 
-An aligner is an object with a method `build(hypotheses)` that returns a `Network`. This one merges the sources in the order that the caller gives:
+An aligner puts the words of the sources under each other. It is an object with a method `build(hypotheses)` that returns a `Network`. This one merges the sources in the order that the caller gives:
 
 ```python
 from pyrover import ZeroOne
@@ -91,7 +97,9 @@ the cot sat
 
 A cost of your own for `align` is another part that you can give. The [cost protocol](contract.md#3-costs-pyrovercostspy) says what it must have, and [alignment costs](costs.md) describes the costs of pyrover. For a cost from a function of your own, use [DistanceCost](algorithms/DistanceCost.md).
 
-With `aligner=`, `ROVER` takes no `order` and no `cost`: give them to the aligner. [IterativeROVER](algorithms/IterativeROVER.md) does not take an object of this kind as its `base`: it raises `TypeError`. This is on purpose. It realigns each source with the settings of its base. The base must thus be a [ProgressiveAligner](contract.md#44-progressivealigner) or a [StarAligner](contract.md#45a-staraligner).
+With `aligner=`, `ROVER` takes no `order` and no `cost`: give them to the aligner.
+
+[IterativeROVER](algorithms/IterativeROVER.md) does not take an object of this kind as its `base`: it raises `TypeError`. This is on purpose. It realigns each source with the settings of its base. The base must thus be a [ProgressiveAligner](contract.md#44-progressivealigner) or a [StarAligner](contract.md#45a-staraligner).
 
 ## A policy
 
@@ -135,7 +143,9 @@ the cot sat down
 
 ## A class that chooses one whole source
 
-A subclass of `Select` has a method `scores(sources)`. It returns one number for each source, or `None` for a source that does not take part. The source with the highest number wins. A subclass with its own `__init__` must call `super().__init__()`. This one prefers the source with the fewest characters:
+A subclass of `Select` has a method `scores(sources)`. It returns one number for each source, or `None` for a source that does not take part. The source with the highest number wins. A subclass with its own `__init__` must call `super().__init__()`.
+
+This one prefers the source with the fewest characters:
 
 ```python
 from pyrover.selection import Select

@@ -48,7 +48,11 @@ ROVER(cost=DistanceCost(phone_distance))
 
 ### A distance from the library orthography2ipa
 
-The function `orthography2ipa.distance.segment_distance` of [orthography2ipa](https://pypi.org/project/orthography2ipa/) is one such function. Its docstring says: it returns the phonetic distance of two IPA segments, normalised to 0.0 to 1.0. The feature distance weighs the major-class features (syllabic, sonorant, consonantal) more than the minor ones (strident, distributed, long). A vowel against a consonant always returns 1.0. With `strict=True`, a segment of unknown features raises `ValueError`. The default degrades gracefully.
+The function `orthography2ipa.distance.segment_distance` of [orthography2ipa](https://pypi.org/project/orthography2ipa/) is one such function. Its docstring says: it returns the phonetic distance of two IPA segments, normalised to 0.0 to 1.0.
+
+- The feature distance weighs the major-class features (syllabic, sonorant, consonantal) more than the minor ones (strident, distributed, long).
+- A vowel against a consonant always returns 1.0.
+- With `strict=True`, a segment of unknown features raises `ValueError`. The default degrades gracefully.
 
 The same function goes to the cost of the alignment and to the voter. For "no phone" against a phone, it returns 1.0.
 
@@ -103,7 +107,9 @@ b a
 Each line is one system, and `*` is no phone. The first system has three phones, and the other two have two.
 
 - With `ZeroOne`, "b a" aligns against "p t a" in two ways of equal cost 2. The pair move wins the tie, so /b/ shares a slot with /t/ and /p/ is deleted.
-- With `DistanceCost` and `scale=2.0`, /b/ against /p/ costs 2 * 0.5 = 1. /b/ against /t/ costs 2 * 1.0 = 2. The path that pairs /b/ with /p/ costs 1 + 1 + 0 = 2, and the other path costs 1 + 2 + 0 = 3. So /b/ shares a slot with /p/, and /t/ is deleted.
+- With `DistanceCost` and `scale=2.0`, /b/ shares a slot with /p/, and /t/ is deleted.
+
+The second result comes from these costs: /b/ against /p/ costs 2 * 0.5 = 1, and /b/ against /t/ costs 2 * 1.0 = 2. The path that pairs /b/ with /p/ costs 1 + 1 + 0 = 2, and the other path costs 1 + 2 + 0 = 3.
 
 Both alignments give the output "b a" here. The slots differ, and so do the votes in other cases.
 
@@ -127,13 +133,19 @@ b a
 
 This is the full recipe: `ROVER(cost=DistanceCost(phone_distance), voter=MinRiskVoter(distance=phone_distance))`.
 
-In the first slot, each of /p/, /b/ and /d/ has one vote. The majority vote has a tie, and the first system wins it. The distances are 0.5 for /p/ and /b/, 0.5 for /b/ and /d/, and 1.0 for /p/ and /d/. With the default `mbr=0.5`, each other candidate adds 0.5 + 0.5 x distance to the risk, times its votes:
+In the first slot, each of /p/, /b/ and /d/ has one vote. The majority vote has a tie, and the first system wins it.
+
+The vote by risk looks at the distances: 0.5 for /p/ and /b/, 0.5 for /b/ and /d/, and 1.0 for /p/ and /d/. With the default `mbr=0.5`, each other candidate adds 0.5 + 0.5 x distance to the risk, times its votes:
 
 - risk of /p/ = 0.75 + 1.00 = 1.75
 - risk of /b/ = 0.75 + 0.75 = 1.50, the lowest
 - risk of /d/ = 1.00 + 0.75 = 1.75
 
-The vote by risk writes only a phone that a system wrote in that slot. The choice is worse when most of the votes are for the two phones at the ends and one of them is right: the phone in the middle can still win. Here two of the three systems did not write /b/, and if the first system is right, the output is wrong.
+The vote by risk writes only a phone that a system wrote in that slot.
+
+The choice is worse when most of the votes are for the two phones at the ends and one of them is right: the phone in the middle can still win. Here two of the three systems did not write /b/, and if the first system is right, the output is wrong.
+
+### Exact rules of the vote by risk
 
 For "no phone", the voter gives an empty string to the distance. The function above returns 1.0 for it. The votes of "no phone" count times `null_penalty`, which is 0.8 by default.
 
@@ -157,9 +169,25 @@ p a
 
 ## Measurement
 
-The script is `bench/g2p.py`. The sources are 5 simulated systems. The data are 200 invented words of 3 to 8 phones from an invented inventory of 25 phones: 16 consonants with a voice, a manner and a place, and 9 vowels with a height and a backness. The feature distance is the weighted sum of the feature differences, and a vowel is 1.0 from a consonant. A system deletes a phone at 3 %. It replaces a phone at 12 % with a phone at distance 0.3 or less, chosen at random. It inserts a random phone at 3 %. The limit 0.3 is a choice of the script. Each seed makes new words and new systems.
+On simulated data, `DistanceCost` gives a lower phone error rate (PER) than `ROVER()`, and the gain is clear in 3 of 5 seeds. The script is `bench/g2p.py`.
 
-The table gives the phone error rate (PER) and the paired bootstrap against `ROVER()`: `delta` is the PER of the cost minus the PER of `ROVER()`, with B = 2000 and 0.025 in each tail, which is a two-sided 95 % interval.
+### The simulated data
+
+The data are 200 invented words of 3 to 8 phones. The invented inventory has 25 phones: 16 consonants with a voice, a manner and a place, and 9 vowels with a height and a backness. The feature distance is the weighted sum of the feature differences, and a vowel is 1.0 from a consonant.
+
+The sources are 5 simulated systems. A system makes these errors:
+
+| Error | Rate |
+| :--- | ---: |
+| It deletes a phone. | 3 % |
+| It replaces a phone with a phone at distance 0.3 or less, chosen at random. | 12 % |
+| It inserts a random phone. | 3 % |
+
+The limit 0.3 is a choice of the script. Each seed makes new words and new systems.
+
+### The result
+
+The table gives the PER and the paired bootstrap against `ROVER()`. `delta` is the PER of the cost minus the PER of `ROVER()`. The bootstrap has B = 2000 and 0.025 in each tail, which is a two-sided 95 % interval.
 
 ![DistanceCost has a lower phone error rate than ROVER() in all 5 seeds, by 0.19 to 1.02 points. The 95 % interval is below 0 in 3 of them.](../img/g2p.png)
 
@@ -173,9 +201,11 @@ The table gives the phone error rate (PER) and the paired bootstrap against `ROV
 | 3 | 0.0186 | 0.0241 | 0.0139 | -0.0046 | [-0.0095, +0.0000] |
 | 4 | 0.0140 | 0.0206 | 0.0122 | -0.0019 | [-0.0065, +0.0028] |
 
-- `DistanceCost` gives a lower PER than `ROVER()` in all 5 seeds. The interval excludes 0 in seeds 0, 1 and 2. In seed 3 the upper end is exactly 0, and in seed 4 the interval holds 0. So the gain is clear in 3 of 5 seeds and not proven in the other 2.
-- `CharCost` is not better than `ROVER()`. Its delta is positive in seeds 0, 2, 3 and 4. For single-character phones the spelling distance is 0 or 1, and `CharCost` has no phone knowledge. Its interval excludes 0 in seed 4 only (in seed 3 the lower end is exactly 0).
-- The data are simulated. The gain depends on the share of close substitutions: the systems here replace phones only with close phones.
+**`DistanceCost` gives a lower PER than `ROVER()` in all 5 seeds.** The interval excludes 0 in seeds 0, 1 and 2. In seed 3 the upper end is exactly 0, and in seed 4 the interval holds 0. So the gain is clear in 3 of 5 seeds and not proven in the other 2.
+
+**`CharCost` is not better than `ROVER()`.** Its delta is positive in seeds 0, 2, 3 and 4. Its interval excludes 0 in seed 4 only (in seed 3 the lower end is exactly 0). For single-character phones the spelling distance is 0 or 1, and `CharCost` has no phone knowledge.
+
+**The data are simulated.** The gain depends on the share of close substitutions: the systems here replace phones only with close phones.
 
 ## Source
 

@@ -34,7 +34,13 @@ The rest of this page is for readers who want the exact behaviour.
 | `mbr` | 0.5 | Weight of the distance in the risk, from 0 to 1. Another value raises `ValueError`. |
 | `null_penalty` | 0.8 | Factor on the weight of the null candidate, finite and 0 or greater. |
 
-`pyrover.voting.MinRiskVoter` also takes `distance(form_a, form_b)` for another distance and `tie_break` (`"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"`, `"text_desc"`). Other keyword arguments of `MinRiskROVER` go to `ROVER`.
+Other keyword arguments of `MinRiskROVER` go to `ROVER`.
+
+`pyrover.voting.MinRiskVoter` has more parameters:
+
+- `distance(form_a, form_b)`, for another distance;
+- `tie_break`, with the keys `"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"` and `"text_desc"`;
+- `join`, the string between the values of a `Span` key for the distance ([contract](../contract.md#the-join-of-minriskvoter)).
 
 ## Formula
 
@@ -48,7 +54,11 @@ score(a)  = -risk(a)
 
 `d` is the character edit distance (insert, delete, substitute, cost 1) between `form(a)` and `form(b)`. `form(None)` is the empty string. With `mbr = 0`, the scores order the candidates as the frequency vote with the same `null_penalty` does.
 
-Ties go, in order, to the higher weight `w'` (the weight in the risk, with `null_penalty` on the [null](../concepts.md#glossary) candidate), the longer form, and the form that is first by code point.
+Ties go to these candidates, in order:
+
+1. the higher weight `w'` (the weight in the risk, with `null_penalty` on the [null](../concepts.md#glossary) candidate);
+2. the longer form;
+3. the form that is first by code point.
 
 ## A longer example
 
@@ -73,7 +83,11 @@ In the middle slot, `b` has risk 1.8, `x` has risk 2.8 and the null cell has ris
 
 Key `original`: original to pyrover. The risk form follows minimum Bayes risk decoding (see `xu2011` in [sources](../sources.md)), but the formula above is not from that paper.
 
-One special case is known, for candidates of one character. With `mbr=1`, `null_penalty=1` and equal weights, the winner is then the consensus character of Shamir (1999, `shamir_lec05`, Definition 5.5, PDF p. 5): "the consensus character in column i of M is the character that minimizes the summed distance to it from all the characters in column i." The definition is on single characters. A candidate here can be a word, and the distance is the character edit distance. The choice is limited to the candidates of the slot.
+### One special case
+
+For candidates of one character, one special case is known. With `mbr=1`, `null_penalty=1` and equal weights, the winner is the consensus character of Shamir (1999, `shamir_lec05`, Definition 5.5, PDF p. 5): "the consensus character in column i of M is the character that minimizes the summed distance to it from all the characters in column i."
+
+The definition is on single characters. A candidate here can be a word, and the distance is the character edit distance. The choice is limited to the candidates of the slot.
 
 ---
 [← WeightedROVER](WeightedROVER.md) · [Home](../index.md) · [CrowdKitROVER →](CrowdKitROVER.md)

@@ -43,13 +43,24 @@ A source is one output that takes part in the vote ([glossary](../concepts.md#gl
 
 `ConfidenceSelect` returns the source with the highest mean token confidence times its weight. It reads the confidences that the recognisers give and does not compare the sources with each other.
 
-Preiß (2022), section 4.3.3, printed p. 16, MaxProb: "the base learner prediction with the highest confidence score is simply returned at the end." A prediction of the thesis has one confidence score. pyrover has one confidence for each token, so it takes their mean. The mean and the weight are additions of pyrover. With one token in each source and no weights, the score is that of the thesis.
+### What the source says
+
+Preiß (2022), section 4.3.3, printed p. 16, MaxProb: "the base learner prediction with the highest confidence score is simply returned at the end."
+
+A prediction of the thesis has one confidence score. pyrover has one confidence for each token, so it takes their mean. The mean and the weight are additions of pyrover. With one token in each source and no weights, the score is that of the thesis.
+
+### The score
 
 ```
 score(W) = (sum of conf(t) over the tokens t of W / number of tokens of W) * weight(W)
 ```
 
-A token without `conf` takes `default_conf`. A source with no tokens has the score 0.0. The source with the highest score is the output. Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ. Ties go to the higher weight, then to the first source in the order of the caller.
+The source with the highest score is the output.
+
+- A token without `conf` takes `default_conf`.
+- A source with no tokens has the score 0.0.
+- Scores within 1e-12 of the highest are tied, so weights below about 1e-12 can tie sources that differ.
+- Ties go to the higher weight, then to the first source in the order of the caller.
 
 ## Run on simulated data
 
@@ -59,9 +70,12 @@ On simulated data, 20 seeds. A result shows the order of the classes when the er
 
 The main comparison of this section is `ConfidenceSelect` against the best source in the rows "equal error rates". All other rows and comparisons are exploratory.
 
-The generator draws the confidences from the truth (a right word 0.3 to 1, a wrong word 0 to 0.7), so the data favours the classes that read confidences over `ROVER`.
+### What the data favours
 
-In the table of equal error rates the sources are equal, so `ConfidenceSelect` against the best source is favoured by construction.
+- The generator draws the confidences from the truth (a right word 0.3 to 1, a wrong word 0 to 0.7), so the data favours the classes that read confidences over `ROVER`.
+- In the table of equal error rates the sources are equal, so `ConfidenceSelect` against the best source is favoured by construction.
+
+### The numbers
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |

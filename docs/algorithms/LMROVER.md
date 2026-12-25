@@ -35,11 +35,13 @@ The rest of this page is for readers who want the exact behaviour.
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `lm` | required | An object with `order`, `bos`, `eos` and `logprob(context, value)`, the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`. `ArpaLM` is one. A path raises `TypeError`: read the file with `ArpaLM.read(path)`. |
+| `lm` | required | The language model: an object with `order`, `bos`, `eos` and `logprob(context, value)`. `ArpaLM` is one. A path raises `TypeError`: read the file with `ArpaLM.read(path)`. |
 | `null_penalty` | `0.0` | The amount that a chosen null subtracts from the path score. A finite number. |
 | `beam` | `None` | The number of states that the search keeps. `None` keeps all. An integer of at least 1. |
 
 `voter` is accepted: the LM works on any vote. The other keyword arguments go to `ROVER`. Any other value raises `ValueError`.
+
+**Your own model.** `logprob(context, value)` gives the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`.
 
 ## Algorithm
 
@@ -49,7 +51,13 @@ The paper: "first the outputs of all recognizers are aligned and the most likely
 
 Against "the tendency to prefer short sentences", the paper adds: "a fixed penality was applied each time a null-arc was used during the optimization process." (The paper spells it "penality".)
 
-The search is a dynamic program (DP): "1) build the DP start node using the first two words in the WTN ... 2) repeat until end of the WTN: build DP-nodes as a combination of all words in the current WTN-node ... and all right words in the previous DP-node word pairs ...; evaluate the 3-gram LM models between all corresponding DP-nodes, retaining only the minimum in the case of multiple entering arcs ...; if the current WTN-node contains a null-arc, copy all previous DP-nodes and add the null-arc penality instead of evaluating a LM ... 3) backtrack to find the solution."
+The search is a dynamic program (DP), a method that builds the best path step by step. The paper gives three steps:
+
+- "1) build the DP start node using the first two words in the WTN ..."
+- "2) repeat until end of the WTN: build DP-nodes as a combination of all words in the current WTN-node ... and all right words in the previous DP-node word pairs ...;
+  - evaluate the 3-gram LM models between all corresponding DP-nodes, retaining only the minimum in the case of multiple entering arcs ...;
+  - if the current WTN-node contains a null-arc, copy all previous DP-nodes and add the null-arc penality instead of evaluating a LM ..."
+- "3) backtrack to find the solution."
 
 Section 5 of the paper compares this with the model on the whole network: [LMNetworkROVER](LMNetworkROVER.md). [LMSearchROVER](LMSearchROVER.md) also reads the vote scores.
 
@@ -60,7 +68,18 @@ The paper counts the begin and end of the sentence: "(including begin and end of
 1. `ROVER` aligns the sources, scores the candidates of each [slot](../concepts.md#glossary) and ranks them. The rank and the scores do not change.
 2. `LMROVER` replaces only the choice of the winner. The options of a slot are the candidates whose score equals the score of the first candidate. The comparison is exact equality, as for the flag `tie`.
 3. A search over the slots finds the best path of options (see "State and search"). The path gives the winner of each slot.
-4. A decision whose winner is not the first candidate of the vote has the flag `lm_choice`. `candidates` keeps the rank and the scores of the vote. `score` and `agreement` are those of the winner. `margin` is its score minus the score of the first candidate: 0 for a tied word, negative for a word that lost the vote. `tie` keeps its meaning: the vote had a tie. `Abstain` and the other policies remove `lm_choice` from a decision that they replace.
+4. A decision whose winner is not the first candidate of the vote has the flag `lm_choice`.
+
+The fields of such a decision:
+
+| Field | Value |
+| :--- | :--- |
+| `candidates` | The rank and the scores of the vote |
+| `score`, `agreement` | Those of the winner |
+| `margin` | The score of the winner minus the score of the first candidate: 0 for a tied word, negative for a word that lost the vote |
+| `tie` | Keeps its meaning: the vote had a tie |
+
+`Abstain` and the other policies remove `lm_choice` from a decision that they replace.
 
 A slot without a tie has one option, so the vote winner stays.
 
@@ -68,7 +87,7 @@ The LM score of a path is the sum of the log10 probabilities of the chosen value
 
 ## State and search
 
-The three classes use this search.
+The three language-model classes use this search.
 
 The values that the LM scores for a candidate are the key when it is not a tuple, and the elements of the key in order when it is a tuple (a `Span` key, for example). The null candidate scores no value: it keeps the state and adds `-null_penalty`.
 
@@ -127,28 +146,64 @@ By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 =
 
 `ArpaLM.read(path)` reads a file. `ArpaLM.parse(lines)` reads an iterable of text lines. The constructor keyword `unk_logprob` (default -99.0) is the value of a word that the model does not list.
 
-The format. The ARPA back-off format is a text format: "The ARPA backoff format was developed by Doug Paul at MIT Lincoln Labs". The header `\data\` lists "the number of N-grams of each length" as `ngram n=count`. Each section `\n-grams:` has one line for each n-gram: the log10 probability, the n words, and "optionally followed by the logarithm (base 10) of the backoff weight". The file ends with `\end\`.
+### The format
+
+The ARPA back-off format is a text format: "The ARPA backoff format was developed by Doug Paul at MIT Lincoln Labs".
+
+- The header `\data\` lists "the number of N-grams of each length" as `ngram n=count`.
+- Each section `\n-grams:` has one line for each n-gram: the log10 probability, the n words, and "optionally followed by the logarithm (base 10) of the backoff weight".
+- The file ends with `\end\`.
 
 `ArpaLM` ignores every line before `\data\`, as SRILM does. The line `\data\` can occur again before the first section. A header line can have spaces around the number and around `=`, as in `ngram  1=         6`, which IRSTLM writes.
 
 pyrover splits each line on any white space. The manual page ngram-format(5) names no separator character. It says: "There is no way to specify words with embedded whitespace."
 
-The back-off rule. The log10 probability of a word `w` after a history `h` is:
+### The back-off rule
+
+The log10 probability of a word `w` after a history `h` is:
 
 - the listed value of `h w`, when the model lists it;
-- else the back-off weight of `h` plus the log10 probability of `w` after `h` without its first word. The weight is 0 when `h` is not listed. The SRILM manual page ngram-discount(7): "If the N-gram a_z has not been observed in the training data, we use the lower order distribution p(_z). If the context has never been observed (c(a_) = 0), we can use the lower order distribution directly (bow(a_) = 1)." The same page gives "the backoff weight is implicitly 1 (or 0, in log representation)" for an n-gram with no recorded weight.
+- else the back-off weight of `h` plus the log10 probability of `w` after `h` without its first word. The weight is 0 when `h` is not listed.
 
-When the model lists `<unk>`, a word that is not in the unigrams counts as `<unk>`, as the scored word and in the history. Thus the n-grams and the back-off weight of `<unk>` apply. SRILM also maps such words to "the default <unk> tag" (manual page ngram(1), option `-map-unk`). When the model does not list `<unk>`, the word takes `unk_logprob` at the unigram level. The sources do not say what to do in that case. The value -99 is the dummy value that SRILM reads as log(0): "the designated dummy value (-99 in SRILM) is interpreted as log(0) when read back from file into memory." Using it for a word that is not listed is the choice of pyrover. A listed value of -99 stays -99.0, a finite number.
+The SRILM manual page ngram-discount(7): "If the N-gram a_z has not been observed in the training data, we use the lower order distribution p(_z). If the context has never been observed (c(a_) = 0), we can use the lower order distribution directly (bow(a_) = 1)."
 
-The count check. `ArpaLM` compares the counts in `\data\` with the entries that it read. A difference raises `ValueError`, so a truncated file is found. SRILM does not do this: "The correctness of the N-gram counts n1, n2, ... in the header is not enforced by SRILM software when reading models (although a warning is printed when an inconsistency is encountered)."
+The same page gives "the backoff weight is implicitly 1 (or 0, in log representation)" for an n-gram with no recorded weight.
 
-A malformed line, also one with a number that is not finite, raises `ValueError` with the line number. When an n-gram is listed twice, the last line counts. A file is read as UTF-8, with or without a BOM: for another encoding, give the lines to `ArpaLM.parse`. A file that is not UTF-8 raises `ValueError` with the path and the line number.
+### Words that the model does not list
+
+**The model lists `<unk>`.** A word that is not in the unigrams counts as `<unk>`, as the scored word and in the history. Thus the n-grams and the back-off weight of `<unk>` apply. SRILM also maps such words to "the default <unk> tag" (manual page ngram(1), option `-map-unk`).
+
+**The model does not list `<unk>`.** The word takes `unk_logprob` at the unigram level. The sources do not say what to do in that case. Using the value -99 for a word that is not listed is the choice of pyrover.
+
+The value -99 is the dummy value that SRILM reads as log(0): "the designated dummy value (-99 in SRILM) is interpreted as log(0) when read back from file into memory." A listed value of -99 stays -99.0, a finite number.
+
+### Errors in a file
+
+**The count check.** `ArpaLM` compares the counts in `\data\` with the entries that it read. A difference raises `ValueError`, so a truncated file is found.
+
+SRILM does not do this: "The correctness of the N-gram counts n1, n2, ... in the header is not enforced by SRILM software when reading models (although a warning is printed when an inconsistency is encountered)."
+
+| Case | What happens |
+| :--- | :--- |
+| A malformed line, also one with a number that is not finite | `ValueError` with the line number |
+| An n-gram is listed twice | The last line counts |
+| A file that is not UTF-8 | `ValueError` with the path and the line number |
+
+A file is read as UTF-8, with or without a BOM: for another encoding, give the lines to `ArpaLM.parse`.
 
 Keys: `srilm_ngram_format` for the format, `srilm_ngram_discount` for the back-off rule and `srilm_ngram` for the unknown word. See [sources](../sources.md).
 
 ## Measurement
 
-On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMROVER` is lower.
+On crowd transcripts, `LMROVER` had lower error than `ROVER()`. The comparison is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMROVER` is lower.
+
+- **Data.** CrowdSpeech: each recording has the answers of seven workers.
+- **Error rate.** The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other.
+- **Interval.** The group of an interval is a block of 100 consecutive recording numbers, not a speaker.
+- **Language model.** The pruned LibriSpeech 3-gram model of OpenSLR 11.
+- **Settings.** dev-clean and dev-other choose them.
+
+The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes).
 
 | Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |

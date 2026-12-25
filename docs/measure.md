@@ -67,11 +67,19 @@ WER (%)          5.88
 groups                       4
 ```
 
-`a.txt` is one of the two best single sources of this example, with a WER of 11.76 %. `c.txt` has the same WER. The combined output has 5.88 %. `--interval` adds an interval for one WER, from the [bootstrap](#from-python). `--groups` gives one group for each speaker or recording. `pyrover score` prints a percentage, and the Python function `wer` returns a fraction: 0.1176 for 11.76 %.
+The combined output has a WER of 5.88 %. `a.txt` has 11.76 % and is one of the two best single sources of this example. `c.txt` has the same WER.
+
+- `--interval` adds an interval for one WER, from the [bootstrap](#from-python).
+- `--groups` gives one group for each speaker or recording.
+- `pyrover score` prints a percentage, and the Python function `wer` returns a fraction: 0.1176 for 11.76 %.
 
 ## Files with times
 
-`--format ctm` tells `pyrover score` that the output is in [CTM form](io.md#ctm) (one timed word on each line). The reference is read in the same form, unless `--reference-format` gives another one. With `keyed`, each line of the reference has a key, `waveform:channel`, then the words:
+`--format ctm` tells `pyrover score` that the output is in [CTM form](io.md#ctm) (one timed word on each line). The reference is read in the same form, unless `--reference-format` gives another one. A CTM reference needs no option.
+
+### A reference with keys
+
+With `keyed`, each line of the reference has a key, `waveform:channel`, then the words:
 
 ```bash
 printf 'rec 1 0.00 0.40 light 0.30\n' > a.ctm
@@ -91,9 +99,13 @@ reference words     1
 WER (%)          0.00
 ```
 
-`--reference-format text` takes a reference with the words only. Line N is then the reference of item N in the sorted order of the keys, so read [a reference in text lines](cli.md#a-reference-in-text-lines) before you use it. A CTM reference needs no option.
+### A reference with the words only
 
-In Python, `read_ctm` gives the words of each recording and channel, and `wer` takes them:
+`--reference-format text` takes a reference with the words only. Line N is then the reference of item N in the sorted order of the keys, so read [a reference in text lines](cli.md#a-reference-in-text-lines) before you use it.
+
+### Timed files in Python
+
+`read_ctm` gives the words of each recording and channel, and `wer` takes them:
 
 ```python
 from pyrover import wer
@@ -103,11 +115,22 @@ combined = read_ctm("out.ctm")
 print(wer(["light"], [combined[("rec", "1")]]))  # 0.0
 ```
 
-Without `--format ctm`, a name that ends in `.ctm` is an error. With `--format text`, the command reads the CTM lines as text and prints a wrong number. A warning on stderr names the cause, but the command does not stop. An example is a WER of 500.00 for the text reference `light` against the one line of `out.ctm`. In Python, give one reference text for each recording, in the same order as the outputs.
+In Python, give one reference text for each recording, in the same order as the outputs.
+
+### When the format is wrong
+
+- Without `--format ctm`, a name that ends in `.ctm` is an error.
+- With `--format text`, the command reads the CTM lines as text and prints a wrong number. A warning on stderr names the cause, but the command does not stop.
+
+An example of a wrong number is a WER of 500.00 for the text reference `light` against the one line of `out.ctm`.
 
 ## From Python
 
-One interval for each WER does not compare two systems. Their errors on one item correlate. The bootstrap draws the items again many times, with repeats, and reads the spread of the result from these draws. `paired_bootstrap` draws the same items for both systems, and gives the interval of the difference. `B` is the number of draws, and `seed` makes them the same on each run. Run this in the folder of the files:
+To compare two systems, compute one interval for their difference. One interval for each WER does not compare them, because their errors on one item correlate.
+
+The bootstrap draws the items again many times, with repeats, and reads the spread of the result from these draws. `paired_bootstrap` draws the same items for both systems, and gives the interval of the difference. `B` is the number of draws, and `seed` makes them the same on each run.
+
+Run this in the folder of the files:
 
 ```python
 from pathlib import Path

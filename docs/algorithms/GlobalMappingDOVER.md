@@ -55,18 +55,39 @@ The other parameters are those of [DOVER](DOVER.md#parameters): `weights`, `orde
 
 Use it when each place has one label at most, and the mapping must not depend on the order of the sources by their error. Use `DOVERLap` when the output can have more than one label at one place.
 
-The paper is Raj et al. (2021), key `raj2021`. The copy that was read has no printed page numbers, so page numbers are PDF pages. The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
+The paper is Raj et al. (2021), key `raj2021`. The copy that was read has no printed page numbers, so page numbers are PDF pages.
 
-**Label mapping** (pp. 3 and 4, section 2.3 and Algorithm 1): the cost of a tuple of labels, one from each source, is minus the sum of the relative overlaps of its pairs. A greedy matching takes the tuples from the lowest cost up, in rounds, until every label is in a tuple. [DOVERLap](DOVERLap.md#algorithm) has the details. The relative overlap is the common time over the sum of the two speaking times, as the paper says.
+The method is the row "+ global mapping (proposed)" of Table 1 (p. 5), below the row "DOVER". Section 3.3 (p. 5) defines it: "We replaced the DOVER label mapping with our proposed global algorithm".
 
-**Order, weights and vote**: those of `DOVER`. The sources are ranked by their mean error against the others, and the source of rank i has the weight 1 / i^0.1. In each region the label with the highest tally wins, and a tie goes to the first source of the order. The paper describes the ranking, the weights and the vote of DOVER on p. 3 (section 2.2 and Eq. 2).
+### Label mapping
+
+A greedy matching takes the tuples from the lowest cost up, in rounds, until every label is in a tuple (pp. 3 and 4, section 2.3 and Algorithm 1). [DOVERLap](DOVERLap.md#algorithm) has the details.
+
+- The cost of a tuple of labels, one from each source, is minus the sum of the relative overlaps of its pairs.
+- The relative overlap is the common time over the sum of the two speaking times, as the paper says.
+
+### Order, weights and vote
+
+They are the same as in `DOVER`:
+
+- The sources are ranked by their mean error against the others, and the source of rank i has the weight 1 / i^0.1.
+- In each region the label with the highest tally wins, and a tie goes to the first source of the order.
+
+The paper describes the ranking, the weights and the vote of DOVER on p. 3 (section 2.2 and Eq. 2).
 
 ### Where the paper is not exact
 
-- pyrover refuses a source with overlap. This is a choice of pyrover, not a rule of the paper. Table 1 is for the outputs of systems that can give several speakers at one time, and the output of DOVER has one speaker at most in each region. The paper says that "DOVER is not designed to handle overlapping speaker assignments" and that its missed speech "is equal to the overlap durations" (p. 5). Eq. 2 (p. 3) gives each source one label in a region, and the paper has no rule for the vote of a source with two. `DOVER` in pyrover refuses such a source too, with `ValueError`.
-- Two tuples can have the same cost, and the paper has no rule for this case. The first one in the order of the labels wins, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on the costs. The labels are in caller order of the sources, then in order of first appearance.
-- A label can be in a tuple of a later round again. It keeps its first partner, as in [DOVERLap](DOVERLap.md#labels-that-are-left-after-the-first-round).
-- Eq. 2 has no rule for a region where most sources have no label. pyrover keeps the rule of `DOVER`, the parameter `speech`.
+**A source with overlap.** pyrover refuses it. This is a choice of pyrover, not a rule of the paper. `DOVER` in pyrover refuses such a source too, with `ValueError`. The reasons are:
+
+- Table 1 is for the outputs of systems that can give several speakers at one time, and the output of DOVER has one speaker at most in each region.
+- "DOVER is not designed to handle overlapping speaker assignments", and its missed speech "is equal to the overlap durations" (p. 5).
+- Eq. 2 (p. 3) gives each source one label in a region, and the paper has no rule for the vote of a source with two.
+
+**Two tuples with the same cost.** The paper has no rule for this case. The first one in the order of the labels wins, with the [tie rule](DOVERLap.md#totals-and-costs-that-are-tied) on the costs. The labels are in caller order of the sources, then in order of first appearance.
+
+**A label in two rounds.** A label can be in a tuple of a later round again. It keeps its first partner, as in [DOVERLap](DOVERLap.md#labels-that-are-left-after-the-first-round).
+
+**A region where most sources have no label.** Eq. 2 has no rule for it. pyrover keeps the rule of `DOVER`, the parameter `speech`.
 
 ## A longer example
 
@@ -93,11 +114,19 @@ for i in result.intervals:
 10 20 0:B
 ```
 
-The tuple (B, Q, Z) has the lowest cost: B and Q share 10 of 10 + 14, B and Z 5 of 10 + 5, and Q and Z 5 of 14 + 5. The sum is 1.013. The next tuple with other labels is (A, P, X), with 6/16 + 5/20 + 5/16 = 0.938. The label Y is left, and it gets a group of its own. Between 6 and 10 the three sources have three different labels, and the first source wins the tie.
+The class makes the groups in this order:
+
+1. The tuple (B, Q, Z) has the lowest cost: B and Q share 10 of 10 + 14, B and Z 5 of 10 + 5, and Q and Z 5 of 14 + 5. The sum is 1.013.
+2. The next tuple with other labels is (A, P, X), with 6/16 + 5/20 + 5/16 = 0.938.
+3. The label Y is left, and it gets a group of its own.
+
+Between 6 and 10 the three sources have three different labels, and the first source wins the tie.
 
 ## Measurement
 
-The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group.
+
+The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
 
 [Run on AMI](DOVER.md#run-on-ami) gives the method and all rows.
 

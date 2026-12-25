@@ -40,13 +40,53 @@ The agreement of the three slots is 2/3 each. The vote "a b d" is in no source. 
 
 | Parameter | Default | Meaning |
 | :--- | :--- | :--- |
-| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. `ConfusionNetworkCombination` and `MaxPosteriorCombination` raise `TypeError`, because their sources are bins. `FrameROVER`, the `Select` classes and the interval classes raise it too, because they give no network. `WPDVWordROVER` raises it, because its `combine` needs the words. `OracleROVER` raises it, because it needs a reference. An object that is not a `ROVER` raises it too. |
-| `select` | `MBRSelect()` | The engine of the choice. `OracleSelect` raises `TypeError`, because it needs a reference. `CharVote`, `WeightedCharVote` and a `HybridSelect` with a `CharROVER` or an `ISRIVote` raise it too, because their output is characters and not words. An object that is not a `Select`, for example a `ROVER`, raises it too. |
+| `rover` | `ROVER()` | The engine of the vote. It holds the weights, the tokenizer, the normalizer and the detokenizer. |
+| `select` | `MBRSelect()` | The engine of the choice. |
 | `min_agreement` | 0.5 | From 0 to 1. Another value raises `ValueError`. |
 
-`combine(hyps, weights=None)` gives its input to `rover`. `select` gets the sources of that vote (`result.network.sources`), with their weights and normalized tokens. For `SplitMergeROVER`, these are the tokens before its joins, so the choice is a source as it was written. For `ConsensusMT` and `MultiSkeletonMT`, these are the sources before the class moves their words, with the weights of the caller. `result.network.sources` holds the moved words, which can be a text that no source wrote. With `NBestROVER`, these are the hypotheses of all lists with their posterior weights. Weights or a normalizer that you give to `select` itself apply on top. `MajoritySelect` gives each source one vote, whatever its weight: use `WeightedSumSelect` to keep the weights. `index` is an index into `sources`: a source that `rover` dropped is not there.
+### Objects that `rover` refuses
 
-With a `CharROVER` or an `ISRIVote` as `rover`, a choice that reads times needs characters with their own times. Such a choice is `FrameROVER`, or a `HybridSelect` with `TimeROVER` or `TimeCost`. Give each source as a list of character tokens. The characters of a word have only [the times of the word](CharROVER.md#times), and `combine` raises `ValueError` when it comes to the choice.
+These raise `TypeError`:
+
+| Object | Reason |
+| :--- | :--- |
+| `ConfusionNetworkCombination`, `MaxPosteriorCombination` | Their sources are bins. |
+| `FrameROVER`, the `Select` classes, the interval classes | They give no network. |
+| `WPDVWordROVER` | Its `combine` needs the words. |
+| `OracleROVER` | It needs a reference. |
+| an object that is not a `ROVER` | — |
+
+### Objects that `select` refuses
+
+These raise `TypeError`:
+
+| Object | Reason |
+| :--- | :--- |
+| `OracleSelect` | It needs a reference. |
+| `CharVote`, `WeightedCharVote`, a `HybridSelect` with a `CharROVER` or an `ISRIVote` | Their output is characters and not words. |
+| an object that is not a `Select`, for example a `ROVER` | — |
+
+### Which sources the choice gets
+
+`combine(hyps, weights=None)` gives its input to `rover`. `select` gets the sources of that vote (`result.network.sources`), with their weights and normalized tokens. `index` is an index into `sources`: a source that `rover` dropped is not there.
+
+Some classes as `rover` have a special case:
+
+| `rover` | What `select` gets |
+| :--- | :--- |
+| `SplitMergeROVER` | The tokens before its joins, so the choice is a source as it was written. |
+| `ConsensusMT`, `MultiSkeletonMT` | The sources before the class moves their words, with the weights of the caller. `result.network.sources` holds the moved words, which can be a text that no source wrote. |
+| `NBestROVER` | The hypotheses of all lists with their posterior weights. |
+
+### Weights of the choice
+
+Weights or a normalizer that you give to `select` itself apply on top. `MajoritySelect` gives each source one vote, whatever its weight: use `WeightedSumSelect` to keep the weights.
+
+### Rare case: characters with times
+
+With a `CharROVER` or an `ISRIVote` as `rover`, a choice that reads times needs characters with their own times. Such a choice is `FrameROVER`, or a `HybridSelect` with `TimeROVER` or `TimeCost`.
+
+Give each source as a list of character tokens. The characters of a word have only [the times of the word](CharROVER.md#times), and `combine` raises `ValueError` when it comes to the choice.
 
 ## Algorithm
 
@@ -60,7 +100,15 @@ else:                        the output is select.combine(...)
 
 The test is "at least": an agreement equal to `min_agreement` gives the vote.
 
-With the vote: `index` is `None`, `hypothesis` holds the tokens of the result, `score` is the agreement, `scores` is `()`, and `result` is the `Result`. With the choice: the `Selection` of `select`, with `result` set to the `Result` of the vote.
+### What the result holds
+
+| Field | With the vote | With the choice |
+| :--- | :--- | :--- |
+| `index` | `None` | as in the `Selection` of `select` |
+| `hypothesis` | the tokens of the result | as in the `Selection` of `select` |
+| `score` | the agreement | as in the `Selection` of `select` |
+| `scores` | `()` | as in the `Selection` of `select` |
+| `result` | the `Result` | the `Result` of the vote |
 
 ## Limits
 

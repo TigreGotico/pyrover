@@ -24,7 +24,7 @@ Three answers of 7 have 1.5 in total, and the one answer of 3 has 0.9, so 7 wins
 - Do not use it when you have no numbers for the answers (use [MajoritySelect](MajoritySelect.md)).
 - Do not use it when the numbers are the raw probability of each whole text from a language model, because long answers then get small numbers (normalise them by length, see [language model samples](../domains/llm.md#weights-from-token-log-probabilities)).
 
-**Label: special case.** In a simulation, for `WeightedSumSelect` with normalized weights, the 95 % interval of its accuracy against the majority vote was above 0 in 28 of 30 runs of the two settings with informative weights and in 1 of 15 runs without information, and with unnormalized weights it was below 0 in all 15 runs of each of two settings (exploratory) ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
+**Label: special case.** In a simulation, the 95 % interval of the accuracy of `WeightedSumSelect` against the majority vote was above 0 in 28 of 30 runs with informative, normalized weights, and in 1 of 15 runs without information. With unnormalized weights, it was below 0 in 30 of 45 runs (exploratory) ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
 
 ## Details
 
@@ -54,7 +54,11 @@ key(W)   = the answer of source W
 score(W) = sum of weight(W') over the sources W' with key(W') = key(W), divided by the sum of all weights
 ```
 
-The divisor is a choice of pyrover. It changes no choice. A source whose key is `None` takes no part: its score is `None`, and its weight stays in the divisor. Ties go to the higher weight, then to the first source in the order of the caller. When every key is `None`, `ValueError`.
+The divisor is a choice of pyrover. It changes no choice.
+
+- **Ties** go to the higher weight, then to the first source in the order of the caller.
+- **A source whose key is `None`** takes no part: its score is `None`, and its weight stays in the divisor.
+- **When every key is `None`**, the class raises `ValueError`.
 
 ## Limits
 

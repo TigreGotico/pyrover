@@ -37,7 +37,9 @@ The rest of this page is for readers who want the exact behaviour.
 | `ranking` | `None` | The indexes of the sources in the list of the caller, the best source first. Each index from 0 to k - 1 occurs once, else `ValueError`. With `None`, call `fit` before `combine`. |
 | `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | They also apply to the references of `fit`. |
 
-Every item must have k sources in the same order, else `ValueError`. The class takes no `weights`: "the points of the ranking are the weights". In the `Selection`, the `weight` of each source is its points.
+- Every item must have k sources in the same order, else `ValueError`.
+- The class takes no `weights`: "the points of the ranking are the weights".
+- In the `Selection`, the `weight` of each source is its points.
 
 ## Algorithm
 
@@ -45,7 +47,11 @@ Every item must have k sources in the same order, else `ValueError`. The class t
 
 A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
 
-Preiß (2022), section 4.3.3, printed pp. 15 and 16: before the vote, "a ranking of the base learners is determined based on their performance on the validation dataset. The predictions of the best performing base learner are then weighted with k points, those of the second best performing base learner with k-1 and so on until the prediction of the worst base learner is weighted with only 1. The weights of all equal predicitons are then added and the prediction with the highest weight is returned as the output." ("predicitons" is printed so.)
+Preiß (2022), section 4.3.3, printed pp. 15 and 16, says:
+
+- Before the vote, "a ranking of the base learners is determined based on their performance on the validation dataset."
+- "The predictions of the best performing base learner are then weighted with k points, those of the second best performing base learner with k-1 and so on until the prediction of the worst base learner is weighted with only 1."
+- "The weights of all equal predicitons are then added and the prediction with the highest weight is returned as the output." ("predicitons" is printed so.)
 
 In plain text:
 
@@ -54,11 +60,15 @@ points(W) = k - (place of source W in the ranking, from 0)
 score(W)  = sum of points(W') over the sources W' with the same prediction as W
 ```
 
-Two predictions are equal when their token values are equal. An empty prediction votes like any other. In the thesis, each prediction is the text of one image of a word or of a table cell. For a sentence, one different word makes a different prediction.
+Two predictions are equal when their token values are equal. An empty prediction votes like any other.
+
+In the thesis, each prediction is the text of one image of a word or of a table cell. For a sentence, one different word makes a different prediction.
 
 ### Ties
 
-The thesis (p. 15) says of a tie: "the first found maximum is then chosen as the output. This is also the case for the other methods." It does not name the order of the search. pyrover searches in the order of the ranking, so a tie goes to the prediction of the best source among the tied ones. The order of the caller has no effect on a tie. `Selection.index` is the best source with the winning prediction.
+A tie goes to the prediction of the best source among the tied ones, because pyrover searches in the order of the ranking. The order of the caller has no effect on a tie. `Selection.index` is the best source with the winning prediction.
+
+The thesis (p. 15) says of a tie: "the first found maximum is then chosen as the output. This is also the case for the other methods." It does not name the order of the search.
 
 ### The ranking
 
@@ -99,7 +109,8 @@ On the six Italian speech sets of the [benchmark](../benchmark.md), the developm
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
 
-- On Common Voice, the class has 0.08 points more errors than `MajoritySelect` [+0.03, +0.14]. This is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.029663), the error of `WeightedWordVote` is higher. The other differences to `MajoritySelect` have no interval.
+- On Common Voice, the class has 0.08 points more errors than `MajoritySelect` [+0.03, +0.14]. This is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.029663), the error of `WeightedWordVote` is higher.
+- The other differences to `MajoritySelect` have no interval.
 - Against `ROVER()`, the interval is above 0 on Common Voice, MINDS-14 and MLS, below 0 on mTEDx, and holds 0 on FLEURS and VoxPopuli. These comparisons are exploratory.
 
 Most texts of these sets are sentences. This run does not measure short texts, such as one word or one number, on their own.
@@ -112,7 +123,9 @@ On simulated data, 20 seeds. A result shows the order of the classes when the er
 
 All rows of this section are exploratory.
 
-The items are single words, and the engines draw their errors for each character. The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
+The items are single words, and the engines draw their errors for each character.
+
+The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |

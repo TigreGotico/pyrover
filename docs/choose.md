@@ -28,7 +28,15 @@ The vote removed the one wrong word of each text, with no setting.
 
 ## The class for your input
 
-Find the row that matches what you have, and start with the class that it names. Most classes have the same pattern: build one, then call `combine` with the sources of one item. Some need more: a class that learns needs `fit` on a development set first, `OracleROVER` and `OracleSelect` need the reference, and `WPDVWordROVER` needs the words. Each linked page shows the input that its class takes. The column "Label" is the [label](labels.md) of the class. When more than one row matches, see [the questions](#when-more-than-one-row-matches).
+Find the row that matches what you have, and start with the class that it names. When more than one row matches, see [the questions](#when-more-than-one-row-matches). The column "Label" is the [label](labels.md) of the class.
+
+Most classes have the same pattern: build one, then call `combine` with the sources of one item. Some need more:
+
+- A class that learns needs `fit` on a development set first.
+- `OracleROVER` and `OracleSelect` need the reference.
+- `WPDVWordROVER` needs the words.
+
+Each linked page shows the input that its class takes.
 
 A development set is a set of items with correct answers (references) that you use to choose settings. Keep it apart from the items that measure the final result.
 
@@ -50,16 +58,29 @@ A development set is a set of items with correct answers (references) that you u
 | Speaker turns with overlapping speech, with speaker names that each source chose | [`DOVERLap`](algorithms/DOVERLap.md) | It maps the names of all sources at once, then keeps several speakers at one time. See [RTTM files](io.md#rttm-files) | recommended |
 | Translations, where word order differs between sources | [`ConsensusMT`](algorithms/ConsensusMT.md) | It reorders the translations, then aligns and votes. Not measured on real data | recommended |
 
-Labels from crowd workers, with no references: [`OneCoinROVER(by="source")`](algorithms/OneCoinROVER.md) after `fit`, when each worker labels many items and one accuracy for each worker is enough; [`DawidSkeneROVER(by="source")`](algorithms/DawidSkeneROVER.md) when workers confuse the labels in one direction (that case is [not measured](benchmark.md#planned-comparisons)).
+### Labels from crowd workers
 
-Four classes vote on labels, and they differ in what they know about each source:
+With no references, call `fit` first and use one of these:
 
-- [`LabelROVER`](algorithms/LabelROVER.md) counts one vote for each source. Start with it: it needs no qualities and no references.
-- [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) uses the precision and the recall of each source on each label. Use it when you have references and the quality of a source differs by label. In the [simulation](algorithms/LabelROVER.md#simulation) of that case, it had fewer errors than `LabelROVER`.
-- [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) uses one accuracy for each source. Its label is [alternative](labels.md). Use it when the references hold too few tokens of each label to count a quality by label. With three sources that are each right on more than half of the tokens, and `ties="accuracy"` (the default), it gives the output of a fitted `LabelROVER`. With `ties="order"`, the two outputs can differ.
+- [`OneCoinROVER(by="source")`](algorithms/OneCoinROVER.md), when each worker labels many items and one accuracy for each worker is enough.
+- [`DawidSkeneROVER(by="source")`](algorithms/DawidSkeneROVER.md), when workers confuse the labels in one direction (that case is [not measured](benchmark.md#planned-comparisons)).
+
+### The four classes that vote on labels
+
+Start with `LabelROVER`. The four classes differ in what they know about each source:
+
+- [`LabelROVER`](algorithms/LabelROVER.md) counts one vote for each source. It needs no qualities and no references.
+- [`PrecisionRecallROVER`](algorithms/PrecisionRecallROVER.md) uses the precision and the recall of each source on each label. Use it when you have references and the quality of a source differs by label.
+- [`TotPrecisionROVER`](algorithms/TotPrecisionROVER.md) uses one accuracy for each source. Its label is [alternative](labels.md). Use it when the references hold too few tokens of each label to count a quality by label.
 - [`TagPrecisionROVER`](algorithms/TagPrecisionROVER.md) uses the precision of each source on each label, and not the recall. Its label is [alternative](labels.md). Use it when a source must not add to the vote for a label that it did not give.
 
-The difference between the four classes on [real tags](algorithms/LabelROVER.md#which-class-to-choose) has no interval.
+What is known about the differences:
+
+- `PrecisionRecallROVER` had fewer errors than `LabelROVER` in the [simulation](algorithms/LabelROVER.md#simulation) of sources whose quality differs by label.
+- `TotPrecisionROVER` gives the output of a fitted `LabelROVER` with three sources that are each right on more than half of the tokens, and `ties="accuracy"` (the default). With `ties="order"`, the two outputs can differ.
+- The difference between the four classes on [real tags](algorithms/LabelROVER.md#which-class-to-choose) has no interval.
+
+### All classes
 
 The [list of all pages](pages.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
 
@@ -75,7 +96,13 @@ A set of CTM files, for example, holds plain words, times and confidences. Answe
 4. Do you have [confidences](#are-the-confidences-probabilities) and a development set? If yes, start with `MaxConfidenceROVER`, after `Calibrate` when the confidences are not probabilities. It is not measured on real data.
 5. In all other cases, start with `ROVER`. With a development set, `tune.select` can then choose the sources.
 
-If question 3 stops at `TimeROVER` and you also have confidences and a development set, see [times and confidences](#times-and-confidences-together). `TimeROVER` is not measured on real data. In a [simulation](algorithms/FrameROVER.md#simulation), it had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms. That simulation does not leave out whole parts. So with references, [compare](measure.md) the two.
+### Compare `TimeROVER` with `ROVER`
+
+If question 3 stops at `TimeROVER` and you also have confidences and a development set, see [times and confidences](#times-and-confidences-together).
+
+`TimeROVER` is not measured on real data. In a [simulation](algorithms/FrameROVER.md#simulation), it had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms. That simulation does not leave out whole parts. So with references, [compare](measure.md) the two.
+
+### An example of the two reasons
 
 The next example shows the two reasons. All the sources hold words of one recording, and they leave out parts of it. In the first case, two sources hold only the first three words. `ROVER` reads no times. `TimeROVER` pairs words that stand at the same times.
 
@@ -134,7 +161,9 @@ the cat sat
 the bat sat
 ```
 
-Each of the three words in the middle has one vote, so `TimeROVER()` takes the word of the first source. The voter adds the confidence, and "bat" has the highest one. Give the settings: `ConfidenceVoter()` alone has `alpha=1.0`, and then the confidences do not count. Choose `alpha` and `null_conf` on a development set with [`tune.select`](tune.md). No measurement of `TimeROVER` with a `ConfidenceVoter` exists.
+Each of the three words in the middle has one vote, so `TimeROVER()` takes the word of the first source. The voter adds the confidence, and "bat" has the highest one.
+
+Give the settings: `ConfidenceVoter()` alone has `alpha=1.0`, and then the confidences do not count. Choose `alpha` and `null_conf` on a development set with [`tune.select`](tune.md). No measurement of `TimeROVER` with a `ConfidenceVoter` exists.
 
 ## Are the confidences probabilities?
 

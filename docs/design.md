@@ -26,15 +26,31 @@ The [contract](contract.md) has the full rules. The promises hold for one versio
 
 ## The pipeline
 
-`ROVER` is a preset of four stages: input, alignment, vote and policies. You can replace the `voter`, the `aligner` and the `policies`, also with [parts of your own](extend.md). Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes. A class raises `TypeError` for a stage that it does not take. The [contract](contract.md) names the cases that raise `ValueError`. `describe(engine)` returns the settings of an object, with its voter and aligner when it has them. See [Inside ROVER](guide/inside.md).
+`ROVER` is a preset of four stages: input, alignment, vote and policies. See [Inside ROVER](guide/inside.md). You can replace the `voter`, the `aligner` and the `policies`, also with [parts of your own](extend.md).
+
+### Classes that fix a stage
+
+Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes.
+
+A class raises `TypeError` for a stage that it does not take. The [contract](contract.md) names the cases that raise `ValueError`.
+
+### See the settings of an object
+
+`describe(engine)` returns the settings of an object, with its voter and aligner when it has them.
 
 ## What does not change
 
 - **Your values.** A token value can be any hashable value except `None`. The engine never changes it. A `normalizer` or a custom key, when you give one, is your code.
-- **Words come from sources.** With `ROVER`, no policy and no `normalizer`, each output word is a word that a source wrote at that position. A policy can change this: `Abstain` writes the mask `<?>` in a contested position. A `normalizer` changes the words before the vote, so the output holds the normalised words. Some other classes can build a word or an output that no source wrote. Their pages say so.
+- **Words come from sources.** With `ROVER`, no policy and no `normalizer`, each output word is a word that a source wrote at that position. [Three things can change this](#when-a-word-does-not-come-from-a-source).
 - **No dependencies.** The package imports only the standard library. It needs Python 3.11 or later.
 - **Same input, same output.** The result does not depend on `PYTHONHASHSEED` or on the iteration order of a set.
 - **Nothing on by default.** By default each source has the weight 1, and `ROVER` has no normalisation and no policy.
+
+### When a word does not come from a source
+
+- A policy can change the output: `Abstain` writes the mask `<?>` in a contested position.
+- A `normalizer` changes the words before the vote, so the output holds the normalised words.
+- Some other classes can build a word or an output that no source wrote. Their pages say so.
 
 ## Order decides ties
 
@@ -64,7 +80,11 @@ decomposed = unicodedata.normalize("NFD", "café")
 print(composed == decomposed, wer([composed], [decomposed]))  # False 1.0
 ```
 
-Change all sources and all references to one form before you combine or score them. The `pyrover` command does not normalise either, so convert the files first. In Python, a `normalizer` does it for a combination. It runs on each token, and the output holds the normalised words:
+### Change the text to one form
+
+Change all sources and all references to one form before you combine or score them. The `pyrover` command does not normalise either, so convert the files first.
+
+In Python, a `normalizer` does it for a combination. It runs on each token, and the output holds the normalised words:
 
 ```python
 from dataclasses import replace
@@ -78,15 +98,21 @@ out = ROVER(normalizer=nfc)([decomposed, "cafe", composed])
 print(out == composed)  # True
 ```
 
+### Empty lines and case
+
 An empty line is a source with no words, and it votes for no word. See [member gaps](gaps.md).
 
 `pyrover score --lower` and `lower=True` in [metrics](metrics.md) lowercase both sides for scoring only.
 
 ## What raises an error
 
-- A string where a list of sources belongs raises `TypeError`, because each character would be one source.
-- A token value `None` raises `ValueError`.
-- A class that needs confidences raises `ValueError` for a token without one, when `default_conf` is `None`. These are `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER` and `ConfidenceSelect`. `SCTKROVER` with `alpha` below 1 does the same. `IROVER` reads confidences as a feature and does not need them.
+| What you give | Error |
+| :--- | :--- |
+| a string where a list of sources belongs | `TypeError`, because each character would be one source |
+| a token value `None` | `ValueError` |
+| a token without a confidence, to a class that needs confidences, when `default_conf` is `None` | `ValueError` |
+
+The classes that need confidences are `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER` and `ConfidenceSelect`. `SCTKROVER` with `alpha` below 1 needs them too. `IROVER` reads confidences as a feature and does not need them.
 
 ## What is not promised
 

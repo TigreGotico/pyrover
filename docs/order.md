@@ -26,7 +26,9 @@ With one vote for each word, the first source wins. With `order="canonical"`, py
 
 ## Why the order matters
 
-Progressive alignment depends on the merge order. A merge order that comes from the content of the sources alone is the same for every order in which the caller gives the sources, so the output is also the same. The one exception is two sources that are equal in weight, tokens and name: they are interchangeable, so the output is the same.
+Progressive alignment depends on the merge order. A merge order that comes from the content of the sources alone is the same for every order in which the caller gives the sources, so the output is also the same.
+
+The one exception is two sources that are equal in weight, tokens and name. They are interchangeable, so the output is the same.
 
 ## Orders
 
@@ -52,11 +54,19 @@ Use `ROVER(order=...)` or `CrowdKitROVER(..., order=...)`. `ROVER` raises `Value
 | 5 sources of 2,000 tokens (10 distances) | 0.8 ms | 4.3 s | 2.6 s |
 | 9 sources of 30 tokens (36 distances) | 0.02 ms | 3.2 ms | 3.5 ms |
 
-The sources are noisy copies of one reference (10 % disagreement) from the `bench/speed.py` generator. Times come from one run on the machine of `docs/performance.md` for the long case and the best of 50 runs for the short case. For long sources the distances cost more than the alignment, so use `"canonical"` there.
+For long sources the distances cost more than the alignment, so use `"canonical"` there.
+
+The sources are noisy copies of one reference (10 % disagreement) from the `bench/speed.py` generator. Times come from one run on the machine of `docs/performance.md` for the long case and the best of 50 runs for the short case.
 
 ## Ties of the alignment
 
-Before the vote, pyrover puts the sources side by side. Two ways to do this can have the same cost, and the choice between them can decide the output. With `ZeroOne`, a pair of two different words costs 1, and so does a skipped word on either side. So two pairs of different words cost the same as a deletion and an insertion. The default rule reads the alignment from the end, and takes the pair first, then the deletion, then the insertion. The SCTK `rover` also takes the pair at an equal cost (`src/sclite/net_dp.c`, line 256, key `sctk_net_dp` in [sources](sources.md)). A fixed merge order makes the output the same for every caller order, but it does not make the tie go the way that you want.
+Before the vote, pyrover puts the sources side by side. Two ways to do this can have the same cost, and the choice between them can decide the output.
+
+**Why ties occur.** With `ZeroOne`, a pair of two different words costs 1, and so does a skipped word on either side. So two pairs of different words cost the same as a deletion and an insertion.
+
+**The default rule.** It reads the alignment from the end, and takes the pair first, then the deletion, then the insertion. The SCTK `rover` also takes the pair at an equal cost (`src/sclite/net_dp.c`, line 256, key `sctk_net_dp` in [sources](sources.md)).
+
+A fixed merge order makes the output the same for every caller order, but it does not make the tie go the way that you want.
 
 ### A tie that an equal word can decide
 
@@ -67,7 +77,9 @@ The sources are "cold wet day", "cold day again" and "again day". The second sou
 | "day" under "wet", "again" under "day" | 2 pairs of different words | "cold" |
 | nothing under "wet", "day" under "day", "again" in its own slot | 1 deletion and 1 insertion | "cold", "day" |
 
-The default takes the pairs, so the two "day" do not vote together, and "wet" stays in the output. With `prefer="most_equal"`, the aligner takes the alignment with the most equal words among those of the lowest cost. The default rule decides the ties that remain. The costs are floats and compare with `==`. With whole-number costs such as `ZeroOne`, every tie counts. With `CharCost`, `DistanceCost` or `TimeCost`, two alignments of equal cost can differ in the last digit after rounding, and then the rule does not see the tie. The same holds for the cost of `SplitMergeROVER(align21=True)`. An equal word is a pair where the key of the token is a candidate of the slot.
+The default takes the pairs, so the two "day" do not vote together, and "wet" stays in the output.
+
+With `prefer="most_equal"`, the aligner takes the alignment with the most equal words among those of the lowest cost. The default rule decides the ties that remain. An equal word is a pair where the key of the token is a candidate of the slot.
 
 ```python
 from pyrover import ROVER, ProgressiveAligner
@@ -77,20 +89,44 @@ print(ROVER()(sources))                                                  # cold 
 print(ROVER(aligner=ProgressiveAligner(prefer="most_equal"))(sources))   # cold day
 ```
 
-`most_equal` has a reason: two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one. `ProgressiveAligner`, `CrowdKitROVER` and `SplitMergeROVER` take `prefer`. `IterativeAligner` uses the `prefer` of its base. `StarAligner` has no `prefer`: it always uses the default rule. `TreeAligner` uses the `prefer` of its base for the start network only: at an equal cost, each realignment puts two columns in one slot.
+**Why `most_equal` exists.** Two sources that wrote the same word agree, and they can only vote together in one slot. It is a rule of pyrover, not of Fiscus 1997, whose section 2.1 names no tie rule. It is the rule that [`alignment`](metrics.md) uses for two sequences. The cost of the alignment stays the lowest one.
+
+#### Which classes take `prefer`
+
+| Class | `prefer` |
+| :--- | :--- |
+| `ProgressiveAligner`, `CrowdKitROVER`, `SplitMergeROVER` | take `prefer` |
+| `IterativeAligner` | uses the `prefer` of its base |
+| `StarAligner` | has no `prefer`: it always uses the default rule |
+| `TreeAligner` | uses the `prefer` of its base for the start network only: at an equal cost, each realignment puts two columns in one slot |
+
+#### Costs that are not whole numbers
+
+The costs are floats and compare with `==`. With whole-number costs such as `ZeroOne`, every tie counts.
+
+With `CharCost`, `DistanceCost` or `TimeCost`, two alignments of equal cost can differ in the last digit after rounding, and then the rule does not see the tie. The same holds for the cost of `SplitMergeROVER(align21=True)`.
 
 ### A tie that no rule on one alignment can decide
 
-The sources are "door open", "window" and "door". "window" has no equal word in "door open". Under "door" or under "open" it costs one pair and one deletion. The two alignments differ only in their place, so a rule has no reason to take one of them. The default takes the last slot. With the words of the first source the other way round, the last slot is the good one:
+The sources are "door open", "window" and "door". "window" has no equal word in "door open". Under "door" or under "open" it costs one pair and one deletion. The two alignments differ only in their place, so a rule has no reason to take one of them.
+
+The default takes the last slot. With the words of the first source the other way round, the last slot is the good one:
 
 | First source | "window" goes under | Output of `ROVER()` |
 | :--- | :--- | :--- |
 | "door open" | "open" | "open" |
 | "open door" | "door" | "door" |
 
-In the first row, the slot of "door" holds one null after the merge of "window". Then the third source, "door", also has two alignments of cost 1. It can pair with "door" and skip "open", or skip "door" at no cost and pair with "open". The default takes the second one. `most_equal` takes the first one, and the output is "door open", because "open", "window" and the null have one vote each. "door" is not the output in either case.
+In the first row, the slot of "door" holds one null after the merge of "window". Then the third source, "door", also has two alignments of cost 1:
 
-Only the third source shows that "window" belongs under "door". [IterativeROVER](algorithms/IterativeROVER.md) aligns each source again after all sources are in the network. Then "window" under "door" costs 1, because "open" shares its slot with a null, and "window" under "open" costs 2:
+- It can pair with "door" and skip "open". `most_equal` takes this one, and the output is "door open", because "open", "window" and the null have one vote each.
+- It can skip "door" at no cost and pair with "open". The default takes this one.
+
+"door" is not the output in either case.
+
+Only the third source shows that "window" belongs under "door". [IterativeROVER](algorithms/IterativeROVER.md) aligns each source again after all sources are in the network.
+
+Then "window" under "door" costs 1, because "open" shares its slot with a null, and "window" under "open" costs 2:
 
 ```python
 from pyrover import ROVER, IterativeROVER, ProgressiveAligner
@@ -105,7 +141,14 @@ for first in ("door open", "open door"):
 
 ### Measurement of `most_equal`
 
-The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)` on simulated sources, with the default rule and with `most_equal`. The rows with 50 words have the items of [the aligner measurement](aligners.md#measurement), and the other rows have the cases of [the cost measurement](costs.md#wer-on-simulated-sources). The interval is the paired 95 % interval over the items. The counts of every item are in `docs/data/tie-rule.json`.
+In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the word error rates below do not show the effect on real recognisers.
+
+The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`, with the default rule and with `most_equal`:
+
+- The rows with 50 words have the items of [the aligner measurement](aligners.md#measurement).
+- The other rows have the cases of [the cost measurement](costs.md#wer-on-simulated-sources).
+- The interval is the paired 95 % interval over the items.
+- The counts of every item are in `docs/data/tie-rule.json`.
 
 | Sources from | Class | Sources | Outputs that change | WER, default | WER, `"most_equal"` | Difference, 95 % interval |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -135,9 +178,17 @@ The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5,
 | one-letter changes, 25 % | `CrowdKitROVER` | 5 | 127 of 300 | 0.0362 | 0.0358 | -0.0004 [-0.0036, +0.0026] |
 
 - In the 20 rows with deletions and insertions, `most_equal` has the lower WER, and 19 intervals are below 0.
-- In the 4 rows with substitutions only, it has the higher WER, and 3 intervals are above 0. There, word `i` of each source belongs to word `i` of the reference. A pair of different words is then the right alignment, and an equal word in the next place is an accident.
+- In the 4 rows with substitutions only, it has the higher WER, and 3 intervals are above 0.
 
-The rule stores every cell that an alignment of the lowest cost can use. For good sources, these cells lie close to one path. For a source with no common word and another length, such as the output of a failed recogniser, they are a large part of the table. The time is the shortest processor time of several runs on one machine, and the memory is the peak that Python allocates:
+The rows with substitutions only have a reason: word `i` of each source belongs to word `i` of the reference. A pair of different words is then the right alignment, and an equal word in the next place is an accident.
+
+The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
+
+### Time and memory of `most_equal`
+
+The rule stores every cell that an alignment of the lowest cost can use. For good sources, these cells lie close to one path. For a source with no common word and another length, such as the output of a failed recogniser, they are a large part of the table.
+
+The time is the shortest processor time of several runs on one machine, and the memory is the peak that Python allocates:
 
 | Sources | Default | `most_equal` |
 | :--- | ---: | ---: |
@@ -147,13 +198,32 @@ The rule stores every cell that an alignment of the lowest cost can use. For goo
 | 4 good sources of 1,500 words, 1 of 750 other words | 1.2 s, 21 MB | 2.8 s, 41 MB |
 | 2,000 words and 1,000 words, none in common | 0.3 s, 19 MB | 3.5 s, 87 MB |
 
-The sources are simulated, so the word error rates above do not show the effect on real recognisers. The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
-
 ## Ties
 
-`ROVER` ranks the candidates of a slot by score, then by weight, then by the position in merge order of the first supporter. A tie in score and weight goes to the candidate whose first supporter is earliest in merge order. Thus the order decides ties as well as the alignment. With `order="given"` and the sources in rank order, best first, a tie goes to the tied candidate that the best-ranked source among its supporters supports first. With `order="centroid"`, a tie goes to the source with the smallest summed distance, which can be a weak source. Tiny rank weights, for example `weights=[1 - 1e-6 * i for i in range(k)]`, change the scores under any order. Of two candidates with the same number of votes, the candidate whose supporters have the smaller sum of rank positions wins. This is not always the candidate of the best source. With 5 sources that give a, b, b, c and a, the candidate b (positions 1 and 2) wins against a (positions 0 and 4), and without the weights the tie goes to a. Two sums that are equal in exact arithmetic can differ after the rounding of floats, for example positions 1 and 4 against 2 and 3. The rounding then decides the slot, and the decision has no flag `tie`.
+`ROVER` ranks the candidates of a slot by these keys:
 
-The tables come from `bench/ties.py` on the six public sets of [the benchmark](benchmark.md). The outputs of the systems are not in this repository. The sources are the `k` best systems of the development part, in rank order. `k` is 3, 5 and the value that the development part chose for `ROVER`. All numbers are on the test part. A tied slot is a slot with the flag `tie` in `Decision.flags`.
+1. the score
+2. the weight
+3. the position in merge order of the first supporter
+
+So a tie in score and weight goes to the candidate whose first supporter is earliest in merge order. Thus the order decides ties as well as the alignment.
+
+- With `order="given"` and the sources in rank order, best first, a tie goes to the tied candidate that the best-ranked source among its supporters supports first.
+- With `order="centroid"`, a tie goes to the source with the smallest summed distance, which can be a weak source.
+
+### Tiny rank weights
+
+Tiny rank weights, for example `weights=[1 - 1e-6 * i for i in range(k)]`, change the scores under any order. Of two candidates with the same number of votes, the candidate whose supporters have the smaller sum of rank positions wins.
+
+This is not always the candidate of the best source. With 5 sources that give a, b, b, c and a, the candidate b (positions 1 and 2) wins against a (positions 0 and 4). Without the weights the tie goes to a.
+
+Two sums that are equal in exact arithmetic can differ after the rounding of floats, for example positions 1 and 4 against 2 and 3. The rounding then decides the slot, and the decision has no flag `tie`.
+
+### How many slots are tied
+
+The tables come from `bench/ties.py` on the six public sets of [the benchmark](benchmark.md). The outputs of the systems are not in this repository. All numbers are on the test part. A tied slot is a slot with the flag `tie` in `Decision.flags`.
+
+The sources are the `k` best systems of the development part, in rank order. `k` is 3, 5 and the value that the development part chose for `ROVER`.
 
 Tied slots are 2.1 % to 11.1 % of the slots with 2 or more candidates. With 3 sources, the share is 8.2 % to 11.1 %. With more sources, the share is smaller. With rank weights, at most 57 tied slots remain in one row, and with 3 sources none remain.
 
@@ -177,6 +247,8 @@ Tied slots are 2.1 % to 11.1 % of the slots with 2 or more candidates. With 3 so
 | mTEDx | 5 | 776 | 41 | 5.3 | 2 |
 | VoxPopuli | 3 | 2,682 | 298 | 11.1 | 0 |
 | VoxPopuli | 5 | 3,772 | 132 | 3.5 | 34 |
+
+### How the order changes the WER
 
 ![WER of three orders minus the WER of best first, on 14 rows of set and number of sources. The 95 % interval is above 0 in 3 rows of worst first and in 3 rows of centroid, and below 0 in 1 and 1. With rank weights every interval holds 0.](img/ties-difference.png)
 
@@ -220,7 +292,14 @@ The WER of a variant minus the WER of best first, in points, with the 95 % paire
 | VoxPopuli | 3 | **+0.43 [+0.25, +0.67]** | **+0.19 [+0.06, +0.35]** | -0.03 [-0.09, +0.03] |
 | VoxPopuli | 5 | +0.06 [-0.06, +0.19] | **+0.13 [+0.02, +0.27]** | +0.04 [-0.06, +0.15] |
 
-Worst first is worse than best first in 3 rows and better in 1 row (MLS with 9 sources). `centroid` is worse than best first in 3 rows and better in 1 row (mTEDx with 3 sources). With rank weights, no interval excludes 0. In the other rows, the interval contains 0, so the tables show no difference there. MLS and mTEDx have 5 and 4 groups in the test part, so their intervals are weak. The rank order has no gain that holds on every set.
+The rank order has no gain that holds on every set:
+
+- Worst first is worse than best first in 3 rows and better in 1 row (MLS with 9 sources).
+- `centroid` is worse than best first in 3 rows and better in 1 row (mTEDx with 3 sources).
+- With rank weights, no interval excludes 0.
+- In the other rows, the interval contains 0, so the tables show no difference there.
+
+MLS and mTEDx have 5 and 4 groups in the test part, so their intervals are weak.
 
 ## Example
 

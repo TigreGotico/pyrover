@@ -35,7 +35,11 @@ Three people mark a rail of 100 m, each with their own names. The class found wh
 
 The rest of this page is for readers who want the exact behaviour.
 
-A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)). The anchor of a run is the source that comes first. A greedy mapping takes the sources one after the other and does not go back.
+The words of this page:
+
+- A source is one output that takes part in the vote ([glossary](../concepts.md#glossary)).
+- The anchor of a run is the source that comes first.
+- A greedy mapping takes the sources one after the other and does not go back.
 
 ## Parameters
 
@@ -60,12 +64,18 @@ The label `"2:C3"` in an output is the label C3 of source 2. A common label has 
 
 Use it when no source is a clear choice for the anchor, and when the time for N + 1 runs is available. With `DOVER`, the anchor is the source with the lowest mean error against the others, or the first source of the caller.
 
-The paper is Stolcke and Yoshioka (2019), key `stolcke2019`, section 2.4 (PDF p. 2). The paper has no printed page numbers. The label mapping of DOVER is greedy, and "The choice of the first input, in particular, could affect the quality of results, since it anchors the computation of all label mappings." The paper names two strategies for the anchor. One is the input with the smallest summed error against the others. The other is this class:
-
-"Another, more costly, approach is to run the algorithm N times, once for each input as the anchor. Then, the N DOVER outputs are themselves combined again (with equal weights) in another run of the algorithm. For N inputs, this multiplies the overall computation by a factor of N + 1."
+### The steps
 
 1. For each source k, run DOVER with k first. The mapping, the vote and the rule for ties are those of [DOVER](DOVER.md), with the rule of pyrover for [label maps that are equal](DOVER.md#label-maps-that-are-equal).
 2. Run DOVER on the N outputs, with the weight 1 for each output.
+
+### What the paper says
+
+The paper is Stolcke and Yoshioka (2019), key `stolcke2019`, section 2.4 (PDF p. 2). The paper has no printed page numbers. The label mapping of DOVER is greedy, and "The choice of the first input, in particular, could affect the quality of results, since it anchors the computation of all label mappings."
+
+The paper names two strategies for the anchor. One is the input with the smallest summed error against the others. The other is this class:
+
+"Another, more costly, approach is to run the algorithm N times, once for each input as the anchor. Then, the N DOVER outputs are themselves combined again (with equal weights) in another run of the algorithm. For N inputs, this multiplies the overall computation by a factor of N + 1."
 
 The paper gives this strategy no name and no result. The name of the class comes from pyrover.
 
@@ -117,7 +127,9 @@ Between 41 and 50, the three sources have three different labels in runs a and b
 
 ## Measurement
 
-The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group.
+
+The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
 
 [Run on AMI](DOVER.md#run-on-ami) gives the method and all rows.
 

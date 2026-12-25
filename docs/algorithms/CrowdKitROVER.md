@@ -39,7 +39,11 @@ The rest of this page is for readers who want the exact behaviour.
 | `key` | `None` | The key function of the network, `pyrover.network.default_key` when `None`. Words with one key are one candidate, and the output is a word that a source wrote. See [the contract](../contract.md), section 2.4. |
 | `prefer` | `PREFER` | The rule for equal costs in the alignment. The default is the rule of Crowd-Kit. `"most_equal"` takes the alignment with the most equal words: see [ties of the alignment](../order.md#ties-of-the-alignment). |
 
-Other keyword arguments go to `ROVER`, except `aligner`. The aligner is part of the cited method, so `aligner` raises `TypeError`, also for `SplitMergeROVER`. `voter` replaces the voter that `mbr` and `null_penalty` build; with a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5). An `mbr` outside 0 to 1 raises `ValueError`.
+Other keyword arguments go to `ROVER`, except `aligner`.
+
+- The aligner is part of the cited method, so `aligner` raises `TypeError`, also for `SplitMergeROVER`.
+- `voter` replaces the voter that `mbr` and `null_penalty` build. With a `voter`, a non-default `mbr` or `null_penalty` raises `ValueError` (see [the contract](../contract.md), section 5.5).
+- An `mbr` outside 0 to 1 raises `ValueError`.
 
 ## What differs from `ROVER`
 
@@ -53,13 +57,27 @@ Other keyword arguments go to `ROVER`, except `aligner`. The aligner is part of 
 
 ### Boundary rule
 
-The alignment table has one row for each token of the new source and one column for each [slot](../concepts.md#glossary). With `boundary="unit"`, row 0 holds `D[0][j] = j` and column 0 holds `D[i][0] = i`. This is true also when a slot holds the [null](../concepts.md#glossary) candidate. In the cells inside the table, a pair costs 0 when the token is a candidate of the slot, else 1. A deletion costs 0 when the slot holds the null candidate, else 1. An insertion costs 1. Ties go to the pair, then the deletion, then the insertion.
+The boundary rule gives the cost at the edges of the alignment table. The table has one row for each token of the new source and one column for each [slot](../concepts.md#glossary).
+
+- With `boundary="unit"`, row 0 holds `D[0][j] = j` and column 0 holds `D[i][0] = i`. This is true also when a slot holds the [null](../concepts.md#glossary) candidate.
+
+The cells inside the table have these costs:
+
+| Step | Cost |
+| :--- | :--- |
+| Pair | 0 when the token is a candidate of the slot, else 1 |
+| Deletion | 0 when the slot holds the null candidate, else 1 |
+| Insertion | 1 |
+
+Ties go to the pair, then the deletion, then the insertion.
 
 ### Tie chains
 
-With `mbr = 0`, the winner of a slot has the largest source weight (the count with unit weights). Ties go to the longer word, then to the word that is last in code point order. The null candidate is the empty word. Its weight is multiplied by `null_penalty`.
+**`mbr = 0`, the count vote.** The winner of a slot has the largest source weight (the count with unit weights). Ties go to the longer word, then to the word that is last in code point order. The null candidate is the empty word. Its weight is multiplied by `null_penalty`.
 
-With `mbr > 0`, the vote is the minimum-risk vote of `MinRiskROVER`. Ties go to the higher weight, then the longer word, then the word that is first in code point order. The weight in this tie is the weight in the risk: `W * null_penalty` for the null candidate, `W` for a word. Two golden cases, a null of weight 2 against a word of weight 1 with `null_penalty` 0.5, fix this rule for both vote paths.
+**`mbr > 0`, the minimum-risk vote** of `MinRiskROVER`. Ties go to the higher weight, then the longer word, then the word that is first in code point order. The weight in this tie is the weight in the risk: `W * null_penalty` for the null candidate, `W` for a word.
+
+Two golden cases, a null of weight 2 against a word of weight 1 with `null_penalty` 0.5, fix this rule for both vote paths.
 
 ### `keep_empty`
 

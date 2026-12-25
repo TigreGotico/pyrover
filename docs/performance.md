@@ -22,13 +22,21 @@ These numbers come from `bench/speed.py`. The script takes no arguments and runs
 | The same, 5,000 words, Zipf with exponent 1.1 (n = 3) | 0.79 s | 25.9 MB |
 | `edit_counts`, 2 sequences of 20,000 tokens | 55.7 s | 2.4 MB |
 
-In the two anchored cases, kept anchor pairs hold 56 % (uniform) and 55 % (Zipf) of the tokens of the second source. The sources of the alignment cases differ from a reference by 10 % random substitutions, deletions and insertions.
+In the two anchored cases, kept anchor pairs hold 56 % (uniform) and 55 % (Zipf) of the tokens of the second source. An anchor is a run of tokens that pins the two texts together, see [how the speed is reached](#how-the-speed-is-reached).
 
-Peak memory comes from `tracemalloc`. The memory of `edit_counts` depends on the length of one row, not on the number of rows. The script measures it with 200 rows of 20,000 cells. The time comes from the full 20,000 by 20,000 run, which has 400 million cells.
+The sources of the alignment cases differ from a reference by 10 % random substitutions, deletions and insertions.
+
+### How the memory is measured
+
+Peak memory comes from `tracemalloc`. The memory of `edit_counts` depends on the length of one row, not on the number of rows. The script measures it with 200 rows of 20,000 cells.
+
+The time of `edit_counts` comes from the full 20,000 by 20,000 run, which has 400 million cells.
 
 ## Anchor size against alphabet
 
-A short n-gram is unique by chance when the alphabet is small. The input is 400 tokens over 4 letters with a repeated phrase, 20 % substitutions, 10 % deletions and 10 % insertions. Each row has 100 inputs. `exact_cells=1`. The script of both tables of anchors is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
+Use `anchor="auto"` unless the alphabet is known. A short n-gram (a run of n tokens) is unique by chance when the alphabet is small, and the alignment can then be worse.
+
+The input is 400 tokens over 4 letters with a repeated phrase, 20 % substitutions, 10 % deletions and 10 % insertions. Each row has 100 inputs. `exact_cells=1`. The script of both tables of anchors is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
 
 ![On 4 letters, 81 % of the alignments are optimal with anchors of 4 tokens, and 100 % with anchor="auto".](img/anchors-size.png)
 
@@ -43,11 +51,13 @@ A short n-gram is unique by chance when the alphabet is small. The input is 400 
 | 11 | 100 |
 | `"auto"` (n = 11) | 100 |
 
-With 26 letters and the same noise, `anchor="auto"` (n = 5) gives 99 of 100. Use `anchor="auto"` unless the alphabet is known.
+With 26 letters and the same noise, `anchor="auto"` (n = 5) gives 99 of 100.
 
 ## Limits of anchors
 
-An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`) is the reference. Each row is `anchor="auto"` with `exact_cells=1`, on 26 letters. An input of the second row is at the exact cost when each of its 3 merges is at the exact cost of that merge. The excess is that of one merge.
+An anchored alignment can cost more than the exact DP. DP is dynamic programming, the method that finds an alignment with the lowest cost. Use the exact DP when a result must be optimal.
+
+The exact DP (`anchor=0`) is the reference. Each row is `anchor="auto"` with `exact_cells=1`, on 26 letters. An input of the second row is at the exact cost when each of its 3 merges is at the exact cost of that merge. The excess is that of one merge.
 
 ![With a gap of 300 tokens, 41 % of the inputs are at the exact cost. With 4 noisy sources and no such gap, 97 % are.](img/anchors-limits.png)
 
@@ -58,13 +68,15 @@ An anchored alignment can cost more than the exact DP. The exact DP (`anchor=0`)
 | 600 tokens, 300 tokens deleted in the middle, 10 % substitutions, 200 inputs | 82 of 200 | 4 edits |
 | 4 sources of 250 tokens, 25 % noise, all 3 merges, 150 inputs | 145 of 150 | 1 edit |
 
-With 300 words instead of 26 letters, the second row is 139 of 150. Use the exact DP when a result must be optimal.
+With 300 words instead of 26 letters, the second row is 139 of 150.
 
 ## Long synthetic pairs
 
-`bench/anchors.py` uses a 2,000-token reference and a second source with 5 to 30 % random substitutions, deletions and insertions. It runs 1,000 pairs with `anchor=3` and `exact_cells=1`. For each pair, it compares the anchored cost with the Levenshtein distance from an independent Myers implementation. This distance is the optimal cost under `ZeroOne`. The script does not run the exact DP on these pairs.
+On long synthetic pairs, the anchored cost is optimal on 1,000 of 1,000 pairs (100 %). `anchor="auto"` chooses n = 3 on each of these pairs, so it is the same measurement.
 
-The anchored cost is optimal on 1,000 of 1,000 pairs (100 %). `anchor="auto"` chooses n = 3 on each of these pairs, so it is the same measurement.
+`bench/anchors.py` uses a 2,000-token reference and a second source with 5 to 30 % random substitutions, deletions and insertions. It runs 1,000 pairs with `anchor=3` and `exact_cells=1`.
+
+For each pair, it compares the anchored cost with the Levenshtein distance from an independent Myers implementation. This distance is the optimal cost under `ZeroOne`. The script does not run the exact DP on these pairs.
 
 ```bash
 python bench/anchors.py

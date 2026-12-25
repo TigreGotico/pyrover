@@ -38,32 +38,63 @@ The rest of this page is for readers who want the exact behaviour.
 | `order`, `cost` | `"given"`, `None` | For the default base only. With a `base`, giving one raises `ValueError`. |
 | `weights`, `voter`, `policies`, `tokenizer`, `detokenizer`, `normalizer`, `gaps` | | As in [ROVER](ROVER.md). |
 
-`IterativeROVER` takes no `aligner`: giving one raises `TypeError`. `IterativeAligner(base, rounds, until, keep)` is the aligner. Use it with `ROVER(aligner=IterativeAligner())` for the other `ROVER` arguments, or call `IterativeAligner().build(hypotheses)` for the network. After `build`, `cycles_run` is the number of cycles that ran.
+`IterativeROVER` takes no `aligner`: giving one raises `TypeError`. `IterativeAligner(base, rounds, until, keep)` is the aligner. You can use it in two ways:
+
+- `ROVER(aligner=IterativeAligner())` for the other `ROVER` arguments.
+- `IterativeAligner().build(hypotheses)` for the network. After `build`, `cycles_run` is the number of cycles that ran.
 
 The flag `approximate` of the start network stays True. A realignment that goes through anchors (see the contract) can set it to True when the start network was exact. It never goes from True to False.
 
 ## Algorithm
 
-`IterativeROVER` is `ROVER` on a refined network. A base aligner builds the network. Then each source in turn is removed, aligned again with the network of the other sources, and merged back. The vote is the frequency vote of [ROVER](ROVER.md).
+`IterativeROVER` is `ROVER` on a refined network:
+
+1. A base aligner builds the network.
+2. Each source in turn is removed, aligned again with the network of the other sources, and merged back.
+3. The vote is the frequency vote of [ROVER](ROVER.md).
+
+### What the paper says
 
 Barton and Sternberg (1987, p. 328) describe the refinement of a multiple alignment:
 
-- "The multiple alignment obtained in (4) may be refined by realigning each sequence with the completed alignment less that sequence. Accordingly, sequence A1 is aligned with the alignment of sequences A2 ... AN (having first removed any gaps that are common to A2 ... AN). A2 is then realigned with the alignment of A1, A3 ... AN. This process is repeated until AN has been realigned with A1 ... A(N-1). The complete cycle may then be repeated."
-- p. 333: "The multiple alignments described above are therefore the result of adding the sequences in order of similarity, then performing two iterations." Also: "With the exception of alignment (3) there is little change in alignment accuracy for iterations beyond two."
+> The multiple alignment obtained in (4) may be refined by realigning each sequence with the completed alignment less that sequence. Accordingly, sequence A1 is aligned with the alignment of sequences A2 ... AN (having first removed any gaps that are common to A2 ... AN). A2 is then realigned with the alignment of A1, A3 ... AN. This process is repeated until AN has been realigned with A1 ... A(N-1). The complete cycle may then be repeated.
+
+On the number of cycles, they say (p. 333): "The multiple alignments described above are therefore the result of adding the sequences in order of similarity, then performing two iterations." Also: "With the exception of alignment (3) there is little change in alignment accuracy for iterations beyond two."
+
+### The steps
 
 pyrover follows these steps:
 
 1. `base` builds the start network. The default base is `ProgressiveAligner()`. `StarAligner` is the other base.
-2. One cycle visits each source in the merge order of the start network. For a source `s`: `Network.remove` drops the cells of `s` and every [slot](../concepts.md#glossary) that has no token left (the gaps common to the other sources), and weighs the slots again. `align` puts the tokens of `s` against the remaining slots with the settings of the base. `Network.merge` puts `s` back.
+2. One cycle visits each source in the merge order of the start network. For a source `s`:
+   - `Network.remove` drops the cells of `s` and every [slot](../concepts.md#glossary) that has no token left (the gaps common to the other sources), and weighs the slots again.
+   - `align` puts the tokens of `s` against the remaining slots with the settings of the base.
+   - `Network.merge` puts `s` back.
 3. `rounds` cycles run. The default is 2, the count of Barton and Sternberg.
 
-The choices below are pyrover's, not those of the paper:
+### Choices of pyrover
 
-- **The cost.** Barton and Sternberg score a position against a column as the mean of the residue scores over the other sequences (Eq. 1, p. 328). pyrover aligns with the cost of the base: `ZeroOne` by default, which gives 0 when the token is a candidate of the slot and 1 otherwise. The realignment does not minimise the sum of pairs.
-- **The order.** After a merge, `network.order` is the merge order of the start network, not the order of the reinsertions. Otherwise each cycle would change the [first-supporter tie rule](../contract.md#53-tie-chain) of the vote.
-- **The base.** `PositionalAligner` has no cost, and a realignment would end the rule "slot `j` holds token `j`". It raises `ValueError`. The settings `prefer` and `boundary` come from a `ProgressiveAligner` base; a `StarAligner` base uses the defaults of `align`.
-- **The stop rule `until`.** `"rounds"` stops after a fixed count, as the paper does. `"stable"` also stops after a cycle that leaves every cell as it was. This value is taken from Edgar (2004, Stage 3), who repeats his refinement "until convergence or until a user-defined limit is reached".
-- **The acceptance rule `keep`.** `"always"` accepts each realignment, as the paper does. With `"better"`, a realignment stays only when the sum of pairs is strictly lower than before it. This value is taken from Edgar (2004, Stage 3): "If the SP score is improved, the new alignment is kept, otherwise it is discarded." MUSCLE scores by similarity, so a higher score is better there. `sum_of_pairs` counts differences, so a lower score is better here.
+The choices below are pyrover's, not those of the paper.
+
+**The cost.** Barton and Sternberg score a position against a column as the mean of the residue scores over the other sequences (Eq. 1, p. 328).
+
+pyrover aligns with the cost of the base: `ZeroOne` by default, which gives 0 when the token is a candidate of the slot and 1 otherwise. The realignment does not minimise the sum of pairs.
+
+**The order.** After a merge, `network.order` is the merge order of the start network, not the order of the reinsertions. Otherwise each cycle would change the [first-supporter tie rule](../contract.md#53-tie-chain) of the vote.
+
+**The base.** `PositionalAligner` has no cost, and a realignment would end the rule "slot `j` holds token `j`". It raises `ValueError`. The settings `prefer` and `boundary` come from a `ProgressiveAligner` base; a `StarAligner` base uses the defaults of `align`.
+
+**The stop rule `until`:**
+
+- `"rounds"` stops after a fixed count, as the paper does.
+- `"stable"` also stops after a cycle that leaves every cell as it was. This value is taken from Edgar (2004, Stage 3), who repeats his refinement "until convergence or until a user-defined limit is reached".
+
+**The acceptance rule `keep`:**
+
+- `"always"` accepts each realignment, as the paper does.
+- With `"better"`, a realignment stays only when the sum of pairs is strictly lower than before it.
+
+The value `"better"` is taken from Edgar (2004, Stage 3): "If the SP score is improved, the new alignment is kept, otherwise it is discarded." MUSCLE scores by similarity, so a higher score is better there. `sum_of_pairs` counts differences, so a lower score is better here.
 
 All values of `keep` and `until` are settings of one method: the realignment of each source against the others. The refinement of Edgar is [TreeAligner](TreeAligner.md): it deletes an edge of a tree of the sequences, and makes a new alignment "by re-aligning the two profiles" of the two subtrees (steps 3.1 to 3.3).
 
@@ -111,7 +142,11 @@ Each line of a network is one source, and `*` is no token.
 
 ## Measured result
 
-The script `bench/iterative.py` counts, on 500 random cases and on the 1,000 simulated items of `bench/aligners.py`, the networks whose sum of pairs after two rounds is lower, equal or higher than that of the start network. `bench/aligners.py` measures the WER. See [aligners](../aligners.md) for the table.
+In a simulation, the iteration is shown to beat the default order, but not `order="centroid"`.
+
+### The sum of pairs
+
+The script `bench/iterative.py` counts the networks whose sum of pairs after two rounds is lower, equal or higher than that of the start network. It uses 500 random cases and the 1,000 simulated items of `bench/aligners.py`.
 
 ![With keep="always", the refinement raises the sum of pairs in 16.6 % of the random cases and in 11.9 % of the simulated ones. With keep="better", it never raises the sum.](../img/iterative.png)
 
@@ -126,9 +161,23 @@ The script `bench/iterative.py` counts, on 500 random cases and on the 1,000 sim
 | 1,000 simulated | `keep="better"`, 2 rounds | 283 | 717 | 0 |
 | 1,000 simulated | `keep="always"`, 10 rounds, `until="stable"` | 273 | 608 | 119 |
 
-`keep="always"` raises the sum of pairs in 83 of 500 random cases and in 119 of 1,000 simulated items. `keep="better"` never does. On the simulated items, `keep="always"` lowers the score more often (273 cases) than it raises it (119). On the random sources it raises the score more often (83 cases) than it lowers it (41).
+`keep="always"` raises the sum of pairs in 83 of 500 random cases and in 119 of 1,000 simulated items. `keep="better"` never does.
 
-On the simulated sources, with `ProgressiveAligner` as the base, the pooled WER is 0.0266 for `given`, 0.0227 for the default iteration (delta -0.0039, interval [-0.0054, -0.0024]) and 0.0213 for `keep="better"` (delta -0.0053, interval [-0.0066, -0.0041]). With a `centroid` base the WER is 0.0203. Against plain `order="centroid"` (WER 0.0214), no form of iteration is shown to be better: the paired intervals of `delta` hold 0 (`iterative` +0.0013 [-0.0008, +0.0035], `keep="better"` -0.0001 [-0.0022, +0.0022], centroid base -0.0011 [-0.0023, +0.0002]). The iteration is shown to beat `given`, not `centroid`. The `delta` of this page is the pooled delta of [aligners](../aligners.md). More rounds, with `until="stable"`, give the same pooled WER as 2 rounds. On sources of equal length with substitutions only, the iteration changes nothing. The data are simulated with independent errors.
+- On the simulated items, `keep="always"` lowers the score more often (273 cases) than it raises it (119).
+- On the random sources, it raises the score more often (83 cases) than it lowers it (41).
+
+### The WER
+
+`bench/aligners.py` measures the WER. See [aligners](../aligners.md) for the table. The `delta` of this page is the pooled delta of that page. The data are simulated with independent errors.
+
+With `ProgressiveAligner` as the base, the pooled WER is 0.0266 for `given`, 0.0227 for the default iteration (delta -0.0039, interval [-0.0054, -0.0024]) and 0.0213 for `keep="better"` (delta -0.0053, interval [-0.0066, -0.0041]). With a `centroid` base the WER is 0.0203. Against plain `order="centroid"` (WER 0.0214), no form of iteration is shown to be better.
+
+The paired intervals of `delta` against `centroid` hold 0 (`iterative` +0.0013 [-0.0008, +0.0035], `keep="better"` -0.0001 [-0.0022, +0.0022], centroid base -0.0011 [-0.0023, +0.0002]). The iteration is shown to beat `given`, not `centroid`.
+
+Two other results:
+
+- More rounds, with `until="stable"`, give the same pooled WER as 2 rounds.
+- On sources of equal length with substitutions only, the iteration changes nothing.
 
 ## Source
 

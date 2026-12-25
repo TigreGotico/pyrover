@@ -24,7 +24,9 @@ result = tune.select(ROVER, items)
 print(result.final.sources, result.held_out_wer, round(result.best_single_held_out_wer, 2))  # (0, 1, 2) 0.0 0.33
 ```
 
-Each item has three outputs, the correct text and a group name. The result says: use all three systems (numbers 0, 1 and 2). On the groups held back from the choice, the vote had no errors, and the best single system had one wrong word in three. With three systems, three is the only size that it tries by default. Give `ks=[2, 3]` to try pairs too.
+Each item has three outputs, the correct text and a group name. The result says: use all three systems (numbers 0, 1 and 2). On the groups held back from the choice, the vote had no errors, and the best single system had one wrong word in three.
+
+With three systems, three is the only size that it tries by default. Give `ks=[2, 3]` to try pairs too.
 
 ## Common tasks
 
@@ -36,13 +38,23 @@ Each item has three outputs, the correct text and a group name. The result says:
 
 ## What tune.select does
 
-`tune.select` fits a vote to your data when you have references for some items. It chooses which sources vote, how many of them vote and the parameters of the vote. It scores each choice on groups of items that the choice did not see. The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is. The score counts word errors, and the tables give the word error rate (WER).
+`tune.select` fits a vote to your data when you have references for some items. It chooses three things:
 
-`Item.sources` is a list or a tuple, because `select` reads it more than once. A generator raises `TypeError`.
+- which sources vote
+- how many of them vote
+- the parameters of the vote.
 
-The groups are split into parts, the folds. Each fold in turn is held out: its items do not take part in the choice, and they score it. An in-sample score uses the same items for the choice and for the score.
+It scores each choice on groups of items that the choice did not see. The score counts word errors, and the tables give the word error rate (WER).
 
-With files, `pyrover tune --ref ref.txt a.txt b.txt c.txt` does the same and prints the `pyrover combine` command of the choice. See [command line](cli.md#tune). [From files](#from-files) shows how to fix a parameter.
+### Why the score uses other items
+
+The gain of a vote often comes from this choice and not from learned weights, and an in-sample choice looks better than it is. An in-sample score uses the same items for the choice and for the score.
+
+The groups are split into parts, the folds. Each fold in turn is held out: its items do not take part in the choice, and they score it.
+
+### With files
+
+`pyrover tune --ref ref.txt a.txt b.txt c.txt` does the same and prints the `pyrover combine` command of the choice. See [command line](cli.md#tune). [From files](#from-files) shows how to fix a parameter.
 
 ## Example
 
@@ -112,16 +124,39 @@ The column `parameters` has the parameters of `--grid` only, so it is `-` here. 
 
 ## Procedure
 
-1. The groups (speakers, recordings, sets) form the folds. By default each group is one fold. With `folds=n` the groups sort by the SHA-256 hex digest of `repr(group)`, and fold `i` holds the groups at positions `i`, `i + n`, ...
-2. For each fold, the other items are the training part. The sources rank by their summed errors on the training part. A tie goes to the lower source index.
-3. Each candidate is a subset of sources and one combination of parameters. `subsets="prefix"` has one subset for each size in `ks`: the best sources of the ranking. `subsets="all"` has every subset of each size.
-4. Each candidate gets its errors on the training part. The choice is the smallest by (errors, subset size, position of the parameters in the grid, subset as a sorted tuple of indices).
-5. The chosen subset votes with its sources in rank order, best first. The held-out part scores this vote.
-6. The same procedure on all items gives `final`.
+1. **Folds.** The groups (speakers, recordings, sets) form the folds. By default each group is one fold.
+2. **Rank.** For each fold, the other items are the training part. The sources rank by their summed errors on the training part. A tie goes to the lower source index.
+3. **Candidates.** Each candidate is a subset of sources and one combination of parameters. `subsets="prefix"` has one subset for each size in `ks`: the best sources of the ranking. `subsets="all"` has every subset of each size.
+4. **Choice.** Each candidate gets its errors on the training part. The choice is the smallest by (errors, subset size, position of the parameters in the grid, subset as a sorted tuple of indices).
+5. **Score.** The chosen subset votes with its sources in rank order, best first. The held-out part scores this vote.
+6. **Final.** The same procedure on all items gives `final`.
 
-The errors are `edit_counts(reference, output).errors`. A string reference is split on white space and compared with the `text` of the output, also split on white space. A class that votes on characters, such as `CharROVER`, is therefore scored in words. A `detokenizer` that puts no white space between the words gives one long word, and so gives errors. A reference that is a sequence is compared with the `values` of the output and of each source, so tokens of any type work, for example integers, and the `detokenizer` has no effect. A `Token` in a reference counts by its value, and a `Hypothesis` counts by the values of its tokens, so an item of `pyrover.io.read_ctm` can be the reference. A `Result` as a reference raises `TypeError`: pass its `text` or its `tokens`. The denominator is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
+With `folds=n` the groups sort by the SHA-256 hex digest of `repr(group)`, and fold `i` holds the groups at positions `i`, `i + n`, ...
 
-A single source is compared in the same unit: for a string reference, its values are written as text, with one space between two values, and split on white space. The `detokenizer` has no effect on a single source. The `normalizer` of the class also applies to the vote only, because `make` can give another normalizer for each combination of parameters. To compare both on normalised text, normalise the sources and the references before `select`.
+### How the errors are counted
+
+The errors are `edit_counts(reference, output).errors`. The type of the reference decides what is compared:
+
+| Reference | What is compared |
+| :--- | :--- |
+| a string | The reference is split on white space and compared with the `text` of the output, also split on white space. |
+| a sequence | It is compared with the `values` of the output and of each source, so tokens of any type work, for example integers. The `detokenizer` has no effect. |
+| a `Token` in a reference | It counts by its value. |
+| a `Hypothesis` | It counts by the values of its tokens, so an item of `pyrover.io.read_ctm` can be the reference. |
+| a `Result` | It raises `TypeError`: pass its `text` or its `tokens`. |
+
+For a string reference:
+
+- A class that votes on characters, such as `CharROVER`, is scored in words.
+- A `detokenizer` that puts no white space between the words gives one long word, and so gives errors.
+
+The denominator of the WER is the number of reference tokens. Errors on references with no tokens give a WER of `inf`, as `EditCounts.wer` does.
+
+### How a single source is compared
+
+A single source is compared in the same unit: for a string reference, its values are written as text, with one space between two values, and split on white space. The `detokenizer` has no effect on a single source.
+
+The `normalizer` of the class also applies to the vote only, because `make` can give another normalizer for each combination of parameters. To compare both on normalised text, normalise the sources and the references before `select`.
 
 ## API
 
@@ -132,16 +167,37 @@ tune.select(make, items, *, ks=None, grid=None, subsets="prefix", folds=None, fi
 | Argument | Meaning |
 | :--- | :--- |
 | `make` | `make(**params)` returns an object with `combine(hypotheses)`. The result is a string, split on white space, or has `values` and `text`. |
-| `items` | `tune.Item(sources, reference, group)`. `sources` has one entry per source, in the same order for all items. A bare string as `sources` raises `TypeError`: pass `[text]`. |
+| `items` | `tune.Item(sources, reference, group)`. `sources` has one entry per source, in the same order for all items. |
 | `ks` | The sizes to try. `None`: every size from 3 to the number of sources. An even size can win, because the best source wins the ties. |
 | `grid` | `{name: [values]}`. Every combination is tried, in the order of `itertools.product`. `None`: no parameters. |
 | `subsets` | `"prefix"` or `"all"`. |
 | `folds` | `None`: leave one group out. An integer of 2 or more: that number of folds. |
-| `fit` | `True`: call `obj.fit(train_sources, train_references)` on the training part before scoring. `train_sources[j]` holds the chosen sources of training item `j`, in vote order. A class whose `fit` takes no references, such as `OneCoinROVER`, needs a wrapper (see below). |
+| `fit` | `True`: call `obj.fit(train_sources, train_references)` on the training part before scoring. |
 
-`ValueError` is raised for no items, items with different numbers of sources, fewer than 2 groups, fewer groups than folds, a size below 2 or above the number of sources, `ks=None` with fewer than 3 sources, a grid parameter with no values, an unknown `subsets`, and `subsets="all"` with more than 12 sources.
+With `fit=True`, `train_sources[j]` holds the chosen sources of training item `j`, in vote order. A class whose `fit` takes no references, such as `OneCoinROVER`, needs a [wrapper](#a-fit-without-references).
+
+### Errors
+
+`TypeError` is raised for `sources` of an item in these forms:
+
+- a generator, because `select` reads the sources more than once. Give a list or a tuple.
+- a bare string. Pass `[text]`.
+
+`ValueError` is raised in these cases:
+
+| Argument | Case |
+| :--- | :--- |
+| `items` | no items, items with different numbers of sources, or fewer than 2 groups |
+| `folds` | fewer groups than folds |
+| `ks` | a size below 2 or above the number of sources, or `ks=None` with fewer than 3 sources |
+| `grid` | a parameter with no values |
+| `subsets` | an unknown value, or `subsets="all"` with more than 12 sources |
+
+### Groups that keep their fold
 
 The fold of a group comes from `repr(group)`. Use groups whose `repr` is the same in each process, such as strings, numbers and tuples of them. The default `repr` of an object holds its memory address, so its fold can change from one run to the next.
+
+### The result
 
 `select` returns a frozen `tune.Selection`:
 
@@ -174,7 +230,16 @@ tune.select(OneCoinTune, items, fit=True)
 
 ## Prefix or all
 
-`"prefix"` tries one subset for each size, so its cost is `len(ks)` votes for each parameter combination and item. It assumes that a good vote uses the good sources. `"all"` tries every subset of each size, so its cost grows with the binomial coefficient: 5 sources give 10 subsets of size 3, 12 sources give 220. It finds subsets that the ranking hides, for example sources that make different errors. It refuses more than 12 sources. Use `"prefix"` first.
+Use `"prefix"` first.
+
+| | `"prefix"` | `"all"` |
+| :--- | :--- | :--- |
+| What it tries | one subset for each size | every subset of each size |
+| Cost | `len(ks)` votes for each parameter combination and item | It grows with the binomial coefficient: 5 sources give 10 subsets of size 3, 12 sources give 220. |
+| What to know | It assumes that a good vote uses the good sources. | It finds subsets that the ranking hides, for example sources that make different errors. |
+| Limit | none | It refuses more than 12 sources. |
+
+### What is computed again
 
 With `fit=True` the engine is built and fitted again for each candidate and fold, so nothing is reused between folds. Without `fit` the errors of a candidate on an item are computed once and shared by all folds.
 

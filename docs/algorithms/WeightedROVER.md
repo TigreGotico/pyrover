@@ -51,7 +51,11 @@ score(k) = W(k) / W        times null_penalty when k is None
 
 ## Source
 
-Key `matusov2006`: the vote with system weights. The alignment is that of [ROVER](ROVER.md), not that of the paper: [MultiSkeletonMT](MultiSkeletonMT.md) is the method of the paper for translations. `null_penalty` is original to pyrover. Hoffmeister et al. 2006 (`hoffmeister2006` in [sources](../sources.md), page 537, Eq. 2) weight only the confidence term of the Fiscus score, so at `alpha = 1` their system weights have no effect. [`SystemWeightedConfidenceROVER`](SystemWeightedConfidenceROVER.md) implements that scheme.
+Key `matusov2006`: the vote with system weights. The alignment is that of [ROVER](ROVER.md), not that of the paper: [MultiSkeletonMT](MultiSkeletonMT.md) is the method of the paper for translations. `null_penalty` is original to pyrover.
+
+### Weights on the confidences are another method
+
+Hoffmeister et al. 2006 (`hoffmeister2006` in [sources](../sources.md), page 537, Eq. 2) weight only the confidence term of the Fiscus score, so at `alpha = 1` their system weights have no effect. [`SystemWeightedConfidenceROVER`](SystemWeightedConfidenceROVER.md) implements that scheme.
 
 ---
 [← SCTKROVER](SCTKROVER.md) · [Home](../index.md) · [MinRiskROVER →](MinRiskROVER.md)

@@ -36,11 +36,13 @@ Each line is one source, and `*` is no word. `ROVER` puts the `b` of the second 
 - Do not use it when the sources have no word times (use [`ROVER`](ROVER.md)). `TimeROVER` raises `ValueError`, or with `untimed=1` it aligns like `ROVER`.
 - Do not use it for very long sources: the alignment is exact and takes no shortcut, so the memory grows with the product of the lengths.
 
-**Label: recommended.** The first class to try when the output needs its word times in order, or a source leaves out or repeats whole parts. Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation)). [The three labels](../labels.md).
+**Label: recommended.** Not measured on real data: in a simulation, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms (no interval) ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when the word times must be in order, or a source leaves out or repeats whole parts. [The three labels](../labels.md).
 
 ## Details
 
 The rest of this page is for readers who want the exact behaviour.
+
+No public set of the [benchmark](../benchmark.md) has word times, so the class is measured in a simulation only.
 
 ## Parameters
 
@@ -49,7 +51,9 @@ The rest of this page is for readers who want the exact behaviour.
 | `mismatch` | 0.001 | Cost added when two words differ. The value of SCTK. |
 | `untimed` | `None` | For a token or slot without times: `None` raises `ValueError`, a number `s` makes each such move cost `s` times its `ZeroOne` cost. |
 
-Other keyword arguments (`voter` for another voter, see [the contract](../contract.md), section 5.5; `weights`, `order`, `policies`, `tokenizer`, `detokenizer`, `normalizer`) go to `ROVER`. Do not give `cost` or `aligner`: `TimeROVER` sets the cost, and the exact DP always runs, because `TimeCost` does not use anchors.
+Other keyword arguments go to `ROVER`: `voter` for another voter (see [the contract](../contract.md), section 5.5), `weights`, `order`, `policies`, `tokenizer`, `detokenizer` and `normalizer`.
+
+Do not give `cost` or `aligner`: `TimeROVER` sets the cost, and the exact DP always runs, because `TimeCost` does not use anchors.
 
 ## Formula
 
@@ -61,11 +65,23 @@ The vote is the same as for `ROVER`. The alignment uses `TimeCost` instead of `Z
 cost = |start - start'| + |end - end'| + (mismatch when the words differ)
 ```
 
-An insertion costs the duration of the token. A deletion costs the smallest duration in the slot, or 0 when the slot holds the [null](../concepts.md#glossary) candidate. A slot holds more than one word, so the match takes the smallest value over the timed cells of the slot. The rules, the quotes of the SCTK code and the cases without times are in [costs](../costs.md).
+A slot holds more than one word, so the match takes the smallest value over the timed cells of the slot.
+
+| Move | Cost |
+| :--- | :--- |
+| match | the formula above |
+| insertion | the duration of the token |
+| deletion | the smallest duration in the slot, or 0 when the slot holds the [null](../concepts.md#glossary) candidate |
+
+The rules, the quotes of the SCTK code and the cases without times are in [costs](../costs.md).
 
 ## Source
 
-Keys `sctk_time_distance` and `sctk_net_dp`: the function `wwd_time_WORD` of the SCTK file `src/sclite/word.c` and the section "Time-Mediated Alignment" of `doc/sclite.htm`. The file `src/sclite/net_dp.c` of the same commit holds the network alignment: its cells are pairs of arcs, and it takes the minimum over the arcs that enter the from node of an arc. The minimum over the cells of a slot in `TimeCost` gives the same total cost for a slot of parallel arcs. The proof and its limits are in [costs](../costs.md), section "Relation to the SCTK network alignment". See [sources](../sources.md).
+Keys `sctk_time_distance` and `sctk_net_dp`: the function `wwd_time_WORD` of the SCTK file `src/sclite/word.c` and the section "Time-Mediated Alignment" of `doc/sclite.htm`. See [sources](../sources.md).
+
+The file `src/sclite/net_dp.c` of the same commit holds the network alignment. Its cells are pairs of arcs, and it takes the minimum over the arcs that enter the from node of an arc.
+
+The minimum over the cells of a slot in `TimeCost` gives the same total cost for a slot of parallel arcs. The proof and its limits are in [costs](../costs.md), section "Relation to the SCTK network alignment".
 
 ---
 [← POAROVER](POAROVER.md) · [Home](../index.md) · [AvgConfidenceROVER →](AvgConfidenceROVER.md)

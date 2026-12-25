@@ -47,15 +47,28 @@ The rest of this page is for readers who want the exact behaviour.
 | `rounds` | 1 | How many times the weights are computed. An integer of at least 1. |
 | `floor` | 1e-5 | The smallest summed squared error of a source. A number of at least 1e-100. |
 
-The other keyword arguments go to [ROVER](ROVER.md). `voter` raises `TypeError`. The class takes no `weights`, in the constructor or in `combine`: "the reliabilities are the weights". The `weight` of a `Hypothesis` has no effect, not even on `order="weight"`.
+The other keyword arguments go to [ROVER](ROVER.md). `voter` raises `TypeError`.
 
-After `fit`, `reliabilities` holds the weights: a tuple, or with `by="source"` a dict with sorted names. A name that the fit did not see raises `ValueError` in `combine`. Fit on the items that you vote on, as the paper does. A policy that reads the weight of a candidate, such as `Abstain`, reads the learned weights.
+The class takes no `weights`, in the constructor or in `combine`: "the reliabilities are the weights". The `weight` of a `Hypothesis` has no effect, not even on `order="weight"`.
+
+### The learned weights
+
+After `fit`, `reliabilities` holds the weights: a tuple, or with `by="source"` a dict with sorted names. Fit on the items that you vote on, as the paper does.
+
+- A name that the fit did not see raises `ValueError` in `combine`.
+- A policy that reads the weight of a candidate, such as `Abstain`, reads the learned weights.
 
 ## Algorithm
 
-`CATD` (Confidence-Aware Truth Discovery) is a ROVER whose sources vote with learned weights. The class learns the weights from many items, without references. The weight of a source grows when the source is close to the others, and it is small when the source gave few answers. The paper calls this the "long-tail phenomenon": most sources give very few answers.
+`CATD` (Confidence-Aware Truth Discovery) is a ROVER whose sources vote with learned weights. The class learns the weights from many items, without references.
+
+The weight of a source grows when the source is close to the others, and it is small when the source gave few answers. The paper calls this the "long-tail phenomenon": most sources give very few answers.
+
+### The words of the paper
 
 The paper is Li et al. (2014), key `li2014`. An entity has one truth, and each source can make one claim about it. In pyrover, an entity is a [slot](../concepts.md#glossary) of the network, and a claim is the key of the source in the slot. The [null](../concepts.md#glossary) candidate is a key too.
+
+### The truth and the weight
 
 **Truth** (section 3.2.1, p. 428, Eq. 1): the weighted mean of the claims.
 
@@ -69,9 +82,17 @@ x*_n = sum over the sources s of entity n of w_s * x_n^s  /  sum of w_s
 w_s is proportional to  chi2_(alpha/2, |N_s|)  /  sum over the claims of s of (x_n^s - x*_n(0))^2
 ```
 
-chi2_(alpha/2, n) is the value that a chi-square variable with n degrees of freedom stays below with the probability alpha/2. The weight is 1 divided by the upper end of the confidence interval of the error variance (Eq. 5, p. 429). For few claims, this interval is wide. P. 430: "a source's weight is inversely proportional to the upper bound of the (1 − α) confidence interval for its real variance".
+chi2_(alpha/2, n) is the value that a chi-square variable with n degrees of freedom stays below with the probability alpha/2.
 
-**Categories** (section 3.2.4, p. 430): "We propose to represent categorical data using vectors." The vector of a claim has a 1 at the claimed value and a 0 at each other value. The error is "the square of L2-norm" of the difference "between the claim vectors and the initial truth vectors". A key is a category, so pyrover uses this form. The truth of a slot is then one share of the weight for each key, and the key with the largest share is the output.
+The weight is 1 divided by the upper end of the confidence interval of the error variance (Eq. 5, p. 429). For few claims, this interval is wide. P. 430: "a source's weight is inversely proportional to the upper bound of the (1 − α) confidence interval for its real variance".
+
+### Answers are categories
+
+**Categories** (section 3.2.4, p. 430): "We propose to represent categorical data using vectors." The vector of a claim has a 1 at the claimed value and a 0 at each other value. The error is "the square of L2-norm" of the difference "between the claim vectors and the initial truth vectors".
+
+A key is a category, so pyrover uses this form. The truth of a slot is then one share of the weight for each key, and the key with the largest share is the output.
+
+### The order of the steps
 
 **Algorithm 1** (p. 430):
 
@@ -93,10 +114,13 @@ The weights are computed once. P. 430 adds: "To achieve a more accurate result, 
 
 The weights are divided by their sum, as in the constraint of Eq. 6 (p. 429). `combine` aligns the sources and votes with these weights. The score of a candidate is its share, which is Eq. 1.
 
-These points are choices of pyrover, because the paper does not state them:
+### Choices of pyrover
+
+The paper does not state these points:
 
 - **Outliers.** The paper does not say how to find them. No claim is removed.
-- **The initial truth.** The paper names three: "such as the mean, median or mode of the claims" (p. 429). A category has no median. pyrover has the other two, and `"mean"` is the default. In a tie, the mode is the key of the first source.
+- **The initial truth.** The paper names three: "such as the mean, median or mode of the claims" (p. 429). A category has no median. pyrover has the other two, and `"mean"` is the default.
+- **A tie of the mode.** When keys tie for the most votes, the mode is the key of the first source.
 - **A source with no error.** Eq. 7 divides by 0. pyrover divides by `floor` when the summed squared error is smaller.
 - **The number of rounds.** The paper names a limit of the iterations or a threshold, and gives no value. pyrover has the limit. The default is 1, which is Algorithm 1.
 
@@ -109,17 +133,35 @@ print({w: round(r, 4) for w, r in model.reliabilities.items()})
 # {'ann': 0.4468, 'bob': 0.4468, 'cai': 0.0023, 'dan': 0.1041}
 ```
 
-Item 1 has the shares 3/4 for a and 1/4 for b, so the squared error of a is 1/8, and that of b is 9/8. Each other item has 2/3 and 1/3, with the errors 2/9 and 8/9. The sums are 2.125 for Ann and Bob, 0.125 for Cai and 9.125 for Dan. The quantile is 3.2470 for 10 answers and 0.00098 for one answer.
+The squared errors with the initial truth `"mean"`:
+
+| Item | Share of a | Share of b | Error of an "a" | Error of a "b" |
+| :--- | ---: | ---: | ---: | ---: |
+| item 1 | 3/4 | 1/4 | 1/8 | 9/8 |
+| each other item | 2/3 | 1/3 | 2/9 | 8/9 |
+
+The sums are 2.125 for Ann and Bob, 0.125 for Cai and 9.125 for Dan. The quantile is 3.2470 for 10 answers and 0.00098 for one answer.
 
 ## Limits
 
-- **A source with no error.** A source whose answers all stand in unanimous slots has the error 0. With the default `floor`, its weight is then very large, also with one answer. This is the opposite of what the method is for. It occurs when a source has few answers. With `start="mean"`, such a source changes nothing in the items of the fit, because all agree in its slots. It decides in other items. For those, a larger `floor` limits its weight: `floor=1` is about the error of one wrong answer.
+### A source with no error
+
+A source whose answers all stand in unanimous slots has the error 0. With the default `floor`, its weight is then very large, also with one answer. This is the opposite of what the method is for. It occurs when a source has few answers.
+
+- In the items of the fit, with `start="mean"`, such a source changes nothing, because all agree in its slots.
+- In other items, it decides. For those, a larger `floor` limits its weight: `floor=1` is about the error of one wrong answer.
+
+### Other limits
+
 - **More rounds.** The truth moves toward the source with the largest weight, so the error of that source gets smaller and its weight larger. With many rounds, one source can decide alone, as in [RASA](RASA.md#the-iteration-collapses).
 - **Shared errors.** "we assume that all sources make their claims independently, i.e., they do not copy from each other" (p. 429). Sources that make the same errors get large weights. See [shared errors](../shared-errors.md).
 - With `by="index"`, all sources have the same number of slots when no gap rule is set. The quantile is then the same for each source, and only the error counts.
 - An alignment error counts as an error of the sources.
 
-[RASA](RASA.md#the-tail-of-the-quantile) adapts this weight to embeddings of whole answers, with the other tail of the quantile. [OneCoinROVER](OneCoinROVER.md) learns one accuracy for each source with a probability model, and `prior` draws a source with few answers to the mean.
+### Related classes
+
+- [RASA](RASA.md#the-tail-of-the-quantile) adapts this weight to embeddings of whole answers, with the other tail of the quantile.
+- [OneCoinROVER](OneCoinROVER.md) learns one accuracy for each source with a probability model, and `prior` draws a source with few answers to the mean.
 
 ## Source
 

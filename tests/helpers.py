@@ -27,6 +27,17 @@ def public_objects():
     return {name: getattr(module, name) for module in modules for name in module.__all__}
 
 
+def flat(text):
+    """`text` in one line, without the signs of list items."""
+    return " ".join(re.sub(r"^\s*(?:- |\d+\. )", "", text, flags=re.M).split())
+
+
+def missing(text, content):
+    """`text` if `content` does not hold it, else None: a table as it is, prose with any paragraph breaks and list signs."""
+    held = text in content if text.startswith("|") else flat(text) in flat(content)
+    return None if held else text
+
+
 def hyps(texts, weights=None):
     weights = weights or [None] * len(texts)
     return [Hypothesis.of(t, weight=w) for t, w in zip(texts, weights)]
