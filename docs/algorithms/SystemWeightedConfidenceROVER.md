@@ -60,6 +60,9 @@ The formula is Eq. 2, in [Source](#source). The paper does not say these points:
 - The weights are not normalised. Only their size against 1 and against each other counts, and a larger scale gives the confidence term more effect.
 - A weight is finite and 0 or greater. A score is not a probability, and it can be greater than 1.
 - A source weight of `ROVER` (`weights`) is not a system weight. A source with the source weight 2 counts as two equal systems: `L` is the sum of the source weights.
+
+### The other settings
+
 - `alpha` and `null_conf` have no default, because the paper gives no value for them.
 - Equal scores are decided by the tie chain `score`, `weight`, `order`.
 

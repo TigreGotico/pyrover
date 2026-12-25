@@ -92,7 +92,7 @@ A hypothesis with the weight 0.0 does not enter the network, and its weight in t
 
 ## Run on N-best lists
 
-On the lists of one recogniser, `NBestROVER` shows no difference from the first hypothesis of the list. `bench/nbest_lists.py` makes this comparison on the WSJ files of [HyPoradise](https://huggingface.co/datasets/PeacefulData/HyPoradise-v0) (Chen et al. 2023, tagged MIT by the publisher).
+On the lists of one recogniser, no difference is shown between `NBestROVER` and the first hypothesis of the list. `bench/nbest_lists.py` makes this comparison on the WSJ files of [HyPoradise](https://huggingface.co/datasets/PeacefulData/HyPoradise-v0) (Chen et al. 2023, tagged MIT by the publisher).
 
 Each item has 5 hypotheses of one recogniser with their scores, so this is a vote inside one list and not a combination of systems. The script gets both files (30 MB) into `DIR`.
 

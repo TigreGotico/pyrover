@@ -157,16 +157,16 @@ The group of a tuple is its position in the list of tuples. The order of the com
 
 ## Rule for ties
 
-Tied labels share the time of a region in equal parts. In a region with n places, the labels with a tally above the tally of the last place take the whole region.
+With `tie="split"` (the default), tied labels share the time of a region in equal parts. In a region with n places, the labels with a tally above the tally of the last place take the whole region.
 
 Let m labels have the tally of the last place, and let r of the n places be free for them (1 <= r <= m).
 
 - When m = r, all m labels take the whole region.
 - Otherwise the region is cut into m equal sub-regions, and each tied label gets r/m of the region.
-- For r = 1, sub-region j goes to tied label j.
-- For r > 1, sub-region j (j = 0 to m - 1) goes to the tied labels j, j + 1, ..., j + r - 1 (modulo m), counted in the order of the common labels.
+- For r = 1, sub-region j (j = 0 to m - 1) goes to tied label j.
+- For r > 1, sub-region j goes to the tied labels j, j + 1, ..., j + r - 1 (modulo m), counted in the order of the common labels.
 
-The paper does not say what to do for r > 1. The rule above is the rule of pyrover.
+The paper does not say what to do for r > 1. The rule for r > 1 is a choice of pyrover.
 
 ## Totals and costs that are tied
 

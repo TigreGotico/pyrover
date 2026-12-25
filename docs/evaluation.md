@@ -111,7 +111,7 @@ The interval runs from the `alpha*B`-th smallest to the `alpha*B`-th largest val
 | `alpha` | Interval |
 | :--- | :--- |
 | 0.025, the default of `bootstrap_wer` and `paired_bootstrap` | a 95 % interval |
-| `alpha=0.05` | a 90 % interval |
+| 0.05 | a 90 % interval |
 
 ### The exact positions
 

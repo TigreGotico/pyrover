@@ -77,7 +77,7 @@ So b wins.
 
 The other keyword arguments go to `ROVER`. `order` and `cost` go to the aligner. So with an `aligner` the class needs `order="given"`, and the aligner holds the order.
 
-The class sets its own voter, and the table is the weight. This gives these errors:
+The class sets its own voter, and the table is the weight, so it takes no `voter`, `gaps` or `weights`. These calls are errors:
 
 | Call | Result |
 | :--- | :--- |

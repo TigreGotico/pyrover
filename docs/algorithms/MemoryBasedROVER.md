@@ -90,7 +90,7 @@ The paper has two more versions, MBL(Tags+Word) and MBL(Tags+Context), with k = 
 
 ## Measurement
 
-On real tags, `MemoryBasedROVER` had fewer errors than the best tagger (exploratory), and it shows no difference from `WPDVROVER`.
+On real tags, `MemoryBasedROVER` had fewer errors than the best tagger (exploratory). It had more errors than `WPDVROVER` by point value, and after the Holm correction no difference is shown.
 
 The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0).
 

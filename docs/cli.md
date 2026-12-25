@@ -52,11 +52,11 @@ pyrover --version
 | A run with no error | the result, on the standard output or in the file of `--output` | 0 |
 | A warning | one line, `pyrover: warning: ...`, on the standard error | not changed, and the output is not changed |
 | An error in a file or in an option | one line, `pyrover: error: ...`, on the standard error | 2 |
-| Ctrl-C | the line `pyrover: interrupted` | The command ends by the signal SIGINT, and the shell shows 130. |
+| Ctrl-C | the line `pyrover: interrupted` | 130 in the shell |
 
 The standard output and the file of `--output` are UTF-8, whatever the locale. A character that UTF-8 cannot hold, such as a byte of a file name that is not UTF-8, is written as a backslash escape.
 
-Ctrl-C ends the command by a signal, so a shell loop around it stops too.
+Ctrl-C ends the command by the signal SIGINT, so a shell loop around it stops too.
 
 ### Rare cases of the output
 
@@ -111,13 +111,13 @@ A run that reads files as `text` warns when their lines look like records of ano
 | `--format segments` | The line has 4 tab-separated fields or more, and the second and the third are numbers. |
 | `--format ctm` | The line has 5 or 6 fields, and the third, the fourth and the sixth are numbers. |
 
-The warning says what to do if the file is CTM. If the files are text, ignore it. A text such as `meeting at 10 30 tomorrow` looks like a CTM record.
+The warning says which option to give if the file has that format. If the files are text, ignore it. A text such as `meeting at 10 30 tomorrow` looks like a CTM record.
 
 The exact rules:
 
 - For `segments`, every line that has words must look like a segment record.
 - For `ctm`, every line must look like a CTM record. An empty line or a comment does not look like a record.
-- One such file is enough when another file has no such line: for example a CTM output that `score` reads against a text reference. The warning for CTM then names the file.
+- One such file is enough when another file has no such line: for example a CTM output that `score` reads against a text reference. The warning then names the file.
 - The CTM warning is for files whose names do not end in `.ctm`, `.rttm` or `.stm`, and for a run with `--format text`.
 
 ### Items that do not match
@@ -546,7 +546,7 @@ These are errors:
 
 ### Fixed values with `--param`
 
-A name can be in `--param` or in `--grid`, not in both. The final parameters and the printed `combine` command have it.
+`--param` sets one parameter for every run. The final parameters and the printed `combine` command have it too. A name can be in `--param` or in `--grid`, not in both.
 
 `tune` orders the systems by their error rate, and that order can change between the folds. A parameter that counts the systems by position is thus an error: `weights`, a list of `accuracies`, `ranking` or `system_weights`, and a number for `skeleton`. `--grid skeleton=0` counts in the order of `tune`.
 

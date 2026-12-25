@@ -120,7 +120,7 @@ The paper does not state these points:
 
 - **Outliers.** The paper does not say how to find them. No claim is removed.
 - **The initial truth.** The paper names three: "such as the mean, median or mode of the claims" (p. 429). A category has no median. pyrover has the other two, and `"mean"` is the default.
-- **A tie of the mode.** The mode is the key of the first source.
+- **A tie of the mode.** When keys tie for the most votes, the mode is the key of the first source.
 - **A source with no error.** Eq. 7 divides by 0. pyrover divides by `floor` when the summed squared error is smaller.
 - **The number of rounds.** The paper names a limit of the iterations or a threshold, and gives no value. pyrover has the limit. The default is 1, which is Algorithm 1.
 

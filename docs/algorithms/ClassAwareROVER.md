@@ -54,7 +54,7 @@ Three sources, 12 items of one word. The first source is good on digits, the sec
 
 On the test item, the first source says 4, and the other two say 8. `ROVER` takes 8. The class vote takes the word of the source that is good on digits. With `labels=3`, one source that is right on nearly all digits wins against two sources that agree.
 
-The accuracies that `fit` counted:
+The accuracies after `fit`:
 
 - The first source has 0.929 on digits and 0.554 on other words, and the second source has the reverse.
 - The third has 0.661 on both.
@@ -140,7 +140,7 @@ After `fit`, `accuracies` is a tuple with one dict for each source, in the order
 
 ## Simulation
 
-When each source is good at one kind of word, `ClassAwareROVER` has less than half the errors of `ROVER()`.
+In this simulation, two of the three sources are each good at one kind of word. `ClassAwareROVER` has less than half the errors of `ROVER()`.
 
 The data have two kinds of word, digits and letters, one word for each slot. There are three sources:
 
@@ -170,7 +170,7 @@ When the accuracy does not depend on the class (0.9, 0.8 and 0.7 on both kinds),
 
 ## Benchmark
 
-On real speech, the class has fewer errors than `ROVER()` on one set of six, and more on two.
+On real speech, `ClassAwareROVER` has fewer errors than `ROVER()` on one set of six, and more on two.
 
 The classes are defined in `bench/public.py`, not in the library:
 

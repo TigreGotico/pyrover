@@ -33,7 +33,7 @@ The function `report` ran after the vote and named the word on which the two sou
 
 ## The parts that you can change
 
-A combination has [stages](contract.md#1-pipeline). You can change them in three ways:
+A combination has [stages](contract.md#1-pipeline). You can make your own combination in three ways:
 
 - Give `ROVER` your own [voter](#a-voter), [aligner](#an-aligner) or [policy](#a-policy).
 - Write a [class that sets these stages](#a-class-that-sets-its-stages).

@@ -141,7 +141,7 @@ for first in ("door open", "open door"):
 
 ### Measurement of `most_equal`
 
-In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the word error rates above do not show the effect on real recognisers.
+In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the word error rates below do not show the effect on real recognisers.
 
 The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`, with the default rule and with `most_equal`:
 
@@ -200,7 +200,7 @@ The time is the shortest processor time of several runs on one machine, and the 
 
 ## Ties
 
-A tie of the vote goes to the candidate that the earliest source supports. `ROVER` ranks the candidates of a slot by these keys:
+`ROVER` ranks the candidates of a slot by these keys:
 
 1. the score
 2. the weight

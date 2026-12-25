@@ -65,7 +65,7 @@ The steps are:
 4. **Backward vote.** The same pass runs from the last slot to the first. The set holds the tokens that come before (slot `j - 1`).
 5. **Choice of the pass.** The output is the pass with more in-lexicon output tokens. "The solution containing the highest number of lexicon verified words form both ways is selected" (p. 4).
 
-### The token-count vote in detail
+### The token-count vote and the alignment in detail
 
 - With all weights 1, this is the majority vote of the paper.
 - The kept sources keep the order of the caller. The network holds only the kept sources, so `Decision.cells` index the kept sources.

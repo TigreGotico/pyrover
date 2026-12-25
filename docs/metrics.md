@@ -212,7 +212,7 @@ Other outputs can go below it:
 
 Tie rule: from the last slot backwards, the form that comes first in the [first-support order](contract.md#25-slot-pyrovernetworkpy) of its slot wins. Inside one form, equal costs prefer the pair, then the insertion of a form token, then the deletion of a reference token.
 
-The choice inside a form also fixes the reference position where the earlier slot ends, before that slot is chosen. For example, the last slot can either replace the one reference word or insert after it. Then the pair wins, so the earlier slots end with no reference word consumed and choose the empty form.
+The choice inside a form also fixes the reference position where the earlier slot ends, before that slot is chosen. For example, when the last slot can either replace the one reference word or insert after it, the pair wins. So the earlier slots end with no reference word consumed and choose the empty form.
 
 ### Cost of the oracle
 

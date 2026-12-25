@@ -257,14 +257,14 @@ The difference is -1.30 points, with the 95 % interval -1.70 to -0.90. The inter
 
 `ROVER()` does not read the confidence. `MaxConfidenceROVER` reads it and needs no classifier. It has two settings, `alpha` and `null_conf`.
 
-The second row of the next table takes the pair with the lowest WER on the 200 training items. The values are `alpha` 0.1, 0.3, 0.5, 0.7 and 0.9 and `null_conf` 0.2, 0.4, 0.6 and 0.8.
+The second row of the next table takes the pair with the lowest WER on the 200 training items. The values to choose from are `alpha` 0.1, 0.3, 0.5, 0.7 and 0.9 and `null_conf` 0.2, 0.4, 0.6 and 0.8.
 
 | `MaxConfidenceROVER` | WER (%) | `IROVER` minus it, points, 95 % interval |
 | :--- | ---: | :--- |
 | defaults, `alpha=0.7`, `null_conf=0.6` | 2.23 | -0.30 [-0.53, -0.07] |
 | chosen on the training part, `alpha=0.5`, `null_conf=0.4` | 1.60 | +0.33 [+0.00, +0.67] |
 
-Try the two settings before you train a classifier. `IROVER` has fewer errors than the rule with its default settings. The rule with settings chosen on the training part has a lower WER than `IROVER`, but the interval holds 0. These data do not show that either is better.
+Try the two settings before you train a classifier. `IROVER` has fewer errors than `MaxConfidenceROVER` with its default settings. With settings chosen on the training part, `MaxConfidenceROVER` has a lower WER than `IROVER`, but the interval holds 0. These data do not show that either is better.
 
 ### Noise confidence, equal sources
 

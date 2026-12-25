@@ -91,6 +91,7 @@ See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) g
 - `wins[i]`: contested decisions where source `i` supports the winning candidate, the candidate whose key is the key of the decision.
 - `sole_wins[i]`: of those, the decisions where source `i` is the only supporter.
 - `unmatched`: contested decisions with no winner among the sources. They give no win to any source.
+
 A source with many `wins` is the source that the vote follows when the sources differ. A source with no `sole_wins` never decides a slot alone.
 
 ### When a decision is unmatched

@@ -76,8 +76,8 @@ C wins, and no tagger proposed it. In the second slot the pair (A, Y) occurs twi
 
 The checks and the error texts are those of `LabelROVER.fit`. Two more cases raise `ValueError`:
 
-- `combine` before `fit` raises `ValueError("call fit() first")`.
-- A vote with another number of sources than `fit` saw raises `ValueError`.
+- `combine` before `fit`, with the text "call fit() first";
+- a vote with another number of sources than `fit` saw.
 
 ## Algorithm
 

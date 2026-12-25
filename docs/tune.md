@@ -236,8 +236,8 @@ Use `"prefix"` first.
 | :--- | :--- | :--- |
 | What it tries | one subset for each size | every subset of each size |
 | Cost | `len(ks)` votes for each parameter combination and item | It grows with the binomial coefficient: 5 sources give 10 subsets of size 3, 12 sources give 220. |
-| When it is good | It assumes that a good vote uses the good sources. | It finds subsets that the ranking hides, for example sources that make different errors. |
-| Limit | — | It refuses more than 12 sources. |
+| What to know | It assumes that a good vote uses the good sources. | It finds subsets that the ranking hides, for example sources that make different errors. |
+| Limit | none | It refuses more than 12 sources. |
 
 ### What is computed again
 

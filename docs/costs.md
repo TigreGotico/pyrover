@@ -117,7 +117,7 @@ Use it only when the errors are spelling variants. The default stays `ZeroOne`.
 
 ### Speed
 
-The cost is about 1.3 to 3.4 times that of `ZeroOne`: 1.3 times for 5 sources of 30 tokens, and 3.2 to 3.4 times for 5 sources of 2,000 tokens.
+`CharCost` takes about 1.3 to 3.4 times the time of `ZeroOne`: 1.3 times for 5 sources of 30 tokens, and 3.2 to 3.4 times for 5 sources of 2,000 tokens.
 
 `pair_row` computes the row of one token with a loop that has no call of `match`. The distance of a pair of words comes from a cache (`functools.lru_cache`, 65,536 pairs).
 

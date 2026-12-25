@@ -89,13 +89,13 @@ The tolerance is for float rounding: `0.5 - 0.4` counts as a pause of 0.1. It is
 
 ### One candidate, but contested
 
-The second condition is for the classes that leave out candidates. In these three cases, a decision has one candidate, but the slot is contested:
+An agreed slot needs one candidate and one key (see [Allowed cut](#allowed-cut)). The condition of one key is for the classes that leave out candidates. In these three cases, a decision has one candidate, but the slot is contested:
 
 - `LVROVER`: a source wrote a word that is off the path.
 - `ISRIVote(reject=...)`: one source gave the reject character, and another source gave a different character. A slot where all sources gave the reject character is agreed.
 - The subclasses of `pyrover.stacked.StackedROVER`, for example `TagPairROVER`: a source gave a tag that the model scores 0.
 
-For `ConfusionNetworkCombination`, the first condition is enough, because each word of a bin with a posterior above 0 is a candidate.
+For `ConfusionNetworkCombination`, the condition of one candidate is enough, because each word of a bin with a posterior above 0 is a candidate.
 
 ## Greedy rule
 

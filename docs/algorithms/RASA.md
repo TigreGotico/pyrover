@@ -154,10 +154,12 @@ Without a floor, the distance goes to 0 and the reliability has no bound. The pa
 
 pyrover uses the floor of Crowd-Kit, 1e-5, on the sum of the squares. A worker with the distance 0 then has the reliability quantile / `floor`, which is about 5e5 for one answer.
 
-The code of the authors has no floor either: its limits are the stop rule and 1,000 rounds. It has a rule for one case only: when the signed sum of all the differences of a worker is 0, the reliability of the worker is 1. pyrover does not have this rule. Two kinds of worker are such a case:
+The code of the authors has no floor: its limits are the stop rule and 1,000 rounds. It has a rule for one case only: when the signed sum of all the differences of a worker is 0, the reliability of the worker is 1. Two kinds of worker are such a case:
 
-- a worker whose answers equal the estimates
+- a worker whose answers equal the estimates;
 - a worker whose differences cancel, at any distance.
+
+pyrover does not have this rule.
 
 ### Example of a collapse
 

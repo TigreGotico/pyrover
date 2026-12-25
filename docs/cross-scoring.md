@@ -203,7 +203,7 @@ Use the weights only when the scores are shown to hold information, on data with
 **Own score.** The bias of this simulation is the same for every model, so each hypothesis gets one bonus. A bias that differs between models is not tested.
 
 - With a strong link and this bias, `None` on the own score changes `MBRSelect` by -1.46 points, against -1.42 for the biased scores. It changes `ROVER` by -0.04 points, against -0.33.
-- With a weak link it makes `ROVER` worse.
+- With a weak link, `None` on the own score makes `ROVER` worse.
 
 **Temperature.** Choose `T` on data with references. A score for each unit differs little between hypotheses, so `T=1` gives flat posteriors.
 

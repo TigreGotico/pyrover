@@ -46,7 +46,7 @@ Three words of this page:
 
 Other words are in the [glossary](../concepts.md#glossary).
 
-`AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources. It votes again with these accuracies until the consensus stops changing.
+`AgreementROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It counts how often each source agrees with the consensus of all sources, and votes again with these accuracies. It repeats both steps until the consensus stops changing.
 
 ### How it differs from `OneCoinROVER`
 

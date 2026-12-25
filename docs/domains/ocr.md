@@ -218,6 +218,7 @@ The measure is the character error rate (CER) on the 200 test lines: the edit di
 - **Delta** is the rate of the method minus the rate of `ROVER`, so a negative delta is better.
 - **The interval** comes from the paired bootstrap against `ROVER` with B = 2,000 and a two-sided 95 % interval (`pyrover.bootstrap`), with the seed of the run as bootstrap seed.
 - **`poi`** is the share of bootstrap samples with a negative delta.
+
 Run `python bench/ocr.py`. The run takes about 20 seconds. It writes `docs/data/ocr.json` and prints the tables. The output is the same for any `PYTHONHASHSEED`.
 
 ### Result
@@ -339,7 +340,7 @@ Every combination has a lower mean rate than the best single engine (0.0412 and 
 
 #### What does the shared confusion do?
 
-The shared confusion raises the rate of `ROVER` from 0.0066 to 0.0125, because two engines agree on a wrong character more often. `NaiveBayesROVER` does not lose from it: its table counts how often engines 0 and 2 write 1 where the truth is l, so it learns the shared confusion from the training lines.
+The shared confusion raises the rate of `ROVER` from 0.0066 to 0.0125, because two engines agree on a wrong character more often. `NaiveBayesROVER` with `smoothing=1` does not lose from it: its table counts how often engines 0 and 2 write 1 where the truth is l, so it learns the shared confusion from the training lines.
 
 The independence warning is about a shared error that the training lines do not show. For example, a new font that two engines misread in the same new way has no pattern in the training data, and the product counts the two engines as two pieces of evidence. This simulation does not test that case.
 

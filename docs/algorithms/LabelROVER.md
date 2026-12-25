@@ -34,8 +34,6 @@ Other words are in the [glossary](../concepts.md#glossary).
 
 `LabelROVER` is the majority vote over label sequences that are already aligned, such as the tags of several part-of-speech taggers for one sentence. Every source has the same number of tokens, and token j of each source is one slot. In each slot, each source has one vote for the tag that it proposes.
 
-The alignment is `PositionalAligner`, so sources with different token counts raise `ValueError`. The classes do not align tokens that come from different tokenisations.
-
 ### The three weighted classes
 
 Three classes are subclasses of `LabelROVER` and use a quality of each source as its weight: [TotPrecisionROVER](TotPrecisionROVER.md), [TagPrecisionROVER](TagPrecisionROVER.md) and [PrecisionRecallROVER](PrecisionRecallROVER.md).
@@ -132,11 +130,11 @@ The paper says that, when no tag is in view, precision and recall are equal and 
 
 ### Ties
 
-A tie goes to the most accurate source. The decision has the flag `tie` when the two best scores are equal.
+By default, a tie goes to the most accurate source, or to the first source when the class has no qualities. The decision has the flag `tie` when the two best scores are equal.
 
 | `ties` | The winner among the candidates with the highest score |
 | :--- | :--- |
-| `"accuracy"` (the default) | The candidate that the source with the highest Prec(T_i) proposes. Sources with equal accuracy go in caller order. |
+| `"accuracy"` (the default) | The candidate that the source with the highest Prec(T_i) proposes. Sources with equal accuracy go in caller order, and so do all sources when there are no qualities. |
 | `"order"` | The candidate of the first source in caller order. |
 
 #### Where the rule comes from
@@ -189,7 +187,7 @@ The rate is the tag error rate in percent, and differences are in points. The be
 
 ## Simulation
 
-When each tagger is good on different tags, `PrecisionRecallROVER` has the fewest errors of the four classes.
+In this simulation, each tagger is good on different tags, and `PrecisionRecallROVER` has the fewest errors of the four classes in all 5 seeds.
 
 The simulation has three taggers over a tagset of 5 tags:
 
@@ -226,7 +224,7 @@ Paired bootstrap of the difference to `LabelROVER` (B = 2000, alpha = 0.025, so 
 
 The tagger errors go to the other tags without a bias, so the taggers differ in recall by tag but hardly in precision. Thus `PrecisionRecallROVER` is below `LabelROVER` in every seed.
 
-`TagPrecisionROVER` is not: its weights are close to the accuracy, and the noise of the counts decides the sign.
+`TagPrecisionROVER` is not below `LabelROVER` in every seed: its weights are close to the accuracy, and the noise of the counts decides the sign.
 
 ### When two classes give the same output
 

@@ -216,9 +216,8 @@ With the default frame of 20 ms, "red" ends one frame after "car" starts. No pat
 A long frame has two costs:
 
 - A word shorter than a frame pushes the next word. In a run of such words the shift adds up, and the words of the sources do not meet. Short tokens, such as phones, need a shorter frame than words.
+  - In the simulation with three sources, words of 110 ms and exact times, `frame=0.1` has a WER of 8.68 %, and `frame=0.05` has 4.83 %.
 - With two sources of the same text, the mean WER of the development draw grows with the frame, from 0.39 % at 0.01 s to 2.36 % at 0.1 s.
-
-In the simulation with words of 110 ms and exact times, `frame=0.1` has a WER of 8.68 %, and `frame=0.05` has 4.83 %.
 
 #### Other effects of the frame length
 

@@ -180,7 +180,7 @@ The script stops before it writes numbers if the token score or a tag score of a
 
 ### Result
 
-Each label class had fewer errors than the best tagger, and `WPDVROVER` has the lowest rate (exploratory).
+Each label class had fewer errors than the best tagger (exploratory). `WPDVROVER` has the lowest rate, but most of the other classes show no difference from it.
 
 The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0).
 

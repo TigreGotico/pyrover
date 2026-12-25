@@ -97,7 +97,7 @@ The fit classes ran in 4,547 cases, `POAROVER` in 3,654, `ROVER` with `POAligner
 
 The run prints the refused share of each class. The largest measured share is 0.41 (`TagPrecisionROVER`).
 
-The command fails when a class with 200 cases or more has a share above 0.5, so the margin is 0.09. A class that refuses more than this ceiling no longer tests its output. The ceiling is a choice of the fuzz, not a rule of the contract.
+The command fails when a class with 200 cases or more has a share above 0.5. The largest measured share is 0.09 below this ceiling. A class that refuses more no longer tests its output. The ceiling is a choice of the fuzz, not a rule of the contract.
 
 ![TagPrecisionROVER refuses the largest share of its cases, 0.41. The ceiling of the fuzz is 0.50.](img/fuzz.png)
 
@@ -124,9 +124,9 @@ The command fails when a class with 200 cases or more has a share above 0.5, so 
 
 The fuzz runs the classes whose needs in `catalogue()` are only confidences, times or a fit with references. Each class that it does not run has another need, such as a language model, intervals, weights as an argument or a fit without references.
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`.
 
-So a class that stops working cannot drop out unseen.
+`tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not. So a class that stops working cannot drop out unseen.
 
 ### How is the fuzz itself tested?
 

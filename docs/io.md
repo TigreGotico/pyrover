@@ -350,7 +350,7 @@ Returns `{file_id: [Interval]}` in file order. `source` is a path or an iterable
 - Without `overlap=True`, overlapping speech raises `ValueError`.
 - With `overlap=True`, intervals of different speakers can overlap, and intervals that touch and have one speaker are joined. Two intervals of one speaker that overlap raise `ValueError`.
 
-Use a source with `overlap=True` with [DOVERLap](algorithms/DOVERLap.md) and `pyrover.intervals.interval_error`.
+[DOVERLap](algorithms/DOVERLap.md) and `pyrover.intervals.interval_error` take a source with `overlap=True`.
 
 ### `write_rttm(path, items, *, decimals=3, channel="1")`
 

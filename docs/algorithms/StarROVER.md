@@ -81,7 +81,7 @@ The reason is that Theorem 5.3 needs a centre that is minimal under the score in
 
 ## The gap choice
 
-When two sources insert the same word at the same place, they share a slot and vote together. Without this choice, each source would open a slot of its own, and an insertion that two sources share would have one vote in each of two slots.
+When two sources insert the same word at the same place, they share a slot and vote together. Without the choice below, each source would open a slot of its own, and an insertion that two sources share would have one vote in each of two slots.
 
 Every slot in a gap is null for the centre. So any placement of the run in the gap keeps the alignment with the centre the same, and Definition 5.3 does not choose one. The choice is pyrover's:
 

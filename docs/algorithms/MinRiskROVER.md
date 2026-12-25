@@ -36,10 +36,11 @@ The rest of this page is for readers who want the exact behaviour.
 
 Other keyword arguments of `MinRiskROVER` go to `ROVER`.
 
-`pyrover.voting.MinRiskVoter` has two more parameters:
+`pyrover.voting.MinRiskVoter` has more parameters:
 
 - `distance(form_a, form_b)`, for another distance;
-- `tie_break`, with the keys `"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"` and `"text_desc"`.
+- `tie_break`, with the keys `"score"`, `"weight"`, `"vote_weight"`, `"order"`, `"length"`, `"text"` and `"text_desc"`;
+- `join`, the string between the values of a `Span` key for the distance ([contract](../contract.md#the-join-of-minriskvoter)).
 
 ## Formula
 

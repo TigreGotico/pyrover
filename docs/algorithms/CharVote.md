@@ -207,7 +207,7 @@ On simulated data, `CharVote` had 0.171 points more errors than `CharROVER()` [+
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".
 - One missing or added character moves the rest of a text. [CharROVER](CharROVER.md) aligns the characters first, and gives "the road" in the last line of the example.
 - A letter with a combining mark can be one code point (NFC) or two (NFD). Texts in the two forms do not have the same positions. Bring all texts to one form first, for example with `unicodedata.normalize("NFC", text)`.
-- A `normalizer` cannot do it, because it gets one character at a time.
+- A `normalizer` cannot bring the texts to one form, because it gets one character at a time.
 
 ## Source
 

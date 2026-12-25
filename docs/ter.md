@@ -70,7 +70,7 @@ This is the example of Snover et al. (printed page 225). The score is 4/13. The 
 | `hypothesis` | | A `str` (split on white space), a sequence of values or of tokens, or a `Hypothesis`. |
 | `references` | | One reference or a list of references. See [How to give the references](#how-to-give-the-references). |
 | `max_shift` | 10 | The longest block that moves. |
-| `max_distance` | 50 | The largest distance, in hypothesis words, that a block can move from. See [What `max_distance` tests](#what-max_distance-tests). |
+| `max_distance` | 50 | The largest distance, in hypothesis words, between the start of a block and the place of its target word. The block can land farther away. See [What `max_distance` tests](#what-max_distance-tests). |
 | `key` | the value | Maps an item to the key that is compared. The default compares a `Token` by its value. `shifted` keeps the original items. |
 
 `max_shift` and `max_distance` must be integers of at least 0, else `ValueError`. The defaults are the defaults of the code of tercom (`MAX_SHIFT_SIZE` and `MAX_SHIFT_DIST` in `TerScorer.java`), not of the paper.
@@ -203,7 +203,7 @@ Each destination is a shift with its start, its last word, and the position `beh
 
 Two tests of tercom have no effect on the result, and pyrover leaves them out:
 
-- tercom also skips `offset != 0` when `behind` equals `ref_pos[target]` (lines 470-472). pyrover does not skip, and this only adds duplicate candidates with equal results.
+- tercom skips `offset != 0` when `behind` equals `ref_pos[target]` (lines 470-472). pyrover does not skip, and this only adds duplicate candidates with equal results.
 - tercom tests, once for each `start`, whether any single-word block passes a looser position test (lines 411-422). The test for longer blocks applies the same limit more strictly.
 
 **6. The shifted hypothesis** (`PerformShift`, lines 502-540). `Shift.to` is the position of the block in the hypothesis without it.
@@ -294,7 +294,7 @@ The data is in `tests/data/tercom_golden.jsonl`. `tests/test_ter_tercom.py` chec
 | Wide beam and `-d 3` (`max_distance=3`) | 3,004 | 3,004 |
 | Beam of 20 and beam of 1000 equal | 3,003 | 3,004 |
 
-The beam matters for 1 pair (a hypothesis of 104 words and a reference of 106): tercom with a beam of 20 gives 27 edits, and with a beam of 1000 gives 29. pyrover gives 29. pyrover searches the whole table, so its result is the one of tercom with a beam that is wide enough not to cut.
+The beam matters for 1 pair (a hypothesis of 104 words and a reference of 106): tercom with a beam of 20 gives 27 edits, and with a beam of 1000 gives 29. pyrover gives 29, because it searches the whole table: its result is the one of tercom with a beam that is wide enough not to cut.
 
 ### Limits with no tercom setting
 

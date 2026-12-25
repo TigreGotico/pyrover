@@ -32,22 +32,10 @@ def flat(text):
     return " ".join(re.sub(r"^\s*(?:- |\d+\. )", "", text, flags=re.M).split())
 
 
-def pieces(text):
-    """The parts of a generated text that a page must hold word for word: a table is one part, prose has one for each sentence."""
-    return [text] if text.startswith("|") else re.split(r"(?<=[.:]) (?=[A-Z`\[])", flat(text))
-
-
 def missing(text, content):
-    """The first part of a generated text that `content` does not hold, in the order of the text. A page can break the paragraphs."""
-    if text.startswith("|"):
-        return None if text in content else text
-    at, line = 0, flat(content)
-    for piece in pieces(text):
-        at = line.find(piece, at)
-        if at < 0:
-            return piece
-        at += len(piece)
-    return None
+    """`text` if `content` does not hold it, else None: a table as it is, prose with any paragraph breaks and list signs."""
+    held = text in content if text.startswith("|") else flat(text) in flat(content)
+    return None if held else text
 
 
 def hyps(texts, weights=None):

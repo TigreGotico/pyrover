@@ -87,7 +87,7 @@ The mean log probabilities are -0.3, -0.3 and -0.1. The weights are exp(-0.2) = 
 
 #### Why the best weight is 1.0
 
-This shift is a choice of pyrover. It keeps the weights of long outputs from underflowing to 0.0. The shift only raises weights.
+`sample_weights` subtracts the best score before `exp`. This shift is a choice of pyrover. It keeps the weights of long outputs from underflowing to 0.0. The shift only raises weights.
 
 - It changes no choice of `WeightedSumSelect`, because the score is a share of the total weight.
 - In `WeightedAverageSelect` the score carries the scale of the weights, and a tie is a difference of 1e-12 or less. So the shift changes no vote while the weights are not below about 1e-12.
@@ -173,17 +173,20 @@ In `flat` the weights carry no information. In `informative` a correct sample is
 ### What the table shows
 
 **One sample** is worse than the majority vote in every seed of every setting.
+
 **`flat`**, where the weights carry no information:
 
 - The normalized weighted sum equals the vote within 0.004 in accuracy.
 - The other 3 variants are much worse than the vote in all 5 seeds. With no information in the weights, they still let one heavy sample outweigh the others, and the unnormalized weights vary the most.
 
 The paper explains its own result for the normalized weighted sum (close to the vote) in the same way: "the normalized conditional probabilities P(r_i, a_i | prompt, question) are quite close to each other" (p. 3).
+
 **`informative`**, where a correct sample is a little more probable:
 
 - The normalized weighted sum is better than the vote in 14 of 15 runs and never worse.
 - The unnormalized weighted sum is about equal to the vote: above it in 2 of 5 seeds at m = 20, and not clearly different elsewhere.
 - The weighted averages are worse than the vote at m = 10 and 20, in 4 or 5 of 5 seeds.
+
 **`long-correct`**, where the correct samples are also longer:
 
 - The normalized weighted sum is better than the vote in 14 of 15 runs.
@@ -191,6 +194,7 @@ The paper explains its own result for the normalized weighted sum (close to the 
 - The unnormalized weighted average is the worst variant.
 
 **Over all settings:**
+
 - The weighted average is below the vote in most runs, as the paper reports. It is above the vote in 2 of 5 seeds only in `long-correct` at m = 5.
 - The unnormalized variants are better than the vote in none of the 3 settings, except the 2 seeds named above.
 - A setting in which wrong samples are longer than the correct ones would make them better by construction, for the reason in the section on [length](#length-and-the-unnormalized-weight).

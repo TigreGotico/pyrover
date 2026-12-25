@@ -166,7 +166,7 @@ TER (per cent):
 - **`ConsensusMT`, WER.** It is not lower: the mean is 1.89 against 1.43. Every interval includes 0 (that of seed 2 is [+0.00, +2.88], and its lower end is exactly 0).
 - **`MultiSkeletonMT`** has the lowest error of the three. The whole TER interval is below 0 in every seed, and the WER interval is below 0 in four seeds (the upper end is +0.06 in seed 2).
 
-TER and WER differ here because a moved block is one edit in TER and up to six in the WER.
+A moved block is one edit in TER and up to six in the WER.
 
 ### Hard: a block of 2 to 4 words moves with probability 0.8
 

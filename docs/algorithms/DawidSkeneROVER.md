@@ -144,10 +144,10 @@ The denominator of Eq. 2.3 is the expected number of slots with the true key j t
 
 ### The rule of pyrover
 
-A row has no data when its number of slots is 0 or below `min_items`. The row is then empty in `error_rates`, and the vote changes in two ways. The fit does not change.
+A row has no data when its number of slots is 0 or below `min_items`. The row is then empty in `error_rates`, and the vote changes. The fit does not change.
 
 - **A key that a source of the slot gave.** When a source of the slot has no data for it, the model cannot score the slot. The scores are the vote shares, and the decision has the flag `vote_shares`.
-- **A key that the training does not hold** is such a key.
+- **A key that the training does not hold.** No source has data for it, so it has the same effect.
 - **A key that no source of the slot gave.** It cannot win when a source of the slot has no data for it.
 
 The default 0.5 is a number of pyrover, not of the paper: a row below it is nearer to no slot than to one. With `min_items=0`, only a row with the number 0 has no data, so each row that Eq. 2.3 defines counts.
@@ -225,7 +225,7 @@ The file holds 401,088 answers to 75,763 tasks in 137 task sets. A task set is a
 
 The Dawid-Skene fit stopped at its limit of 100 rounds without convergence, and no run with more rounds is stored. This is a main comparison of the planned runs.
 
-### Why the error is higher
+### What is special in this data
 
 The model has one class prior for all items. This part of the data has task sets in which one answer is true for nearly all tasks. Most answers there come from a few workers who almost always give that answer.
 

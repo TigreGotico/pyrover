@@ -230,6 +230,7 @@ def test_a_page_has_no_wall_of_text(path):
     for block in text.split("\n\n"):
         for part in re.split(r"\n(?=\s*(?:-|\d+\.) )", block.strip()):
             item = re.match(r"\s*(?:-|\d+\.) ", part)
-            words = len(re.sub(r"\]\([^)]*\)", "]", part).split())
-            quote = part.startswith((">", "|")) or (item and part[item.end():].startswith('"'))
+            own = re.sub(r'^(\s*(?:-|\d+\.) )"[^"]*"', r"\1", part)  # an item that starts with a quote: the words after it
+            words = len(re.sub(r"\]\([^)]*\)", "]", own).split())
+            quote = part.startswith((">", "|"))
             assert quote or words <= (45 if item else 60), f"{words} words: {part[:80]}"

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
-from helpers import bench, flat, missing, pieces
+from helpers import bench, flat, missing
 
 report = bench("report_classes")
 main_comparisons = bench("main_comparisons")
@@ -97,8 +97,11 @@ def test_each_measured_page_shows_the_tables_and_sentences_of_the_files():
 def test_no_number_of_a_measured_section_is_typed_by_hand():
     for page, texts in measured().items():
         rest = re.sub(r"!\[.*", "", section(page))  # tests/test_results.py holds each alt text to the file
-        for piece in sorted((p for text in texts for p in pieces(text)), key=lambda p: not p.startswith("|")):
-            rest = rest.replace(piece, "") if piece.startswith("|") else flat(rest).replace(piece, "")
+        for table in (text for text in texts if text.startswith("|")):
+            rest = rest.replace(table, "")
+        rest = flat(rest)
+        for text in sorted((flat(text) for text in texts if not text.startswith("|")), key=len, reverse=True):
+            rest = rest.replace(text, "")
         assert set(re.findall(r"\d+\.\d{2,}|\d+,\d{3}", rest)) <= {"0.01"}, page  # 0.01: the tolerance of the script
 
 
@@ -238,6 +241,7 @@ def test_the_statements_about_the_simulations_crowd_labels_and_lists():
 def test_a_page_can_break_a_generated_text_but_not_change_it():
     text = "`A` had 1.5 points more errors. The interval holds 0. This is exploratory."
     assert missing(text, "`A` had 1.5 points more errors.\n\nThe interval\nholds 0.\n\n- This is exploratory.") is None
-    assert missing(text, text.replace("1.5", "1.4")) == "`A` had 1.5 points more errors."
-    assert missing(text, "The interval holds 0. `A` had 1.5 points more errors. This is exploratory.") == "The interval holds 0."
+    assert missing(text, text.replace("1.5", "1.4")) == text
+    assert missing(text, text.replace("The interval", "But `A` is worse. The interval")) == text
+    assert missing(text, "The interval holds 0. `A` had 1.5 points more errors. This is exploratory.") == text
     assert missing("| a |\n| 1 |", "| a |\n\n| 1 |") == "| a |\n| 1 |"

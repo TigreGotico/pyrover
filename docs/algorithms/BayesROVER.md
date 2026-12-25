@@ -95,7 +95,7 @@ In pyrover, a slot of the network is an item, and a label is the key of a candid
 
 With a mapping, the voter reads the accuracy of a source through `Hypothesis.source`. It gives a name that the mapping lacks the accuracy `default`. See [Worker key](#worker-key). Each of these cases raises `ValueError`:
 
-- With `default=None`, the mapping lacks a name. The error names it.
+- The mapping lacks a name, and `default` is `None`. The error names it.
 - Two sources of one vote have the same name.
 
 `default` needs a mapping.

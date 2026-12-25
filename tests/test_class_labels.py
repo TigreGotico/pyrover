@@ -225,9 +225,10 @@ def weighted_sum():
     informed = llm_setting("informative", "sum normalized") + llm_setting("long-correct", "sum normalized")
     flat = llm_setting("flat", "sum normalized")
     worse = [llm_setting(s, "sum unnormalized") for s in ("flat", "long-correct")]
-    assert all(set(w) == {"below"} for w in worse)
+    other = llm_setting("informative", "sum unnormalized")
+    assert all(set(w) == {"below"} for w in worse) and "below" not in other
     return [f"in {informed.count('above')} of {len(informed)} runs", f"in {flat.count('above')} of {len(flat)} runs",
-            f"below 0 in all {sum(map(len, worse))} runs"]
+            f"below 0 in {sum(map(len, worse))} of {sum(map(len, worse)) + len(other)} runs"]
 
 
 def weighted_average():
@@ -255,7 +256,7 @@ def crowd_loss(name):
 
 def two_level():
     loss, splits = crowd_loss("TwoLevelROVER")
-    return [loss, f"the {splits} splits"]
+    return [loss, f"the {splits} crowd splits"]
 
 
 def char_rover():

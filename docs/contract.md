@@ -108,7 +108,7 @@ What happens with NaN:
 - `TimeCost` and `FrameROVER` take such a token as a token without times.
 - A `normalizer` never removes the mark, also when it changes `start` or `end`.
 - The rules for [output times](#output-times) do not read it, but a token that gets its times from such a token has the mark too.
-- The same holds for the joins of `SplitMergeROVER`, the mask of `Abstain` and the `pyrover.cn.Bin` of `ConfusionNetwork.from_hypothesis`.
+- The joins of `SplitMergeROVER`, the mask of `Abstain` and the `pyrover.cn.Bin` of `ConfusionNetwork.from_hypothesis` also have the mark of the token that they take the times from.
 - A file does not hold the mark.
 
 #### `JoinedToken`
@@ -119,6 +119,7 @@ A `JoinedToken` is a `Token` of `Result.network.sources` that `SplitMergeROVER` 
 | :--- | :--- | :--- |
 | `parts` | the tokens that the source wrote | `()` |
 | `tabled` | `True` when the value comes from the table | `False` |
+
 ### 2.2 `Hypothesis` (`pyrover/tokens.py`)
 
 ```python no-run: a signature, not a program
@@ -292,7 +293,7 @@ class Cost:
 | `insert` | 1 |
 | `delete` | 0 when `None` is a key of `slot.weights`, else 1 |
 
-The other costs are options, and [costs](costs.md) describes them:
+Three other costs are options. See [costs](costs.md):
 
 - `CharCost(scale=2.0)` has a graded 1:1 move.
 - `DistanceCost(distance, scale=2.0)` is the same move with a distance from the caller ([DistanceCost](algorithms/DistanceCost.md)). `CharCost` is its spelling case.
@@ -357,9 +358,9 @@ With `anchor=n` (n ≥ 1) and a cost with `anchors = True`, `align` uses anchors
 1. **Find.** An anchor is a pair (i, j) where the n-gram of keys `tokens[i:i+n]` occurs once among the tokens and matches the slots at exactly one position `j`.
 2. **Chain.** The longest chain of anchors that rises in i and in j is kept. Ties go to the smaller i, then the smaller j.
 3. **Trim.** Anchors on one diagonal with touching n-grams form a run of matched pairs. A run loses its first and last pair, because they border a gap.
-4. **Check.** Each other pair has equal keys. It becomes a pair step when `cost.match` for it returns 0; otherwise it is dropped.
-5. **Drop runs.** A run that is far from its neighbours is dropped (see below). The rule repeats until no run is dropped.
-6. **Fill the gaps.** Each gap between kept pairs is aligned with the exact DP.
+4. **Drop runs.** A run that is far from its neighbours is dropped (see below). The rule repeats until no run is dropped.
+5. **Check.** Each pair that is left has equal keys. It becomes a pair step when `cost.match` for it returns 0; otherwise it is dropped.
+6. **Fill the gaps.** Each gap between kept pairs is aligned with the exact DP, or with a band when the gap is large (see below).
 
 `net.approximate` is set to `True` when a pair was kept or a band was used.
 
@@ -573,11 +574,11 @@ A voter for a network with 2:1 cells passes `join=""` to join the two words with
 - A missing or empty row is a row with no data: when a source of the slot has none for a key of the slot, the scores are the vote shares.
 - The voter adds a candidate with no source for each other key with a positive probability.
 
-#### Voters of one class
+#### Pages of the voters
 
-| Voter | Belongs to the classes of |
+| Voter | Described with |
 | :--- | :--- |
-| `ReliabilityVoter` | [BayesROVER](algorithms/BayesROVER.md) |
+| `ReliabilityVoter` | [BayesROVER](algorithms/BayesROVER.md). `AgreementROVER` and `OneCoinROVER` use it too |
 | `pyrover.reliability.ClassReliabilityVoter` | [ClassAwareROVER](algorithms/ClassAwareROVER.md) |
 | `pyrover.naive_bayes.NaiveBayesVoter` | [NaiveBayesROVER](algorithms/NaiveBayesROVER.md) |
 
@@ -703,7 +704,8 @@ Some of them refuse other arguments too:
 | `CATD` | it learns the weights of the sources | `weights` |
 | `NaiveBayesROVER` | a `NaiveBayesVoter` built from its counts | `weights` and `gaps` |
 | `OracleROVER` | it does not vote | `policies` |
-| `LVROVER` | the lexicon path vote; it does not call a `Voter` | |
+
+`LVROVER` does not call a `Voter`: its vote is the lexicon path vote.
 
 **Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Seven of them raise `TypeError` for `weights` too:
 
@@ -750,7 +752,7 @@ class Result:
     to_dict() -> dict           # JSON-ready record
 ```
 
-### Fields that need a rule
+### Notes on the fields
 
 - `Decision.tokens` holds the output tokens of the slot. The rules for their times are in "[Output times](#output-times)" below.
 - `Result.chunks` cuts the result into independent results where the slots on both sides are agreed. `span` is set on a chunk only. The rules are in [Chunks](chunks.md).
@@ -774,7 +776,7 @@ class Result:
 | `LVROVER` | The kept sources, because it keeps only some sources |
 | `ISRIVote(nearest=...)` | The voting texts, the nearest first |
 
-Two groups of classes have a network that is not the aligned network of the sources as given:
+Two cases need more care:
 
 - `ISRIVote` builds its own network: one slot for each vote. See [ISRIVote](algorithms/ISRIVote.md).
 - `ConsensusMT` and `MultiSkeletonMT` reorder the sources to a skeleton. `Result.network.sources` holds the reordered hypotheses, in caller order, with the same `Token` objects, and `Decision.cells` index the reordered tokens. See [ConsensusMT](algorithms/ConsensusMT.md).
@@ -826,6 +828,7 @@ The network of `ConsensusMT` and `MultiSkeletonMT` has two more attributes. `Res
 `candidates` keep the rank of the vote. When a policy changes the key, the winner is the candidate whose `form` is the `form` of the decision, and it need not be first.
 
 A decision that a policy settled with a new key has no supporters when the key is not a candidate, for example a mask.
+
 ### The record of an engine
 
 `describe(engine)` returns `{"class": "<module>.<qualname>", "version": <pyrover version>, "settings": {...}}`, to store with each output. `settings` holds the public attributes of the engine (from `__dict__` and `__slots__`, names without a leading `_`) in sorted order.
@@ -909,10 +912,10 @@ See [Policies](policies.md).
 
 Scores are compared with exact float equality, and each voter computes a score in one fixed order of operations. `FrequencyVoter` applies `null_penalty` before it divides by the total. Thus integer weights give exact ties when `null_penalty` is a value that a float holds exactly, for example 1 or 0.5.
 
-A tie that holds in exact arithmetic can be missed in two cases:
+A tie that holds in exact arithmetic can be missed for two reasons:
 
-- A decimal `null_penalty`, a decimal `alpha` or decimal confidences.
-- The division by the total weight and the weighted mean of confidences also round. So a voter such as `ConfidenceVoter` can miss such a tie even when a float holds every input exactly.
+- A decimal `null_penalty`, a decimal `alpha` or a decimal confidence is not exact as a float.
+- The division by the total weight and the weighted mean of confidences round. So a voter such as `ConfidenceVoter` can miss such a tie even when a float holds every input exactly.
 
 ### Output times
 

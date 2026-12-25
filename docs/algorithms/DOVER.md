@@ -180,7 +180,7 @@ The class found that "x", "p" and 1 are one name, and that "y", "q" and 2 are an
 
 ## Where the source is not exact
 
-The paper has a text and a pseudocode, Figure 1, and they do not always agree. For each point, this is what pyrover does.
+The paper has a text and a pseudocode, Figure 1. They do not always agree, and they leave some points open. For each point, this is what pyrover does.
 
 ### Speech rule
 

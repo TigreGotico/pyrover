@@ -183,8 +183,7 @@ Time in seconds for one split, in one process on one run:
 - `HybridSelect` differs from `ROVER()` by at most 0.01 point of pooled word error rate.
 - `MajoritySelect` is far worse. In dev-clean, 1657 of 2703 recordings have two or more workers with the same string. In the other recordings all answers tie and the first answer wins, which is a random answer.
 - `CharROVER` and `TwoLevelROVER` are worse than `ROVER()` on all four splits.
-- `ROVER()`, `ROVER(centroid)`, `CrowdKitROVER`, `MBRSelect` and `HybridSelect` are below the published RASA and HRRASA on all four splits.
-- These are comparisons of means: the paper gives no result for each recording, so no paired interval is possible.
+- `ROVER()`, `ROVER(centroid)`, `CrowdKitROVER`, `MBRSelect` and `HybridSelect` are below the published RASA and HRRASA on all four splits. These are comparisons of means: the paper gives no result for each recording, so no paired interval is possible.
 - `ROVER()` is 0.18 to 0.50 point above the published ROVER on each split. `CrowdKitROVER` is within 0.14 point of it.
 - No class closes the gap to the Oracle.
 
@@ -262,7 +261,7 @@ Reading of the tables:
 - `OneCoinROVER` and `AgreementROVER` beat `ROVER()` and `CrowdKitROVER` on all four splits: no interval holds 0. They differ from each other by at most 0.03 point of the mean.
 - Their means are below the published means of ROVER, RASA and HRRASA on all four splits, with no paired interval.
 - `BayesROVER` beats `ROVER()` on the three splits. Against `CrowdKitROVER` it is higher on dev-other and test-other, and its interval holds 0 on test-clean.
-- The workers of dev-clean give 28 to 49 percent of the answers of the other splits, and the other answers get the pooled accuracy.
+- `BayesROVER` knows only the workers of dev-clean. They give 28 to 49 percent of the answers of the other splits, and the other answers get the pooled accuracy.
 - The prior changes the mean by at most 0.08 point over k from 0 to 100 for `OneCoinROVER` and `AgreementROVER`.
 - A large k gives all workers nearly the same accuracy, which is a plain vote, so the word error rate rises with k.
 - The cross-fitted `BayesROVER` has its lowest value at k = 1 and its highest at k = 100.
@@ -362,8 +361,8 @@ The interval and the difference come from 10,000 bootstrap samples of 57 groups.
 What the table shows:
 
 - The three rows marked "main" are main comparisons of the planned runs. After the Holm correction, `LMROVER` has lower error, `LMNetworkROVER` has higher error and `LMSearchROVER` has lower error. All other rows are exploratory.
-- The development part chose `null_penalty` 4 for the three language-model classes, and `lm_weight` 0.05 for `LMSearchROVER`.
-- Both are at the edge of the grid (`null_penalty` 0, 0.5, 1, 2 and 4, `lm_weight` 0.05 to 1.6). A setting outside the grid can be better. It was not tried.
+- The development part chose `null_penalty` 4 for the three language-model classes, and `lm_weight` 0.05 for `LMSearchROVER`. Both are at the edge of the grid (`null_penalty` 0, 0.5, 1, 2 and 4, `lm_weight` 0.05 to 1.6).
+- A setting outside the grid can be better. It was not tried.
 - `OneCoinROVER` (8.56 %) and `CrowdKitROVER` (8.94 %) have a lower error than each language-model class, with no model. This compares point values: no interval of these differences exists.
 - `LMNetworkROVER` has about three times the error of `ROVER()`. The paper of the method also reports a loss (see [LMNetworkROVER](../algorithms/LMNetworkROVER.md)).
 - `CharVote` has 47.09 % of errors. Do not use it for transcripts.

@@ -29,7 +29,7 @@ All three readings differ, so plain `ROVER` takes the first, `23`. This class vo
 - Do not expect it to repair a letter that most sources get wrong in the same way: the letter vote keeps that mistake.
 - Do not use it when the sources are speech transcripts from crowd workers: the class had more word errors than `ROVER` there.
 
-**Label: special case.** In a simulation with character errors, `TwoLevelROVER` with `contested="tie"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts ([crowd answers](../domains/crowd.md#results)), and a higher mean character error rate in the OCR simulation (exploratory) ([OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
+**Label: special case.** In a simulation with character errors, `TwoLevelROVER` with `contested="tie"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four crowd splits ([crowd answers](../domains/crowd.md#results)), and more character errors in both settings of the OCR simulation ([OCR result](../domains/ocr.md#result)). All these results are exploratory. [The three labels](../labels.md).
 
 ## Details
 

@@ -68,7 +68,7 @@ A greedy matching takes the tuples from the lowest cost up, in rounds, until eve
 
 ### Order, weights and vote
 
-These are those of `DOVER`:
+They are the same as in `DOVER`:
 
 - The sources are ranked by their mean error against the others, and the source of rank i has the weight 1 / i^0.1.
 - In each region the label with the highest tally wins, and a tie goes to the first source of the order.
@@ -77,7 +77,7 @@ The paper describes the ranking, the weights and the vote of DOVER on p. 3 (sect
 
 ### Where the paper is not exact
 
-**A source with overlap.** pyrover refuses it. This is a choice of pyrover, not a rule of the paper. `DOVER` in pyrover refuses such a source too, with `ValueError`. The paper says this about overlap:
+**A source with overlap.** pyrover refuses it. This is a choice of pyrover, not a rule of the paper. `DOVER` in pyrover refuses such a source too, with `ValueError`. The reasons are:
 
 - Table 1 is for the outputs of systems that can give several speakers at one time, and the output of DOVER has one speaker at most in each region.
 - "DOVER is not designed to handle overlapping speaker assignments", and its missed speech "is equal to the overlap durations" (p. 5).

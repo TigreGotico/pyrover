@@ -173,7 +173,7 @@ With text sources, every bin is `{word: 1.0}`. The vote is then the frequency vo
 
 | Move | `ZeroOne`, the cost of `ROVER` | `BinCost` |
 | :--- | :--- | :--- |
-| pair a token with a slot | cost 0 when the slot holds the word | a cost by the share of the word in the slot |
+| pair a token with a slot | cost 0 when the slot holds the word | a cost graded by the share of the word in the slot |
 | delete a slot | cost 0 when the slot holds a null cell | cost `1 - q(None)` |
 
 ### How often the output differs
@@ -193,7 +193,9 @@ In every case where the two slot layouts are equal, the texts are equal: 0 cases
 
 ### Word error rate on simulated sources
 
-Only the interval of the sources with 30 % errors is below 0. At 10 and 20 % the intervals hold 0, so these data do not show a difference there. The sources are simulated. The measurement does not show that one alignment is better than the other in general.
+On simulated sources with 30 % errors, the class had fewer errors than `ROVER`: the 95 % interval of the difference is below 0. At 10 and 20 % errors the intervals hold 0, so these data do not show a difference there.
+
+The measurement does not show that one alignment is better than the other in general.
 
 The same script makes 450 cases with `pyrover.sim`, 150 for each error rate. Each case has a 30-word reference from a 200-word vocabulary and 5 sources. The error rates are 10, 20 and 30 % (substitutions 60 %, deletions and insertions 20 % each of the errors).
 
@@ -272,9 +274,9 @@ p(w|i) = sum over systems l of p(S_l|i) p(w|S_l, i).
 
 ### The weights of the sources
 
-The weight of a source is `λ_l`; the sum is divided by the summed weight so that the scores add to 1.
-
 Section 4.2 of the same paper, about the frame-based combination: "The system priors p(S_l|t, x) are approximated by a system dependent constant λ_l." pyrover uses the same approximation for the system priors p(S_l|i) of the CNC formula.
+
+The weight of a source is `λ_l`; the sum is divided by the summed weight so that the scores add to 1.
 
 ---
 [← AcousticROVER](AcousticROVER.md) · [Home](../index.md) · [MaxPosteriorCombination →](MaxPosteriorCombination.md)

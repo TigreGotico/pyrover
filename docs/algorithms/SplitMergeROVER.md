@@ -96,13 +96,13 @@ The decision gets the flag `joined` when at least one supporter of the winning c
 - a joined token with two or more parts.
 - a cell of two or more tokens from the 2:1 move.
 
-A single token that the `convention` table respells is not a join: it gets `convention` only. A decision that no join supports has no flag.
+A single token that the `convention` table respells is not a join: it gets `convention` only. A decision that no join supports does not get the flag `joined`.
 
 The flag is set whatever the spelling of the winner, with `split_merge` or `convention` as well. `joined` describes the vote, so a policy that changes the winner removes it.
 
 ## Part 2: the 2:1 move
 
-Part 2 lets the aligner put two tokens of one source against one slot. With `align21=True`, the alignment cost changes to the table below.
+With `align21=True`, the aligner can put two tokens of one source against one slot. The alignment cost then changes to the table below.
 
 The normalised distance of two strings is the character edit distance (insert, delete, substitute, cost 1) of the strings without spaces, divided by the longer length, and at least 1.
 

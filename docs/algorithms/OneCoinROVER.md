@@ -105,6 +105,8 @@ Example: for 20 items with two answers, sources 1 and 2 agree in 17 items, 1 and
 
 #### What the start needs
 
+The start needs:
+
 - three sources;
 - a common slot of each two sources;
 - for each source, two others that do not agree exactly as often as chance.
@@ -149,7 +151,7 @@ After `fit`, these attributes hold the outcome:
 | `converged` | `True` when the loop stopped because of `tol`. |
 | `log_likelihood` | The sum over the slots of log of the sum over the labels of (1/k) times the product of the likelihoods of the sources. The prior is uniform. |
 
-`fit` returns the engine. A second `fit` replaces the accuracies. It raises `ValueError` in these cases:
+`fit` returns the engine. A second `fit` replaces the accuracies. Each `fit` raises `ValueError` in these cases:
 
 - With `by="index"`, an item has another number of sources. The error names the index of the item.
 - The list is empty.
@@ -182,7 +184,6 @@ The accuracy of worker w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) a
 - H and N are the sums over all workers.
 
 With k = 0 it is the M step of the section above. With k = 0 and the same names at every index, the accuracies, `iterations`, `converged` and `log_likelihood` equal those of `by="index"` bit for bit. The sums use `math.fsum`, so the order of the terms does not change them.
-- The prior is a choice of pyrover. A sparse worker moves toward p in each M step.
 
 With `by="index"` the class is the class of the sections above, bit for bit.
 

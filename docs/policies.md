@@ -174,8 +174,8 @@ The rule is: a protected word is in dispute. The flag does not say that the outp
 
 | Flag | When the decision gets it |
 | :--- | :--- |
-| `critical_disagreement` | It has two or more candidates, of which at least one is protected. This is a critical disagreement. |
-| `critical_override` | It has a critical disagreement, the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision. |
+| `critical_disagreement` | It has two or more candidates, of which at least one is protected, or it is one of the [other cases](#other-cases-of-critical-disagreement). This is a critical disagreement. |
+| `critical_override` | It has a critical disagreement, the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision. The action `"keep_anchor"` does not set it. |
 
 #### The reference cell
 
@@ -189,9 +189,9 @@ A reference source that is silent in the slot (a member gap, see [Member gaps](g
 
 A reference cell whose key is not one of the candidates has the same effect. `LVROVER` counts only the tokens on its path, so the reference token can be off the path.
 
-#### Critical disagreement with one candidate
+#### Other cases of critical disagreement
 
-A decision with one candidate only can have a critical disagreement too, in these cases.
+The first two cases are decisions with one candidate only. The third case can have one candidate or more.
 
 **A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement.
 
@@ -204,13 +204,13 @@ When all forms of the candidate are protected, or its key is, the forms are one 
 
 So `can not` against `cannot` has one for the class `{"not"}`, also when the output is `can not`. The same rule applies when the spelling of the whole text splits a protected `notable` into `not able`. When the `convention` table gives both sources the same protected words, nothing is in dispute.
 
-**Some classes leave a word out of the candidates:**
+**A class can leave a word out of the candidates:**
 
 - `LVROVER`: a word off its path.
 - `ISRIVote`: the reject character.
 - The subclasses of `pyrover.stacked.StackedROVER`: a tag that the model scores 0.
 
-The decision has a critical disagreement when a source wrote such a word in the slot, the word is protected, and the output of the decision does not hold it.
+The decision has a critical disagreement when a source wrote such a word in the slot, the word is protected, and the output of the decision does not hold it. It can have one candidate only.
 
 #### Rare case: a word with no key
 

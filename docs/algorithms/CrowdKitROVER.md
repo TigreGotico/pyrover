@@ -60,7 +60,6 @@ Other keyword arguments go to `ROVER`, except `aligner`.
 The boundary rule gives the cost at the edges of the alignment table. The table has one row for each token of the new source and one column for each [slot](../concepts.md#glossary).
 
 - With `boundary="unit"`, row 0 holds `D[0][j] = j` and column 0 holds `D[i][0] = i`. This is true also when a slot holds the [null](../concepts.md#glossary) candidate.
-- Ties go to the pair, then the deletion, then the insertion.
 
 The cells inside the table have these costs:
 
@@ -69,6 +68,8 @@ The cells inside the table have these costs:
 | Pair | 0 when the token is a candidate of the slot, else 1 |
 | Deletion | 0 when the slot holds the null candidate, else 1 |
 | Insertion | 1 |
+
+Ties go to the pair, then the deletion, then the insertion.
 
 ### Tie chains
 
