@@ -54,7 +54,11 @@ key(W)   = the answer of source W
 score(W) = sum of weight(W') over the sources W' with key(W') = key(W), divided by the sum of all weights
 ```
 
-The divisor is a choice of pyrover. It changes no choice. A source whose key is `None` takes no part: its score is `None`, and its weight stays in the divisor. Ties go to the higher weight, then to the first source in the order of the caller. When every key is `None`, `ValueError`.
+The divisor is a choice of pyrover. It changes no choice.
+
+- **Ties** go to the higher weight, then to the first source in the order of the caller.
+- **A source whose key is `None`** takes no part: its score is `None`, and its weight stays in the divisor.
+- **When every key is `None`**, the class raises `ValueError`.
 
 ## Limits
 

@@ -43,7 +43,9 @@ The rest of this page is for readers who want the exact behaviour.
 
 A stacked vote is a second model that learns from the answers of the sources. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
 
-`TagPairROVER` combines label sequences that are already aligned, as [LabelROVER](LabelROVER.md) does. It is a stacked vote: a model, trained on data with references, gives the probability of each tag when the sources propose a given pair of tags. Thus the winner can be a tag that no source proposed. The class is for taggers that can share an error in a systematic way, for example two taggers that both label a tag C as A or B.
+`TagPairROVER` combines label sequences that are already aligned, as [LabelROVER](LabelROVER.md) does. It is a stacked vote: a model, trained on data with references, gives the probability of each tag when the sources propose a given pair of tags. Thus the winner can be a tag that no source proposed.
+
+The class is for taggers that can share an error in a systematic way, for example two taggers that both label a tag C as A or B.
 
 The alignment is `PositionalAligner`. Sources with different token counts raise `ValueError`.
 
@@ -51,7 +53,14 @@ The alignment is `PositionalAligner`. Sources with different token counts raise 
 
 Two taggers and one training sentence of seven tokens. The tags are invented. The pair (A, B) never occurs in the training data, so the vote of the pair falls back on the single probabilities.
 
-In the first slot, the first tagger proposes A and the second proposes B. In the training data, the first tagger says A on four tokens, and the reference of two of them is A and of the other two is C. The second tagger says B on three tokens, and the reference of one is B and of the other two is C. Each probability counts for 1/2, so:
+In the first [slot](../concepts.md#glossary), the first tagger proposes A and the second proposes B. The training data says this about the two tags:
+
+| Tagger and tag | Tokens in the training data | Reference of these tokens |
+| :--- | ---: | :--- |
+| First tagger, A | 4 | A two times, C two times |
+| Second tagger, B | 3 | B one time, C two times |
+
+Each probability counts for 1/2, so:
 
 - A: 1/2 x 1/2 = 1/4.
 - B: 1/2 x 1/3 = 1/6.
@@ -63,9 +72,16 @@ C wins, and no tagger proposed it. In the second slot the pair (A, Y) occurs twi
 
 `TagPairROVER(**rover_kwargs)` has no parameter of its own. The keyword arguments go to `ROVER`, for example `normalizer`. The class sets its own voter and aligner, and it takes no `weights`, `order`, `cost` or `gaps`.
 
-`fit(items, references)` returns the rover. `items[j]` is a list of one label sequence for each source, and `references[j]` is the reference of the same length. The normalizer of the rover applies to the training tags and to the tags of a vote. The checks and the error texts are those of `LabelROVER.fit`. `combine` before `fit` raises `ValueError("call fit() first")`. A vote with another number of sources than `fit` saw raises `ValueError`.
+`fit(items, references)` returns the rover. `items[j]` is a list of one label sequence for each source, and `references[j]` is the reference of the same length. The normalizer of the rover applies to the training tags and to the tags of a vote.
+
+The checks and the error texts are those of `LabelROVER.fit`. Two more cases raise `ValueError`:
+
+- `combine` before `fit` raises `ValueError("call fit() first")`.
+- A vote with another number of sources than `fit` saw raises `ValueError`.
 
 ## Algorithm
+
+The method looks at each pair of taggers, and asks how often each tag was correct when the two taggers wrote these two tags. A pair that never occurred falls back on the two single taggers.
 
 S_i(tok) is the tag of source i for the token tok. Figure 2 of van Halteren et al. (2001, PDF p. 6, journal p. 204):
 
@@ -73,11 +89,29 @@ S_i(tok) is the tag of source i for the token tok. Figure 2 of van Halteren et a
 - IF frequency(S_i(tok_x) = S_i(tok), S_j(tok_x) = S_j(tok)) > 0, THEN V_ij(tag, tok) = P(tag | S_i(tok_x) = S_i(tok), S_j(tok_x) = S_j(tok)).
 - ELSE V_ij(tag, tok) = 1/2 P(tag | S_i(tok_x) = S_i(tok)) + 1/2 P(tag | S_j(tok_x) = S_j(tok)).
 
-The text of section 2.2 (journal p. 203) says that the method "looks at all situations where one tagger suggests tag_1 and the other tag_2 and estimates the probability that in this situation the tag should actually be tag_x", and that "it is in fact also a stacked classifier, because it does not necessarily select one of the tags suggested by the component taggers".
+The text of section 2.2 (journal p. 203) says two things about the method:
 
-`fit(items, references)` counts the probabilities on the training tokens. P(tag | S_i = a, S_j = b) is the number of tokens with the reference tag, S_i = a and S_j = b, divided by the number of tokens with S_i = a and S_j = b. P(tag | S_i = a) is the same with one source. The score of a candidate is V(tag, tok), the sum of one term for each pair. It is not a share of one.
+- It "looks at all situations where one tagger suggests tag_1 and the other tag_2 and estimates the probability that in this situation the tag should actually be tag_x".
+- "it is in fact also a stacked classifier, because it does not necessarily select one of the tags suggested by the component taggers".
 
-The paper gives an example (p. 203). MXPOST proposes DT and TnT proposes CS. In the training data, the tag is CS with 0.4623, CS22 with 0.0171, DT with 0.4966, QL with 0.0103 and WPR with 0.0137. With two sources there is one pair, so these values are V, and DT wins. One test of pyrover builds this case with 10000 training tokens.
+### How are the probabilities counted?
+
+`fit(items, references)` counts the probabilities on the training tokens.
+
+- P(tag | S_i = a, S_j = b) is the number of tokens with the reference tag, S_i = a and S_j = b, divided by the number of tokens with S_i = a and S_j = b.
+- P(tag | S_i = a) is the same with one source.
+
+The score of a candidate is V(tag, tok), the sum of one term for each pair. It is not a share of one.
+
+### The example of the paper
+
+The paper gives an example (p. 203). MXPOST proposes DT and TnT proposes CS. In the training data, the tag has these probabilities:
+
+| Tag | DT | CS | CS22 | WPR | QL |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Probability | 0.4966 | 0.4623 | 0.0171 | 0.0137 | 0.0103 |
+
+With two sources there is one pair, so these values are V, and DT wins. One test of pyrover builds this case with 10000 training tokens.
 
 ### Choices of pyrover
 
@@ -98,17 +132,33 @@ The ranking of the candidates has five levels. It is a choice of pyrover.
 4. `str(tag)`, in ascending order.
 5. The type name of the tag, then `repr(tag)`, in ascending order. This level orders tags that share `str`, for example 1 and "1", so that the result does not depend on the order of the training items.
 
-The decision has the flag `tie` when the two best scores are equal. The shares are ratios of counts. pyrover adds them in integers over one denominator and rounds only the sum, so two scores that are equal in exact arithmetic always tie. `Decision.score` is V of the winner, and `margin` is the winner minus the runner-up.
+The decision has the flag `tie` when the two best scores are equal. `Decision.score` is V of the winner, and `margin` is the winner minus the runner-up.
+
+The shares are ratios of counts. pyrover adds them in integers over one denominator and rounds only the sum, so two scores that are equal in exact arithmetic always tie.
 
 ### Tags that no source proposed
 
 A candidate that no source proposed has `sources=()` and `weight=0.0`. When it wins, the decision has the flag `unproposed`, `agreement` is 0.0, and the output token is `Token(tag)`.
 
-The times follow the rule of the engine for a slot with no supporter. The token takes the times of the timed cell with the largest source weight, and the decision has the flag `time_borrowed`. When no cell of the slot has times, the token has none, and the later steps of the engine can interpolate them. See [times](../times.md).
+The times follow the rule of the engine for a slot with no supporter. The token takes the times of the timed cell with the largest source weight, and the decision has the flag `time_borrowed`.
+
+When no cell of the slot has times, the token has none, and the later steps of the engine can interpolate them. See [times](../times.md).
 
 ## Simulation
 
-Three taggers over a tagset of 6 tags, A to F. When the true tag is C, tagger 0 says A in 0.55 of the cases and tagger 1 says B in 0.55. Both are right in the other cases. On every other tag, taggers 0 and 1 are right in 0.8. Tagger 2 is right in 0.7 on every tag. A wrong tag is one of the other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`. `WPDVROVER` runs with its default threshold of 5. See [WPDVROVER](WPDVROVER.md).
+The simulation shows the case that the class is made for: two taggers that write one tag wrong in a fixed way. It does not test taggers that err without a pattern.
+
+There are three taggers over a tagset of 6 tags, A to F:
+
+| Tagger | When the true tag is C | On every other tag |
+| :--- | :--- | :--- |
+| 0 | says A in 0.55 of the cases, else right | right in 0.8 |
+| 1 | says B in 0.55 of the cases, else right | right in 0.8 |
+| 2 | right in 0.7 | right in 0.7 |
+
+A wrong tag is one of the other tags, drawn at random. For each seed, `fit` sees 2000 tokens and the test set has 5000 tokens, in segments of 50 tokens. The numbers are the error rate of the test set in percent. `WPDVROVER` runs with its default threshold of 5. See [WPDVROVER](WPDVROVER.md).
+
+`bench/labels.py` writes the numbers to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`.
 
 ![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
 
@@ -133,7 +183,7 @@ Paired bootstrap of the difference to `PrecisionRecallROVER` (B = 2000, alpha = 
 | 3 | -3.62 [-4.24, -3.02] | -3.64 [-4.30, -3.00] |
 | 4 | -4.86 [-5.54, -4.16] | -4.86 [-5.56, -4.18] |
 
-When a tagger says A and the other says B, the votes of `LabelROVER` and of its subclasses pick one of the two tags. The stacked model learns that this pair of tags most often has the reference C, and outputs C. The simulation is made for this case. It does not test taggers that err without a pattern.
+When a tagger says A and the other says B, the votes of `LabelROVER` and of its subclasses pick one of the two tags. The stacked model learns that this pair of tags most often has the reference C, and outputs C.
 
 ## Measurement
 
@@ -167,7 +217,8 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 
 ## Limits
 
-- The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
+- The [policies](../policies.md) measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources.
+- A tag that no source proposed has support 0. So `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
 - The sources must be aligned: one label for each token of each source.
 - The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md).
 - The table of pairs grows with the square of the tagset size. A pair with few training tokens has noisy probabilities. The fall back to single tags covers only a pair with no token.

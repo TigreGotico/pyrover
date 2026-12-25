@@ -42,22 +42,40 @@ The rest of this page is for readers who want the exact behaviour.
 
 ## Input
 
-`ConfusionNetworkCombination` combines confusion networks. A confusion network is a list of bins. Each bin holds the words that a system considers for one position, with a posterior for each word. The class aligns the networks, adds the posteriors of each word over the systems, and takes the word with the largest sum in each bin.
+`ConfusionNetworkCombination` combines confusion networks. A confusion network is a list of bins. Each bin holds the words that a system considers for one position, with a posterior for each word. A posterior is the probability of the word.
+
+The class aligns the networks, adds the posteriors of each word over the systems, and takes the word with the largest sum in each bin. It cannot read a lattice. The bins must be given: it does not build them.
 
 A source is one of these:
 
-- a `ConfusionNetwork`, made with `ConfusionNetwork.of(bins, source="", weight=1.0, normalize=False)`. Each bin is a mapping from a word to its posterior, a list of (word, posterior) pairs, or a `pyrover.cn.Bin`. The key `None` is the null word: the system hears no word at that position.
+- a `ConfusionNetwork`, made with `ConfusionNetwork.of(bins, source="", weight=1.0, normalize=False)`
 - a `Hypothesis` or text. `ConfusionNetwork.from_hypothesis` turns it into one bin `{word: 1.0}` for each token. The bin has the times and the `own_times` of the token.
 
-A `Bin` holds finite posteriors from 0 to 1 and at least one entry. The posteriors sum to 1 within 1e-6, or the caller passes `normalize=True`, which divides all posteriors by their sum. A sum that is not finite raises `ValueError`. A `Bin` stores the entries sorted by posterior (largest first), then by `repr` of the word, with the null word last. So two bins that hold the same posteriors compare equal and have the same hash, whatever the order of the input.
+### How to give a bin
 
-The class cannot read a lattice. The bins must be given: it does not build them.
+A bin is a mapping from a word to its posterior, a list of (word, posterior) pairs, or a `pyrover.cn.Bin`. The key `None` is the null word: the system hears no word at that position.
+
+### What a `Bin` accepts
+
+- A `Bin` holds finite posteriors from 0 to 1 and at least one entry.
+- The posteriors sum to 1 within 1e-6, or the caller passes `normalize=True`, which divides all posteriors by their sum.
+- A sum that is not finite raises `ValueError`.
+
+### The order inside a `Bin`
+
+A `Bin` stores the entries sorted by posterior (largest first), then by `repr` of the word, with the null word last. So two bins that hold the same posteriors compare equal and have the same hash, whatever the order of the input.
 
 ## Alignment cost
 
-Original to pyrover. The method of Hoffmeister et al. 2006 refers to the alignment of confusion networks in Evermann and Woodland 2000 (`evermann2000`). That paper was not read, so `pyrover.cn.BinCost` is a cost that pyrover defines. It is not a copy of the original method.
+The alignment compares whole bins, not single words. The cost is original to pyrover.
 
 `ConfusionNetworkCombination` turns each network into a source whose tokens are the bins. A bin whose best entry is the null word stays in the source, because the alignment needs its evidence. `BinCost` aligns the sources progressively, as `ROVER` does, with only 1:1, insert and delete moves.
+
+### Not the cost of the paper
+
+The method of Hoffmeister et al. 2006 refers to the alignment of confusion networks in Evermann and Woodland 2000 (`evermann2000`). That paper was not read, so `pyrover.cn.BinCost` is a cost that pyrover defines. It is not a copy of the original method.
+
+### The formula
 
 For a slot, let `q(w)` be the mean of the bins of the sources in the slot, weighted by the source weight. A source with an empty cell counts as the bin `{None: 1}`. For a bin with posteriors `p`:
 
@@ -71,15 +89,27 @@ The sum includes the null word. `1 - sum` is 0 for two equal distributions and 1
 
 ## Vote
 
-The score of a word `w` in a bin, with `p_l(w)` the posterior of `w` in the bin of source `l` (0 when absent), `lambda_l` the weight of the source, and `L` the sum of all weights:
+The word with the largest score wins. In the formula, for a word `w` in a bin:
+
+- `p_l(w)` is the posterior of `w` in the bin of source `l` (0 when absent)
+- `lambda_l` is the weight of the source
+- `L` is the sum of all weights.
 
 ```
 score(w) = sum over l of lambda_l * p_l(w)  /  L
 ```
 
-Ties go, in order, to the larger summed weight of the sources whose bin holds the word, and to the earlier source in the merge order. The candidates of a slot are the words with a posterior above 0 in any bin. Their order is the first occurrence in the merge order, then the bin order.
+A winning word gives one token with the word as value and the score as confidence. A null winner gives no token.
 
-A winning word gives one token with the word as value and the score as confidence. The times are those of the bin of the supporter with the largest `lambda_l * p_l(w)` among the supporters whose bin has both times. A tie goes to the earlier source. When no supporter has times, the token has none. The rules of [Output times](../times.md) for interpolation then apply as for `ROVER`. A null winner gives no token.
+### Ties
+
+Ties go, in order, to the larger summed weight of the sources whose bin holds the word, and to the earlier source in the merge order.
+
+The candidates of a slot are the words with a posterior above 0 in any bin. Their order is the first occurrence in the merge order, then the bin order.
+
+### Times of the output
+
+The times are those of the bin of one supporter: the one with the largest `lambda_l * p_l(w)` among the supporters whose bin has both times. A tie goes to the earlier source. When no supporter has times, the token has none. The rules of [Output times](../times.md) for interpolation then apply as for `ROVER`.
 
 ## A longer example
 
@@ -98,9 +128,20 @@ B  the:1   hat:.7 cat:.3   sat:.9 None:.1
 | 3 | sat | (.4 + .9) / 2 = .65 | wins |
 | 3 | null | (.6 + .1) / 2 = .35 | |
 
-The output is "the hat sat". With weights 3 and 1, `cat` has (3 * .6 + .3) / 4 = .525 and wins slot 2. In slot 3, `sat` has (3 * .4 + .9) / 4 = .525 and the null word has (3 * .6 + .1) / 4 = .475, so `sat` wins: "the cat sat".
+The output is "the hat sat".
+
+### The same bins with weights 3 and 1
+
+- In slot 2, `cat` has (3 * .6 + .3) / 4 = .525 and wins.
+- In slot 3, `sat` has (3 * .4 + .9) / 4 = .525 and the null word has (3 * .6 + .1) / 4 = .475, so `sat` wins.
+
+The output is "the cat sat".
+
+### Why the null word stays in a bin
 
 The bin of A in slot 3 has the null word as best entry. When A has no bin there, its cell is the bin `{None: 1}`. Then `sat` has .9 / 2 = .45 and the null word has (1 + .1) / 2 = .55. The output is "the hat".
+
+### The two outputs in code
 
 ```python
 from pyrover import ConfusionNetwork, ConfusionNetworkCombination
@@ -113,7 +154,9 @@ print(ConfusionNetworkCombination(weights=[3, 1])([a, b]))    # the cat sat
 
 ## Policies
 
-`Abstain`, `Protect`, `Blend` and `Arbitrate` work on the result. The [rules for confusion networks](../policies.md#confusion-networks) say how each one reads the bins. In the example, the margin of slot 2 is .55 - .45 = .1, and the margin of slot 3 is .65 - .35 = .3. With a limit of .15, only slot 2 is contested:
+`Abstain`, `Protect`, `Blend` and `Arbitrate` work on the result. The [rules for confusion networks](../policies.md#confusion-networks) say how each one reads the bins.
+
+In the example, the margin of slot 2 is .55 - .45 = .1, and the margin of slot 3 is .65 - .35 = .3. With a limit of .15, only slot 2 is contested:
 
 ```python
 from pyrover import Abstain, ConfusionNetwork, ConfusionNetworkCombination
@@ -126,7 +169,14 @@ print(ConfusionNetworkCombination(policies=[Abstain(0.15, outcome="keep_anchor",
 
 ## Input of 1-best hypotheses
 
-With text sources, every bin is `{word: 1.0}`. The vote is then the frequency vote of `ROVER`, or of `WeightedROVER` with `weights`. The alignment is not the same: `ZeroOne` pairs a token with a slot at cost 0 when the slot holds the word, and `BinCost` grades the cost by the share of the word in the slot. Also, `ZeroOne` deletes a slot at cost 0 when it holds a null cell, and `BinCost` at cost `1 - q(None)`.
+With text sources, every bin is `{word: 1.0}`. The vote is then the frequency vote of `ROVER`, or of `WeightedROVER` with `weights`. The alignment is not the same:
+
+| Move | `ZeroOne`, the cost of `ROVER` | `BinCost` |
+| :--- | :--- | :--- |
+| pair a token with a slot | cost 0 when the slot holds the word | a cost by the share of the word in the slot |
+| delete a slot | cost 0 when the slot holds a null cell | cost `1 - q(None)` |
+
+### How often the output differs
 
 Measured by `python bench/cnc.py` on 2,000 random cases (2 to 5 sources of 0 to 12 tokens from the 4 letters a to d):
 
@@ -141,7 +191,13 @@ Measured by `python bench/cnc.py` on 2,000 random cases (2 to 5 sources of 0 to 
 
 In every case where the two slot layouts are equal, the texts are equal: 0 cases differ. All differences come from the alignment.
 
-The word error rate against a reference, on simulated sources (`pyrover.sim`, the same script): 450 cases of a 30-word reference from a 200-word vocabulary, 5 sources with error rates of 10, 20 and 30 % (substitutions 60 %, deletions and insertions 20 % each of the errors), 150 cases for each rate. The WER is in percent. The difference is the WER of the class minus the WER of `ROVER`, with the 95 % interval of the paired bootstrap (2000 samples):
+### Word error rate on simulated sources
+
+Only the interval of the sources with 30 % errors is below 0. At 10 and 20 % the intervals hold 0, so these data do not show a difference there. The sources are simulated. The measurement does not show that one alignment is better than the other in general.
+
+The same script makes 450 cases with `pyrover.sim`, 150 for each error rate. Each case has a 30-word reference from a 200-word vocabulary and 5 sources. The error rates are 10, 20 and 30 % (substitutions 60 %, deletions and insertions 20 % each of the errors).
+
+The WER is in percent. The difference is the WER of the class minus the WER of `ROVER`, with the 95 % interval of the paired bootstrap (2000 samples):
 
 ![Of the three error rates of the sources, only 30 % has a 95 % interval below 0, at -0.49 points. The intervals at 10 and 20 % hold 0. Over all cases the difference is -0.21 points.](../img/cnc-wer.png)
 
@@ -153,8 +209,6 @@ The word error rate against a reference, on simulated sources (`pyrover.sim`, th
 | 20 % | 1.33 | 1.24 | -0.09 [-0.22, +0.04] |
 | 30 % | 4.82 | 4.33 | -0.49 [-0.80, -0.22] |
 | all | 2.15 | 1.93 | -0.21 [-0.33, -0.10] |
-
-Only the interval of the sources with 30 % errors is below 0. At 10 and 20 % the intervals hold 0, so these data do not show a difference there. The sources are simulated. The measurement does not show that one alignment is better than the other in general.
 
 ## Run on simulated data
 
@@ -206,9 +260,21 @@ The form of the posteriors is a choice of this study, and the size of the differ
 
 ## Source
 
-Key `hoffmeister2006`: Eq. 3, the sum. [MaxPosteriorCombination](MaxPosteriorCombination.md) takes the maximum, which is not in the paper. Mangu et al. 2000 (`mangu2000` in [sources](../sources.md)): "Given an alignment and posterior probabilities, it is easy to see that the hypothesis with the lowest expected word error is obtained by picking the word with the highest posterior at each position in the alignment. We call this the consensus hypothesis."
+Key `hoffmeister2006`: Eq. 3, the sum. [MaxPosteriorCombination](MaxPosteriorCombination.md) takes the maximum, which is not in the paper.
 
-Hoffmeister et al. 2006 (`hoffmeister2006`), section 3 "CNC": "A generalized ROVER algorithm is used to align the CNs derived from several systems [4]. The result is a new CN. The word posterior probabilities for the ith confusion set in the super CN can easily be calculated as the joint probability of the system specific posteriors": p(w|i) = sum over systems l of p(S_l|i) p(w|S_l, i). Section 4.2 of the same paper, about the frame-based combination: "The system priors p(S_l|t, x) are approximated by a system dependent constant λ_l." pyrover uses the same approximation for the system priors p(S_l|i) of the CNC formula. The weight of a source is `λ_l`; the sum is divided by the summed weight so that the scores add to 1.
+Mangu et al. 2000 (`mangu2000` in [sources](../sources.md)): "Given an alignment and posterior probabilities, it is easy to see that the hypothesis with the lowest expected word error is obtained by picking the word with the highest posterior at each position in the alignment. We call this the consensus hypothesis."
+
+### The formula in the paper
+
+Hoffmeister et al. 2006 (`hoffmeister2006`), section 3 "CNC": "A generalized ROVER algorithm is used to align the CNs derived from several systems [4]. The result is a new CN. The word posterior probabilities for the ith confusion set in the super CN can easily be calculated as the joint probability of the system specific posteriors":
+
+p(w|i) = sum over systems l of p(S_l|i) p(w|S_l, i).
+
+### The weights of the sources
+
+The weight of a source is `λ_l`; the sum is divided by the summed weight so that the scores add to 1.
+
+Section 4.2 of the same paper, about the frame-based combination: "The system priors p(S_l|t, x) are approximated by a system dependent constant λ_l." pyrover uses the same approximation for the system priors p(S_l|i) of the CNC formula.
 
 ---
 [← AcousticROVER](AcousticROVER.md) · [Home](../index.md) · [MaxPosteriorCombination →](MaxPosteriorCombination.md)

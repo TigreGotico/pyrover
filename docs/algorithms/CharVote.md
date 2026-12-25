@@ -53,7 +53,11 @@ A `Hypothesis` of words gives the characters of its words, with one blank betwee
 
 ## Algorithm
 
-Preiß (2022), section 4.3.3, printed p. 15: "In the implementation, all predictions are first brought to the same length by appending spaces. Now for each position i it is checked which letter was predicted the most. This letter is then at position i of the output. Therefore a voting takes place for each position of the character level. Finally, the excess blanks are truncated."
+The rule is that of Preiß (2022), section 4.3.3, printed p. 15:
+
+- "In the implementation, all predictions are first brought to the same length by appending spaces."
+- "Now for each position i it is checked which letter was predicted the most. This letter is then at position i of the output. Therefore a voting takes place for each position of the character level."
+- "Finally, the excess blanks are truncated."
 
 In plain text:
 
@@ -76,6 +80,10 @@ A `Selection` with `index` `None` and `scores` `()`, because the vote makes the 
 
 ## Measurement
 
+`CharVote` had more errors than `ROVER()` on every set of sentences (exploratory). Do not use it for sentences.
+
+### Italian speech
+
 On the six Italian speech sets of the [benchmark](../benchmark.md), the development part chooses the number of sources. WER in percent on the test part, differences in points.
 
 | Set | Sources | WER | Sources of `ROVER()` | `ROVER()` WER | Difference to `ROVER()`, 95 % interval |
@@ -89,6 +97,8 @@ On the six Italian speech sets of the [benchmark](../benchmark.md), the developm
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks.
 
+### Crowd transcripts
+
 On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes).
 
 | Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
@@ -96,18 +106,36 @@ On CrowdSpeech, each recording has the answers of seven workers. The numbers are
 | `ROVER` | comparator | default | 6.65 | 12.26 | 9.45 [8.45, 10.53] | - |
 | `CharVote` | exploratory | default | 42.35 | 51.85 | 47.09 [44.73, 49.40] | +37.64 [+35.97, +39.25] |
 
-The class has more errors than `ROVER()` on every set, with every interval above 0: from +1.05 points on Common Voice to +12.48 on VoxPopuli, and +37.64 on crowd transcripts. These comparisons are exploratory. Do not use it for sentences.
+The class has more errors than `ROVER()` on every set, with every interval above 0: from +1.05 points on Common Voice to +12.48 on VoxPopuli, and +37.64 on crowd transcripts. These comparisons are exploratory.
 
 ## Run on simulated data
 
-`bench/simulations.py` compares six classes on simulated data: `CharVote` and `WeightedCharVote` on the OCR engines of `bench/ocr.py`, [SCTKROVER](SCTKROVER.md), [ConfidenceSelect](ConfidenceSelect.md) and [MaxPosteriorCombination](MaxPosteriorCombination.md) on the sources of `bench/shared.py --system-weights` at correlation 0.2, and [IntervalVote](IntervalVote.md) on the intervals of the tests. No public data was found for these six inputs. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
+`bench/simulations.py` compares six classes on simulated data:
+
+| Classes | Data |
+| :--- | :--- |
+| `CharVote` and `WeightedCharVote` | The OCR engines of `bench/ocr.py` |
+| [SCTKROVER](SCTKROVER.md), [ConfidenceSelect](ConfidenceSelect.md) and [MaxPosteriorCombination](MaxPosteriorCombination.md) | The sources of `bench/shared.py --system-weights` at correlation 0.2 |
+| [IntervalVote](IntervalVote.md) | The intervals of the tests |
+
+No public data was found for these six inputs. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
 
 ```bash
 uv pip install -e .
 python bench/simulations.py --work WORK --jobs 2
 ```
 
-Each table has 20 seeds. A seed is the group of the intervals and of the test. Each test seed has its own development seed, and every choice sees the development seed only: the rank of the sources, the best source, and `alpha` and `null_conf` of the confidence classes. The result file holds the chosen values of each seed and, for each parameter, the number of seeds with a value at an edge of its grid.
+### Seeds and choices
+
+Each table has 20 seeds. A seed is the group of the intervals and of the test. Each test seed has its own development seed, and every choice sees the development seed only:
+
+- the rank of the sources,
+- the best source,
+- `alpha` and `null_conf` of the confidence classes.
+
+The result file holds the chosen values of each seed and, for each parameter, the number of seeds with a value at an edge of its grid.
+
+### Main comparisons
 
 The main comparisons are:
 
@@ -120,7 +148,15 @@ The main comparisons are:
 | `ConfidenceSelect` | the best source of the development seed | the same |
 | `MaxPosteriorCombination` | `ConfusionNetworkCombination` | the same sources with posteriors, word error rate |
 
-For the posteriors, each bin has the word of the source with 0.5 + c / 2, where c is its confidence, and one other word with 0.5 - c / 2. The form is a choice of this study. The best word of each bin is the word of the source, and the size of the difference depends on the form. In a bin with a wrong word, the other word is the right one in half of the cases, and in separate tables in none or all of them. The right word of a token is the reference word that the minimum-edit alignment gives it. An inserted token has none.
+### The posteriors
+
+Each bin has two words: the word of the source with 0.5 + c / 2, where c is its confidence, and one other word with 0.5 - c / 2.
+
+The form is a choice of this study. The best word of each bin is the word of the source, and the size of the difference depends on the form.
+
+In a bin with a wrong word, the other word is the right one in half of the cases, and in separate tables in none or all of them. The right word of a token is the reference word that the minimum-edit alignment gives it. An inserted token has none.
+
+### Which class the data favours
 
 The simulations are not equally fair to each class:
 
@@ -129,11 +165,15 @@ The simulations are not equally fair to each class:
 - `IntervalVote` against the best source is favoured by construction. The five sources have one quality and independent errors, so the best source is a draw between equals.
 - `ConfidenceSelect` against the best source is favoured by construction. The sources are equal, and the generator draws the confidences from the truth (a right word 0.3 to 1, a wrong word 0 to 0.7), so the class cannot lose on average.
 
+### Other rows and the script
+
 The rows `SCTKROVER meth1` and `AvgConfidenceROVER` are equal by definition, and so are `SCTKROVER maxconf` and `MaxConfidenceROVER`.
 
 The script also adds `MultiAnchorDOVER` and `GlobalMappingDOVER` to the labellings of `bench/generators.py` with other label names, and `MemoryBasedROVER` to its taggers. These rows are exploratory.
 
 The script first checks that the generators give the numbers that `docs/data` holds for them. It writes `docs/data/simulations.json`. `WORK` keeps the result of each seed, so a second start continues the run. `--dry` runs the script with 2 seeds, which no run uses, and few items.
+
+### Result
 
 On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
 
@@ -166,7 +206,8 @@ On simulated data, `CharVote` had 0.171 points more errors than `CharROVER()` [+
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".
 - One missing or added character moves the rest of a text. [CharROVER](CharROVER.md) aligns the characters first, and gives "the road" in the last line of the example.
-- A letter with a combining mark can be one code point (NFC) or two (NFD). Texts in the two forms do not have the same positions. Bring all texts to one form first, for example with `unicodedata.normalize("NFC", text)`. A `normalizer` cannot do it, because it gets one character at a time.
+- A letter with a combining mark can be one code point (NFC) or two (NFD). Texts in the two forms do not have the same positions. Bring all texts to one form first, for example with `unicodedata.normalize("NFC", text)`.
+- A `normalizer` cannot do it, because it gets one character at a time.
 
 ## Source
 

@@ -50,7 +50,17 @@ Other keyword arguments go to `ROVER`. `pyrover.voting.AcousticVoter` is the vot
 score(k) = alpha * W(k) / W + (1 - alpha) * softmax(a / temperature)(k)
 ```
 
-`a` holds the outside scores of the candidates of the [slot](../concepts.md#glossary). A higher score is better. Every candidate, the [null](../concepts.md#glossary) included, must be scored in the same fixed window of the input, so that two candidates compare. A score accumulated over a window that grows with the candidate can favour the null candidate. This is a design reason of pyrover, not a claim of the cited papers. For speech, a ratio in the style of goodness of pronunciation (GOP) keeps the scores comparable: the forced-alignment likelihood of the window against the likelihood of a free phone loop.
+`W(k) / W` is the share of the votes for the candidate `k`. `a` holds the outside scores of the candidates of the [slot](../concepts.md#glossary). A higher score is better.
+
+The candidates are only the words that the sources wrote. More alternatives give more false choices (`hoffmeister2008`).
+
+### What must the scorer do?
+
+Every candidate, the [null](../concepts.md#glossary) included, must be scored in the same fixed window of the input, so that two candidates compare. A score accumulated over a window that grows with the candidate can favour the null candidate. This is a design reason of pyrover, not a claim of the cited papers.
+
+For speech, a ratio in the style of goodness of pronunciation (GOP) keeps the scores comparable: the forced-alignment likelihood of the window against the likelihood of a free phone loop.
+
+### When does only the vote count?
 
 The vote falls back to the plain share `W(k) / W` in these cases:
 
@@ -63,11 +73,18 @@ The vote falls back to the plain share `W(k) / W` in these cases:
 
 One negative-infinity score remains usable. It gets zero acoustic weight when another score is finite. A scorer list with a length different from the candidate count raises `ValueError`.
 
-With `null_first=True`, the vote decides null against a word first (`zhang2006`). The word class has the share of all words and the outside score of the best word. The two classes use the formula above: the null has `alpha` times its own share, and the word class has `alpha` times the share of all words. With [member gaps](../gaps.md), a silent source adds to neither share, so the two shares sum to less than 1. When the word class wins, the words are ranked by the same formula among themselves, and the best word gets the score of the word class. The candidate scores are ranking scores and do not sum to 1.
+### Null first
 
-The candidates are only the words that the sources wrote. More alternatives give more false choices (`hoffmeister2008`).
+With `null_first=True`, the vote decides null against a word first (`zhang2006`). The word class has the share of all words and the outside score of the best word.
 
-About the [example](#example). In the middle slot, `b` scores 0.5 x 1/3 + 0.5 x 0.881 = 0.607 and `x` scores 0.5 x 2/3 + 0.5 x 0.119 = 0.393, so the audio overrides the majority.
+1. The two classes use the formula above: the null has `alpha` times its own share, and the word class has `alpha` times the share of all words.
+2. When the word class wins, the words are ranked by the same formula among themselves, and the best word gets the score of the word class.
+
+With [member gaps](../gaps.md), a silent source adds to neither share, so the two shares sum to less than 1. The candidate scores are ranking scores and do not sum to 1.
+
+### The numbers of the example
+
+In the middle slot of the [example](#example), `b` scores 0.5 x 1/3 + 0.5 x 0.881 = 0.607 and `x` scores 0.5 x 2/3 + 0.5 x 0.119 = 0.393, so the audio overrides the majority.
 
 ## Limits
 

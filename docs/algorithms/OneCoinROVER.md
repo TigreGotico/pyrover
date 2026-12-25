@@ -53,60 +53,92 @@ The default `labels=10` is a choice of pyrover. No source gives it. A small `lab
 
 ## Algorithm
 
-`OneCoinROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs EM on the one-coin model of Zhang et al. (2016) over the [slots](../concepts.md#glossary) of many items: each source has one accuracy, for all keys. [DawidSkeneROVER](DawidSkeneROVER.md) has a full table of error rates for each source, for a small set of labels.
+`OneCoinROVER` is a ROVER whose vote weighs each source by its accuracy. The class learns the accuracies without references. It runs EM on the one-coin model of Zhang et al. (2016) over the [slots](../concepts.md#glossary) of many items.
 
-EM (expectation-maximisation) repeats two steps until nothing changes: guess the true labels from the accuracies, then count the accuracies from those guesses. The model is the one-coin model (Zhang et al. 2016, Eq. 12, p. 13). Each source has one accuracy p_i, as in section 6 of Zhang et al. The model of Dawid and Skene has a full table of error rates for each observer: see [DawidSkeneROVER](DawidSkeneROVER.md).
+- **EM** (expectation-maximisation) repeats two steps until nothing changes: guess the true labels from the accuracies, then count the accuracies from those guesses.
+- **The one-coin model** (Zhang et al. 2016, Eq. 12, p. 13) has one accuracy p_i for each source, for all keys, as in section 6 of Zhang et al.
+- **The model of Dawid and Skene** has a full table of error rates for each observer, for a small set of labels: see [DawidSkeneROVER](DawidSkeneROVER.md).
+
+### The two steps
 
 - E step (Zhang et al., Eq. 14, p. 14): q_jl is proportional to exp( sum_i [ I(z_ij = l) log p_i + I(z_ij != l) log((1 - p_i) / (k - 1)) ] ), and the sum over the k labels is 1.
 - M step (Eq. 15, p. 14): p_i = (1/n) sum_j sum_l q_jl I(z_ij = l).
 
-Dawid and Skene start with the vote shares, "Eq. 3.1" on p. 24, then run the M step first and the E step second, until the result converges (pp. 23 and 24). pyrover follows that order. That is `start="vote"`, the default. Zhang et al. start with a method of moments: see [the moment start](#the-moment-start).
+### The start and the order
+
+Dawid and Skene start with the vote shares, "Eq. 3.1" on p. 24, then run the M step first and the E step second, until the result converges (pp. 23 and 24). pyrover follows that order. That is `start="vote"`, the default.
+
+Zhang et al. start with a method of moments: see [the moment start](#the-moment-start).
 
 Dawid and Skene say: "The EM algorithm is only guaranteed to converge to a local maximum" (p. 24). The start from the vote shares is a fixed start, so the result is the same for the same data. Another start can give another result.
 
 ### The moment start
 
-`start="moments"` is step (1) and step (2) of Algorithm 2 of Zhang et al. (p. 14). It reads how often each two sources agree. For two sources a and b (p. 13), n is the number of items:
+`start="moments"` is step (1) and step (2) of Algorithm 2 of Zhang et al. (p. 14). It reads how often each two sources agree. The paper proves the result for this start with enough items (Theorem 6, pp. 14 and 15). With few items, a moment is a noisy number, and the vote can be the better start.
+
+No run compares the two starts.
+
+#### The formula
+
+For two sources a and b (p. 13), n is the number of items:
 
 ```
 N_ab = (k - 1)/k * (sum_j I(z_aj = z_bj) / n - 1/k)
 ```
 
-When the sources are independent, N_ab is near (p_a - 1/k)(p_b - 1/k). So three pairs of sources give the size of one factor. For a source i, a_i and b_i are the two other sources with the largest |N_ab| (p. 13). Eq. 13 is:
+When the sources are independent, N_ab is near (p_a - 1/k)(p_b - 1/k). So three pairs of sources give the size of one factor.
+
+For a source i, a_i and b_i are the two other sources with the largest |N_ab| (p. 13). Eq. 13 is:
 
 ```
 p_i = 1/k + sign(N_(i a_1)) * sqrt(N_(i a_i) * N_(i b_i) / N_(a_i b_i))
 ```
 
-Here a_1 is the first partner of source 1, and its own sign is +. Step (2) replaces each p_i by 2/k - p_i when the mean of the p_i is below 1/k. Step (3) is EM from these accuracies: an E step first, then the M step.
+Here a_1 is the first partner of source 1, and its own sign is +.
 
-The paper proves the result for this start with enough items (Theorem 6, pp. 14 and 15). With few items, a moment is a noisy number, and the vote can be the better start.
+Then:
 
-pyrover adds these rules:
+- Step (2) replaces each p_i by 2/k - p_i when the mean of the p_i is below 1/k.
+- Step (3) is EM from these accuracies: an E step first, then the M step.
 
-- The paper takes the case where each worker answers each item, and says that "with proper normalization, the algorithm can be easily adapted" to the other case (p. 13). In pyrover, n is the number of slots where both sources have a cell.
+Example: for 20 items with two answers, sources 1 and 2 agree in 17 items, 1 and 3 in 14, and 2 and 3 in 13. The moments are 0.175, 0.1 and 0.075, and p_1 starts at 1/2 + sqrt(0.175 * 0.1 / 0.075) = 0.983.
+
+#### What the start needs
+
+- three sources;
+- a common slot of each two sources;
+- for each source, two others that do not agree exactly as often as chance.
+
+`fit` raises `ValueError` without them. In crowd data, two workers often have no common item, and then `fit` raises.
+
+#### Rules that pyrover adds
+
+- The paper takes the case where each worker answers each item. It says that "with proper normalization, the algorithm can be easily adapted" to the other case (p. 13). In pyrover, n is the number of slots where both sources have a cell.
 - Eq. 13 has a product under the root that can be negative on real counts. pyrover takes the absolute value, as the proof does (Eq. 76, p. 38).
 - With N_(i a_1) = 0, the sign is +. The usual sign(0) = 0 would put p_i at 1/k.
-- The start is clipped to [1e-6, 1 - 1e-6], as in step 5 below. Equal values of |N_ab| go to the first pair, in the order of the sources, or of the sorted names with `by="source"`.
-- The start needs three sources, a common slot of each two sources, and for each source two others that do not agree exactly as often as chance. `fit` raises `ValueError` without them. In crowd data, two workers often have no common item, and then `fit` raises.
-
-For 20 items with two answers, sources 1 and 2 agree in 17 items, 1 and 3 in 14, and 2 and 3 in 13. The moments are 0.175, 0.1 and 0.075, and p_1 starts at 1/2 + sqrt(0.175 * 0.1 / 0.075) = 0.983.
-
-No run compares the two starts.
+- The start is clipped to [1e-6, 1 - 1e-6], as in step 5 [below](#steps-in-pyrover).
+- Equal values of |N_ab| go to the first pair, in the order of the sources, or of the sorted names with `by="source"`.
 
 ## Steps in pyrover
 
-A slot of the network is an item. A label is the key of a candidate, and the [null](../concepts.md#glossary) candidate is a label. `labels` sets k.
+A slot of the network is an item. A label is the key of a candidate, and the [null](../concepts.md#glossary) candidate is a label.
 
 1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
-2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs. The numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. With `by="source"`, the pair holds the worker name. A `MemberGaps` rule makes a source silent.
-3. EM needs only how often each pattern occurs. The engine counts the patterns, so the cost of one round does not grow with the number of slots.
+2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs.
+3. The engine counts how often each pattern occurs. EM needs only these counts, so the cost of one round does not grow with the number of slots.
 4. The start value of q is the vote share in each pattern. With `start="moments"`, it is the E step on the start accuracies. A label that no source gave starts at 0.
-5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6]. The clip is a choice of pyrover. A source that is silent in some slots is divided by the number of slots where it has a cell.
+5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6].
 6. The loop stops when the largest change of an accuracy between two rounds is at most `tol`, or after `max_iter` rounds. The first round has no earlier round, so the loop stops after round 2 at the earliest.
 7. The sums over the patterns use `math.fsum`.
 
-A slot has k = max(`labels`, c) labels, with c the number of different labels that the sources gave in it. The k - c labels that nobody gave count in the normalisation of Eq. 14.
+Details of the steps:
+
+- **The pattern (step 2).** The label numbers follow the first appearance, in the order of the caller. A source without a cell in the slot has no pair. A `MemberGaps` rule makes a source silent. With `by="source"`, the pair holds the worker name.
+- **The clip (step 5)** is a choice of pyrover.
+- **A silent source (step 5).** A source that is silent in some slots is divided by the number of slots where it has a cell.
+- **The number of labels.** `labels` sets k. A slot has k = max(`labels`, c) labels, with c the number of different labels that the sources gave in it. The k - c labels that nobody gave count in the normalisation of Eq. 14.
+
+### Outcome of a fit
 
 After `fit`, these attributes hold the outcome:
 
@@ -117,22 +149,39 @@ After `fit`, these attributes hold the outcome:
 | `converged` | `True` when the loop stopped because of `tol`. |
 | `log_likelihood` | The sum over the slots of log of the sum over the labels of (1/k) times the product of the likelihoods of the sources. The prior is uniform. |
 
-`fit` returns the engine. A second `fit` replaces the accuracies. With `by="index"`, every item must have the same number of sources, else `ValueError` names the index of the item. An empty list raises `ValueError`. A source that has no cell in any slot raises `ValueError`, because its accuracy has no data.
+`fit` returns the engine. A second `fit` replaces the accuracies. It raises `ValueError` in these cases:
+
+- With `by="index"`, an item has another number of sources. The error names the index of the item.
+- The list is empty.
+- A source has no cell in any slot, because its accuracy has no data.
 
 The voter is `pyrover.reliability.ReliabilityVoter`, described in [BayesROVER](BayesROVER.md).
 
 ## Worker key
 
-`by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md). Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker, so a worker name is the key of their models. The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key).
+`by="source"` keys the accuracies by the name of a source, `Hypothesis.source`, and not by the index in the list of the caller. Use it when the sources of one item are not the same as in the next item, as in [crowd answers](../domains/crowd.md).
 
-With `by="source"`:
+A worker name is the key of the published models: Dawid and Skene (1979) model one error rate for each observer over all patients, and Zhang et al. (2016) model one accuracy for each worker. The parameters `by`, `accuracies`, `default` and `prior` are those of [BayesROVER](BayesROVER.md#worker-key).
 
-- The items of a fit may have different numbers of sources, at least one each. Two sources of one item with the same name raise `ValueError`.
-- A pattern of a slot is the tuple of the pairs (worker, label) of the workers that have a cell, in the order of the sorted names. The number of cells of a pattern is the number of workers of the slot, so the cost does not grow with the number of workers of the whole set. The labels are numbered by first appearance in the order of the caller.
-- In each M step, h_w is the sum of q over the slots where worker w has a cell, n_w is the number of those slots, and H and N are the sums over all workers. The accuracy of w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) and k = `prior`, kept in [1e-6, 1 - 1e-6]. With k = 0 it is the M step of the section above.
-- After `fit`, `default` is p of the last M step. A worker that the table lacks gets it.
-- A worker whose cells are all silenced by a `MemberGaps` rule is not in the table.
-- With k = 0 and the same names at every index, the accuracies, `iterations`, `converged` and `log_likelihood` equal those of `by="index"` bit for bit. The sums use `math.fsum`, so the order of the terms does not change them.
+### What changes with `by="source"`
+
+- **Items.** The items of a fit may have different numbers of sources, at least one each. Two sources of one item with the same name raise `ValueError`.
+- **New workers.** A worker that the table lacks gets `default`. After `fit`, `default` is p of the last M step (see below).
+- **Silent workers.** A worker whose cells are all silenced by a `MemberGaps` rule is not in the table.
+- **Patterns.** A pattern of a slot is the tuple of the pairs (worker, label) of the workers that have a cell, in the order of the sorted names. The labels are numbered by first appearance in the order of the caller.
+- **Cost.** The number of cells of a pattern is the number of workers of the slot, so the cost does not grow with the number of workers of the whole set.
+
+### The prior of a worker
+
+The prior pulls a sparse worker toward the pooled accuracy p in each M step. It is a choice of pyrover.
+
+The accuracy of worker w is (h_w + k p) / (n_w + k) with p = (H + 1) / (N + 2) and k = `prior`, kept in [1e-6, 1 - 1e-6]. In each M step:
+
+- h_w is the sum of q over the slots where worker w has a cell;
+- n_w is the number of those slots;
+- H and N are the sums over all workers.
+
+With k = 0 it is the M step of the section above. With k = 0 and the same names at every index, the accuracies, `iterations`, `converged` and `log_likelihood` equal those of `by="index"` bit for bit. The sums use `math.fsum`, so the order of the terms does not change them.
 - The prior is a choice of pyrover. A sparse worker moves toward p in each M step.
 
 With `by="index"` the class is the class of the sections above, bit for bit.
@@ -160,7 +209,14 @@ The model assumes that the sources err independently given the true label. Dawid
 
 When this is false, EM can rate the weak sources above the good one. Ghahramani and Kim (2003), section 3, p. 5: "Consider several poor classifiers that make highly correlated mistakes and one good classifier. Assuming independence results in performance biased toward majority voting".
 
-Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth. It gives the good source the accuracy 0.56 and each copy the accuracy 0.999999. The test suite asserts this result. `BayesROVER` counts the accuracies against references, so it gives the good source 0.90 and the copies 0.62 on the same data.
+Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth.
+
+| Class | Accuracy of the good source | Accuracy of each copy |
+| :--- | ---: | ---: |
+| `OneCoinROVER` | 0.56 | 0.999999 |
+| `BayesROVER`, which counts the accuracies against references | 0.90 | 0.62 |
+
+The test suite asserts the result of `OneCoinROVER`.
 
 Use `OneCoinROVER` only with sources that err on their own. Sources that share a model, a training set or a decoder do not.
 

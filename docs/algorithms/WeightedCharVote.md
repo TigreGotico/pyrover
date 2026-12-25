@@ -34,7 +34,9 @@ A ranking is the order of the sources from best to worst. Other words are in the
 
 ## About the example
 
-With the first ranking, position 1 has 4 + 1 = 5 points for `a` and 3 + 2 = 5 for `b`. The tie goes to the best source, which has `a`. In position 2, `y` has 6 points and `x` has 4. With the second ranking, `b` has 4 + 2 = 6 points.
+- **First ranking, position 1.** `a` has 4 + 1 = 5 points and `b` has 3 + 2 = 5. The tie goes to the best source, which has `a`.
+- **First ranking, position 2.** `y` has 6 points and `x` has 4.
+- **Second ranking.** `b` has 4 + 2 = 6 points.
 
 ## Parameters
 
@@ -43,7 +45,9 @@ With the first ranking, position 1 has 4 + 1 = 5 points for `a` and 3 + 2 = 5 fo
 | `ranking` | `None` | The indexes of the sources in the list of the caller, the best source first. Each index from 0 to k - 1 occurs once, else `ValueError`. With `None`, call `fit` before `combine`. |
 | `normalizer` | `None` | As in `CharVote`. It also applies to the references of `fit`. |
 
-Every item must have k sources in the same order, else `ValueError`. The class takes no `weights`: "the points of the ranking are the weights". The result is a `Selection`, as in [CharVote](CharVote.md#result), and the `weight` of each source is its points.
+- Every item must have k sources in the same order, else `ValueError`.
+- The class takes no `weights`: "the points of the ranking are the weights".
+- The result is a `Selection`, as in [CharVote](CharVote.md#result), and the `weight` of each source is its points.
 
 ## Algorithm
 
@@ -109,7 +113,8 @@ On simulated data, `WeightedCharVote` had 0.516 points more errors than `CharVot
 ## Limits
 
 - The thesis compares its methods on two sets of handwriting, and concludes (printed p. 36): "it became clear that Partitioning, Charvote, WeightedCharVote and AvgProb do not bring any recommendable added value".
-- With three sources, the output is always the text of the best source, without the blanks at its end. The other two have 2 + 1 = 3 points at most, which is a tie with the 3 points of the best source. Use at least four sources.
+- With three sources, the output is always the text of the best source, without the blanks at its end. The other two have 2 + 1 = 3 points at most, which is a tie with the 3 points of the best source.
+- Use at least four sources.
 - The limits of [CharVote](CharVote.md#limits) apply: there is no alignment.
 
 ## Source

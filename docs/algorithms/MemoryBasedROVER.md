@@ -38,7 +38,10 @@ The rest of this page is for readers who want the exact behaviour.
 
 A case is the list of the tags that the sources gave to one token. A token is one word or one label. k is the number of nearest cases that the method takes. Other words are in the [glossary](../concepts.md#glossary).
 
-`MemoryBasedROVER` combines label sequences that are already aligned. It stores the tags that the sources gave to each training token, with the reference tag. For a token to combine, it finds the training tokens with the most similar source tags, and takes their most frequent reference tag. The winner can be a tag that no source proposed.
+`MemoryBasedROVER` combines label sequences that are already aligned. It stores the tags that the sources gave to each training token, with the reference tag. To combine a token:
+
+1. It finds the training tokens with the most similar source tags.
+2. It takes their most frequent reference tag. The winner can be a tag that no source proposed.
 
 Use it when training data with references is available and a vote must be easy to explain: each result comes from a set of training tokens. `fit` only counts, and the class has no parameter to choose.
 
@@ -86,6 +89,8 @@ The paper gives no rule for ties. These rules are choices of pyrover:
 The paper has two more versions, MBL(Tags+Word) and MBL(Tags+Context), with k = 3 and a weight for each feature. They are not in pyrover. The paper does not say which cases are the three neighbours when several are equally near, or how the outputs of the neighbours are counted.
 
 ## Measurement
+
+On real tags, `MemoryBasedROVER` had fewer errors than the best tagger (exploratory), and it shows no difference from `WPDVROVER`.
 
 The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
 

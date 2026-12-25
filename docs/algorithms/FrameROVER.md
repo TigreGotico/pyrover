@@ -47,18 +47,28 @@ Every token needs a `start` and an `end`. `FrameROVER` raises `ValueError` for a
 
 `combine` returns a `Selection`, the result type of the classes that make no [slots](../concepts.md#glossary):
 
-- `text`, `tokens` and `values`: the output. Each token is a token of a source, with its own times and confidence. So two neighbours from different sources can overlap, by about one frame in most cases and by more after words shorter than a frame. The starts can also decrease. `FrameROVER` refuses such an output as a source.
+- `text`, `tokens` and `values`: the output. Each token is a token of a source, with its own times and confidence.
 - `score`: minus the cost of the output path, so 0 is the best value.
 - `scores`: minus the cost of the path of each source. `score` is not below any of them.
 - `index`: `None`, because the output can mix sources. `sources` holds the sources.
 
 There are no slots, so there is no `Decision`, and policies do not apply.
 
+Two neighbours of the output can come from different sources, so they can overlap. The overlap is about one frame in most cases, and more after words shorter than a frame. The starts can also decrease. `FrameROVER` refuses such an output as a source.
+
 ## Algorithm
 
-`FrameROVER` combines sources with word times, and it aligns nothing. Time is cut into frames of equal length. In each frame, each source votes for the word that it has there, or for no word. The output is the path from the first frame to the last that has the lowest frame word error. A path is made of the words of the sources.
+`FrameROVER` combines sources with word times, and it aligns nothing:
 
-The paper is Hoffmeister, Klein, Schlüter and Ney 2006, p. 538. It replaces the word error by the "time frame word error (fWER)", which "takes the word boundary times of a word into account and calculates the cost based on the time frames covered". "[w; t] denotes a sequence of words together with their ending times, where t_0 = 0 and t_N = T".
+1. Time is cut into frames of equal length.
+2. In each frame, each source votes for the word that it has there, or for no word.
+3. The output is the path from the first frame to the last that has the lowest frame word error. A path is made of the words of the sources.
+
+### The rule of the paper
+
+The paper is Hoffmeister, Klein, Schlüter and Ney 2006, p. 538. It replaces the word error by the "time frame word error (fWER)", which "takes the word boundary times of a word into account and calculates the cost based on the time frames covered".
+
+It writes a path in this way: "[w; t] denotes a sequence of words together with their ending times, where t_0 = 0 and t_N = T".
 
 Equation 5 is the decision rule. `p(w | t)` is the posterior of the word `w` in the frame `t`:
 
@@ -86,7 +96,15 @@ The cost of a word does not depend on the other words of the path, so the search
 
 ### The two symmetric errors
 
-The class has two more errors, as the thesis of the first author defines them (`hoffmeister2011`, section 4.2.2, pp. 55 and 56). The thesis takes the arc error from the thesis of Gibson (2008), who calls it SNFE, and the path error from a paper of Hoffmeister, Schlüter and Ney (2009). Equation 5 divides the wrong frames of a word of the output by the length of that word. The thesis calls it "hyp-nFE" and says that this normalisation "ignores deletions, while normalizing w.r.t. the reference ignores insertions" (p. 55). The two other errors are symmetric. `dur` is the length of an arc in frames, and `h(a, b)` is the number of frames that two arcs with the same word share.
+The class has two more errors, `error="path"` and `error="arc"`. Both are symmetric.
+
+**Why they exist.** Equation 5 divides the wrong frames of a word of the output by the length of that word. The thesis of the first author calls it "hyp-nFE" and says that this normalisation "ignores deletions, while normalizing w.r.t. the reference ignores insertions" (p. 55).
+
+**Where they come from.** The thesis defines them (`hoffmeister2011`, section 4.2.2, pp. 55 and 56). It takes the arc error from the thesis of Gibson (2008), who calls it SNFE, and the path error from a paper of Hoffmeister, Schlüter and Ney (2009).
+
+In the formulas, `dur` is the length of an arc in frames, and `h(a, b)` is the number of frames that two arcs with the same word share.
+
+#### The path error
 
 `error="path"` is "path-nFE", Eq. 4.5 (p. 55). It is the weighted mean, with `gamma`, of the error by the words of the output and the error by the words of the source, for an output path a_1..a_L and a source path b_1..b_K:
 
@@ -95,13 +113,19 @@ gamma * sum over l of (dur(a_l) - sum over k of h(a_l, b_k)) / dur(a_l)
 + (1 - gamma) * sum over k of (dur(b_k) - sum over l of h(b_k, a_l)) / dur(b_k)
 ```
 
-"The parameter γ allows to bias the error towards deletions or insertions; symmetry is achieved for γ = 0.5." There is no `alpha`: it "could be easily included", but "it turned out not to be necessary for optimal performance" (p. 56). The thesis names a drawback: "Obviously, the error has a new bias: substitutions are penalized twice compared to insertions and deletions." It adds that the results "do not show a significantly increased fraction of insertions or deletions in the error rates" (p. 55).
+"The parameter γ allows to bias the error towards deletions or insertions; symmetry is achieved for γ = 0.5." There is no `alpha`: it "could be easily included", but "it turned out not to be necessary for optimal performance" (p. 56).
+
+The thesis names a drawback: "Obviously, the error has a new bias: substitutions are penalized twice compared to insertions and deletions." It adds that the results "do not show a significantly increased fraction of insertions or deletions in the error rates" (p. 55).
+
+#### The arc error
 
 `error="arc"` is "arc-nFE", Eq. 4.4 (p. 55). It counts "the total number of frames at which two overlapping arcs differ, divided by the length of the shorter arc". The cost of an arc a is the sum over the arcs b of the sources that overlap it, each times the share of the weight of its source:
 
 ```
 (max(end(a), end(b)) - min(beg(a), beg(b)) - h(a, b)) / min(dur(a), dur(b))
 ```
+
+#### The two errors on one example
 
 Figure 4.1 (p. 55) shows the bias. One path has the word "a", and the other has "b c" in the same frames:
 
@@ -112,29 +136,58 @@ Figure 4.1 (p. 55) shows the bias. One path has the word "a", and the other has 
 
 The first two columns of numbers are those of the figure, for `gamma=1` and `gamma=0`.
 
+#### Printing errors in the thesis
+
 Two formulas of the thesis have a printing error, and pyrover follows the definition:
 
 - Eq. 4.4 prints "beg(a), beg(a)" in the minimum. The text asks for the frames where two arcs differ, so the second is beg(b).
-- The last line of Eq. 4.6 (p. 56) gives the second term a plus sign. The line above it has a minus, and so has Eq. 4.5. The last line also leaves out the constant gamma of each arc. The number of arcs is not the same in each path, so the constant is not free. pyrover computes the line above it.
+- The last line of Eq. 4.6 (p. 56) gives the second term a plus sign. The line above it has a minus, and so has Eq. 4.5.
+- The last line of Eq. 4.6 also leaves out the constant gamma of each arc. The number of arcs is not the same in each path, so the constant is not free. pyrover computes the line above it.
 
-In the thesis, the sources are word graphs of recognisers. For Chinese with three systems, the character error rates on eval07 are 13.71 % for hyp, 14.09 % for arc and 13.64 % for path (Table 4.1, p. 56). On dev08, hyp and path are equal, with 12.22 %. The thesis tuned alpha, gamma and the weights of the systems on dev07, so these are not results for `gamma=0.5`. No run of pyrover compares the three errors.
+#### Results in the thesis
+
+In the thesis, the sources are word graphs of recognisers. For Chinese with three systems, the character error rates are (Table 4.1, p. 56):
+
+- On eval07: 13.71 % for hyp, 14.09 % for arc and 13.64 % for path.
+- On dev08: hyp and path are equal, with 12.22 %.
+
+The thesis tuned alpha, gamma and the weights of the systems on dev07, so these are not results for `gamma=0.5`. No run of pyrover compares the three errors.
 
 ## What pyrover adds
 
-The experiments of the paper use word graphs: "All experiments were done on word graphs" (p. 539). A word graph holds many outputs of one recogniser. `FrameROVER` takes one output from each source. These rules are not in the paper:
-
-1. **One output is a graph with one path.** So `p(w | S_l, t)` is 1 in the frames of the word `w` of the source, and 0 for every other word. The thesis of the first author (`hoffmeister2011`, p. 37) reads one output in this way for the slots of ROVER: "A single-best output can be interpreted as a CN with a single entry per slot". It does not say it for frames.
-2. **Weights.** `lambda_l` is the weight of the source divided by the sum of all weights. The class does not read confidences.
-3. **Gaps.** A frame between the first word and the last word of all sources that has no word of a source is a vote of that source for the empty word. Each gap of a source is one arc of the empty word, with the cost of the chosen `error`. In Eq. 4.5, such an arc counts as a word of the path.
-4. **Change of source.** Two words of a path join only at a frame where a word or a gap of any source starts or ends. Between each such boundary and the next one there is also an arc of the empty word. So a path can go from a word that ends early to a word of another source that starts later. It pays for the empty frames.
-5. **Frames.** A time `t` in seconds is the frame `round(t / frame)`, and Python rounds a half to the even number. A word has one frame or more. When two words of a source share a frame after the rounding, the first word keeps it, and the second word starts after it. The rounding thus loses no word, but the start can move, and in a run of words shorter than a frame each word moves the next one further.
-6. **Ties.** Costs within 1e-12 of each other are a tie. The rule applies at each boundary of the path, from the start of the output: the word or the gap of the first source wins. The arcs of rule 4 come last.
+The experiments of the paper use word graphs: "All experiments were done on word graphs" (p. 539). A word graph holds many outputs of one recogniser. `FrameROVER` takes one output from each source. The rules below are not in the paper.
 
 The paper also has a step that removes alternative non-speech arcs from the word graphs (section 4.3). One output has no alternative arcs, so the step does not exist here.
 
+### How one output votes
+
+**One output is a graph with one path.** So `p(w | S_l, t)` is 1 in the frames of the word `w` of the source, and 0 for every other word.
+
+The thesis of the first author (`hoffmeister2011`, p. 37) reads one output in this way for the slots of ROVER: "A single-best output can be interpreted as a CN with a single entry per slot". It does not say it for frames.
+
+**Weights.** `lambda_l` is the weight of the source divided by the sum of all weights. The class does not read confidences.
+
+**Gaps.** Take a frame between the first word and the last word of all sources. When a source has no word there, it votes for the empty word. Each gap of a source is one arc of the empty word, with the cost of the chosen `error`. In Eq. 4.5, such an arc counts as a word of the path.
+
+### Where the path can change source
+
+Two words of a path join only at a frame where a word or a gap of any source starts or ends.
+
+Between each such boundary and the next one there is also an arc of the empty word. So a path can go from a word that ends early to a word of another source that starts later. It pays for the empty frames.
+
+### How a time becomes a frame
+
+A time `t` in seconds is the frame `round(t / frame)`, and Python rounds a half to the even number. A word has one frame or more.
+
+When two words of a source share a frame after the rounding, the first word keeps it, and the second word starts after it. The rounding thus loses no word, but the start can move. In a run of words shorter than a frame, each word moves the next one further.
+
+### Ties
+
+Costs within 1e-12 of each other are a tie. The rule applies at each boundary of the path, from the start of the output: the word or the gap of the first source wins. The arcs of the empty word between two boundaries come last.
+
 ### The frame length
 
-The frame length decides which words of two sources can join, because of rule 4. Four sources say "red car" with one error each, and two of them put the boundary 20 ms later:
+The frame length decides which words of two sources can join, because a path changes source only at a [boundary](#where-the-path-can-change-source). Four sources say "red car" with one error each, and two of them put the boundary 20 ms later:
 
 ```python
 from pyrover import FrameROVER, Token as T
@@ -158,10 +211,16 @@ red car
 
 With the default frame of 20 ms, "red" ends one frame after "car" starts. No path has both words, so the output stays with one source. With frames of 50 ms, the two boundaries are the same frame.
 
+#### The costs of a long frame
+
 A long frame has two costs:
 
-- A word shorter than a frame pushes the next word. In a run of such words the shift adds up, and the words of the sources do not meet. In the simulation with words of 110 ms and exact times, `frame=0.1` has a WER of 8.68 %, and `frame=0.05` has 4.83 %. Short tokens, such as phones, need a shorter frame than words.
+- A word shorter than a frame pushes the next word. In a run of such words the shift adds up, and the words of the sources do not meet. Short tokens, such as phones, need a shorter frame than words.
 - With two sources of the same text, the mean WER of the development draw grows with the frame, from 0.39 % at 0.01 s to 2.36 % at 0.1 s.
+
+In the simulation with words of 110 ms and exact times, `frame=0.1` has a WER of 8.68 %, and `frame=0.05` has 4.83 %.
+
+#### Other effects of the frame length
 
 The output depends on the point where time 0 is, because a constant that is added to all times changes the frame of some boundaries. The example in [Limits](#limits) loses a word, and with 0.01 s added to each time it does not.
 
@@ -199,7 +258,10 @@ the cat -2.759
 
 "the cat" costs 1.159 + 1.6 = 2.759, "a cat" costs 3.869 and "the hat" costs 4.359.
 
-With `error="path"`, "the cat" costs (2/3 + 5/7) / 2. By the output, each of its two words has 1/3 of wrong frames. By the sources, the errors are 0 for the first, 1 + 1/7 for the second and 1 for the third, and their mean is 5/7:
+With `error="path"`, "the cat" costs (2/3 + 5/7) / 2:
+
+- By the output, each of its two words has 1/3 of wrong frames.
+- By the sources, the errors are 0 for the first, 1 + 1/7 for the second and 1 for the third, and their mean is 5/7.
 
 ```python
 print(round(FrameROVER(frame=0.1, error="path").combine([a, b, c]).score, 3))  # -0.69
@@ -207,15 +269,41 @@ print(round(FrameROVER(frame=0.1, error="path").combine([a, b, c]).score, 3))  #
 
 ## Simulation
 
-Use `FrameROVER` when all of these hold: you have three or more sources, their word times come from the same audio, and the error of a word boundary is about 10 ms or less (standard deviation). In this simulation, with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. With 20 ms, there is no measurable difference for words of 170 ms or more, and `FrameROVER` is worse for words of 110 ms. With 50 ms, it is worse for each word length. Use `ROVER` then, and when you do not know how good the times are. The simulation has three sources, and no words with a median below 110 ms: for shorter words and for more sources there is no result.
+### What the simulation shows
+
+Use `FrameROVER` when all of these hold:
+
+- You have three or more sources.
+- Their word times come from the same audio.
+- The error of a word boundary is about 10 ms or less (standard deviation).
+
+In this simulation, with words of 110 to 280 ms, its WER is then below that of [ROVER](ROVER.md), or not measurably different. More noise in the times changes this:
+
+| Noise | `FrameROVER` against `ROVER` |
+| :--- | :--- |
+| 20 ms | no measurable difference for words of 170 ms or more, and worse for words of 110 ms |
+| 50 ms | worse for each word length |
+
+Use `ROVER` with a noise of 50 ms, and when you do not know how good the times are.
+
+The simulation has three sources, and no words with a median below 110 ms. For shorter words and for more sources there is no result.
 
 The output can drop a word that all sources have, or hold it two times, also with 10 ms of noise. This occurs with short words, for two or more sources: see [Limits](#limits).
 
-`bench/frames.py` writes the numbers to `docs/data/frames.json` and prints the tables. The word times are simulated: pyrover has no public data with word times of several recognisers. Each row has 200 cases of 30 words. The length of a word is lognormal, with the median of the row, and 15 % of the words follow a pause. The noise is the standard deviation of a normal error on each word boundary, drawn for each source.
+### How the simulation works
 
-Three sources make their own errors: 10 % substitutions, 5 % deletions and 5 % insertions. Two sources have the text of the reference, so each error comes from `FrameROVER` itself, for example a word that it drops or writes two times.
+`bench/frames.py` writes the numbers to `docs/data/frames.json` and prints the tables. The word times are simulated: pyrover has no public data with word times of several recognisers.
 
-**The choice of the default.** The rule is the lowest mean WER over all 24 cells of a development draw: 3 word lengths, 4 noises and the 2 sets of sources. The mean WER in %:
+Each row has 200 cases of 30 words. The length of a word is lognormal, with the median of the row, and 15 % of the words follow a pause. The noise is the standard deviation of a normal error on each word boundary, drawn for each source.
+
+There are two sets of sources:
+
+- Three sources make their own errors: 10 % substitutions, 5 % deletions and 5 % insertions.
+- Two sources have the text of the reference. So each error comes from `FrameROVER` itself, for example a word that it drops or writes two times.
+
+### The choice of the default
+
+The rule is the lowest mean WER over all 24 cells of a development draw: 3 word lengths, 4 noises and the 2 sets of sources. The mean WER in %:
 
 | Frame | All cells | 3 sources, own errors | 2 sources, same text |
 | ---: | ---: | ---: | ---: |
@@ -224,9 +312,13 @@ Three sources make their own errors: 10 % substitutions, 5 % deletions and 5 % i
 | 0.05 s | 4.68 | 7.48 | 1.87 |
 | 0.1 s | 5.28 | 8.20 | 2.36 |
 
-The rule gives 0.02. The two sets of sources disagree: the 3 sources alone would give 0.05, and the 2 sources alone would give 0.01. No frame length is good in every cell. The mean of 0.02 is 0.11 points below the mean of 0.05, and this difference has no interval.
+The rule gives 0.02. The two sets of sources disagree: the 3 sources alone would give 0.05, and the 2 sources alone would give 0.01. No frame length is good in every cell.
 
-**Three sources with errors.** All tables from here on are of another draw, the evaluation draw. WER in %, and the difference to `ROVER` in points with the 95 % interval of a paired bootstrap:
+The mean of 0.02 is 0.11 points below the mean of 0.05, and this difference has no interval.
+
+### Three sources with errors
+
+All tables from here on are of another draw, the evaluation draw. WER in %, and the difference to `ROVER` in points with the 95 % interval of a paired bootstrap:
 
 ![With the default frame of 0.02 s and a noise of 20 ms or less, the 95 % interval of FrameROVER minus ROVER is below 0 in 5 of 9 cells. With a noise of 50 ms, no interval is below 0.](../img/frames.png)
 
@@ -251,7 +343,9 @@ The rule gives 0.02. The two sets of sources disagree: the 3 sources alone would
 - With `frame=0.05` and a noise of 20 ms or less, the interval is below 0 in 8 of 9 rows. The exception is 110 ms with 20 ms of noise. So with three sources, try 0.05 on your own data.
 - With a noise of 50 ms, no frame length has an interval below 0. `ROVER` reads no times, so the noise does not change it.
 
-**Two sources with the same text.** WER in %. It counts all errors together, dropped words and doubled words included. `ROVER` makes no error here:
+### Two sources with the same text
+
+WER in %. It counts all errors together, dropped words and doubled words included. `ROVER` makes no error here:
 
 | Median word | Noise | `ROVER` | `TimeROVER` | frame 0.01 | frame 0.02 | frame 0.05 | frame 0.1 |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -268,7 +362,9 @@ The rule gives 0.02. The two sets of sources disagree: the 3 sources alone would
 | 110 ms | 20 ms | 0.00 | 0.00 | 0.60 | 1.00 | 3.35 | 3.83 |
 | 110 ms | 50 ms | 0.00 | 0.00 | 2.53 | 4.87 | 10.68 | 8.05 |
 
-**Times of the output**, with the default frame and three sources:
+### Times of the output
+
+With the default frame and three sources:
 
 | Median word | Noise | Largest overlap | Outputs with a start that decreases |
 | ---: | ---: | ---: | ---: |
@@ -285,37 +381,57 @@ The rule gives 0.02. The two sets of sources disagree: the 3 sources alone would
 | 110 ms | 20 ms | 0.02 s | 0 of 200 |
 | 110 ms | 50 ms | 0.04 s | 7 of 200 |
 
-The paper found no gain over ROVER on real recognisers: "For the first experiments presented we could not observe a significant difference in the performance of the new frame based system combination approach, CNC, and ROVER" (p. 540). It combined word graphs of systems of one laboratory. The sources of the simulation make independent errors, and real recognisers share errors. So measure on your own data.
+### The result of the paper
+
+The paper found no gain over ROVER on real recognisers: "For the first experiments presented we could not observe a significant difference in the performance of the new frame based system combination approach, CNC, and ROVER" (p. 540). It combined word graphs of systems of one laboratory.
+
+The sources of the simulation make independent errors, and real recognisers share errors. So measure on your own data.
 
 ## Limits
 
-- **A word that all sources have can be lost.** The path can take the word before it from one source and the word after it from another, and leave no frame for it. Here the short word is "a":
+### A word that all sources have can be lost
 
-  ```python
-  a = [T("give", 0, 0.25), T("a", 0.25, 0.29), T("cat", 0.29, 0.70)]
-  b = [T("give", 0, 0.27), T("a", 0.27, 0.31), T("cat", 0.31, 0.70)]
-  print(FrameROVER()([a, b]))     # give cat
-  print(FrameROVER()([a, b, a]))  # give a cat
-  ```
+The path can take the word before it from one source and the word after it from another, and leave no frame for it. Here the short word is "a":
 
-  More sources do not prevent it: any number of sources can lose a short word when their times differ. Here five sources have one word, and no frame has the word in half of them:
+```python
+a = [T("give", 0, 0.25), T("a", 0.25, 0.29), T("cat", 0.29, 0.70)]
+b = [T("give", 0, 0.27), T("a", 0.27, 0.31), T("cat", 0.31, 0.70)]
+print(FrameROVER()([a, b]))     # give cat
+print(FrameROVER()([a, b, a]))  # give a cat
+```
 
-  ```python
-  times = [(0.10, 0.12), (0.12, 0.15), (0.06, 0.10), (0.10, 0.13), (0.12, 0.13)]
-  print(repr(FrameROVER()([[T("cat", start, end)] for start, end in times])))  # ''
-  ```
+More sources do not prevent it: any number of sources can lose a short word when their times differ. Here five sources have one word, and no frame has the word in half of them:
 
-- **A word can occur two times.** The path can take a word from one source, and then the same word from another source that has it later:
+```python
+times = [(0.10, 0.12), (0.12, 0.15), (0.06, 0.10), (0.10, 0.13), (0.12, 0.13)]
+print(repr(FrameROVER()([[T("cat", start, end)] for start, end in times])))  # ''
+```
 
-  ```python
-  a, b, c = [T("cat", 0.10, 0.13)], [T("cat", 0.09, 0.16)], [T("cat", 0.11, 0.15)]
-  print(FrameROVER()([a, b, c]))  # cat cat
-  ```
+### A word can occur two times
 
-  The path with the words of `a` and `c` costs 1.302. The path with the one word of `b` costs 1.449. So equation 5 gives the doubled word.
-- **In `HybridSelect`.** `HybridSelect(rover=FrameROVER())` raises `TypeError`, because `FrameROVER` gives no network. `HybridSelect(select=FrameROVER())` works with a `rover` on words. With `CharROVER` or `ISRIVote` as `rover`, each source must be a list of character tokens with their own times. The characters of a word have only [the times of the word](CharROVER.md#times), and `combine` raises `ValueError` for them.
+The path can take a word from one source, and then the same word from another source that has it later:
 
-- **Deletions.** The cost has a bias to fewer and longer words. The thesis (`hoffmeister2011`, p. 55) says that the rule "causes a deletion bias", with "a high deletion ratio [...] which increases with larger α". With two sources of equal weight, a gap across two words of the other source costs less than the two words, and wins. `error="path"` is symmetric with `gamma=0.5`, but it counts a substitution twice: see [the two symmetric errors](#the-two-symmetric-errors).
+```python
+a, b, c = [T("cat", 0.10, 0.13)], [T("cat", 0.09, 0.16)], [T("cat", 0.11, 0.15)]
+print(FrameROVER()([a, b, c]))  # cat cat
+```
+
+The path with the words of `a` and `c` costs 1.302. The path with the one word of `b` costs 1.449. So equation 5 gives the doubled word.
+
+### In `HybridSelect`
+
+- `HybridSelect(rover=FrameROVER())` raises `TypeError`, because `FrameROVER` gives no network.
+- `HybridSelect(select=FrameROVER())` works with a `rover` on words.
+- With `CharROVER` or `ISRIVote` as `rover`, each source must be a list of character tokens with their own times. The characters of a word have only [the times of the word](CharROVER.md#times), and `combine` raises `ValueError` for them.
+
+### The rule prefers deletions
+
+The cost has a bias to fewer and longer words. The thesis (`hoffmeister2011`, p. 55) says that the rule "causes a deletion bias", with "a high deletion ratio [...] which increases with larger α".
+
+With two sources of equal weight, a gap across two words of the other source costs less than the two words, and wins. `error="path"` is symmetric with `gamma=0.5`, but it counts a substitution twice: see [the two symmetric errors](#the-two-symmetric-errors).
+
+### Bad times
+
 - **Shifted times.** A source with a constant offset votes for the wrong word in the frames near each boundary.
 - **The vote is on equal words in equal frames.** A source with the right word at the wrong time gives it no support.
 

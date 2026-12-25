@@ -49,7 +49,12 @@ A segment on this page is one unit that the bootstrap draws again, for example o
 | `interval(replications, alpha)` | `(low, high)` by eq. 7 |
 | `mean_and_se(replications)` | `(mean, se)` by eq. 5 and eq. 6, for at least 2 replications |
 
-`B` is an integer of at least 2, and `alpha` is greater than 0 and less than 0.5. The counts are non-negative integers. The two systems of `paired_bootstrap` need the same number of segments and the same `n_i` for each segment. Each count is a pair `(n_i, e_i)`. Any other input raises `ValueError`.
+The input must follow these rules. Any other input raises `ValueError`.
+
+- `B` is an integer of at least 2.
+- `alpha` is greater than 0 and less than 0.5.
+- Each count is a pair `(n_i, e_i)` of non-negative integers.
+- The two systems of `paired_bootstrap` need the same number of segments and the same `n_i` for each segment.
 
 The generator is `random.Random(seed)`. The same arguments give the same result on every run and for every `PYTHONHASHSEED`.
 
@@ -72,7 +77,14 @@ Two systems A and B are tested on the same segments. Their errors on one segment
 - Probability of improvement (eq. 9): `poi = (1/B) * count(Delta W*b < 0)`. A replication with `Delta W*b = 0` does not count, because the step function is 1 only for `x > 0`.
 - The interval of `Delta W` follows the rule of eq. 7.
 
-`Delta W` is `W_A - W_B`. A value below 0 means that A makes fewer errors. So `poi` is the share of samples in which A is better. The text under eq. 9 describes `poi` as the share of samples that "favor system B". Section 6 and the caption of figure 2 also call B the better system for a negative `Delta W`. So the text and eq. 8 do not agree on which system is A. pyrover follows the equations. To get the probability that a new system improves on a baseline, pass the new system as `counts_a`.
+`Delta W` is `W_A - W_B`. A value below 0 means that A makes fewer errors. So `poi` is the share of samples in which A is better. To get the probability that a new system improves on a baseline, pass the new system as `counts_a`.
+
+### Where the paper is not exact
+
+The text and eq. 8 of the paper do not agree on which system is A. pyrover follows the equations.
+
+- The text under eq. 9 describes `poi` as the share of samples that "favor system B".
+- Section 6 and the caption of figure 2 also call B the better system for a negative `Delta W`.
 
 ## The segment rule
 
@@ -94,15 +106,30 @@ Sort the speakers before you build `counts` when the order of the list must not 
 
 ## The rule for the interval
 
-Eq. 7 says: the `alpha*B`-th smallest and the `alpha*B`-th largest value. Footnote 2 says: "With B = 1000 and alpha = 0.05, we sort the list of W*b and use the values at position 50 and 950." Position 950 of 1000 is the 51st largest value, not the 50th. The footnote and the text of eq. 7 differ by one position.
+The interval runs from the `alpha*B`-th smallest to the `alpha*B`-th largest value, as the text of eq. 7 says. `alpha` is cut from each tail, so the interval holds with probability `1 - 2*alpha`:
 
-pyrover follows the text of eq. 7. Let `r[1..B]` be the sorted replications and `k = alpha*B`. The interval is `(r[k], r[B - k + 1])`. For `B = 1000` and `alpha = 0.05` the values are at positions 50 and 951. When `alpha*B` is not an integer, `k = floor(alpha*B)`, and `k` is at least 1. The float product is rounded to 9 decimals before the floor. So 0.29 with `B = 100` gives `k = 29`, although the float product is 28.999999999999996. A product less than 5e-10 below an integer counts as that integer. The function `interval(replications, alpha)` applies this rule to any list.
+| `alpha` | Interval |
+| :--- | :--- |
+| 0.025, the default of `bootstrap_wer` and `paired_bootstrap` | a 95 % interval |
+| `alpha=0.05` | a 90 % interval |
 
-`alpha` is cut from each tail, so the interval holds with probability `1 - 2*alpha`. The default of `bootstrap_wer` and `paired_bootstrap` is 0.025, which gives a 95 % interval. `alpha=0.05` gives a 90 % interval.
+### The exact positions
+
+Let `r[1..B]` be the sorted replications and `k = alpha*B`. The interval is `(r[k], r[B - k + 1])`. For `B = 1000` and `alpha = 0.05` the values are at positions 50 and 951. The function `interval(replications, alpha)` applies this rule to any list.
+
+When `alpha*B` is not an integer, `k = floor(alpha*B)`, and `k` is at least 1. The float product is rounded to 9 decimals before the floor. So 0.29 with `B = 100` gives `k = 29`, although the float product is 28.999999999999996. A product less than 5e-10 below an integer counts as that integer.
+
+### The footnote of the paper differs
+
+The footnote and the text of eq. 7 differ by one position. pyrover follows the text of eq. 7.
+
+Footnote 2 says: "With B = 1000 and alpha = 0.05, we sort the list of W*b and use the values at position 50 and 950." Position 950 of 1000 is the 51st largest value, not the 50th.
 
 ## Zero-length segments
 
-A segment can have `n_i = 0` (an empty reference). A sample that contains only such segments has `sum(n*) = 0`, and its WER is not defined. The paper does not cover this case. pyrover draws such a sample again and counts the redraws in the field `redrawn`. The result is then the bootstrap distribution under the condition `sum(n*) > 0`. When `sum(n_i) = 0` over all segments, the functions raise `ValueError`.
+A segment can have `n_i = 0` (an empty reference). A sample that contains only such segments has `sum(n*) = 0`, and its WER is not defined. The paper does not cover this case.
+
+pyrover draws such a sample again and counts the redraws in the field `redrawn`. The result is then the bootstrap distribution under the condition `sum(n*) > 0`. When `sum(n_i) = 0` over all segments, the functions raise `ValueError`.
 
 ## Speed
 

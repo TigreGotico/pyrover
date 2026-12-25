@@ -78,15 +78,27 @@ rover = ROVER(cost=CharCost(scale=2.0))
 | `insert` | 1 |
 | `delete` | 0 when the slot holds the null candidate, else 1 |
 
-`d(a, b)` is the character edit distance of `str(a)` and `str(b)` divided by the longer length. The word of the token is `str` of its key, the same key that the zero test uses, so a case-folding key gives the same cost for "CASA" and "casa". An insertion, a deletion and a substitution each count 1. A swap of two letters counts 2. The value is 0 for equal words and 1 or less for any two words. Two empty words have `d = 0`. The null candidate is not a word. A token whose key is a candidate of the slot costs 0, so the anchors, which need equal keys, stay valid.
+`d(a, b)` is the character edit distance of `str(a)` and `str(b)` divided by the longer length:
+
+- An insertion, a deletion and a substitution each count 1. A swap of two letters counts 2.
+- The value is 0 for equal words and 1 or less for any two words. Two empty words have `d = 0`.
+- The word of the token is `str` of its key, the same key that the zero test uses. So a case-folding key gives the same cost for "CASA" and "casa".
+- The null candidate is not a word.
+
+A token whose key is a candidate of the slot costs 0, so the anchors, which need equal keys, stay valid.
 
 `d` works on `str()` of the keys, so `CharCost` is for string tokens. Other token types get distances from their text form, and these can be meaningless.
 
 ### Why
 
-With 0/1 costs, two substitutions of unlike words cost the same as a deletion and an insertion, and the tie goes to the substitutions. So unlike words share a slot. With `CharCost`, an unlike pair costs nearly `scale`. The deletion and the insertion win, and the words stay apart. A close spelling of one or two letters still pairs.
+With 0/1 costs, two substitutions of unlike words cost the same as a deletion and an insertion, and the tie goes to the substitutions. So unlike words share a slot.
 
-Example: "strada bella destra" and "strada destra lunga". With `ZeroOne`, both paths cost 2 (two substitutions, or a deletion and an insertion), and the substitutions win. "bella" shares a slot with "destra", and "destra" with "lunga". With `CharCost`, the substitutions cost 4/6 * 2 + 5/6 * 2 = 3, and the path with the gaps costs 2 and wins.
+With `CharCost`, an unlike pair costs nearly `scale`. The deletion and the insertion win, and the words stay apart. A close spelling of one or two letters still pairs.
+
+Take "strada bella destra" and "strada destra lunga" as an example:
+
+- With `ZeroOne`, both paths cost 2 (two substitutions, or a deletion and an insertion), and the substitutions win. "bella" shares a slot with "destra", and "destra" with "lunga".
+- With `CharCost`, the substitutions cost 4/6 * 2 + 5/6 * 2 = 3, and the path with the gaps costs 2 and wins.
 
 With `ZeroOne`, `prefer="most_equal"` also takes the path with the gaps, because it has one more equal word. It changes no cost, only the choice between paths of equal cost: see [ties of the alignment](order.md#ties-of-the-alignment).
 
@@ -94,16 +106,20 @@ With `ZeroOne`, `prefer="most_equal"` also takes the path with the gaps, because
 
 It helps when the sources can write one word in several spellings: a name with two spellings, a typing slip, or an ASR error of one or two letters. The close spellings share a slot and vote against each other.
 
-It can hurt in two ways.
+It can hurt in two ways:
 
 - It can pair two different short words that differ by one letter, such as "casa" and "cosa". That is wanted when they are spellings of one word. It is not wanted when they are two words.
-- When the sources make substitution errors that bear no resemblance to the reference, the wrong words no longer share the slot of the right word. A wrong word is an insertion in its own slot, and its source votes for the null candidate in the slot of the right word. A second source that deletes the word adds to that null vote, and the null candidate can win. The measurements below show the effect.
+- When the sources make substitution errors that bear no resemblance to the reference, the wrong words no longer share the slot of the right word.
+
+In the second case, a wrong word is an insertion in its own slot, and its source votes for the null candidate in the slot of the right word. A second source that deletes the word adds to that null vote, and the null candidate can win. The [measurements](#wer-on-simulated-sources) show the effect.
 
 Use it only when the errors are spelling variants. The default stays `ZeroOne`.
 
 ### Speed
 
-`pair_row` computes the row of one token with a loop that has no call of `match`. The distance of a pair of words comes from a cache (`functools.lru_cache`, 65,536 pairs). The cost is about 1.3 to 3.4 times that of `ZeroOne`: 1.3 times for 5 sources of 30 tokens, and 3.2 to 3.4 times for 5 sources of 2,000 tokens.
+The cost is about 1.3 to 3.4 times that of `ZeroOne`: 1.3 times for 5 sources of 30 tokens, and 3.2 to 3.4 times for 5 sources of 2,000 tokens.
+
+`pair_row` computes the row of one token with a loop that has no call of `match`. The distance of a pair of words comes from a cache (`functools.lru_cache`, 65,536 pairs).
 
 ## Measurements
 
@@ -117,7 +133,12 @@ It takes about 55 seconds. The rover is `CrowdKitROVER(mbr=0.5, null_penalty=0.8
 
 ### Anchored alignment
 
-`ProgressiveAligner(anchor="auto")` can give a higher cost than the exact alignment. Setup: 60 inputs per row. Source 1 has 600 words, and source 2 is the same words without words 150 to 449, with 10 % of its words replaced at random. The words come from the 26 letters, or from 300 random words of 3 to 8 letters. The table gives the inputs where the anchored cost equals the exact cost. The script of this table is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
+`ProgressiveAligner(anchor="auto")` can give a higher cost than the exact alignment. The table gives the inputs where the anchored cost equals the exact cost, with 60 inputs per row:
+
+- Source 1 has 600 words. The words come from the 26 letters, or from 300 random words of 3 to 8 letters.
+- Source 2 is the same words without words 150 to 449, with 10 % of its words replaced at random.
+
+The script of this table is `bench/anchor_tables.py`, and its results are in `docs/data/anchors.json`.
 
 ![With 26 letters, the anchored cost equals the exact cost in 37 to 38 % of the inputs. With 300 words, it does in 93 to 100 %.](img/anchors-costs.png)
 
@@ -140,7 +161,15 @@ The largest excess over the exact cost is 5.0 for `ZeroOne` and 8.0 for `CharCos
 
 ### WER on simulated sources
 
-Each row has 300 cases. A case has 5 sources of a 30-word reference. The reference words come from a vocabulary of 500 random words of 3 to 8 letters, so the words are unlike each other. Substitution rate: the error rate in the first column. Deletion and insertion: 5 % each. The seed of case k comes from its row and k. The WER of a case is the edit errors of the output divided by 30. The table gives the mean over the cases.
+With unlike substitutions, `CharCost` is worse. With one-letter substitutions, it is better. All four intervals exclude 0.
+
+Each row has 300 cases, and the table gives the mean over the cases:
+
+- A case has 5 sources of a 30-word reference.
+- The reference words come from a vocabulary of 500 random words of 3 to 8 letters, so the words are unlike each other.
+- The substitution rate is in the column "Error rate". Deletion and insertion: 5 % each.
+- The seed of case k comes from its row and k.
+- The WER of a case is the edit errors of the output divided by 30.
 
 ![With random substitutions, CharCost has a higher WER than ZeroOne, and with one-letter substitutions a lower one. No 95 % interval holds 0.](img/costs-wer.png)
 
@@ -155,7 +184,7 @@ Each row has 300 cases. A case has 5 sources of a 30-word reference. The referen
 
 `pyrover.sim` replaces a word by another word of the vocabulary, chosen at random. It cannot make a close spelling. The one-letter rows use a generator in `bench/costs.py` that changes one letter of the word. The rest of the setup is the same.
 
-With unlike substitutions, `CharCost` is worse. With one-letter substitutions, it is better. All four intervals exclude 0. They come from `paired_bootstrap` over the 300 cases (1000 samples, alpha 0.025, seed 0). The errors of each case are in `docs/data/costs.json`, which `bench/costs.py` writes.
+The intervals come from `paired_bootstrap` over the 300 cases (1000 samples, alpha 0.025, seed 0). The errors of each case are in `docs/data/costs.json`, which `bench/costs.py` writes.
 
 ### Speed
 
@@ -186,7 +215,9 @@ return (fabs(w1->T1 - w2->T1) + fabs(w1->T2 - w2->T2) +
         ((cmp(p1,p2) == 0) ? 0.000 : 0.001));
 ```
 
-Lines 126-127. `T1` is the begin time and `T2` the end time. A word against no word returns the duration of that word, `w2->T_dur` or `w1->T_dur` (lines 123-124). The manual (`doc/sclite.htm`, "Time-Mediated Alignment", lines 238-244) gives the same formulas:
+Lines 126-127. `T1` is the begin time and `T2` the end time. A word against no word returns the duration of that word, `w2->T_dur` or `w1->T_dur` (lines 123-124).
+
+The manual (`doc/sclite.htm`, "Time-Mediated Alignment", lines 238-244) gives the same formulas:
 
 | Move | SCTK manual |
 | :--- | :--- |
@@ -195,7 +226,13 @@ Lines 126-127. `T1` is the begin time and `T2` the end time. A word against no w
 | Insertion | `D(insertion) = T2(hyp) - T1(hyp)` |
 | Deletion | `D(deletion) = T2(ref) - T1(ref)` |
 
-The call that picks this distance for `rover -T` is in `src/sclite/rover.c`: `Network_dpalign_n_networks(nets, nctm, (!time_align) ? wwd_WORD_rover : wwd_time_WORD, ...)` (lines 558-559). The null token `@` costs 0.001 against no word (`word.c`, lines 119-122). pyrover has no `@` token, so it has no such rule. SCTK has no rule for a word without times. In SCTK, the two words of the formula come from two ctm files.
+The call that picks this distance for `rover -T` is in `src/sclite/rover.c`: `Network_dpalign_n_networks(nets, nctm, (!time_align) ? wwd_WORD_rover : wwd_time_WORD, ...)` (lines 558-559).
+
+Three special cases:
+
+- **The null token.** In SCTK, the null token `@` costs 0.001 against no word (`word.c`, lines 119-122). pyrover has no `@` token, so it has no such rule.
+- **Words without times.** SCTK has no rule for a word without times.
+- **Files.** In SCTK, the two words of the formula come from two ctm files.
 
 ### pyrover rules
 
@@ -214,9 +251,35 @@ A slot of the network can hold more than two words, and a slot can hold a null c
 
 ### Relation to the SCTK network alignment
 
-In SCTK, a cell of the table is one arc of network A and one arc of network B (`src/sclite/net_dp.c`, `calculate_internal_cells`, lines 221-270, commit 9688a26). `calc_minimum_substi`, `calc_minimum_delete` and `calc_minimum_insert` (lines 57-175) take the smallest stored cell value over the arcs that enter the from node of the arc, and the cell adds `wwd` of its own pair of arcs (lines 244-251). So SCTK takes the minimum over the arcs of the previous position, and each arc of a position has its own cell. `create_alinged_NETWORK` (line 602) starts the back trace at the smallest end cell over the arcs that enter the stop node (lines 622-645). The file has no minimum over the arcs of one slot inside `wwd`.
+SCTK and pyrover compute the cost in different ways, and the total is the same under [two conditions](#why-the-total-cost-is-the-same). This section is for readers of the SCTK source.
 
-When each slot of network A is the set of parallel arcs between two nodes, and network B has one arc for each slot, the recurrence gives the same total cost as the minimum of pyrover over the cells of a slot. Let `S(i, j)` be the smallest cell value over the arcs of slot `i` against arc `j` of B. The recurrence gives `S(i, j) = min(S(i-1, j-1) + min wwd(arc, b_j), S(i-1, j) + min wwd(arc, no word), S(i, j-1) + wwd(no word, b_j))`, where the minimum of `wwd` is over the arcs of slot `i`. This is the recurrence of `TimeCost`. The proof covers the total cost only. It does not cover the choice between two moves of equal cost, and it does not cover the null arc `@`: SCTK costs 0.001 for `@` against no word (`word.c`, lines 119-122), and `TimeCost` deletes a slot with the null candidate at cost 0.
+#### How SCTK fills its table
+
+In SCTK, a cell of the table is one arc of network A and one arc of network B (`src/sclite/net_dp.c`, `calculate_internal_cells`, lines 221-270, commit 9688a26). So each arc of a position has its own cell:
+
+1. `calc_minimum_substi`, `calc_minimum_delete` and `calc_minimum_insert` (lines 57-175) take the smallest stored cell value over the arcs that enter the from node of the arc. So SCTK takes the minimum over the arcs of the previous position.
+2. The cell adds `wwd` of its own pair of arcs (lines 244-251).
+3. `create_alinged_NETWORK` (line 602) starts the back trace at the smallest end cell over the arcs that enter the stop node (lines 622-645).
+
+The file has no minimum over the arcs of one slot inside `wwd`.
+
+#### Why the total cost is the same
+
+The recurrence of SCTK gives the same total cost as the minimum of pyrover over the cells of a slot under two conditions:
+
+- Each slot of network A is the set of parallel arcs between two nodes.
+- Network B has one arc for each slot.
+
+Let `S(i, j)` be the smallest cell value over the arcs of slot `i` against arc `j` of B, and let the minimum of `wwd` be over the arcs of slot `i`. The recurrence gives `S(i, j) = min(S(i-1, j-1) + min wwd(arc, b_j), S(i-1, j) + min wwd(arc, no word), S(i, j-1) + wwd(no word, b_j))`.
+
+This is the recurrence of `TimeCost`.
+
+#### What the proof does not cover
+
+The proof covers the total cost only:
+
+- It does not cover the choice between two moves of equal cost.
+- It does not cover the null arc `@`. SCTK costs 0.001 for `@` against no word (`word.c`, lines 119-122), and `TimeCost` deletes a slot with the null candidate at cost 0.
 
 ### Boundary
 
@@ -229,11 +292,16 @@ When each slot of network A is the set of parallel arcs between two nodes, and n
 | `None` (default) | `ValueError` that names the source, the token index and the value, for example `source 1, token 1 ('zeta') has no times` |
 | a number `s` of 0 or more | The cost is `s` times the `ZeroOne` cost of the move: 0 or 1 for a match, 1 for an insertion, 0 or 1 for a deletion |
 
-A slot has no times when none of its non-null cells has times. A source without times raises in the first alignment that has it. The text that `ROVER` splits into words has no times, so `TimeROVER` needs `Hypothesis` objects with timed tokens, or `untimed`. A character that `CharROVER` or `ISRIVote` makes from a word has only [the times of the word](algorithms/CharROVER.md#times), so it counts as a token without times.
+- A slot has no times when none of its non-null cells has times.
+- A source without times raises in the first alignment that has it.
+- The text that `ROVER` splits into words has no times. So `TimeROVER` needs `Hypothesis` objects with timed tokens, or `untimed`.
+- A character that `CharROVER` or `ISRIVote` makes from a word has only [the times of the word](algorithms/CharROVER.md#times), so it counts as a token without times.
 
 ### Anchors are off
 
-An anchor is a pair of equal keys that the alignment keeps at cost 0 ([contract](contract.md), section 4.2). With `TimeCost`, two equal words at different times cost more than 0. `TimeCost.anchors` is `False`, and `align` runs the exact DP whatever `anchor` and `exact_cells` are. The memory is then `len(tokens) * len(slots)` cells, with no band.
+With `TimeCost`, `align` runs the exact DP whatever `anchor` and `exact_cells` are, and `TimeCost.anchors` is `False`. The memory is then `len(tokens) * len(slots)` cells, with no band.
+
+The reason is the meaning of an anchor: a pair of equal keys that the alignment keeps at cost 0 ([contract](contract.md), section 4.2). With `TimeCost`, two equal words at different times cost more than 0.
 
 ### Example
 
@@ -244,17 +312,24 @@ A = a(0 to 1) b(1 to 2) and B = b(0 to 1).
 | b with b, delete slot a | 0 + 1 = 1 | \|1 - 0\| + \|2 - 1\| + 0 = 2, plus 1 for the duration of a = 3 |
 | b with a, delete slot b | 1 + 1 = 2 | 0 + 0 + 0.001, plus 1 for the duration of b = 1.001 |
 
-`ZeroOne` aligns the b of B with the b of A. `TimeCost` aligns it with a, because both stand at 0 to 1. The network of `ROVER()` has the slots `a / *` and `b / b`. The network of `TimeROVER()` has the slots `a / b` and `b / *`.
+- `ZeroOne` aligns the b of B with the b of A. The network of `ROVER()` has the slots `a / *` and `b / b`.
+- `TimeCost` aligns it with a, because both stand at 0 to 1. The network of `TimeROVER()` has the slots `a / b` and `b / *`.
 
 ### When it helps and when it hurts
 
 It helps when the sources have good word times and make many substitution errors. A wrong word at the right time shares the slot of the right word, and the right word at a time far from the others tends to stay in a slot of its own.
 
-It hurts when one source has shifted or bad times, such as a constant offset between two systems, or times that come from a spread over a segment. The words of that source pair with the wrong neighbours, or stay in slots of their own, and the vote sees the same word in two slots. Check the offsets between the systems first. Use the default cost when the times are not measured.
+It hurts when one source has shifted or bad times, such as a constant offset between two systems, or times that come from a spread over a segment. The words of that source pair with the wrong neighbours, or stay in slots of their own, and the vote sees the same word in two slots.
+
+Check the offsets between the systems first. Use the default cost when the times are not measured.
 
 ### Speed
 
-`pair_row` computes the row of one token in one loop. The cells of a slot (start, end and key of each non-null cell) come from a memo that stays valid until the next merge. The sources are noisy copies of one timed reference: word `i` lasts 0.4 s from 0.5 * i, and a copy drops 5 %, replaces 5 % and adds 5 % of the words, with a jitter of 0.05 s in each start. The function `timed_sources` of `bench/costs.py` makes them. The rover is `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`. The machine is the one of [performance](performance.md).
+`TimeCost` is slower than `ZeroOne`. `pair_row` computes the row of one token in one loop. The cells of a slot (start, end and key of each non-null cell) come from a memo that stays valid until the next merge.
+
+The sources are noisy copies of one timed reference: word `i` lasts 0.4 s from 0.5 * i. A copy drops 5 %, replaces 5 % and adds 5 % of the words, with a jitter of 0.05 s in each start. The function `timed_sources` of `bench/costs.py` makes them.
+
+The rover is `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`. The machine is the one of [performance](performance.md).
 
 | Case | `ZeroOne` | `TimeCost` |
 | :--- | :--- | :--- |

@@ -1,6 +1,8 @@
 # BAYCOM
 
-**In short.** First you show it answers whose correct result you know. It learns how often each source is right, and how sure each source is when it is right and when it is wrong. Then it returns one whole answer: the one with the best evidence from the sources that gave it. One reliable source that is sure can win against two weak sources that agree.
+**In short.** First you show it answers whose correct result you know. It learns how often each source is right, and how sure each source is when it is right and when it is wrong. Then it returns one whole answer: the one with the best evidence from the sources that gave it.
+
+One reliable source that is sure can win against two weak sources that agree.
 
 New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
 
@@ -45,7 +47,9 @@ Source 0 was sure when it was right and unsure when it was wrong. So "stop" wins
 
 The rest of this page is for readers who want the exact behaviour.
 
-**What was read.** BAYCOM is the method of Sankar (2005, key `sankar2005`). No open copy of that paper was found, and it was not read. The class follows a thesis that restates the method: Lecouteux (2008, key `lecouteux2008`), section 5.5.8, printed pp. 109 to 111, Eq. 5.33 to 5.38. If the thesis differs from the paper, this class follows the thesis.
+**What was read.** BAYCOM is the method of Sankar (2005, key `sankar2005`). No open copy of that paper was found, and it was not read.
+
+The class follows a thesis that restates the method: Lecouteux (2008, key `lecouteux2008`), section 5.5.8, printed pp. 109 to 111, Eq. 5.33 to 5.38. If the thesis differs from the paper, this class follows the thesis.
 
 ## Parameters
 
@@ -56,7 +60,13 @@ The rest of this page is for readers who want the exact behaviour.
 | `bins` | 10 | The number of equal bins of the confidence from 0 to 1. An integer of at least 1. With 1, the confidences have no effect. |
 | `tokenizer`, `detokenizer`, `normalizer` | as `MBRSelect` | They also apply to the references of `fit`. |
 
-The class takes no `weights`, in the constructor or in `combine`: "the learned probabilities are the weights". `combine` before `fit` raises `ValueError`. So does another number of sources than at the fit: the probabilities belong to the index of a source in the list of the caller.
+### Errors
+
+- The class takes no `weights`, in the constructor or in `combine`: "the learned probabilities are the weights".
+- `combine` before `fit` raises `ValueError`.
+- Another number of sources than at the fit raises `ValueError`: the probabilities belong to the index of a source in the list of the caller.
+
+### The fit
 
 `fit(hyps_list, references)` takes one list of sources and one reference for each item. It returns the engine and sets three attributes, each with one entry for each source:
 
@@ -68,7 +78,11 @@ The class takes no `weights`, in the constructor or in `combine`: "the learned p
 
 ## Algorithm
 
-M sources give the hypotheses h_1 to h_M, and S_i is the score of source i for its hypothesis. The thesis chooses the hypothesis h with the highest posterior P(h | h_1, ..., h_M, S_1, ..., S_M) (Eq. 5.33). It uses the rule of Bayes and takes the sources as independent (Eq. 5.34):
+### The model
+
+The class returns the answer that is most probable after the sources have spoken. M sources give the hypotheses h_1 to h_M, and S_i is the score of source i for its hypothesis.
+
+The thesis chooses the hypothesis h with the highest posterior P(h | h_1, ..., h_M, S_1, ..., S_M) (Eq. 5.33). It uses the rule of Bayes and takes the sources as independent (Eq. 5.34):
 
 ```
 h* = argmax over h of  P(h) * product over i of  P(S_i | h_i, h) * P(h_i | h)
@@ -81,6 +95,8 @@ P(h_i | h)      = P_i(Cor)          when h_i = h,   P_i(Err) / (N - 1)  when not
 P(S_i | h_i, h) = P_i(S_i | Cor)    when h_i = h,   P_i(S_i | Err)      when not     (Eq. 5.36)
 ```
 
+### The score
+
 Divide the product by the "when not" terms of all the sources. This divisor is the same for each h, and only the sources with h_i = h stay (Eq. 5.37). The logarithm is the score (Eq. 5.38):
 
 ```
@@ -90,24 +106,42 @@ score(h) = log P(h) + sum over the sources i with h_i = h of
 
 `Selection.scores` holds this score for each source. Sources with the same hypothesis have the same score.
 
-By hand, for the first line of the example: source 0 has P(Cor) = (7 + 1) / (8 + 2) = 0.8. Its 7 right answers are in the upper of 2 bins, so P(S\|Cor) = (7 + 1) / (7 + 2) = 8/9. Its one wrong answer is in the lower bin, so P(S\|Err) = (0 + 1) / (1 + 2) = 1/3. With N = 2, "stop" has log(0.8 / 0.2 * (8/9) / (1/3)) = log(32/3) = 2.37. Sources 1 and 2 have P(Cor) = 0.6, P(S\|Cor) = 6/7 and P(S\|Err) = 4/5, so "go" has 2 * log(45/28) = 0.95.
+### The example by hand
+
+These are the numbers of the first line of the example, with N = 2.
+
+| Source | P(Cor) | P(S\|Cor) | P(S\|Err) |
+| :--- | :--- | :--- | :--- |
+| 0 | (7 + 1) / (8 + 2) = 0.8 | (7 + 1) / (7 + 2) = 8/9 | (0 + 1) / (1 + 2) = 1/3 |
+| 1 and 2 | 0.6 | 6/7 | 4/5 |
+
+- Source 0: its 7 right answers are in the upper of 2 bins, and its one wrong answer is in the lower bin.
+- "stop" has log(0.8 / 0.2 * (8/9) / (1/3)) = log(32/3) = 2.37.
+- "go" has 2 * log(45/28) = 0.95.
 
 ### Choices of pyrover
 
 The thesis says that the three probabilities "doivent être estimés sur un corpus d'apprentissage" (p. 111): they must be estimated on a training corpus. It gives no estimator, no prior and no rule for the special cases. These rules are choices of pyrover:
 
 - **Accuracy.** A hypothesis is right when all its tokens equal the reference. P_i(Cor) = (right items + 1) / (items + 2), so it is never 0 or 1.
-- **One score.** The thesis has L scores for each hypothesis. The class has one: the mean of the confidences of the tokens. A token without a confidence is not in the mean. A confidence outside 0 to 1 raises `ValueError`. For a score of the whole sentence, give each token that score.
-- **Distributions.** A histogram with `bins` equal bins. A bin holds its upper edge and not its lower one, and 0 is in the first bin. P_i(S\|Cor) of a bin is (right hypotheses in the bin + 1) / (right hypotheses with a score + `bins`), and P_i(S\|Err) is the same count for the wrong ones. Thus no probability is 0.
+- **One score.** The thesis has L scores for each hypothesis. The class has one: the mean of the confidences of the tokens. For a score of the whole sentence, give each token that score.
+- **Confidences.** A token without a confidence is not in the mean. A confidence outside 0 to 1 raises `ValueError`.
+- **Distributions.** A histogram with `bins` equal bins. A bin holds its upper edge and not its lower one, and 0 is in the first bin.
+- **Probability of a bin.** P_i(S\|Cor) of a bin is (right hypotheses in the bin + 1) / (right hypotheses with a score + `bins`), and P_i(S\|Err) is the same count for the wrong ones. Thus no probability is 0.
 - **No score.** A hypothesis with no confidence, for example one with no tokens, leaves out its second logarithm. In `fit` it counts for the accuracy only.
 - **Equal hypotheses.** The thesis writes only h_i = h. Here two hypotheses are the same when their token values are equal.
-- **N.** The number of different hypotheses of the item, or `labels` when that is larger. The thesis does not say whether equal hypotheses count once; here they do. The formula has no value for N = 1. With the default `labels=2`, an item where all sources agree has N = 2, and its only hypothesis wins.
+- **N.** The number of different hypotheses of the item, or `labels` when that is larger. The thesis does not say whether equal hypotheses count once; here they do.
+- **All sources agree.** The formula has no value for N = 1. With the default `labels=2`, an item where all sources agree has N = 2, and its only hypothesis wins.
 - **Prior.** Equal for all hypotheses, or `log_prior`. A prior of 0 has no finite logarithm, and a score that is not finite raises `ValueError`.
 - **Ties.** Scores within 1e-12 of the highest are tied (above 1, within 1e-12 times the score). The first source in the order of the caller wins.
 
 ### The value of `labels`
 
-With N = 2, a source that is right in fewer than half of the items is evidence against its own hypothesis: P(Cor) / P(Err) is below 1. Two such sources that agree then lose against an equally good one that stands alone. The limit is P(Cor) = 1 / N, so a larger `labels` moves it down, and it also makes an agreement stronger evidence. `labels` of [BayesROVER](BayesROVER.md#the-value-of-labels) has the same effect on a slot. Choose it on a development set, for example with [`tune.select`](../tune.md).
+A source that is right too seldom can count against its own answer, and `labels` sets the limit.
+
+With N = 2, a source that is right in fewer than half of the items is evidence against its own hypothesis: P(Cor) / P(Err) is below 1. Two such sources that agree then lose against an equally good one that stands alone.
+
+The limit is P(Cor) = 1 / N, so a larger `labels` moves it down, and it also makes an agreement stronger evidence. `labels` of [BayesROVER](BayesROVER.md#the-value-of-labels) has the same effect on a slot. Choose it on a development set, for example with [`tune.select`](../tune.md).
 
 ```python
 weak = BAYCOM().fit([["a", "a", "a"]] + [["b", "c", "d"]] * 3, ["a"] * 4)  # each source is right in 1 of 4 items
@@ -121,7 +155,8 @@ print(weak(["x", "y", "y"]))                                        # y
 - No measurement of this class exists. The thesis reports that the method "obtient de meilleurs résultats qu'avec un *ROVER*" (p. 111), gets better results than a ROVER, and gives no number.
 - The method is for "des scores globaux sur les phrases" (p. 111), scores of whole sentences. The class has no version for words.
 - The sources must err independently (p. 111). Sources that share errors agree on wrong answers more often than the formula expects.
-- The histograms need data. In a bin that no training item reached, the ratio is (wrong hypotheses + `bins`) / (right hypotheses + `bins`). That is below 1 for a source that is mostly right. Use fewer `bins` with a small development set.
+- The histograms need data. In a bin that no training item reached, the ratio is (wrong hypotheses + `bins`) / (right hypotheses + `bins`). That is below 1 for a source that is mostly right.
+- Use fewer `bins` with a small development set.
 - The development set must look like the data, and its confidences must come from the same version of each source.
 
 ## Source

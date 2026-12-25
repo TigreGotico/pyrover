@@ -29,7 +29,12 @@ One model scored two texts of three words. The first text has the higher score, 
 
 ## What cross-scoring is
 
-Cross-scoring lets several models judge the hypotheses of each other. Each of M models gives a score to each of H hypotheses. A score is a log score: a teacher-forced log-likelihood, or a reverse score such as the negative loss of a model that predicts the input from the hypothesis. A higher score is better. `cross_posteriors` changes this matrix into one posterior for each hypothesis. The posteriors are the `weights=` argument of a `pyrover.selection.Select` class or of a `ROVER` class.
+Cross-scoring lets several models judge the hypotheses of each other. Each of M models gives a score to each of H hypotheses. `cross_posteriors` changes this matrix into one posterior for each hypothesis. The posteriors are the `weights=` argument of a `pyrover.selection.Select` class or of a `ROVER` class.
+
+A score is a log score, and a higher score is better. Two examples:
+
+- a teacher-forced log-likelihood
+- a reverse score, such as the negative loss of a model that predicts the input from the hypothesis
 
 pyrover calls no model. The caller computes the matrix.
 
@@ -74,7 +79,11 @@ pool="product"  P[h] = product over m of p[m][h] ** u[m], divided by the sum of 
 
 `T` is `temperature`. The `mean` pool is the arithmetic mean of the model posteriors. The `product` pool is the log-linear mean. It is equal to the softmax of `sum over m of u[m] * c[m][h]`, divided by `T`.
 
-By hand, with `length_power=0` and the scores `[[ln 3, 0], [0, 0]]`: model 0 gives 3/4 and 1/4, and model 1 gives 1/2 and 1/2. The `mean` pool gives 0.625 and 0.375. The `product` pool gives a ratio of the square root of 3 to 1: 0.634 and 0.366.
+By hand, with `length_power=0` and the scores `[[ln 3, 0], [0, 0]]`:
+
+- Model 0 gives 3/4 and 1/4, and model 1 gives 1/2 and 1/2.
+- The `mean` pool gives 0.625 and 0.375.
+- The `product` pool gives a ratio of the square root of 3 to 1: 0.634 and 0.366.
 
 ## Parameters
 
@@ -91,17 +100,45 @@ The result is a list of H numbers. Its sum is 1, within rounding and the floor b
 
 ## Rules
 
-- **Empty hypothesis.** The length 0 counts as 1. The log-likelihood of an empty output is the score of one step, the end of the output. If the scores include that end step, count it in every length.
-- **`None`.** The model did not score the hypothesis. The hypothesis gets the lowest calibrated score of that model, `-inf` included. So an unscored hypothesis is never above a hypothesis that the model scored. The mean over the other models alone would raise an unscored hypothesis when the missing score is low.
-- **`-inf`.** The model gives the hypothesis the probability 0. In the `mean` pool, the other models can still support it. In the `product` pool, one such model is enough to give it the probability 0. A `None` in a row with `-inf` also becomes `-inf`. So in the `product` pool it can remove a hypothesis that another model scored high.
+### Missing scores and scores of `-inf`
+
+`None` means that the model did not score the hypothesis:
+
+- The hypothesis gets the lowest calibrated score of that model, `-inf` included. So an unscored hypothesis is never above a hypothesis that the model scored.
+- The mean over the other models alone would raise an unscored hypothesis when the missing score is low.
+
+`-inf` means that the model gives the hypothesis the probability 0:
+
+- In the `mean` pool, the other models can still support it.
+- In the `product` pool, one such model is enough to give it the probability 0.
+- A `None` in a row with `-inf` also becomes `-inf`. So in the `product` pool it can remove a hypothesis that another model scored high.
+
+### Models with no score or one score
+
 - **A model that scores nothing.** A row with only `None` and `-inf` takes no part. Its model weight does not count.
 - **A model with one score.** A row with one finite score and `None` elsewhere gives every hypothesis the same value. It adds no preference. Its model weight still moves the result toward equal posteriors, in both pools.
+
+### Rare cases
+
+- **Empty hypothesis.** The length 0 counts as 1. The log-likelihood of an empty output is the score of one step, the end of the output. If the scores include that end step, count it in every length.
 - **Floor.** A posterior is never below the smallest normal float (about 2.2e-308). A source weight must be greater than 0, and a product with a smaller float loses its digits.
 - **One hypothesis.** The result is `[1.0]`, if a model gives it a finite score.
 - **Ties.** Hypotheses with the same calibrated scores in every model get the same posterior. So do hypotheses that are all raised to the floor above. `MBRSelect` and the vote then use their own tie rules.
-- **Errors.** `ValueError` for no model, no hypothesis, a row of the wrong length, NaN or `+inf`, a parameter out of range, a length or `length_power` too large for a float, scores too large for the `product` pool, no model with a finite score, and a `product` pool in which every hypothesis has the probability 0.
+- **A constant.** With `length_power=0`, a constant that is added to one row changes nothing. With another value, the invariant constant is for each unit: add `c * max(n[h], 1) ** length_power` to each score of the row.
 
-With `length_power=0`, a constant that is added to one row changes nothing. With another value, the invariant constant is for each unit: add `c * max(n[h], 1) ** length_power` to each score of the row.
+### Errors
+
+Each of these raises `ValueError`:
+
+| Input | Case |
+| :--- | :--- |
+| models and hypotheses | no model, or no hypothesis |
+| a row | a wrong length, NaN or `+inf` |
+| a parameter | out of range |
+| `lengths`, `length_power` | too large for a float |
+| scores | too large for the `product` pool |
+| all scores | no model with a finite score |
+| `product` pool | every hypothesis has the probability 0 |
 
 ## The score of a model for its own hypothesis
 
@@ -109,7 +146,22 @@ A model usually scores its own output higher than the output of another model. `
 
 ## Effect in a simulation
 
-These numbers come from a simulation, not from models. `bench/cross.py` makes 1,500 references of 5 to 20 words and 5 simulated sources with substitution rates from 0.08 to 0.22. Model `m` is the model of source `m`. Its score for a hypothesis is `-0.5 * length - link * errors + noise + bias`. `errors` is the true edit distance to the reference. The noise is Gaussian with a standard deviation of 2. The bias applies to the own hypothesis of the model. The link is 2 (strong), 0.5 (weak) or 0 (none: the scores hold no information). A real model has no access to the true errors, so the link of a real model is unknown.
+In this simulation, the posteriors can help when the link between score and errors is strong. They make the result worse when the scores hold no information. These numbers come from a simulation, not from models.
+
+### How the simulation works
+
+`bench/cross.py` makes 1,500 references of 5 to 20 words and 5 simulated sources with substitution rates from 0.08 to 0.22. Model `m` is the model of source `m`. Its score for a hypothesis is `-0.5 * length - link * errors + noise + bias`:
+
+| Term | Meaning |
+| :--- | :--- |
+| `errors` | the true edit distance to the reference |
+| `noise` | Gaussian, with a standard deviation of 2 |
+| `bias` | applies to the own hypothesis of the model |
+| `link` | 2 (strong), 0.5 (weak) or 0 (none: the scores hold no information) |
+
+A real model has no access to the true errors, so the link of a real model is unknown.
+
+### The numbers
 
 Each row gives the word error rate without weights, then the change of the word error rate with the posteriors, in points. A negative change is better. The interval is the paired bootstrap of 95 % ([evaluation](evaluation.md)). Bold marks an interval without 0.
 
@@ -136,13 +188,27 @@ The table holds 48 comparisons. The intervals have no correction for this number
 
 The data are in [cross.json](data/cross.json). Run `python bench/cross.py` to make them again.
 
+### What the numbers show
+
 The best of the 5 sources alone has a word error rate of 11.76 %. Without weights, `MBRSelect` has 10.06 % and `ROVER` has 7.25 %.
 
-- **Strong link.** `MBRSelect` gains 0.56 to 1.55 points. `ROVER` gains 0.61 to 0.62 points with `T=1`. With `T=0.1`, `ROVER` shows no clear gain without bias, and the `product` pool makes it worse by 0.45 to 0.46 points.
-- **Weak link.** No arm gives `MBRSelect` a change that the interval separates from 0. No arm shows a gain for `ROVER`, and two arms make it worse.
-- **No link.** The scores are noise. The posteriors make the result worse: by at most 0.28 points with `T=1`, and by 0.94 to 4.08 points with `T=0.1`. One cell with `T=1`, `ROVER` without bias (+0.08), has an interval that touches 0. So it is not separated from 0. Use the weights only when the scores are shown to hold information, on data with references.
-- **Own score.** The bias of this simulation is the same for every model, so each hypothesis gets one bonus. With a strong link and this bias, `None` on the own score changes `MBRSelect` by -1.46 points, against -1.42 for the biased scores. It changes `ROVER` by -0.04 points, against -0.33. With a weak link it makes `ROVER` worse. A bias that differs between models is not tested.
-- **Temperature.** A score for each unit differs little between hypotheses, so `T=1` gives flat posteriors. For `MBRSelect`, and for both methods with a weak link or no link, `T=0.1` moves the result further than `T=1`, up or down. With a strong link, `ROVER` gains more with `T=1`. Choose `T` on data with references.
+**Strong link.** `MBRSelect` gains 0.56 to 1.55 points. `ROVER` gains 0.61 to 0.62 points with `T=1`. With `T=0.1`, `ROVER` shows no clear gain without bias, and the `product` pool makes it worse by 0.45 to 0.46 points.
+
+**Weak link.** No arm gives `MBRSelect` a change that the interval separates from 0. No arm shows a gain for `ROVER`, and two arms make it worse.
+
+**No link.** The scores are noise. The posteriors make the result worse: by at most 0.28 points with `T=1`, and by 0.94 to 4.08 points with `T=0.1`. One cell with `T=1`, `ROVER` without bias (+0.08), has an interval that touches 0. So it is not separated from 0.
+
+Use the weights only when the scores are shown to hold information, on data with references.
+
+**Own score.** The bias of this simulation is the same for every model, so each hypothesis gets one bonus. A bias that differs between models is not tested.
+
+- With a strong link and this bias, `None` on the own score changes `MBRSelect` by -1.46 points, against -1.42 for the biased scores. It changes `ROVER` by -0.04 points, against -0.33.
+- With a weak link it makes `ROVER` worse.
+
+**Temperature.** Choose `T` on data with references. A score for each unit differs little between hypotheses, so `T=1` gives flat posteriors.
+
+- For `MBRSelect`, and for both methods with a weak link or no link, `T=0.1` moves the result further than `T=1`, up or down.
+- With a strong link, `ROVER` gains more with `T=1`.
 
 ## Source
 

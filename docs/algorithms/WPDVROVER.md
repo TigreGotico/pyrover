@@ -68,7 +68,9 @@ The four subsets of the case, with their counts in the training data:
 
 - Threshold 2: all four subsets are used. W_norm = 1 + 1 + 1 + 2 = 5. P(P) = (1/2 + 2/5 + 3/4 + 2 x 2/3) / 5 = 0.597.
 - Threshold 4: the pair has 3 tokens and is not used. W_norm = 3. P(P) = (1/2 + 2/5 + 3/4) / 3 = 0.55.
-- Threshold 6: only the empty subset has enough tokens. W_norm = 1, and the scores are the shares of P and Q in the references. The two scores are equal, no tagger proposed either tag, and both tags have 4 reference tokens, so `str(tag)` gives P.
+- Threshold 6: only the empty subset has enough tokens. W_norm = 1, and the scores are the shares of P and Q in the references.
+
+With the threshold 6, the two scores are equal, no tagger proposed either tag, and both tags have 4 reference tokens, so `str(tag)` gives P.
 
 ## Parameters
 
@@ -80,21 +82,38 @@ The other keyword arguments go to `ROVER`. The class sets its own voter and alig
 
 ## Algorithm
 
-Weighted Probability Distribution Voting, Figure 3 of van Halteren et al. (2001, PDF p. 6, journal p. 204). F_case is the set of feature-value pairs of the case, here {S_1 = v_1, ..., S_m = v_m}: the tag of each of the m sources. The probability of each class C_x is "a weighted sum over all possible subsets F_sub of F_case":
+### The formula of the paper
+
+The class is the Weighted Probability Distribution Voting of van Halteren et al. (2001), Figure 3 (PDF p. 6, journal p. 204). F_case is the set of feature-value pairs of the case, here {S_1 = v_1, ..., S_m = v_m}: the tag of each of the m sources.
+
+The probability of each class C_x is "a weighted sum over all possible subsets F_sub of F_case":
 
 P̂(C_x) = Σ_{F_sub ⊆ F_case} W_Fsub P(C_x | F_sub)
 
-The figure continues: "with the weight W_Fsub for an F_sub containing n elements equal to n!/W_norm, where W_norm is a normalizing constant so that Σ_{C_x} P̂(C_x) = 1". The text below the figure says that the original system "weights a combination of order n with a factor n!", and: "Its only parameter is a threshold for the number of times a combination must be observed in the training data". In the paper this parameter is always 5 (footnote 3, p. 204).
+The figure continues: "with the weight W_Fsub for an F_sub containing n elements equal to n!/W_norm, where W_norm is a normalizing constant so that Σ_{C_x} P̂(C_x) = 1".
 
-`fit(items, references)` counts each subset of the source tags on the training tokens. P(C_x | F_sub) is the number of tokens with the reference C_x and the subset F_sub, divided by the number of tokens with F_sub. A subset is used only when it occurs at least `threshold` times. W_norm is the sum of n! over the subsets that are used, so the scores add up to 1. The score of a candidate is P(C_x), and a candidate is a tag with P(C_x) > 0.
+The text below the figure says that the original system "weights a combination of order n with a factor n!", and: "Its only parameter is a threshold for the number of times a combination must be observed in the training data". In the paper this parameter is always 5 (footnote 3, p. 204).
 
-For 2 sources, a case has 4 subsets: the empty subset, each tag alone, and the pair. The weights are 1, 1, 1 and 2. For 3 sources, there are 8 subsets with the weights 1, 1, 1, 1, 2, 2, 2 and 6.
+### The fit and the vote
+
+`fit(items, references)` counts each subset of the source tags on the training tokens.
+
+- P(C_x | F_sub) is the number of tokens with the reference C_x and the subset F_sub, divided by the number of tokens with F_sub.
+- A subset is used only when it occurs at least `threshold` times.
+- W_norm is the sum of n! over the subsets that are used, so the scores add up to 1.
+- The score of a candidate is P(C_x), and a candidate is a tag with P(C_x) > 0.
+
+The number of subsets and their weights depend on the number of sources:
+
+- For 2 sources, a case has 4 subsets: the empty subset, each tag alone, and the pair. The weights are 1, 1, 1 and 2.
+- For 3 sources, there are 8 subsets with the weights 1, 1, 1, 1, 2, 2, 2 and 6.
 
 ### Choices of pyrover
 
 These parts are not in the paper:
 
-- "All possible subsets" includes the empty subset: n = 0, weight 0! = 1, and P(C_x | empty subset) is the share of C_x in the training references. The empty subset is always used, also when the training data has fewer tokens than `threshold`. Thus every token has a defined answer when no other subset reaches the threshold.
+- "All possible subsets" includes the empty subset: n = 0, weight 0! = 1, and P(C_x | empty subset) is the share of C_x in the training references.
+- The empty subset is always used, also when the training data has fewer tokens than `threshold`. Thus every token has a defined answer when no other subset reaches the threshold.
 - The ranking of ties and the flag `tie` are the same as in TagPairROVER. See [the tie rule](TagPairROVER.md#ties). The sum is in integers over one denominator, as there, so two scores that are equal in exact arithmetic always tie.
 - A tag that no source proposed can win. It has `sources=()` and `weight=0.0`, and the decision has the flag `unproposed`. The output token and its times follow [the rule of TagPairROVER](TagPairROVER.md#tags-that-no-source-proposed).
 - The class has no limit on the number of sources. See the cost below.
@@ -105,7 +124,9 @@ A case with m sources has 2^m subsets. `fit` counts all of them for each trainin
 
 ## Simulation
 
-The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token. The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`.
+On simulated data, `WPDVROVER` has the lowest mean error rate of the classes in the table. The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token.
+
+The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`.
 
 ![The stacked votes have the lowest mean error rates, 8.86 % for WPDVROVER and 9.04 % for TagPairROVER, against 13.08 % for PrecisionRecallROVER. Every 95 % interval of the difference is below 0.](../img/label-stacked.png)
 
@@ -151,9 +172,15 @@ python bench/tags.py --data DIR --work WORK --jobs 2
 | Groups | The documents of the second half |
 | Main comparisons | `MemoryBasedROVER`, `WPDVWordROVER` and `WPDVContextROVER` against `WPDVROVER` |
 
-The script stops before it writes numbers if the token score or a tag score of a system is not one of the [results of the shared task](https://universaldependencies.org/conll18/results-upos.html). It writes `docs/data/tags.json`. `WORK` keeps each result, so a second start continues the run. `python bench/main_comparisons.py` applies the Holm correction to the main comparisons of all result files. `--dry` runs the script on invented data.
+The script stops before it writes numbers if the token score or a tag score of a system is not one of the [results of the shared task](https://universaldependencies.org/conll18/results-upos.html). It writes `docs/data/tags.json`.
+
+- `WORK` keeps each result, so a second start continues the run.
+- `python bench/main_comparisons.py` applies the Holm correction to the main comparisons of all result files.
+- `--dry` runs the script on invented data.
 
 ### Result
+
+Each label class had fewer errors than the best tagger, and `WPDVROVER` has the lowest rate (exploratory).
 
 The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
 
@@ -210,7 +237,8 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 
 ## Limits
 
-- The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources. A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
+- The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources.
+- A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
 - The sources must be aligned: one label for each token of each source.
 - The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md).
 - The cost is 2^m subsets for each token, for m sources.

@@ -31,11 +31,14 @@ The main facts of the study, on five simulated systems:
 
 Real recognisers make the same errors far more often than chance. See [shared errors](benchmark.md#shared-errors) in the benchmark. The question: when does a vote lose to the best single source because of this, and which class holds up best?
 
-On five simulated sources, `ROVER` is better than the best single source when the correlation is 0.3 or less. At a correlation of 0.5 it is worse. No other class holds up better against shared errors, except the confidence classes. They win because the simulator makes the confidence informative.
+On five simulated sources with one good source:
+
+- `ROVER` is better than the best single source when the correlation is 0.3 or less. At a correlation of 0.5 it is worse.
+- No other class holds up better against shared errors, except the confidence classes. They win because the simulator makes the confidence informative.
 
 ![In the scenario one good/weak, the WER of ROVER is below the 7.48 % of the best single source up to a correlation of 0.3, and above it at 0.5, with 8.82 %. MaxConfidenceROVER is below ROVER in every cell. No 95 % interval of these differences holds 0.](img/shared-errors.png)
 
-WER in percent on the test part, pooled over 5 seeds. The learned classes (`WeightedROVER`, `BayesROVER`, `OneCoinROVER`) lie on the line of `ROVER`. The largest difference between one of them and `ROVER` is 0.064 points of WER, over all 15 cells.
+The figure gives the WER in percent on the test part, pooled over 5 seeds. The learned classes (`WeightedROVER`, `BayesROVER`, `OneCoinROVER`) lie on the line of `ROVER`. The largest difference between one of them and `ROVER` is 0.064 points of WER, over all 15 cells.
 
 ## Result
 
@@ -57,14 +60,44 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 
 ## Method
 
-1. A reference is 25 words, drawn uniformly from a vocabulary of 500 words, `w0` to `w499`. A seed gives 400 references. The first 200 are the development part, and the last 200 are the test part.
-2. Five sources corrupt each reference with `pyrover.sim.simulate`. Each source deletes a word with 0.02 and inserts a word with 0.02. A substituted word is another word of the vocabulary, drawn at random. The confidence is "overlap": a right word gets a number from 0.3 to 1.0, and a wrong word gets a number from 0.0 to 0.7.
-3. Two source sets. "equal": substitution 0.08 for all five. "one good": substitution 0.04 for the first source and 0.14 for the other four.
-4. Two sharing models. "all": the correlation c is the same for all five sources. "weak": the first source has correlation 0 and the other four have c. At a position, one number u is drawn. Source k takes the shared stream of the position when u is less than its correlation. Sources that take the shared stream make the same draws.
-5. Three scenarios: "equal / all", "one good / all" and "one good / weak". The correlations are 0, 0.1, 0.2, 0.3 and 0.5. Each cell has 5 seeds. The WER pools the seeds: the sum of the errors over the sum of the reference words.
-6. The classes are `ROVER`, `WeightedROVER` (weights 1 minus the development WER), `AvgConfidenceROVER` and `MaxConfidenceROVER`, `BayesROVER` and `OneCoinROVER`. For the confidence classes, alpha is one of 0.2, 0.5, 0.8 and null_conf is one of 0.0, 0.3, 0.5. For the last two classes, the number of labels is one of 3, 10, 100, 500. The development part chooses the setting for each seed. A tie goes to the first value of each list. `BayesROVER` is fitted on the development part with its reference. `OneCoinROVER` is fitted on the development part without a reference.
-7. The best single source is the source with the fewest errors on the development part, for each seed.
-8. The intervals come from the paired bootstrap of `pyrover.paired_bootstrap`, with 2000 samples, alpha 0.025 and seed 0. One group is one reference. See [confidence intervals](evaluation.md).
+### The texts
+
+1. A reference is 25 words, drawn uniformly from a vocabulary of 500 words, `w0` to `w499`.
+2. A seed gives 400 references. The first 200 are the development part, and the last 200 are the test part.
+3. Five sources corrupt each reference with `pyrover.sim.simulate`. Each source deletes a word with 0.02 and inserts a word with 0.02. A substituted word is another word of the vocabulary, drawn at random.
+4. The confidence is "overlap": a right word gets a number from 0.3 to 1.0, and a wrong word gets a number from 0.0 to 0.7.
+
+### The scenarios
+
+There are two source sets and two sharing models:
+
+| Name | Meaning |
+| :--- | :--- |
+| "equal" | substitution 0.08 for all five sources |
+| "one good" | substitution 0.04 for the first source and 0.14 for the other four |
+| "all" | the correlation c is the same for all five sources |
+| "weak" | the first source has correlation 0 and the other four have c |
+
+At a position, one number u is drawn. Source k takes the shared stream of the position when u is less than its correlation. Sources that take the shared stream make the same draws.
+
+The study has three scenarios: "equal / all", "one good / all" and "one good / weak". The correlations are 0, 0.1, 0.2, 0.3 and 0.5. Each cell has 5 seeds. The WER pools the seeds: the sum of the errors over the sum of the reference words.
+
+### The classes and their settings
+
+The development part chooses the setting for each seed. A tie goes to the first value of each list.
+
+| Class | Setting |
+| :--- | :--- |
+| `ROVER` | none |
+| `WeightedROVER` | weights 1 minus the development WER |
+| `AvgConfidenceROVER`, `MaxConfidenceROVER` | alpha is one of 0.2, 0.5, 0.8 and null_conf is one of 0.0, 0.3, 0.5 |
+| `BayesROVER` | the number of labels is one of 3, 10, 100, 500. Fitted on the development part with its reference |
+| `OneCoinROVER` | the number of labels is one of 3, 10, 100, 500. Fitted on the development part without a reference |
+
+### The comparison
+
+- The best single source is the source with the fewest errors on the development part, for each seed.
+- The intervals come from the paired bootstrap of `pyrover.paired_bootstrap`, with 2000 samples, alpha 0.025 and seed 0. One group is one reference. See [confidence intervals](evaluation.md).
 
 ## All scenarios
 
@@ -90,7 +123,12 @@ WER in percent, on the test part, pooled over 5 seeds. The difference is the WER
 | one good/weak | 0.3 | 7.48 | 5.40 | 5.40 | 5.39 | 2.5 | 68 |
 | one good/weak | 0.5 | 7.48 | 8.82 | 8.82 | 8.82 | 3.7 | 83 |
 
-"Joint errors against chance" is the median over the 10 pairs of sources of P(both wrong) / (P(A wrong) P(B wrong)). "Same wrong output" is the median share of the reference words that both sources get wrong with the same output. Both come from `shared_errors` of `bench/public.py`, on the test parts of the 5 seeds.
+The last two columns come from `shared_errors` of `bench/public.py`, on the test parts of the 5 seeds:
+
+- "Joint errors against chance" is the median over the 10 pairs of sources of P(both wrong) / (P(A wrong) P(B wrong)).
+- "Same wrong output" is the median share of the reference words that both sources get wrong with the same output.
+
+What the table shows:
 
 - In "equal / all", `ROVER` is better than the best single source in all five cells.
 - In "one good / all", `ROVER` is better up to 0.3 and worse at 0.5: +1.22 points, interval [+0.86, +1.57].
@@ -148,14 +186,24 @@ Difference to `ROVER`, in points. A star marks an interval that excludes 0.
 
 The development part chose 3 labels in all 75 seeds of `BayesROVER`, and in 73 of 75 seeds of `OneCoinROVER`. The other two seeds chose 100 and 500. The number of labels hardly changes the vote, so the first value of the list wins the ties.
 
-A good source cannot outvote several sources that agree. `BayesROVER` scores a word with Eq. 14 of Zhang et al. (2016). See [BayesROVER](algorithms/BayesROVER.md). Each source that gave the word adds the factor p, and each source that gave another word adds the factor (1 - p) / (k - 1). Take one slot in "one good / weak" at a correlation of 0.5, with the accuracies that `fit` found on the development part of seed 0:
+#### Why a good source loses against two that agree
+
+A good source cannot outvote several sources that agree. `BayesROVER` scores a word with Eq. 14 of Zhang et al. (2016). See [BayesROVER](algorithms/BayesROVER.md). Each source that gave the word adds the factor p, and each source that gave another word adds the factor (1 - p) / (k - 1).
+
+Take one slot in "one good / weak" at a correlation of 0.5, with the accuracies that `fit` found on the development part of seed 0:
 
 | Source | 0 | 1 | 2 | 3 | 4 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | Accuracy p | 0.933 | 0.831 | 0.834 | 0.834 | 0.834 |
 | Log odds, log(p / (1 - p)) | 2.634 | 1.593 | 1.612 | 1.615 | 1.616 |
 
-Source 0 gives the word A. Sources 1 and 2 give the word B. Sources 3 and 4 give two other words. The scores of A and B differ only in the factors of the first three sources. The labels are k = 10, the default.
+The sources give these words:
+
+- Source 0 gives the word A.
+- Sources 1 and 2 give the word B.
+- Sources 3 and 4 give two other words.
+
+The scores of A and B differ only in the factors of the first three sources. The labels are k = 10, the default.
 
 ```
 score(A) = p0 (1-p1)/(k-1) (1-p2)/(k-1)  x common
@@ -168,23 +216,43 @@ score(B) / score(A) = (k-1) p1 p2 (1-p0) / (p0 (1-p1) (1-p2))
 
 The products use the accuracies of `fit` before rounding. The rounded values of the table give 9 x 1.774 = 16.0.
 
-The word B wins. Without the factor k - 1, the ratio is still 1.77. In log odds, 1.593 + 1.612 = 3.205 is more than 2.634. One source of 0.831 against source 0 gives 1.593 against 2.634, so the good source wins. Two sources of 0.83 that agree are enough to outvote it.
+The word B wins. Without the factor k - 1, the ratio is still 1.77.
+
+In log odds, 1.593 + 1.612 = 3.205 is more than 2.634. One source of 0.831 against source 0 gives 1.593 against 2.634, so the good source wins. Two sources of 0.83 that agree are enough to outvote it.
 
 ### Confidence classes
 
 `AvgConfidenceROVER` and `MaxConfidenceROVER` win at a correlation of 0.5, where `ROVER` loses. Against the best single source, `MaxConfidenceROVER` is -2.94 points in "one good / weak", interval [-3.32, -2.56]. In this cell, both classes choose alpha 0.2 and null_conf 0.5 in all 5 seeds, so the confidence decides.
 
+#### Why this says nothing about real systems
+
 This is a property of the simulator. The confidence of a right word is in 0.3 to 1.0 and the confidence of a wrong word is in 0.0 to 0.7, so a high confidence is evidence for a right word. It is no evidence about real recognisers. Their confidences can be high on wrong words.
 
-A shared position also shares the confidence numbers. Sources that take the shared stream of a position make the same draws. When they take the same branch, they output the same word with the same confidence. Thus most equal errors have equal confidences. The confidence still helps, because a wrong word has a lower confidence than a right word.
+#### Shared errors with equal confidences
+
+A shared position also shares the confidence numbers. Sources that take the shared stream of a position make the same draws. When they take the same branch, they output the same word with the same confidence. Thus most equal errors have equal confidences.
+
+The confidence still helps, because a wrong word has a lower confidence than a right word.
 
 ## Scale against real systems
 
-The benchmark on public speech measures two numbers for pairs of real systems. The joint errors against chance are 5.3 to 14.0 times the value for independent errors. The share of equal wrong outputs is 52 % to 75 %. See [shared errors](benchmark.md#shared-errors).
+This study shows a direction. It does not show the size of the effect on real systems.
 
-No cell has both. The cells with a ratio of at least 5.3 are one cell of "equal / all", at a correlation of 0.5, with a share of 89 %. The cells with a share from 52 % to 75 % have a ratio of 2.9 at most. So this study shows a direction. It does not show the size of the effect on real systems.
+The benchmark on public speech measures two numbers for pairs of real systems (see [shared errors](benchmark.md#shared-errors)). No cell of this study has both:
 
-The ratio depends on the error rate. P(both wrong) cannot be more than the smaller of the two error rates, so the ratio cannot be more than 1 / (the larger error rate). Per reference word, a source of "equal" is wrong with 0.098, so its ratio is at most 10.2. A source with substitution 0.14 is wrong with 0.157, so a pair of them has a ratio of at most 6.4. Real systems with a low error rate can reach a higher ratio.
+| Number | Real systems | Cells of this study in that range |
+| :--- | :--- | :--- |
+| Joint errors against chance | 5.3 to 14.0 times the value for independent errors | one cell of "equal / all", at a correlation of 0.5, with a share of 89 % |
+| Share of equal wrong outputs | 52 % to 75 % | cells with a ratio of 2.9 at most |
+
+### Why the ratio has a limit
+
+The ratio depends on the error rate. P(both wrong) cannot be more than the smaller of the two error rates, so the ratio cannot be more than 1 / (the larger error rate). Per reference word:
+
+- A source of "equal" is wrong with 0.098, so its ratio is at most 10.2.
+- A source with substitution 0.14 is wrong with 0.157, so a pair of them has a ratio of at most 6.4.
+
+Real systems with a low error rate can reach a higher ratio.
 
 ## Order of the sources
 

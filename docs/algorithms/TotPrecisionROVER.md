@@ -55,7 +55,9 @@ print({d.key: round(d.score, 3) for d in result.decisions[0].candidates})
 {'V': 1.375, 'N': 0.75}
 ```
 
-The class learns from two tagged sentences and then tags three words. In the first word, two taggers that say `V` together outweigh the one that says `N`. In the other words all three differ. The first two taggers are equally good, so that is a tie, and the first one wins. Here a plain majority gives the same tags.
+The class learns from two tagged sentences and then tags three words. In the first word, two taggers that say `V` together outweigh the one that says `N`.
+
+In the other words all three differ. The first two taggers are equally good, so that is a tie, and the first one wins. Here a plain majority gives the same tags.
 
 ## About the example
 
@@ -73,9 +75,18 @@ V(tag, tok) = sum over i of: Prec(T_i) if S_i(tok) = tag, else 0
 
 The paper says (p. 203): "We will call the voting method where each tagger is weighted by its general quality TotPrecision, i.e., each tagger votes its overall precision." The voter is `pyrover.labels.TotPrecisionVoter`. The candidate with the highest V wins the slot.
 
-The class is a subclass of [LabelROVER](LabelROVER.md). That page gives the alignment, [the qualities](LabelROVER.md#the-qualities) and `fit`, [the ties](LabelROVER.md#ties) and [the parameters](LabelROVER.md#parameters). The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
+The class is a subclass of [LabelROVER](LabelROVER.md). That page gives:
+
+- the alignment,
+- [the qualities](LabelROVER.md#the-qualities) and `fit`,
+- [the ties](LabelROVER.md#ties),
+- [the parameters](LabelROVER.md#parameters).
+
+The class raises `ValueError` without qualities, from `fit` or from the argument `qualities`.
 
 ## Measurement
+
+On real tags, `TotPrecisionROVER` shows no difference from `WPDVROVER` (exploratory).
 
 The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
 

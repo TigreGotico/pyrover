@@ -54,15 +54,25 @@ A profile is the list of the slots of a group. A slot where the whole group is s
 
 1. `base` builds the start network. It takes the place of the first two stages of MUSCLE.
 2. The distance of two sources is the share of slots where their keys differ. A slot where both are silent does not count. UPGMA makes the tree. The tree stays the same in all cycles.
-3. One cycle visits each edge. An edge splits the sources into the group below it and the others. The edges above the single sources come first, then the edges above the groups, in the order in which UPGMA made them. This is the order of step 3.1, because in a UPGMA tree a group that is made later is nearer to the root. The two edges at the root make the same split, so one visit is enough.
+3. One cycle visits each edge. An edge splits the sources into the group below it and the others. The [order of the edges](#the-order-of-the-edges) is below.
 4. The slots of the two groups are aligned. The new network stays when its sum of pairs is lower.
 5. The run stops after a cycle that changes nothing, or after `rounds` cycles.
 
-The cost of two slots is the number of pairs of sources, one from each group, whose keys differ. A slot against a gap counts the same way, with the [null](../concepts.md#glossary) candidate for each source of the other group. So the alignment of the two groups is the one with the lowest [sum of pairs](../metrics.md) of all alignments that keep the slots of each group together. With equal costs, the order is: pair, slot of the lower group alone, slot of the others alone.
+### The order of the edges
+
+The edges above the single sources come first, then the edges above the groups, in the order in which UPGMA made them. This is the order of step 3.1, because in a UPGMA tree a group that is made later is nearer to the root. The two edges at the root make the same split, so one visit is enough.
+
+### The cost of two slots
+
+The cost of two slots is the number of pairs of sources, one from each group, whose keys differ. A slot against a gap counts the same way, with the [null](../concepts.md#glossary) candidate for each source of the other group.
+
+So the alignment of the two groups is the one with the lowest [sum of pairs](../metrics.md) of all alignments that keep the slots of each group together. With equal costs, the order is: pair, slot of the lower group alone, slot of the others alone.
+
+### Differences from the paper
 
 These points differ from the paper, because its rules are for proteins:
 
-- **The cost.** MUSCLE aligns two profiles with its log-expectation score (Eq. 1), which needs the probability that one amino acid replaces another, and with gap penalties for each position. Words have no such table. pyrover uses the score of step 3.4 for the alignment too.
+- **The cost.** MUSCLE aligns two profiles with its log-expectation score (Eq. 1) and with gap penalties for each position. The score needs the probability that one amino acid replaces another. Words have no such table. pyrover uses the score of step 3.4 for the alignment too.
 - **The distance.** MUSCLE corrects the share of differences with the formula of Kimura, for changes that occur two times at one place of a protein. pyrover uses the share.
 - **Gaps in the distance.** The paper does not state a rule. In pyrover, a slot where only one of the two sources has a word is a difference.
 - **The direction.** The score of MUSCLE is a similarity, so more is better. `sum_of_pairs` counts differences, so less is better.

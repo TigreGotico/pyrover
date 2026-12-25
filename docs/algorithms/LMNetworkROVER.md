@@ -37,13 +37,26 @@ The rest of this page is for readers who want the exact behaviour.
 
 ## Algorithm
 
-`LMNetworkROVER` lets an n-gram model choose the word sequence from the whole network. The counts of the votes decide only when the scores of the model tie. It is the comparison method of section 5 of Schwenk and Gauvain (2000): "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily".
+`LMNetworkROVER` lets an n-gram model choose the word sequence from the whole network. The counts of the votes decide only when the scores of the model tie.
+
+It is the comparison method of section 5 of Schwenk and Gauvain (2000): "For comparison, the LM has been used on the whole WTN, that means disregarding all information on the number of occurrences of each word. As expected, the results were worse than when breaking ties arbitrarily".
 
 The paper gives this method as a comparison, not as a recommendation. [LMROVER](LMROVER.md) is the method of the paper: the model chooses only among tied words.
 
-`ROVER` aligns the sources, scores the candidates of each [slot](../concepts.md#glossary) and ranks them. Every candidate of a slot is an option. The path with the best LM score wins. Between paths with the same LM score, the rank of the vote decides. The LM score, the search, the flag `lm_choice`, the parameters and the model are those of [LMROVER](LMROVER.md#state-and-search).
+### The steps
 
-About the [example](#example). By hand: "I want to go" has the log10 probability -0.2 - 0.2 - 0.3 - 0.4 - 0.3 = -1.4. "I want do go" has -0.2 - 0.2 - 1.2 - 1.5 - 0.3 = -3.4.
+1. `ROVER` aligns the sources, scores the candidates of each [slot](../concepts.md#glossary) and ranks them.
+2. Every candidate of a slot is an option. The path with the best LM score wins.
+3. Between paths with the same LM score, the rank of the vote decides.
+
+The LM score, the search, the flag `lm_choice`, the parameters and the model are those of [LMROVER](LMROVER.md#state-and-search).
+
+### The example by hand
+
+In the [example](#example), the two texts have these log10 probabilities:
+
+- "I want to go" has -0.2 - 0.2 - 0.3 - 0.4 - 0.3 = -1.4.
+- "I want do go" has -0.2 - 0.2 - 1.2 - 1.5 - 0.3 = -3.4.
 
 ## A longer example
 
@@ -64,7 +77,14 @@ a cat
 
 ## Measurement
 
-On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMNetworkROVER` is higher.
+The class has a higher error than `ROVER()` on crowd transcripts. On CrowdSpeech, each recording has the answers of seven workers. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes).
+
+- The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other.
+- The group of an interval is a block of 100 consecutive recording numbers, not a speaker.
+- The model is the pruned LibriSpeech 3-gram model of OpenSLR 11.
+- dev-clean and dev-other choose the settings.
+
+The comparison with `ROVER()` is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMNetworkROVER` is higher.
 
 | Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |

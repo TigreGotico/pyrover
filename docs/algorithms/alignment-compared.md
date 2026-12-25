@@ -43,7 +43,13 @@ The words "aligner", "slot" and "null" are in the [glossary](../concepts.md#glos
 
 This page compares four aligners and two ways to read the partial order graph, on six public speech sets and on simulated sources.
 
-**`POAROVER` is worse than `ROVER` on real speech in two of the six sets, MINDS-14 and VoxPopuli, and it is not shown to be better on any set. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.** On MINDS-14, one call of 28 words gives 19 of the 35 extra errors. On a sample of 2,000 of the 7,564 test utterances of Common Voice, the main comparison, it is not shown that either is better. Use `ROVER` for the outputs of speech recognisers. `POAROVER` has a clear gain only on simulated sources that drop many words.
+Use `ROVER` for the outputs of speech recognisers.
+
+**`POAROVER` is worse than `ROVER` on real speech in two of the six sets, MINDS-14 and VoxPopuli, and it is not shown to be better on any set. These two results are exploratory, and their intervals are not corrected for the 24 comparisons.**
+
+- On MINDS-14, one call of 28 words gives 19 of the 35 extra errors.
+- On a sample of 2,000 of the 7,564 test utterances of Common Voice, the main comparison, it is not shown that either is better.
+- `POAROVER` has a clear gain only on simulated sources that drop many words.
 
 ![Difference in WER to progressive ROVER on six public sets, with 95 % intervals. POAROVER is 0.5 points higher on MINDS-14 and 1.1 points higher on VoxPopuli. Its intervals on the other four sets hold 0. Common Voice is a sample of 2,000 of 7,564 utterances.](../img/alignment-public.png)
 
@@ -56,7 +62,9 @@ This page compares four aligners and two ways to read the partial order graph, o
 
 ## Public speech
 
-The sets, the outputs of the recognisers, the cleaning and the test parts are those of the [benchmark](../benchmark.md). Each aligner gets the same sources, best first. The development part chose their number for `ROVER`. The rows of Common Voice are a random sample of 2,000 of the 7,564 utterances of its test part, so their WER differs from the one of the benchmark.
+The sets, the outputs of the recognisers, the cleaning and the test parts are those of the [benchmark](../benchmark.md). Each aligner gets the same sources, best first. The development part chose their number for `ROVER`.
+
+The rows of Common Voice are a random sample of 2,000 of the 7,564 utterances of its test part, so their WER differs from the one of the benchmark.
 
 <!-- table:public -->
 | Set | Sources | Aligner | Errors | WER (%) | Difference (points) | 95 % interval | Sum of pairs | Order sensitivity (%) |
@@ -93,6 +101,8 @@ The sets, the outputs of the recognisers, the cleaning and the test parts are th
 | VoxPopuli | 3 | POA, plain vote (`ROVER(aligner=POAligner())`) | 2769 | 15.42 | -0.01 | [-0.10, +0.09] | 9.73 | 28.0 |
 <!-- end:public -->
 
+### What the table shows
+
 The main comparison is `POAROVER` against `ROVER` on Common Voice. It was fixed before the first score. The size of the Common Voice sample was fixed after the scores of MINDS-14 and before any score of Common Voice. The other 23 comparisons are exploratory.
 
 - On Common Voice, it is not shown that `POAROVER` or `ROVER` is better.
@@ -103,7 +113,8 @@ The main comparison is `POAROVER` against `ROVER` on Common Voice. It was fixed 
 ### How it is measured
 
 - The sample of Common Voice has 1,293 speakers. The other sets give the full test part.
-- The intervals come from 10,000 bootstrap samples of speakers (Common Voice, MLS), sessions (VoxPopuli), talks (mTEDx), calls (MINDS-14) or utterances (FLEURS). MLS has 5 speakers and mTEDx has 4 talks in the test part, so their intervals are weak. The plot shows them with open circles.
+- The intervals come from 10,000 bootstrap samples of speakers (Common Voice, MLS), sessions (VoxPopuli), talks (mTEDx), calls (MINDS-14) or utterances (FLEURS).
+- MLS has 5 speakers and mTEDx has 4 talks in the test part, so their intervals are weak. The plot shows them with open circles.
 - The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
 - The order sensitivity comes from a random sample of 300 utterances of each set.
 - `docs/data/alignment-public.json` holds the reference words, the errors, the sum of pairs and the order changes of each speaker, session, talk, call or utterance.
@@ -176,14 +187,17 @@ Each source drops 5 % of the words, replaces 10 % of the others, and adds a rand
 
 ## Reading of the simulation
 
-- The two POA rows share one network, so the difference between them is the difference between the two ways to choose the output. With deletions, the heaviest link has 291 errors and the plain vote has 665. With substitutions and insertions, the plain vote has fewer errors.
+- The two POA rows share one network, so the difference between them is the difference between the two ways to choose the output.
+- With deletions, the heaviest link has 291 errors and the plain vote has 665. With substitutions and insertions, the plain vote has fewer errors.
 - The gain of `POAROVER` on deletions thus comes from the heaviest-link path, not from the network. With the plain vote, the POA network is worse than the progressive network on deletions and on mixed errors, and better on insertions.
 - The sums of pairs are comparable, because aligned tokens share one slot in each network. The sum of POA is higher than that of `ROVER` for every kind of error but substitutions, where all rows are equal.
 - `IterativeROVER` is better than `ROVER` on insertions and on mixed errors.
 
 ## Measurement of the simulation
 
-Each kind of error has 300 items. A reference has 10 to 30 random words from a vocabulary of 200, and `pyrover.sim.corrupt` makes 5 sources from it with a fixed seed. All aligners get the same sources and the same other order. The error rates are choices of the script. The intervals come from 2,000 bootstrap samples of the items.
+Each kind of error has 300 items. A reference has 10 to 30 random words from a vocabulary of 200, and `pyrover.sim.corrupt` makes 5 sources from it with a fixed seed. The error rates are choices of the script.
+
+All aligners get the same sources and the same other order. The intervals come from 2,000 bootstrap samples of the items.
 
 `docs/data/alignment-compared.json` holds the reference length, the errors, the sum of pairs and the order change of every item.
 
@@ -203,11 +217,24 @@ python bench/report_alignment_compared.py
 python docs/img/plot_alignment_compared.py
 ```
 
-The first script needs the references and the outputs of the recognisers, which are not in this repository, and the library text2spoken. `--work` is a folder for its cache. The second script takes about 80 s of processor time. The plot needs matplotlib in the environment that runs it. The second and third scripts need only pyrover.
+| Script | What it needs |
+| :--- | :--- |
+| `bench/alignment_public.py` | The references and the outputs of the recognisers, which are not in this repository, and the library text2spoken. `--work` is a folder for its cache. |
+| `bench/alignment_compared.py` | Only pyrover. It takes about 80 s of processor time. |
+| `bench/report_alignment_compared.py` | Only pyrover. |
+| `docs/img/plot_alignment_compared.py` | matplotlib in the environment that runs it. |
 
 ## Source
 
-The algorithm sources are `fiscus1997` for progressive alignment and the frequency vote, `barton1987` for iterative refinement, `shamir_lec05` for centre-star alignment, `lee2002` for partial order alignment and `lee2003` for the heaviest-bundle consensus. The bootstrap is from `bisani2004`. The [benchmark](../benchmark.md#sources) names the sources of the sets. The comparison is pyrover's own. See [sources](../sources.md).
+The sources of the algorithms are:
+
+- `fiscus1997` for progressive alignment and the frequency vote;
+- `barton1987` for iterative refinement;
+- `shamir_lec05` for centre-star alignment;
+- `lee2002` for partial order alignment;
+- `lee2003` for the heaviest-bundle consensus.
+
+The bootstrap is from `bisani2004`. The [benchmark](../benchmark.md#sources) names the sources of the sets. The comparison is pyrover's own. See [sources](../sources.md).
 
 ---
 [← Aligners](../aligners.md) · [Home](../index.md) · [TreeAligner →](TreeAligner.md)

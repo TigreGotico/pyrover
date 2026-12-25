@@ -37,9 +37,19 @@ print(gapped.gaps)  # [(1, 5, 9)]
 
 ## Rules
 
-`MemberGaps(min_len=5)` raises `ValueError` when `min_len` is not an int of at least 1. A `bool` is refused. It has one method, `find(network)`. It returns `(source, first_slot, last_slot)` for each run of consecutive slots in which the cell of the source is null and the run has at least `min_len` slots. The list is sorted by source, then by first slot. Source numbers are the caller order. Slot numbers are the network order, and both ends are included.
+`MemberGaps(min_len=5)` finds the long silences. `min_len` is an int of at least 1. Another value raises `ValueError`, and a `bool` is refused.
 
-A source with no tokens is null in every slot. It is a gap when the network has at least `min_len` slots.
+### What counts as a gap
+
+A gap is a run of consecutive slots in which the cell of the source is null, with at least `min_len` slots. A source with no tokens is null in every slot. It is a gap when the network has at least `min_len` slots.
+
+The one method is `find(network)`. It returns `(source, first_slot, last_slot)` for each gap:
+
+- The list is sorted by source, then by first slot.
+- Source numbers are the caller order.
+- Slot numbers are the network order, and both ends are included.
+
+### What changes in a gap
 
 In a gap slot:
 
@@ -62,7 +72,9 @@ In a gap slot:
 
 It helps when a source drops a whole phrase and the other sources agree on it. A heavy source that drops a phrase cannot then remove it with its null votes.
 
-It can hurt when the silence is right. A source that is silent over a long run can be the only one that is correct, for example when the other sources hallucinate text over noise. The gap then removes its only protection. A `single_support` winner is the weakest case: one source supports it and no other source confirms it. Check the flag before you trust the winner. The winner can be the null candidate.
+It can hurt when the silence is right. A source that is silent over a long run can be the only one that is correct, for example when the other sources hallucinate text over noise. The gap then removes its only protection.
+
+A `single_support` winner is the weakest case: one source supports it and no other source confirms it. Check the flag before you trust the winner. The winner can be the null candidate.
 
 Use `min_len` larger than the longest silence that is normal for the sources.
 

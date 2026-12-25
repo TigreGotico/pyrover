@@ -39,13 +39,17 @@ A source is one output that takes part in the vote, and the null is "no word her
 | `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
 | `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
 
-`combine` returns a `Selection`: `index` (the chosen source), `hypothesis`, `score`, `scores` (one for each source), `sources`, `text`, `tokens` and `values`. The chosen tokens are the tokens of the source after the `normalizer`, with their times and `meta`. Calling the object returns the text.
+`combine` returns a `Selection`: `index` (the chosen source), `hypothesis`, `score`, `scores` (one for each source), `sources`, `text`, `tokens` and `values`. Calling the object returns the text.
+
+The chosen tokens are the tokens of the source after the `normalizer`, with their times and `meta`.
 
 ## Algorithm
 
 `MBRSelect` returns the source with the lowest expected edit distance to all sources. It is minimum Bayes risk decoding on an N-best list: the sources are the list, and the weights are the probabilities. It builds no network and changes no word.
 
-The paper (equation 3, p. 3): "The Bayes Risk with respect to the Levenshtein distance may be written as: R(W) = sum over W' of P(W'|X) L(W, W')". Equation 4: W* is the W with the lowest risk, "where the values of W and W' are generally constrained to a finite set covered by an N-best sentence list or a lattice."
+The paper gives the rule on p. 3. Equation 3: "The Bayes Risk with respect to the Levenshtein distance may be written as: R(W) = sum over W' of P(W'|X) L(W, W')".
+
+Equation 4: W* is the W with the lowest risk, "where the values of W and W' are generally constrained to a finite set covered by an N-best sentence list or a lattice."
 
 In plain text:
 
@@ -55,9 +59,29 @@ R(W)     = sum over all sources W' of P(W') * L(W, W')
 score(W) = -R(W)
 ```
 
-`L` is the word edit distance (insert, delete, substitute, cost 1) between the token values. `L(W, W) = 0`. The source with the highest score is the output. Scores within 1e-12 of the highest are ties (above 1, within 1e-12 times the score), because the rounding of a sum depends on the order of the sources. Ties go to the higher weight, then to the first source in the order of the caller. A score that is not finite raises `ValueError`. These rules are the same for all `pyrover.selection.Select` classes. Every `Select` class raises `ValueError` when it gets no source. The message is "no source to choose from", but a class can check another thing first: `WeightedWordVote` with a ranking reports the length of the ranking.
+`L` is the word edit distance (insert, delete, substitute, cost 1) between the token values. `L(W, W) = 0`. The source with the highest score is the output.
 
-The sum is over the sources only. In Figure 1 of the paper (p. 4), "A B C" (0.4), "A D X" (0.3) and "A D Y" (0.3) have the expected word errors 1.2, 1.1 and 1.1. The string "A D C" is in no source and has 1.0. `MBRSelect` cannot return it, because the chosen set is the set of the sources. [MBRDecoding](MBRDecoding.md) is the algorithm of the paper that builds such a string. `WeightedROVER` with the weights 4, 3, 3 also gives "A D C".
+### Ties and errors
+
+These rules are the same for all `pyrover.selection.Select` classes:
+
+- **Ties.** Ties go to the higher weight, then to the first source in the order of the caller.
+- **Which scores are ties.** Scores within 1e-12 of the highest are ties (above 1, within 1e-12 times the score), because the rounding of a sum depends on the order of the sources.
+- **A score that is not finite** raises `ValueError`.
+- **No source** raises `ValueError`. The message is "no source to choose from", but a class can check another thing first: `WeightedWordVote` with a ranking reports the length of the ranking.
+
+### The output is always one of the sources
+
+The sum is over the sources only. In Figure 1 of the paper (p. 4), the sources and one other string have these expected word errors:
+
+| String | Weight | Expected word errors |
+| :--- | ---: | ---: |
+| "A B C" | 0.4 | 1.2 |
+| "A D X" | 0.3 | 1.1 |
+| "A D Y" | 0.3 | 1.1 |
+| "A D C" | in no source | 1.0 |
+
+`MBRSelect` cannot return "A D C", because the chosen set is the set of the sources. [MBRDecoding](MBRDecoding.md) is the algorithm of the paper that builds such a string. `WeightedROVER` with the weights 4, 3, 3 also gives "A D C".
 
 ## Run on N-best lists
 

@@ -27,7 +27,13 @@ The right answer is "a c d". Each source lost one symbol, and the third also wro
 
 A slot is one position of the vote, and the null is "no token here" ([glossary](../concepts.md#glossary)).
 
-It helps when the sources make substitution errors to a close value, and the caller has a distance that says which values are close: phones that differ in one feature, keys that stand next to each other, labels that a confusion matrix links. The wrong value shares the slot of the right value, and the sources vote against each other in one slot.
+It helps when the sources make substitution errors to a close value, and the caller has a distance that says which values are close. Three examples:
+
+- phones that differ in one feature
+- keys that stand next to each other
+- labels that a confusion matrix links
+
+The wrong value shares the slot of the right value, and the sources vote against each other in one slot.
 
 It does not help when the errors are far from the truth, as for `CharCost`. See [costs](../costs.md). For the phone case and a measurement, see [g2p](../domains/g2p.md).
 
@@ -55,7 +61,12 @@ match = scale * min(distance(k, c) for c in C)   with the minimum started at 1.0
 match = scale                      when C is empty
 ```
 
-The minimum starts at 1.0, so a token never costs more than `scale`. The other moves are those of `ZeroOne`: an insertion costs 1, a deletion costs 0 when the slot holds the null candidate, else 1. A merge of two or more tokens is not allowed, as for `CharCost`.
+The minimum starts at 1.0, so a token never costs more than `scale`. The other moves are those of `ZeroOne`:
+
+- An insertion costs 1.
+- A deletion costs 0 when the slot holds the null candidate, else 1.
+
+A merge of two or more tokens is not allowed, as for `CharCost`.
 
 ## Source
 

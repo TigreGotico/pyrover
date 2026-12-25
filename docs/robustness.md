@@ -26,7 +26,13 @@ The main facts:
 python bench/fuzz.py --cases 100000 --seed 0 --out docs/data/fuzz.json
 ```
 
-The command prints the number of cases in and out, the number of cases for each class, and each failure. A failure has its case seed and a minimal repro. The shrinker removes sources and tokens, then times, confidences and weights, while the failure holds. With `--out`, it also writes the counts of each engine to a JSON file. Options: `--hash-cases N` sets the size of the `PYTHONHASHSEED` check (default 1,000, 0 skips it). `--perm-every N` checks the permutation of sources on each N-th case (default 10, 0 skips it).
+The command prints the number of cases in and out, the number of cases for each class, and each failure. A failure has its case seed and a minimal repro. The shrinker removes sources and tokens, then times, confidences and weights, while the failure holds.
+
+| Option | What it does |
+| :--- | :--- |
+| `--out` | Also writes the counts of each engine to a JSON file. |
+| `--hash-cases N` | The size of the `PYTHONHASHSEED` check (default 1,000, 0 skips it). |
+| `--perm-every N` | Checks the permutation of sources on each N-th case (default 10, 0 skips it). |
 
 ## Inputs
 
@@ -37,7 +43,17 @@ A seeded `random.Random` makes each case.
 - Sources: all equal, one source, edits of one base text (made with `pyrover.sim`), or fully random.
 - Times: none, all, or a mix of timed and untimed sources. Times increase, and zero-length tokens occur. A few tokens have a `start` and no `end`.
 - Confidences: none, all, or a mix. Weights: all 1, or random in (0, 5).
-- Engines: every class that `pyrover.cli.accepted_classes` returns, the thirteen classes of `pyrover.cli.fit_classes` (`BAYCOM`, `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote`, `WeightedWordVote`), each fitted on 1 to 4 generated training items with a reference and then run, `TwoLevelROVER` with each `align` and `contested`, `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional), `POAROVER` and `ROVER(aligner=POAligner(cost))` with `ZeroOne`, `CharCost` and `TimeCost(untimed=1.0)`, and one to three of `Abstain`, `Protect`, `Blend` and `Arbitrate` with random settings on `ROVER` or `MinRiskROVER`.
+
+The engines are:
+
+- Every class that `pyrover.cli.accepted_classes` returns.
+- The thirteen classes of `pyrover.cli.fit_classes`: `BAYCOM`, `BayesROVER`, `IROVER`, `MemoryBasedROVER`, `NaiveBayesROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER`, `WeightedCharVote`, `WeightedWordVote`. Each is fitted on 1 to 4 generated training items with a reference and then run.
+- `TwoLevelROVER` with each `align` and `contested`.
+- `ROVER` with each source order (`given`, `weight`, `canonical`, `centroid`) and each aligner (progressive, anchored, exact, `boundary="unit"`, positional).
+- `POAROVER` and `ROVER(aligner=POAligner(cost))` with `ZeroOne`, `CharCost` and `TimeCost(untimed=1.0)`.
+- One to three of `Abstain`, `Protect`, `Blend` and `Arbitrate` with random settings on `ROVER` or `MinRiskROVER`.
+
+### Which refusals are correct?
 
 A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts it as correct only when the message and the input fit one of these rules:
 
@@ -50,6 +66,8 @@ A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts i
 | `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `WPDVROVER`, `WPDVContextROVER`, `MemoryBasedROVER` | a training source with another token count than its reference (the generator never makes one) | tokens, the reference has |
 | `Select` classes, `FrameROVER`, `CharVote` | no source | no source to choose from |
 | `Abstain` with `outcome="keep_anchor"`, `Protect` | an `anchor` that is outside `0 .. n - 1`, or a name that matches a number of sources other than 1 | the message names that anchor |
+
+### What is a failure?
 
 Any other exception, and any run that takes more than 20 s of CPU time, is a failure. A refusal of a valid anchor is a failure. The timer is `ITIMER_PROF`, so the time limit works on Unix only. A run that waits and uses no CPU is not stopped.
 
@@ -71,9 +89,15 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-Run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,542 cases ran and passed. 9,458 cases ended in a refusal from the table above. No case failed. The run found no permutation difference and no difference between the two hash seeds (1,000 cases). The fit classes ran in 4,547 cases, `POAROVER` in 3,654, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 6,237, `CharROVER` in 1,164, `ISRIVote` in 1,166 and `IterativeROVER` in 1,251.
+No case failed in a run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,542 cases ran and passed. 9,458 cases ended in a refusal from the table above. The run found no permutation difference and no difference between the two hash seeds (1,000 cases).
 
-The run prints the refused share of each class. The command fails when a class with 200 cases or more has a share above 0.5. This ceiling is a choice of the fuzz, not a rule of the contract. The largest measured share is 0.41 (`TagPrecisionROVER`), and the margin is 0.09. A class that refuses more than the ceiling no longer tests its output.
+The fit classes ran in 4,547 cases, `POAROVER` in 3,654, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 6,237, `CharROVER` in 1,164, `ISRIVote` in 1,166 and `IterativeROVER` in 1,251.
+
+### How many cases does a class refuse?
+
+The run prints the refused share of each class. The largest measured share is 0.41 (`TagPrecisionROVER`).
+
+The command fails when a class with 200 cases or more has a share above 0.5, so the margin is 0.09. A class that refuses more than this ceiling no longer tests its output. The ceiling is a choice of the fuzz, not a rule of the contract.
 
 ![TagPrecisionROVER refuses the largest share of its cases, 0.41. The ceiling of the fuzz is 0.50.](img/fuzz.png)
 
@@ -96,11 +120,29 @@ The run prints the refused share of each class. The command fails when a class w
 | `MajoritySelect`, `MBRSelect` | 0.08 |
 | every other class | 0 |
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not, so a class that stops working cannot drop out unseen. The fuzz runs the classes whose needs in `catalogue()` are only confidences, times or a fit with references. Each class that it does not run has another need, such as a language model, intervals, weights as an argument or a fit without references.
+### Which classes does it not run?
+
+The fuzz runs the classes whose needs in `catalogue()` are only confidences, times or a fit with references. Each class that it does not run has another need, such as a language model, intervals, weights as an argument or a fit without references.
+
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not.
+
+So a class that stops working cannot drop out unseen.
+
+### How is the fuzz itself tested?
 
 A defect that a run finds gets one `xfail(strict=True)` test with the shrunk repro.
 
-The tests check the fuzz itself. A planted defect in the library fails them: a wrong refusal of a valid anchor, a tie key that depends on `hash`, a refusal of a valid named anchor, a refusal of `IROVER.fit` when the training data has a disagreement, a fit that fails on the probe data, a token that `Network.merge` drops in a merge step or a split step, a cell that `ISRIVote` empties in an agreement slot or in a round slot, and the defects that invariants I1 to I5 and I8 cover. `Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
+The tests check the fuzz itself. A planted defect in the library fails them:
+
+- a wrong refusal of a valid anchor, or a refusal of a valid named anchor.
+- a tie key that depends on `hash`.
+- a refusal of `IROVER.fit` when the training data has a disagreement.
+- a fit that fails on the probe data.
+- a token that `Network.merge` drops in a merge step or a split step.
+- a cell that `ISRIVote` empties in an agreement slot or in a round slot.
+- the defects that invariants I1 to I5 and I8 cover.
+
+`Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
 
 ## Run the tests
 
@@ -110,11 +152,16 @@ The tests check the fuzz itself. A planted defect in the library fails them: a w
 .venv/bin/pytest tests/ -m "slow or not slow"    # every test
 ```
 
-The default run checks most rules on a small fixed sample. The slow tests repeat these checks on thousands of random cases, on every seed of a simulation and on every row of a large reference file. A few checks are only in the slow run. The default run is for your own work. The GitHub workflow runs every test, and so does the check before a release.
+**The default run** checks most rules on a small fixed sample. It is for your own work.
+
+**The slow tests** repeat these checks on thousands of random cases, on every seed of a simulation and on every row of a large reference file. A few checks are only in the slow run.
+
+The GitHub workflow runs every test, and so does the check before a release.
 
 ## Not checked
 
-- The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation. Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
+- The time rules 2 and 3 of [Output times](times.md): the borrowed span split into equal parts, and interpolation.
+- Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
 - I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
 - The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took about 30 s of CPU time on one input of the fuzz, with six sources of 44 to 52 tokens over two distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).

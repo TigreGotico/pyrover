@@ -37,7 +37,10 @@ The tagger says `a` for both words. This class gives `P` for the word `u` and `Q
 
 The rest of this page is for readers who want the exact behaviour.
 
-A feature is one piece of information that the model reads about a token, such as a tag or the word. A token is one word or one label. Other words are in the [glossary](../concepts.md#glossary).
+The words of this page (others are in the [glossary](../concepts.md#glossary)):
+
+- A feature is one piece of information that the model reads about a token, such as a tag or the word.
+- A token is one word or one label.
 
 `WPDVWordROVER` combines label sequences that are already aligned. It is the vote of [WPDVROVER](WPDVROVER.md) with one more feature: the word that the sources gave the tags to. Thus the model can learn that a pair of tags means another thing for one word than for the others.
 
@@ -69,13 +72,15 @@ The other keyword arguments are those of `WPDVROVER`.
 - `fit(items, references, words)`: `words[j]` holds the words of item j, one for each token of its reference.
 - `combine(sources, words)`: one word for each token of a source.
 
-The words of an item are a string, which the tokenizer of the rover splits, or a list of hashable values. The normalizer changes the tags and not the words. To ignore the case of the words, change them before the call. Another number of words than tokens raises `ValueError`.
+The words of an item are a string, which the tokenizer of the rover splits, or a list of hashable values. Another number of words than tokens raises `ValueError`.
+
+The normalizer changes the tags and not the words. To ignore the case of the words, change them before the call.
 
 `vote(network, words)` takes the words too.
 
 ## Algorithm
 
-The system WPDV(Tags+Word) of van Halteren et al. (2001). The vote is Figure 3 (PDF p. 6, journal p. 204), and [WPDVROVER](WPDVROVER.md#algorithm) explains it: each subset of the features of a token gives the probability of each tag, with the weight n! for n features.
+This class is the system WPDV(Tags+Word) of van Halteren et al. (2001). The vote is Figure 3 (PDF p. 6, journal p. 204), and [WPDVROVER](WPDVROVER.md#algorithm) explains it: each subset of the features of a token gives the probability of each tag, with the weight n! for n features.
 
 The features are in Figure 4 (PDF p. 7, journal p. 205): the tags of the sources, and "The focus token, used by stacked classifiers at level Tags+Word". The text says: "In the more advanced versions, we add information about the word in question (Tags+Word)".
 

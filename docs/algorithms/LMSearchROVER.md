@@ -48,17 +48,34 @@ The other parameters are those of [LMROVER](LMROVER.md#parameters).
 
 `LMSearchROVER` chooses the word sequence by the votes and an n-gram model together. Every candidate of every [slot](../concepts.md#glossary) is an option. Original to pyrover: no source defines this score or its weight.
 
+### The score of a path
+
 `ROVER` aligns the sources, scores the candidates of each slot and ranks them. The score of a path is `lm_weight` times its LM score, plus the sum of log10 of the vote score of each chosen candidate. The path with the best score wins.
 
 The LM score, the search, the flag `lm_choice` and the model are those of [LMROVER](LMROVER.md#state-and-search).
 
-A vote score below the smallest normal float (about 2.2e-308) raises `ValueError`. The logarithm of a score of 0 or less is not defined. A positive score below that limit does not keep the ratios between candidates, as the posteriors of [BayesROVER](BayesROVER.md) do not after an underflow. `pyrover.voting.MinRiskVoter` gives scores of 0 or less, so use another voter.
+### Very small scores
 
-About the [example](#example). By hand, with the weight `w`: "do" scores `-3.4 w + log10(2/3)` and "to" scores `-1.4 w + log10(1/3)`. The two are equal at `w = log10(2) / 2`, about 0.15.
+A vote score below the smallest normal float (about 2.2e-308) raises `ValueError`.
+
+- The logarithm of a score of 0 or less is not defined. `pyrover.voting.MinRiskVoter` gives scores of 0 or less, so use another voter.
+- A positive score below that limit does not keep the ratios between candidates, as the posteriors of [BayesROVER](BayesROVER.md) do not after an underflow.
+
+### The example by hand
+
+In the [example](#example), with the weight `w`: "do" scores `-3.4 w + log10(2/3)` and "to" scores `-1.4 w + log10(1/3)`. The two are equal at `w = log10(2) / 2`, about 0.15.
 
 ## Measurement
 
-On CrowdSpeech, each recording has the answers of seven workers. The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other. The group of an interval is a block of 100 consecutive recording numbers, not a speaker. The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes). The model is the pruned LibriSpeech 3-gram model of OpenSLR 11. dev-clean and dev-other choose the settings. The comparison with `ROVER()` is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMSearchROVER` is lower.
+On crowd transcripts, `LMSearchROVER` had lower error than `ROVER()`. The comparison is a main comparison of the planned runs. After the Holm correction over the 18 main comparisons (Holm p = 0.000130), the error of `LMSearchROVER` is lower.
+
+- **Data.** CrowdSpeech: each recording has the answers of seven workers.
+- **Error rate.** The numbers are the pooled word error rate over the 5,559 recordings of test-clean and test-other.
+- **Interval.** The group of an interval is a block of 100 consecutive recording numbers, not a speaker.
+- **Language model.** The pruned LibriSpeech 3-gram model of OpenSLR 11.
+- **Settings.** dev-clean and dev-other choose them.
+
+The method is in [Crowd answers](../domains/crowd.md#language-model-and-other-classes).
 
 | Class | Kind | Setting | test-clean | test-other | Both, 95 % interval | Difference to `ROVER()`, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |

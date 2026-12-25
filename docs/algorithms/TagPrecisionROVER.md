@@ -48,7 +48,15 @@ Precision (here `Prec`) is the share of right answers among the times a source g
 
 Three taggers, two sentences of four tokens for `fit`. The tags are invented. The accuracies of the three taggers on these sentences are 0.75, 0.75 and 0.625.
 
-In the second slot, N has Prec(T_1, N) = 3/4 and J has Prec(T_2, J) = 1. X has Prec(T_3, X) = 0, because the one X of the third tagger is wrong. In the third slot, the first tagger never proposed J in `fit`, so J takes its accuracy 0.75. N has Prec(T_2, N) = 2/3, so J wins.
+In the second slot:
+
+- N has Prec(T_1, N) = 3/4 and J has Prec(T_2, J) = 1.
+- X has Prec(T_3, X) = 0, because the one X of the third tagger is wrong.
+
+In the third slot:
+
+- The first tagger never proposed J in `fit`, so J takes its accuracy 0.75.
+- N has Prec(T_2, N) = 2/3, so J wins.
 
 ## Algorithm
 

@@ -41,15 +41,29 @@ On all six sets, `ROVER()` has a lower word error rate (WER) than the best singl
 
 WER in percent, differences in points, on the test part of each set. "Sources" is the number of systems that vote.
 
-**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers. [Planned comparisons](#planned-comparisons) has all 18 main comparisons of the planned runs. [Accuracies learned for each source](#accuracies-learned-for-each-source) has one more, outside them. All other numbers on this page are exploratory.
+**The main comparison of this benchmark is the first row.** It was fixed before the first score. Common Voice is the only set with thousands of speakers.
+
+All other numbers on this page are exploratory, except these:
+
+- [Planned comparisons](#planned-comparisons) has all 18 main comparisons of the planned runs.
+- [Accuracies learned for each source](#accuracies-learned-for-each-source) has one more, outside them.
 
 The intervals of MLS and mTEDx are weak: their test parts have 5 speakers and 4 talks. The intervals of FLEURS, MINDS-14 and VoxPopuli can be too narrow, because their units are not speakers.
 
 ## Planned comparisons
 
-The planned runs have 18 main comparisons. They get one Holm correction together, at 0.05. `bench/main_comparisons.py` applies it to the result files in `docs/data`. A negative difference is in favour of the class. The simulated rows show the order of the classes under errors of a known form, not the size of a gain on real data.
+The planned runs have 18 main comparisons. They get one Holm correction together, at 0.05. `bench/main_comparisons.py` applies it to the result files in `docs/data`.
+
+How to read the table:
+
+- A negative difference is in favour of the class.
+- The simulated rows show the order of the classes under errors of a known form, not the size of a gain on real data.
+
+### What the p values mean
 
 The p value is from a two-sided sign-flip test on the differences of the groups. It is exact for 20 groups or fewer, and else it has 100,000 random flips. Of the p values, 9 are the smallest that the test can give: 5 are 2 / 2^20 (the exact test), and 4 are 1 / 100,001 (random flips). A p value at this limit does not measure the size of the difference, so these two values do not rank the evidence.
+
+### The 18 comparisons
 
 | Class | Against | Data | Difference in points, 95 % interval | p | Holm p | Decision |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -72,7 +86,9 @@ The p value is from a two-sided sign-flip test on the differences of the groups.
 | `GlobalMappingDOVER` | `DOVER()` | AMI meetings | +0.000 [+0.000, +0.000] | 1.000000 | 1.000000 | no difference shown |
 | `NBestROVER` | the first hypothesis | HyPoradise WSJ lists | +0.071 [+0.000, +0.148] | 0.097799 | 0.586794 | no difference shown |
 
-What a reader may conclude:
+### What a reader may conclude
+
+The list is in the order of the table:
 
 - On CrowdSpeech, `LMROVER` has a lower error than `ROVER()`.
 - On CrowdSpeech, `LMNetworkROVER` has a higher error than `ROVER()`.
@@ -99,11 +115,24 @@ What a reader may conclude:
 
 ## Method
 
-1. The speakers of each set, or the units below, are put in the order of the SHA-256 of their name. The first half is the development part, and the rest is the test part. Common Voice and MLS name the speakers, so no speaker name is in both parts. The other sets give no speaker names here. Their unit is a session (VoxPopuli), a talk (mTEDx), a call (MINDS-14) or an utterance (FLEURS), and a speaker can be in both parts.
-2. The systems are ranked by their WER on the development part. "Best single system" is the first of that rank.
-3. Each class combines the first 3, 5, 7, 9, 11 or 13 systems of the rank, best first. The development part chooses the number. For `WeightedWordVote` the number starts at 5, because with 3 sources it gives the text of the best one. `WeightedWordVote` and `WeightedCharVote` also learn their ranking on the development part. No other setting is tuned.
-4. The test part gives the numbers of this page, except where a table says "development part".
-5. The intervals come from 10,000 bootstrap samples of speakers, sessions, talks, calls or utterances. See [confidence intervals](evaluation.md).
+### How the test was done
+
+1. **Split.** The speakers of each set, or the units below, are put in the order of the SHA-256 of their name. The first half is the development part, and the rest is the test part.
+2. **Rank.** The systems are ranked by their WER on the development part. "Best single system" is the first of that rank.
+3. **Combine.** Each class combines the first 3, 5, 7, 9, 11 or 13 systems of the rank, best first. The development part chooses the number.
+4. **Score.** The test part gives the numbers of this page, except where a table says "development part".
+5. **Intervals.** They come from 10,000 bootstrap samples of speakers, sessions, talks, calls or utterances. See [confidence intervals](evaluation.md).
+
+Two classes have a special case in step 3. For `WeightedWordVote` the number starts at 5, because with 3 sources it gives the text of the best one. `WeightedWordVote` and `WeightedCharVote` also learn their ranking on the development part. No other setting is tuned.
+
+### What the units are
+
+Common Voice and MLS name the speakers, so no speaker name is in both parts. The other sets give no speaker names here, and a speaker can be in both parts. Their unit is:
+
+- VoxPopuli: a session
+- mTEDx: a talk
+- MINDS-14: a call
+- FLEURS: an utterance.
 
 | Set | Dev groups | Dev utterances | Dev words | Test groups | Test utterances | Test words |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -114,9 +143,13 @@ What a reader may conclude:
 | mTEDx | 4 | 504 | 9,383 | 4 | 488 | 8,993 |
 | VoxPopuli | 84 | 573 | 18,375 | 85 | 596 | 17,953 |
 
+### How the text is cleaned
+
 References and outputs get the same cleaning. The library [text2spoken](https://pypi.org/project/text2spoken/) writes numbers and dates as words. Then the text is in lower case and without punctuation, and number words such as "venti tre" are joined.
 
 The licences of all data are in [Data licences](#data-licences).
+
+### The systems
 
 The 13 systems come from 12 public models. The two `fastconformer` systems are the two decoders (CTC and RNN-T) of one model.
 
@@ -136,7 +169,9 @@ The 13 systems come from 12 public models. The two `fastconformer` systems are t
 | `whisper-large-v3` | `openai/whisper-large-v3` | Apache 2.0 |
 | `whisper-large-v3-turbo` | `openai/whisper-large-v3-turbo` | MIT |
 
-The Vosk model is on the model page of alphacephei.com. All other models are on Hugging Face, and the licence is the one of the model card. Other systems had outputs too. They are left out because their origin or licence was not checked, or because one repeats text without end. The outputs of one other system are not published.
+The Vosk model is on the model page of alphacephei.com. All other models are on Hugging Face, and the licence is the one of the model card.
+
+Other systems had outputs too. They are left out because their origin or licence was not checked, or because one repeats text without end. The outputs of one other system are not published.
 
 ## All classes
 
@@ -216,7 +251,33 @@ These comparisons are exploratory. The table has 102 cells, so some cells can be
 
 ## Accuracies learned for each source
 
-`BayesROVER` counts the accuracy of each source against the references of the development part. `OneCoinROVER` and `AgreementROVER` learn it from the outputs alone. `ClassAwareROVER` counts one accuracy for each source and class of word against the references. `fit` sees the development part only. The development WER chooses the number of sources and `labels` (3, 10 or 100), and for `ClassAwareROVER` the number of sources and the shrinkage `k` (1, 10 or 100), with `labels` at 10. The classes of words are `number` (a digit, or a word that `text2spoken` writes for an integer from 0 to 1000, for 10^6 or for 10^9), `short` (3 characters or fewer) and `other`, defined in `bench/public.py`. A word in both `number` and `short` is a `number`. These rules were fixed before the first score. The main comparison of this section is `BayesROVER` against `ROVER()` on Common Voice.
+`BayesROVER` and `ClassAwareROVER` learn from references, and `OneCoinROVER` and `AgreementROVER` do not. The main comparison of this section is `BayesROVER` against `ROVER()` on Common Voice.
+
+| Class | What it learns | From what |
+| :--- | :--- | :--- |
+| `BayesROVER` | the accuracy of each source | the references of the development part |
+| `OneCoinROVER`, `AgreementROVER` | the accuracy of each source | the outputs alone |
+| `ClassAwareROVER` | one accuracy for each source and class of word | the references |
+
+### Rules of this comparison
+
+These rules were fixed before the first score:
+
+- `fit` sees the development part only.
+- The development WER chooses the number of sources and `labels` (3, 10 or 100).
+- For `ClassAwareROVER`, the development WER chooses the number of sources and the shrinkage `k` (1, 10 or 100), with `labels` at 10.
+
+The classes of words are defined in `bench/public.py`:
+
+| Class of word | Words |
+| :--- | :--- |
+| `number` | a digit, or a word that `text2spoken` writes for an integer from 0 to 1000, for 10^6 or for 10^9 |
+| `short` | 3 characters or fewer |
+| `other` | all other words |
+
+A word in both `number` and `short` is a `number`.
+
+### The numbers
 
 | Set | Class | Sources | Setting | WER | Difference to `ROVER`, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -245,14 +306,33 @@ These comparisons are exploratory. The table has 102 cells, so some cells can be
 | VoxPopuli | `ClassAwareROVER` | 3 | `k` 1 | 15.53 | +0.10 [-0.04, +0.25] |
 | VoxPopuli | `OneCoinROVER` | 3 | `labels` 3 | 15.71 | +0.28 [+0.11, +0.48] |
 
-- No interval of `BayesROVER`, `OneCoinROVER` or `AgreementROVER` is below 0. `AgreementROVER` and `OneCoinROVER` choose the same setting on all six sets, and have the same WER on five of them. On VoxPopuli, `AgreementROVER` has the WER of `ROVER()` and `OneCoinROVER` is worse (+0.28). On MLS both are worse (+0.25).
-- `ClassAwareROVER` has an interval below 0 on one set only, MINDS-14 (-0.15 [-0.29, -0.03]), and an interval above 0 on Common Voice 17 (+0.06) and on MLS (+0.06). The other three intervals contain 0. There is no gain on the largest set. On MINDS-14 the development part chose `k` 1, and the set has 3 sources that vote.
-- Across all 13 systems the development WER spans widely: FLEURS 2.1 to 9.0, MINDS-14 10.9 to 23.8, MLS 8.6 to 18.3, VoxPopuli 12.4 to 28.3. But the word accuracies that `BayesROVER` learns for the sources that vote differ by less than 0.06 on each set. On Common Voice, all 13 systems vote, and their accuracies are 0.90 to 0.96. With such accuracies, two sources that agree always win against a third one. The accuracies decide only ties and close votes.
-- `ROVER()` gets the sources in the order of their development WER, and a tie goes to the first source. Thus it uses a part of the same knowledge.
-- On the development part, `BayesROVER` is within 0.05 points of `ROVER()` for each number of sources and each value of `labels`.
-- `OneCoinROVER` trusts sources that share their errors, and the section on shared errors shows that these systems do. This can explain its two losses, but this page does not test it.
+### What the numbers show
 
 Use `ROVER()` with a chosen number of sources for systems like these. The learned classes are for sources whose accuracies differ much more. The accuracies of the voting sources in this benchmark differ by less than 0.06, so it does not test that case.
+
+- No interval of `BayesROVER`, `OneCoinROVER` or `AgreementROVER` is below 0.
+- On the development part, `BayesROVER` is within 0.05 points of `ROVER()` for each number of sources and each value of `labels`.
+- `AgreementROVER` and `OneCoinROVER` choose the same setting on all six sets, and have the same WER on five of them. On VoxPopuli, `AgreementROVER` has the WER of `ROVER()` and `OneCoinROVER` is worse (+0.28). On MLS both are worse (+0.25).
+- `ClassAwareROVER` has an interval below 0 on one set only, MINDS-14 (-0.15 [-0.29, -0.03]). It has an interval above 0 on Common Voice 17 (+0.06) and on MLS (+0.06). The other three intervals contain 0.
+
+For `ClassAwareROVER`, there is no gain on the largest set. On MINDS-14 the development part chose `k` 1, and the set has 3 sources that vote.
+
+### Why the learned accuracies change little
+
+The word accuracies that `BayesROVER` learns for the sources that vote differ by less than 0.06 on each set. On Common Voice, all 13 systems vote, and their accuracies are 0.90 to 0.96. With such accuracies, two sources that agree always win against a third one. The accuracies decide only ties and close votes.
+
+Across all 13 systems the development WER spans widely:
+
+| Set | Lowest | Highest |
+| :--- | ---: | ---: |
+| FLEURS | 2.1 | 9.0 |
+| MINDS-14 | 10.9 | 23.8 |
+| MLS | 8.6 | 18.3 |
+| VoxPopuli | 12.4 | 28.3 |
+
+`ROVER()` gets the sources in the order of their development WER, and a tie goes to the first source. Thus it uses a part of the same knowledge.
+
+`OneCoinROVER` trusts sources that share their errors, and the section on shared errors shows that these systems do. This can explain its two losses, but this page does not test it.
 
 ## More sources are not always better
 
@@ -271,7 +351,11 @@ WER of `ROVER()` on the development part, by the number of systems. The systems 
 | mTEDx | 6.64 | 6.22 | 6.31 | 6.28 | 6.30 | 6.45 | 6.39 |
 | VoxPopuli | 12.41 | 11.76 | 11.87 | 12.03 | 12.10 | 12.56 | 12.73 |
 
-These are point estimates on the development part, and `docs/data/public.json` has no interval for them. On VoxPopuli, the value for 11 and 13 systems is above that of the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems. Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`. Choose the number of sources on a development set.
+Choose the number of sources on a development set.
+
+- On VoxPopuli, the value for 11 and 13 systems is above that of the best single system. On MINDS-14, the same is true for 7, 9 and 11 systems.
+- Weights of 1 - WER do not change this: `WeightedROVER` has 12.71 % with 13 systems on VoxPopuli, against 12.73 % for `ROVER`.
+- These are point estimates on the development part, and `docs/data/public.json` has no interval for them.
 
 ## Shared errors
 
@@ -341,9 +425,19 @@ These choices look at the reference, so no real system can make them. They show 
 
 The label classes and the speaker classes have a measurement on public data that is not Italian speech.
 
-**Tags.** The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half. [Run on real tags](algorithms/WPDVROVER.md#run-on-real-tags) has all classes.
+### Tags
 
-**Speakers.** The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set. [Run on AMI](algorithms/DOVER.md#run-on-ami) has all classes.
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+
+[Run on real tags](algorithms/WPDVROVER.md#run-on-real-tags) has all classes.
+
+### Speakers
+
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+
+[Run on AMI](algorithms/DOVER.md#run-on-ami) has all classes.
+
+### Result of the two runs
 
 The five main comparisons of these two runs are in [Planned comparisons](#planned-comparisons). No class of the five has fewer errors than its comparator. This is not proof of equality. All other rows of the two runs are exploratory.
 
@@ -371,7 +465,17 @@ pyrover publishes error counts and error rates that were measured on these data.
 
 ## Reproduce
 
-`bench/public.py` computes `docs/data/public.json` from the references and the outputs of the systems. The outputs are not in this repository and are not published, so the tables cannot be computed again from public files alone. The script takes the outputs of your own systems in the format below. `bench/report_public.py` prints the tables of this page, `bench/report_classes.py` prints those of the class pages, and `docs/img/plot_results.py` draws the figures. The plots need matplotlib.
+The tables cannot be computed again from public files alone, because the outputs of the systems are not in this repository and are not published. You can run the same scripts on the outputs of your own systems, in the format below.
+
+| Script | What it does |
+| :--- | :--- |
+| `bench/public.py` | It computes `docs/data/public.json` from the references and the outputs of the systems. |
+| `bench/report_public.py` | It prints the tables of this page. |
+| `bench/report_classes.py` | It prints the tables of the class pages. |
+| `bench/main_comparisons.py` | It applies the Holm correction to the main comparisons of all result files. |
+| `docs/img/plot_results.py` | It draws the figures. The plots need matplotlib. |
+
+### Run it
 
 Install pyrover and the version of `text2spoken` that the record names:
 
@@ -393,7 +497,16 @@ The run needs two folders. All files are tab-separated text.
 python bench/public.py --refs REFS --outputs OUTPUTS --work WORK --jobs 2
 ```
 
-`--add` computes only `MBRDecoding`, `CharVote`, `WeightedWordVote` and `WeightedCharVote`, and it keeps every stored number. It stops if the installed `text2spoken` has another version than the record, or if the data does not give the stored split, ranking, WER of each system on both parts, or test WER of `ROVER` and `MajoritySelect`. It also writes the two main comparisons on Common Voice: `MBRDecoding` against `ROVER()`, and `WeightedWordVote` against `MajoritySelect`. `python bench/main_comparisons.py` applies the Holm correction to the main comparisons of all result files. `--dry` runs a script on invented data.
+`--dry` runs a script on invented data.
+
+### Add four classes to a stored result
+
+`--add` computes only `MBRDecoding`, `CharVote`, `WeightedWordVote` and `WeightedCharVote`, and it keeps every stored number. It also writes the two main comparisons on Common Voice: `MBRDecoding` against `ROVER()`, and `WeightedWordVote` against `MajoritySelect`.
+
+It stops in these cases:
+
+- The installed `text2spoken` has another version than the record.
+- The data does not give the stored split, ranking, WER of each system on both parts, or test WER of `ROVER` and `MajoritySelect`.
 
 ## Sources
 
