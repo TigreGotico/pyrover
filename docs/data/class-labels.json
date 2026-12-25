@@ -265,7 +265,7 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/CharROVER.md#run-on-simulated-data|CharROVER",
-  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings (exploratory) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). On crowd speech transcripts, it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). In a planned comparison, `CharVote` had higher error than it ([CharVote](../algorithms/CharVote.md#run-on-simulated-data))."
+  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings (exploratory) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). On crowd speech transcripts, it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). In a simulation, `CharVote` had higher error than it ([CharVote](../algorithms/CharVote.md#run-on-simulated-data))."
  },
  "ISRIVote": {
   "label": "alternative",
@@ -292,7 +292,7 @@
   "label": "special case",
   "original": false,
   "evidence": "algorithms/TwoLevelROVER.md#when-it-helps|TwoLevelROVER",
-  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four crowd splits ([crowd answers](../domains/crowd.md#results)), and more character errors in both settings of the OCR simulation ([OCR result](../domains/ocr.md#result)). All these results are exploratory."
+  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four crowd splits ([crowd answers](../domains/crowd.md#results)), and a higher mean character error rate in both settings of the OCR simulation ([OCR result](../domains/ocr.md#result)). All are exploratory."
  },
  "ConsensusMT": {
   "label": "recommended",
