@@ -2,6 +2,8 @@
 
 **In short.** This is `ROVER` for outputs that also say when each word was spoken. It uses those times to decide which words of different systems belong together, and then it votes.
 
+New to this? Read [Inside ROVER](../guide/inside.md) first.
+
 ## Example
 
 ```python

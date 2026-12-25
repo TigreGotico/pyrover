@@ -9,6 +9,8 @@ see: metrics.md
 
 **In short.** This page shows how to check that the combined text is better than your best single system. You need some items with the correct text. You do not need this page to use ROVER, but without it you do not know what the vote gained.
 
+New to this? Read [Did it help?](guide/measuring.md) first.
+
 ```python
 from pyrover import wer
 
@@ -69,7 +71,7 @@ groups                       4
 
 ## Files with times
 
-`--format ctm` tells `pyrover score` that the output is in [CTM form](quickstart.md#files-with-times-and-confidences) (one timed word on each line). The reference is read in the same form, unless `--reference-format` gives another one. With `keyed`, each line of the reference has a key, `waveform:channel`, then the words:
+`--format ctm` tells `pyrover score` that the output is in [CTM form](io.md#ctm) (one timed word on each line). The reference is read in the same form, unless `--reference-format` gives another one. With `keyed`, each line of the reference has a key, `waveform:channel`, then the words:
 
 ```bash
 printf 'rec 1 0.00 0.40 light 0.30\n' > a.ctm

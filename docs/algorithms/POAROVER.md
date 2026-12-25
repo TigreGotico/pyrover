@@ -9,6 +9,8 @@ see: alignment-compared.md
 
 **In short.** This class joins all outputs into one map that records which word follows which. Then it takes the route through the map that the most systems used. It can keep words that several outputs dropped, but on real speech recognisers it did not do better than plain `ROVER`.
 
+New to this? Read [Inside ROVER](../guide/inside.md) first.
+
 ## Example
 
 ```python

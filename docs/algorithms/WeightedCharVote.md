@@ -2,6 +2,8 @@
 
 **In short.** `WeightedCharVote` is `CharVote` with a ranking: the best source gets the most points and the worst gets one. At each place, the letter with most points wins, and a tie goes to the letter of the best source. `CharVote` votes letter by letter and lines nothing up.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

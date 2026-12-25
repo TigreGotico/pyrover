@@ -291,9 +291,9 @@ def test_hybrid_select_takes_a_rover_that_combines_or_refuses_it_at_construction
 
 
 def test_the_index_has_the_groups_of_the_table():
-    text = (DOCS / "index.md").read_text().split("### Classes by family\n")[1].split("\n### ")[0]
+    text = (DOCS / "pages.md").read_text().split("## Classes by family\n")[1].split("\n## ")[0]
     shown = {}
-    for part in text.split("\n#### ")[1:]:
+    for part in text.split("\n### ")[1:]:
         rows = re.findall(r"^\| \[(\w+)\]\(algorithms/(\w+)\.md\) \| (.+) \| (.*) \|$", part, re.M)
         assert len(rows) == part.count("\n| [")
         shown[part.split("\n")[0]] = [(name, page, summary.replace("`", ""), needs) for name, page, summary, needs in rows]
@@ -305,7 +305,7 @@ def test_the_index_has_the_groups_of_the_table():
 
 
 def test_the_docs_explain_each_need():
-    for page in ("index.md", "cli.md"):
+    for page in ("pages.md", "cli.md"):
         rows = re.findall(r"^\| `([\w-]+)` \| (.+?) \|", (DOCS / page).read_text().split("| Need |")[1].split("\n\n")[0], re.M)
         assert rows == list(NEEDS.items()), page
 

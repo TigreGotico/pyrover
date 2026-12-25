@@ -2,6 +2,8 @@
 
 **In short.** Translation edit rate (TER) counts how many changes turn one sentence into the correct one, and moving a group of words counts as one change. Use it to score translations. You do not need this page to use ROVER.
 
+New to this? Read [Did it help?](guide/measuring.md) first.
+
 ## Quick example
 
 ```python

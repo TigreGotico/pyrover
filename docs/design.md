@@ -9,6 +9,8 @@ see: contract.md
 
 **In short.** This page says what you can rely on when you use pyrover, and what you cannot. Read it when you need the same result each time, or when a result surprises you. You do not need this page to use ROVER.
 
+New to this? Read [Inside ROVER](guide/inside.md) first.
+
 The main facts:
 
 - The same input gives the same output with the same version of pyrover.
@@ -24,7 +26,7 @@ The [contract](contract.md) has the full rules. The promises hold for one versio
 
 ## The pipeline
 
-`ROVER` is a preset of four stages: input, alignment, vote and policies. You can replace the `voter`, the `aligner` and the `policies`, also with [parts of your own](extend.md). Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes. A class raises `TypeError` for a stage that it does not take. The [contract](contract.md) names the cases that raise `ValueError`. `describe(engine)` returns the settings of an object, with its voter and aligner when it has them. See [concepts](concepts.md).
+`ROVER` is a preset of four stages: input, alignment, vote and policies. You can replace the `voter`, the `aligner` and the `policies`, also with [parts of your own](extend.md). Other classes fix some of these stages, or have none: `MajoritySelect` and `IntervalVote` take no policy. The page of a class, or a page that it links for its parameters, says what it takes. A class raises `TypeError` for a stage that it does not take. The [contract](contract.md) names the cases that raise `ValueError`. `describe(engine)` returns the settings of an object, with its voter and aligner when it has them. See [Inside ROVER](guide/inside.md).
 
 ## What does not change
 

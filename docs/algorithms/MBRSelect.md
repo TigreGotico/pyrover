@@ -2,6 +2,8 @@
 
 **In short.** You give it several versions of a text. It gives back the version that is closest to all the others: the one that needs the fewest word changes to turn into the rest. It never writes a new text.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

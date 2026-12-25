@@ -2,6 +2,8 @@
 
 **In short.** A grapheme-to-phoneme (g2p) program turns a written word into the sounds that you say. If you have several such programs, pyrover can combine their sounds into one answer. This page is for people who build speech software.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

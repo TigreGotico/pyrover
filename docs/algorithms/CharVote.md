@@ -2,6 +2,8 @@
 
 **In short.** `CharVote` compares several texts place by place: first letter with first letter, second with second. At each place the most common letter wins. It does not line the texts up first.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

@@ -9,6 +9,8 @@ see: ../aligners.md
 
 **In short.** Before a vote, the outputs must be lined up word under word, and there is more than one way to do that. This page tests those ways on real and on made-up data. Read it if you wonder whether another way is better than the plain one of `ROVER`. For the outputs of speech recognisers, keep `ROVER`.
 
+New to this? Read [Inside ROVER](../guide/inside.md) first.
+
 ## Example
 
 Each class lines up the sources in its own way. The call is the same for all of them.

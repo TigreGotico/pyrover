@@ -2,6 +2,8 @@
 
 **In short.** `IROVER` learns how to choose between the words of the sources. It studies practice items with correct answers. Then, for each word, it looks at the number of votes, how sure the sources were and which source said it.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

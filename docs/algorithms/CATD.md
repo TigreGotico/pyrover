@@ -2,6 +2,8 @@
 
 **In short.** Several people (or programs) answered the same questions, and you do not have the correct answers. This class guesses how reliable each one is from how close it is to the others. It trusts a person less when that person gave only a few answers: one good answer can be luck.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

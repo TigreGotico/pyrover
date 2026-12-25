@@ -2,6 +2,8 @@
 
 **In short.** Some systems say how sure they are of each word. This class uses the number of systems that wrote a word and the sureness of the surest one of them.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

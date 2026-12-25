@@ -2,6 +2,8 @@
 
 **In short.** You have several models and several possible texts, and each model gives a score to each text. pyrover turns these scores into one weight for each text. This page is for people who have such models. You do not need this page to use ROVER.
 
+New to this? Read [Trust some sources more](guide/weights.md) first.
+
 ## A first example
 
 ```python

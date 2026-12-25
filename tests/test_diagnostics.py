@@ -320,7 +320,7 @@ def test_the_example_of_the_docs_prints_the_output_that_the_page_shows(capsys):
 
 
 def test_the_pages_link_to_the_diagnostics():
-    assert "diagnostics.md" in (ROOT / "docs" / "index.md").read_text()
+    assert "diagnostics.md" in (ROOT / "docs" / "pages.md").read_text()
     assert "error_overlap" in (ROOT / "docs" / "benchmark.md").read_text()
     assert "diagnostics.md" in (ROOT / "docs" / "metrics.md").read_text()
 

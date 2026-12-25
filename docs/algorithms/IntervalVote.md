@@ -2,6 +2,8 @@
 
 **In short.** Several people mark stretches of the same line, such as a timeline, and name each stretch. The class gives one marking: at each place, the name that wins the vote. All of them must use the same names.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 Three inspectors mark stretches of a rail of 100 m with a defect class. The classes are in one space.

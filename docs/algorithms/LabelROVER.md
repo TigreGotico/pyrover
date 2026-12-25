@@ -2,6 +2,8 @@
 
 **In short.** `LabelROVER` combines tags that several taggers gave to the same words, such as noun or verb. All taggers tag the same list of words. For each word, the tag with most votes wins.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

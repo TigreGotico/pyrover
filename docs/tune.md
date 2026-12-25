@@ -9,6 +9,8 @@ see: measure.md
 
 **In short.** When you have the correct text for some items, pyrover can try which of your systems to use in the vote, and report how well that choice does on items it did not see. You do not need this page to use ROVER.
 
+New to this? Read [Choose sources and settings](guide/choosing.md) first.
+
 ## Smallest example
 
 ```python
@@ -80,7 +82,7 @@ On the [command line](cli.md#tune), `pyrover tune` prints the `pyrover combine` 
 
 ## From files
 
-To fix a parameter of a class, give it with `--param`. Here three systems heard three recordings, in [CTM files](quickstart.md#files-with-times-and-confidences). The third system gives no confidence, so `MaxConfidenceROVER` needs `default_conf`:
+To fix a parameter of a class, give it with `--param`. Here three systems heard three recordings, in [CTM files](io.md#ctm). The third system gives no confidence, so `MaxConfidenceROVER` needs `default_conf`:
 
 ```bash
 printf 'r1 1 0.00 0.40 light 0.30\nr2 1 0.00 0.40 door 0.90\nr3 1 0.00 0.40 cold 0.80\n' > a.ctm

@@ -2,6 +2,8 @@
 
 **In short.** You give it several answers to the same question. It gives back one of them, whole: one with the answer that most of them give. It is like a show of hands, with one vote for each source.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

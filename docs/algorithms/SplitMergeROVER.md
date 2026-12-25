@@ -2,6 +2,8 @@
 
 **In short.** Some systems write two words where others write one, for example "ice cream" and "icecream". This class first sees that the letters are the same, so that both forms vote together. Then it votes as `CrowdKitROVER` does.
 
+New to this? Read [Count the votes](../guide/voting.md) first.
+
 ## Example
 
 ```python

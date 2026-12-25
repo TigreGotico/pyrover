@@ -2,6 +2,8 @@
 
 **In short.** Some systems say how sure they are of each word, and some say it more truthfully than others. Here you give each system a number for how much to trust its sureness. It changes only the sureness, not the count of systems.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

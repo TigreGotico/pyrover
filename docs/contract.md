@@ -2,6 +2,8 @@
 
 **In short.** This page has the exact rules of pyrover: what data it holds, what each step does and how a tie ends. It is for people who extend pyrover or who must know why a word won. You do not need this page to use ROVER.
 
+New to this? Read [Inside ROVER](guide/inside.md) first.
+
 The main facts for `ROVER` with its default settings:
 
 - Each version of the text that you give is one source.
@@ -580,7 +582,7 @@ class ROVER:
 | `cls` | The class |
 | `source` | A key of [Sources](sources.md) |
 | `family` | A key of `FAMILIES`, which holds the title of each group |
-| `summary` | One line of plain text, the same words as in the [index](index.md#classes-by-family) |
+| `summary` | One line of plain text, the same words as in the [list of all pages](pages.md#classes-by-family) |
 | `needs` | The keys of `NEEDS` that the class cannot work without. Empty: the class takes plain strings |
 | `takes_weights` | Whether `combine` takes `weights` |
 | `writes_ctm` | Whether `pyrover.io.write_ctm` can write the output for timed sources |

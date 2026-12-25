@@ -2,6 +2,8 @@
 
 **In short.** `AgreementROVER` gives more say to the sources that agree with the group most often. It needs no correct answers, only many items from the same sources. It is like trusting the classmate whose answers usually match what the class settled on.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

@@ -2,6 +2,8 @@
 
 **In short.** This is `ROVER` where you say how much the vote of each system is worth. A system that you trust more can get, for example, three votes instead of one.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

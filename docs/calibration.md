@@ -2,6 +2,8 @@
 
 **In short.** Some recognisers say how sure they are of each word, but that number is often wrong. pyrover can learn from texts with known correct answers how to correct the number. You need this only for the classes that read this number. You do not need this page to use ROVER.
 
+New to this? Read [Use confidences](guide/confidence.md) first.
+
 ## A first example
 
 ```python

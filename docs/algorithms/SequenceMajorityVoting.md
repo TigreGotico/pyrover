@@ -2,6 +2,8 @@
 
 **In short.** You give it several answers, and a function of your own that turns a text into numbers. It gives back the answer whose numbers are closest to the average of all of them.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

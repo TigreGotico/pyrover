@@ -2,6 +2,8 @@
 
 **In short.** `NaiveBayesROVER` learns the habits of each source, for example that one often writes `a` where the correct text has `b`. It learns them from practice items with correct answers. In a vote it asks which answer best explains what all the sources wrote.
 
+New to this? Read [Trust some sources more](../guide/weights.md) first.
+
 ## Example
 
 ```python

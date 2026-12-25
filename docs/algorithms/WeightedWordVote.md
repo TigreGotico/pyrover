@@ -2,6 +2,8 @@
 
 **In short.** You tell it which source is best, second best, and so on. A better source gets more points, and equal answers add their points. The answer with the most points wins, and it is always the whole answer of one source.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

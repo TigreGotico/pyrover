@@ -774,7 +774,7 @@ def test_the_example_of_the_docs_prints_the_output_that_the_page_shows(name, cap
 
 
 def test_the_pages_are_in_the_index_and_the_sources_have_the_quotes():
-    index = (ROOT / "docs" / "index.md").read_text()
+    index = (ROOT / "docs" / "pages.md").read_text()
     assert "algorithms/TagPairROVER.md" in index and "algorithms/WPDVROVER.md" in index
     sources = (ROOT / "docs" / "sources.md").read_text()
     assert "we fall back on information on the individual taggers" in sources

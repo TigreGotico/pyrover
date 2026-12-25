@@ -2,6 +2,8 @@
 
 **In short.** A test on a small set of sentences can favour one system by chance. This page shows how to get a range for an error rate, and how to tell whether two systems really differ. You do not need this page to use ROVER.
 
+New to this? Read [Did it help?](guide/measuring.md) first.
+
 ## Example
 
 ```python

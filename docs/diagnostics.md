@@ -2,6 +2,8 @@
 
 **In short.** These functions count how alike your systems are, how many mistakes they share and how often they differ. Use them when a combination does not help. You do not need this page to use ROVER.
 
+New to this? Read [When a vote fails](guide/limits.md) first.
+
 ## Quick example
 
 ```python

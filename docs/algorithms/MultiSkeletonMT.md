@@ -2,6 +2,8 @@
 
 **In short.** `MultiSkeletonMT` combines translations like `ConsensusMT`, but it tries the word order of every translation in turn. Then it keeps the result that is closest to all the translations.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

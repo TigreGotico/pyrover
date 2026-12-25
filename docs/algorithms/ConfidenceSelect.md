@@ -2,6 +2,8 @@
 
 **In short.** Each source gives a text and says how sure it is of each word. The class gives back the text that its own source is most sure of, on average. It does not compare the texts with each other.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

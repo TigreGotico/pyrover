@@ -2,6 +2,8 @@
 
 **In short.** `TotPrecisionROVER` is a vote on tags in which a better tagger counts for more. Each tagger votes with its share of right tags on practice data that has the correct tags.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

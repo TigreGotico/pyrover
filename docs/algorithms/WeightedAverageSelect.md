@@ -2,6 +2,8 @@
 
 **In short.** You give it several answers and a number for each that says how much to trust it. For each different answer, it takes the average of the numbers of the sources that gave it. The answer with the highest average wins. How many sources give an answer does not count.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

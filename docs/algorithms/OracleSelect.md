@@ -2,6 +2,8 @@
 
 **In short.** You already know the correct text. The class tells you which source was closest to it. Use it to see how good a choice of one whole source could be at best, like marking with the answer sheet.
 
+New to this? Read [Did it help?](../guide/measuring.md) first.
+
 ## Example
 
 ```python

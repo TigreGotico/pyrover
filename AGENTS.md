@@ -27,7 +27,8 @@ pyrover combines several token sequences for the same input into one: it aligns 
 | `pyrover/io.py`, `pyrover/cli.py`, `pyrover/settings.py` | Readers and writers, the `pyrover` command, `describe` |
 | `pyrover/sim.py` | Synthetic sources for tests and measurements |
 | `bench/`, `docs/data/`, `docs/img/plot_results.py` | Measurement scripts, their result files, and the figures made from them. `tests/test_results.py` compares the docs with the files. Simulated data that several files use is in `bench/generators.py`. The tests import from `bench/`, and no file in `bench/` imports from `tests/` |
-| `docs/index.md` | All docs pages in reading order |
+| `docs/index.md`, `docs/guide/` | The home page and the guide: short pages from zero, each building on the one before. `docs/guide/example.py` has their data |
+| `docs/pages.md` | All docs pages in groups |
 | `docs/design.md` | The short list of promises to a user |
 | `docs/contract.md` | The architecture contract. Read it before you change any module |
 | `docs/sources.md` | Every source that a docs page cites |
@@ -53,10 +54,11 @@ The default run is for your own work. CI is the full gate: it runs every test, t
 - The engine never changes a token value. Normalisation is a caller hook.
 - `pyrover.__all__` holds the classes of `catalogue()` and the types that `tests/test_public_names.py` lists. Each module has a sorted `__all__`, and each docs example imports a name from a place that has it in `__all__`.
 - An `__all__` holds only names that a user needs: to call them, to extend the library (an own voter, cost, select class, aligner or policy), or to read a result. A name that only another module imports is not in it.
-- `docs/api.md` has one row with a link for each public name, and `docs/index.md` has one row for each docs page (`tests/test_entry_pages.py`).
+- `docs/api.md` has one row with a link for each public name, and `docs/pages.md` has one row for each docs page (`tests/test_entry_pages.py`).
+- A page of the guide has one idea, stays under 600 words, and ends with a link to the next page (`tests/test_entry_pages.py`). Exact rules and rare cases go to the reference pages.
 - Each docs page starts with a paragraph `**In short.**` in plain words (`tests/test_entry_pages.py`), then the smallest example or the main facts, then the detail. A class page has `## Example`, `## When to use it`, the label line and `## Details` in this order (`tests/test_class_labels.py`).
 - Every Python example of the docs runs, unless it is marked `no-run`, and its stated output is the real output (`tests/test_examples.py`).
-- Every algorithm class has a row in `pyrover/algorithms.py`, with needs that a run of the class confirms, a row in the same group of `docs/index.md`, and a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
+- Every algorithm class has a row in `pyrover/algorithms.py`, with needs that a run of the class confirms, a row in the same group of `docs/pages.md`, and a docs page that cites a source from `docs/sources.md`, or says "original to pyrover".
 
 ## Rules for contributors
 

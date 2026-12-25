@@ -2,6 +2,8 @@
 
 **In short.** Like `ConfusionNetworkCombination`, this class takes several possible words for each position, each with a number for how likely it is. It does not add the numbers up: the single largest number wins. So one very sure system can beat several that are less sure.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

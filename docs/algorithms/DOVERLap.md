@@ -2,6 +2,8 @@
 
 **In short.** Several programs say who speaks when in a recording, and two people can speak at the same time. Each program invents its own names for the speakers. The class first finds out which names mean the same speaker, then votes on how many people speak at each moment, and who they are.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

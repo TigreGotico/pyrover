@@ -2,6 +2,8 @@
 
 **In short.** Like `ROVER`, this class votes word by word. It also looks at spelling: a word that looks much like the other words written at that place can win against a word that looks like none of them.
 
+New to this? Read [Count the votes](../guide/voting.md) first.
+
 ## Example
 
 ```python

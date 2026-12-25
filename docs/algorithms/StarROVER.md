@@ -2,6 +2,8 @@
 
 **In short.** `ROVER` lines up the outputs one after another. This class first picks the output that is most like all the others, and lines every other output up against that one only. Then it votes as `ROVER` does.
 
+New to this? Read [Inside ROVER](../guide/inside.md) first.
+
 ## Example
 
 ```python

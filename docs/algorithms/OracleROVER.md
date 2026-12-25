@@ -2,6 +2,8 @@
 
 **In short.** This class is a measuring tool, not a way to combine outputs. You give it the correct text too, and it shows the best text that could be picked, place by place, from what the systems wrote.
 
+New to this? Read [Did it help?](../guide/measuring.md) first.
+
 ## Example
 
 ```python

@@ -2,6 +2,8 @@
 
 **In short.** Sometimes one source misses a long part of what was said, and its silence then counts as a vote against those words. With the member gaps option, a source does not vote where it is silent for a long run. It is off by default. You do not need this page to use ROVER.
 
+New to this? Read [Count the votes](guide/voting.md) first.
+
 ## A first example
 
 ```python

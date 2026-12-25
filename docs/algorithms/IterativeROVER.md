@@ -2,6 +2,8 @@
 
 **In short.** `ROVER` lines up the outputs one after another, and an early bad choice stays. This class takes each output out again and lines it up again against all the others, two times by default. Then it votes as `ROVER` does.
 
+New to this? Read [Inside ROVER](../guide/inside.md) first.
+
 ## Example
 
 ```python

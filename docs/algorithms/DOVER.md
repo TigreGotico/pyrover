@@ -2,6 +2,8 @@
 
 **In short.** Several programs say who speaks when in a recording, and each invents its own names for the speakers. The class first finds out which names mean the same speaker, then votes on each stretch of time.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

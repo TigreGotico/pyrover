@@ -2,6 +2,8 @@
 
 **In short.** The order in which you give the sources can change the result, for example when the vote is a tie. Give your best source first, or ask pyrover for an order that does not depend on yours. You do not need this page to use ROVER.
 
+New to this? Read [When a vote fails](guide/limits.md) first.
+
 ## A first example
 
 ```python

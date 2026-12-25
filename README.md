@@ -98,10 +98,10 @@ Often. It helps most when the sources make different mistakes and none is much b
 | :--- | :--- | ---: | ---: | :--- |
 | Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/domains/crowd.md) |
 | Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md) |
-| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error (best system) | 19.84 % | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md#run-on-ami) |
+| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error, the share of speaker time that is wrong (best system) | 19.84 % | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md#run-on-ami) |
 | 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) |
 
-Only the last row was fixed as a comparison before the first score. The other three are exploratory, and the crowd row has no interval. The docs give the data and the method.
+The comparison in the last row was planned before the first score. The other three were not, so take them as a hint and not as a proof. The crowd row has no test for luck. The docs give the data and the method.
 
 A vote can also lose: [weak sources or shared mistakes](https://github.com/TigreGotico/pyrover/blob/dev/docs/shared-errors.md) can make the result worse than your best source. The class matters too. On the same meetings, `DOVER` keeps only one speaker at a time, so it cannot follow overlapping speech, and it did worse than the best system: 24.56 %. So [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) on your own data.
 
@@ -112,13 +112,12 @@ A vote can also lose: [weak sources or shared mistakes](https://github.com/Tigre
 
 ## Documentation
 
-- [Quickstart](https://github.com/TigreGotico/pyrover/blob/dev/docs/quickstart.md): a first result from files and from Python
-- [Concepts](https://github.com/TigreGotico/pyrover/blob/dev/docs/concepts.md): alignment, vote and policies, with one example
-- [The ROVER family](https://github.com/TigreGotico/pyrover/blob/dev/docs/variants.md): ROVER step by step, and what each variant changes
+- **[The guide](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md)**: from zero to your own classes, in short pages that build on each other. Start here
+- [The ROVER family](https://github.com/TigreGotico/pyrover/blob/dev/docs/variants.md): what each variant changes, group by group
 - [Tune](https://github.com/TigreGotico/pyrover/blob/dev/docs/tune.md) and [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md): fit it to your data, and check that it helps
 - [Command line](https://github.com/TigreGotico/pyrover/blob/dev/docs/cli.md) and [API reference](https://github.com/TigreGotico/pyrover/blob/dev/docs/api.md)
 - [Add your own part](https://github.com/TigreGotico/pyrover/blob/dev/docs/extend.md): a voter, an aligner or a class
-- [All pages](https://github.com/TigreGotico/pyrover/blob/dev/docs/index.md)
+- [All pages](https://github.com/TigreGotico/pyrover/blob/dev/docs/pages.md)
 
 pyrover is alpha software: a class or a parameter can change between versions. To work on it, see [AGENTS.md](https://github.com/TigreGotico/pyrover/blob/dev/AGENTS.md). Report a problem in the [issues](https://github.com/TigreGotico/pyrover/issues).
 

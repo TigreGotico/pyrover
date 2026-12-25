@@ -2,6 +2,8 @@
 
 **In short.** OCR is software that reads text from a picture of a page. If you have three or more such programs, pyrover can combine what they read, so that one program's mistake is outvoted by the others. With two programs, the first one wins each difference. This page is for people who digitise documents.
 
+New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+
 ## Example
 
 ```python

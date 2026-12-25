@@ -2,6 +2,8 @@
 
 **In short.** Some systems say how sure they are of each word. This class uses the number of systems that wrote a word and the average of how sure they were. With its default settings, the sureness counts for much more than the number.
 
+New to this? Read [Use confidences](../guide/confidence.md) first.
+
 ## Example
 
 ```python

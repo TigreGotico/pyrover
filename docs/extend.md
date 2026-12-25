@@ -9,6 +9,8 @@ see: contract.md
 
 **In short.** You can change how pyrover combines texts with a few lines of your own Python code. This page is for programmers who want to do that. You do not need this page to use ROVER.
 
+New to this? Read [Write your own part](guide/custom-parts.md) first.
+
 ## A first example
 
 ```python

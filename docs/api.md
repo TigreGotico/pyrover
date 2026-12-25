@@ -7,7 +7,7 @@ verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
 see: contract.md
 -->
 
-**In short.** This page lists every public name of pyrover, with one line for each. Use it to look up a name. To learn pyrover, start with the [Quickstart](quickstart.md). You do not need this page to use ROVER.
+**In short.** This page lists every public name of pyrover, with one line for each. Use it to look up a name. If pyrover is new to you, start with the [guide](index.md). You do not need this page to use ROVER.
 
 ## A first example
 
@@ -453,4 +453,4 @@ Give policies to `ROVER(policies=[...])`.
 | [`Channel`](calibration.md#simulation) | The error rates and the kind of confidence of a synthetic source |
 
 ---
-[← Robustness](robustness.md) · [Home](index.md) · [Design and promises →](design.md)
+[← Glossary](concepts.md) · [Home](index.md) · [Design and promises →](design.md)

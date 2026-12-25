@@ -2,6 +2,8 @@
 
 **In short.** This class is for many systems. It first leaves out the systems whose number of words is not the most common one. Then it picks word by word, and each word must follow the previous one in at least one of the outputs. You can give it a list of real words, and it prefers those.
 
+New to this? Read [Count the votes](../guide/voting.md) first.
+
 ## Example
 
 Seven sources. Four write "a" first and three write "e f c".

@@ -449,7 +449,7 @@ def test_simulation_equal_quality_gives_the_output_of_majority():
 
 @pytest.mark.parametrize("cls", CLASSES)
 def test_each_class_has_a_page_in_the_index_with_its_formula(cls):
-    assert f"algorithms/{cls.__name__}.md" in (ROOT / "docs" / "index.md").read_text()
+    assert f"algorithms/{cls.__name__}.md" in (ROOT / "docs" / "pages.md").read_text()
     page = (ROOT / "docs" / "algorithms" / f"{cls.__name__}.md").read_text()
     assert "V(tag, tok)" in page and "```python\n" in page
 

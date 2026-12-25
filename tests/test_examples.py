@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = (".", "docs", "docs/domains", "docs/algorithms")
+FOLDERS = (".", "docs", "docs/guide", "docs/domains", "docs/algorithms")
 
 NOT_RUN = {
     "docs/contract.md": [
@@ -171,7 +171,7 @@ def test_the_blocks_that_do_not_run_are_listed():
 
 
 # Pages whose Python examples read the files that their shell commands write.
-READS_FILES = ("docs/quickstart.md", "docs/measure.md")
+READS_FILES = ("docs/measure.md",)
 
 
 def _write_files(page: str, folder: Path):
@@ -186,6 +186,10 @@ def test_docs_examples(page, tmp_path, monkeypatch):
     if page in READS_FILES:
         _write_files(page, tmp_path)
         monkeypatch.chdir(tmp_path)
+    if page.startswith("docs/guide/"):  # the reader has example.py in the folder and has run it
+        monkeypatch.syspath_prepend(ROOT / "docs" / "guide")
+        monkeypatch.chdir(tmp_path)
+        subprocess.run([sys.executable, ROOT / "docs" / "guide" / "example.py"], check=True, capture_output=True)
     namespace = {}
     for start, marker, code, fence in PAGES[page]:
         if not marker:
