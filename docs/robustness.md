@@ -124,9 +124,9 @@ The command fails when a class with 200 cases or more has a share above 0.5. The
 
 The fuzz runs the classes whose needs in `catalogue()` are only confidences, times or a fit with references. Each class that it does not run has another need, such as a language model, intervals, weights as an argument or a fit without references.
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not.
 
-`tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not. So a class that stops working cannot drop out unseen.
+Because of these fixed lists, a class that stops working cannot drop out unseen.
 
 ### How is the fuzz itself tested?
 
