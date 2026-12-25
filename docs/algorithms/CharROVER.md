@@ -24,7 +24,7 @@ Plain `ROVER` sees three different words and takes the first one. `CharROVER` ta
 - Do not use it when the sources often share the same mistake (use [ROVER](ROVER.md)).
 - Do not use it when the sources are speech transcripts from crowd workers: the class had more word errors than `ROVER` there.
 
-**Label: recommended.** In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+**Label: recommended.** In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings (exploratory). `CharVote` had more ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). On crowd transcripts of speech, it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). No run uses real OCR text. [The three labels](../labels.md).
 
 ## Details
 

@@ -92,7 +92,9 @@ The paper has two more versions, MBL(Tags+Word) and MBL(Tags+Context), with k = 
 
 On real tags, `MemoryBasedROVER` had fewer errors than the best tagger (exploratory), and it shows no difference from `WPDVROVER`.
 
-The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0).
+
+The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
 
 [Run on real tags](WPDVROVER.md#run-on-real-tags) gives the method and all label classes.
 
@@ -102,7 +104,9 @@ The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared ta
 | `WPDVROVER` | comparator | 2.68 [2.26, 3.25] | - | -0.476 [-0.775, -0.197] |
 | `MemoryBasedROVER` | main | 2.83 [2.40, 3.40] | +0.150 [+0.021, +0.281] | -0.326 [-0.614, -0.058] |
 
-`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER()` [+0.021, +0.281], p = 0.032270. The interval does not hold 0, but the sign-flip test with the Holm correction for 18 comparisons decides, and p = 0.032 before the correction does not pass. After the Holm correction over the 18 main comparisons (Holm p = 0.225888), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
+`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER()` [+0.021, +0.281], p = 0.032270. The interval does not hold 0, but the sign-flip test with the Holm correction for 18 comparisons decides, and p = 0.032 before the correction does not pass.
+
+After the Holm correction over the 18 main comparisons (Holm p = 0.225888), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
 On these tags, the run gives no reason to take this class in place of [WPDVROVER](WPDVROVER.md).
 

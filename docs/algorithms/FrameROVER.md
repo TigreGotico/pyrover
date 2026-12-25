@@ -2,7 +2,7 @@
 
 **In short.** This class is for outputs that say when each word was spoken. It does not line up words: it cuts time into very short pieces, and the systems vote on each piece. It works well only when the times are very exact.
 
-New to this? Read [Use confidences](../guide/confidence.md) first.
+New to this? Read [Count the votes](../guide/voting.md) first.
 
 ## Example
 

@@ -431,7 +431,7 @@ def crowd_label_table(crowd: dict, names) -> str:
 
 # From a check of the data of this run, outside the stored file.
 WHY = ("The model has one class prior for all items. This part of the data has task sets in which one answer is true for "
-       "nearly all tasks, and most answers there come from a few workers who almost always give that answer. The model "
+       "nearly all tasks. Most answers there come from a few workers who almost always give that answer. The model "
        "finds that such a worker carries no information and gives the worker no weight. The majority vote counts these "
        "answers, which are mostly right there.")
 PUBLISHED_CROWD = ("The README of the data set gives the accuracy 0.952 for Dawid-Skene and 0.927 for the majority vote on "

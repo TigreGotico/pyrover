@@ -275,7 +275,7 @@ The sources have independent noise. With sources that share errors, a vote gains
 
 ## Run on AMI
 
-On real meetings, `DOVERLap` had fewer errors than `DOVER` and than the best single output, VB. These comparisons are exploratory.
+On real meetings, `DOVERLap` had fewer errors than `DOVER` and than the best single output, VB.
 
 The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group.
 
@@ -291,7 +291,7 @@ The error rate is the diarization error in percent against the full reference (9
 
 With one label in each overlap, each output has a higher error rate: VB 25.74 % against 21.50 %, SC 26.40 % against 23.56 %, RPN 28.78 % against 25.43 %.
 
-`DOVERLap` had 4.713 points fewer errors than `DOVER` [-6.376, -3.227]. Against VB the difference is -1.654 [-2.889, -0.568].
+`DOVERLap` had 4.713 points fewer errors than `DOVER` [-6.376, -3.227]. Against VB the difference is -1.654 [-2.889, -0.568]. These comparisons are exploratory.
 
 `DOVERLap` takes the outputs as they are and can give several labels in one region. The three classes of the DOVER family cannot. The run does not measure how much of the difference comes from this, and how much from the label mapping and the weights.
 

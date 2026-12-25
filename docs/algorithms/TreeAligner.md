@@ -72,7 +72,7 @@ So the alignment of the two groups is the one with the lowest [sum of pairs](../
 
 These points differ from the paper, because its rules are for proteins:
 
-- **The cost.** MUSCLE aligns two profiles with its log-expectation score (Eq. 1) and with gap penalties for each position. The score needs the probability that one amino acid replaces another. Words have no such table. pyrover uses the score of step 3.4 for the alignment too.
+- **The cost.** MUSCLE aligns two profiles with its log-expectation score (Eq. 1) and with gap penalties for each position. The score needs the probability that one amino acid replaces another. Words have no such table, so pyrover uses the score of step 3.4.
 - **The distance.** MUSCLE corrects the share of differences with the formula of Kimura, for changes that occur two times at one place of a protein. pyrover uses the share.
 - **Gaps in the distance.** The paper does not state a rule. In pyrover, a slot where only one of the two sources has a word is a difference.
 - **The direction.** The score of MUSCLE is a similarity, so more is better. `sum_of_pairs` counts differences, so less is better.

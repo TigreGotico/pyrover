@@ -26,7 +26,7 @@ Three programs say that two people speak, one after the other. They use other na
 - Do not use it when people talk at the same time (use [DOVERLap](DOVERLap.md)).
 - Do not use it when all sources use the same names (use [IntervalVote](IntervalVote.md)).
 
-**Label: recommended.** On three diarization outputs of AMI meetings with one label in each overlap, `DOVER` had fewer errors than each of them (exploratory), but it had 3.06 points more errors than the best output as it is, and the planned comparison with `MultiAnchorDOVER` shows no difference ([run on AMI](../algorithms/DOVER.md#run-on-ami)). `DOVER` refuses input with overlapping speech. For overlapping speech, use `DOVERLap`. [The three labels](../labels.md).
+**Label: recommended.** On AMI meetings with one label in each overlap, `DOVER` had fewer errors than each of three outputs (exploratory), but 3.06 points more errors than the best output as it is ([run on AMI](../algorithms/DOVER.md#run-on-ami)). The planned comparison with `MultiAnchorDOVER` shows no difference. For overlapping speech, which `DOVER` refuses, use `DOVERLap`. [The three labels](../labels.md).
 
 ## Details
 
@@ -268,7 +268,9 @@ The script stops before it writes numbers if the error of a source differs from 
 
 `DOVER` had fewer errors than each output with one label in each overlap, and more errors than the best output as it is. `DOVERLap` had the lowest error rate in the table. These comparisons are exploratory.
 
-The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group. The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
+The data are three diarization outputs (VB, SC, RPN) for the 16 meetings of the AMI test set, with the reference and the outputs from dover-lap (MIT, 2.6 MB; AMI corpus, CC BY 4.0). A meeting is a group.
+
+The error rate is the diarization error in percent against the full reference (9.4 hours of speaker time), with no collar. Differences are in points. VB is the output with the lowest error in the README of dover-lap, so its choice has seen the test set.
 
 The errors of the three outputs are those of the README of dover-lap: VB 21.50 % (published 21.50 %), SC 23.56 % (published 23.56 %), RPN 25.43 % (published 25.43 %). `DOVERLap` has 19.84 %, and the published value for dover-lap is 19.86 % with the greedy mapping.
 

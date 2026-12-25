@@ -24,7 +24,7 @@ Three answers of 7 have 1.5 in total, and the one answer of 3 has 0.9, so 7 wins
 - Do not use it when you have no numbers for the answers (use [MajoritySelect](MajoritySelect.md)).
 - Do not use it when the numbers are the raw probability of each whole text from a language model, because long answers then get small numbers (normalise them by length, see [language model samples](../domains/llm.md#weights-from-token-log-probabilities)).
 
-**Label: special case.** In a simulation, for `WeightedSumSelect` with normalized weights, the 95 % interval of its accuracy against the majority vote was above 0 in 28 of 30 runs of the two settings with informative weights and in 1 of 15 runs without information, and with unnormalized weights it was below 0 in all 15 runs of each of two settings (exploratory) ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
+**Label: special case.** In a simulation, the interval of the accuracy of `WeightedSumSelect` against the majority vote was above 0 in 28 of 30 runs with informative, normalized weights. It was above 0 in 1 of 15 runs without information, and below 0 in all 30 runs with unnormalized weights (exploratory) ([measurement](../domains/llm.md#measurement)). [The three labels](../labels.md).
 
 ## Details
 

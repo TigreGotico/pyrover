@@ -17,21 +17,21 @@ You run a smart home. A person says a command, and three speech recognisers writ
 | Bob | turn on a light |
 | Cleo | turn the light |
 
-The person said "turn on the light". So **all three are wrong**. Can you still find the right command?
-
-You can. Ann added a word, Bob changed one, and Cleo lost one. Each mistake was made by one recogniser only, so the other two outvote it.
+The person said "turn on the light". So **all three are wrong**, and still you can find the right command. Ann added a word, Bob changed one, and Cleo lost one. Each mistake was made by one recogniser only, so the other two outvote it.
 
 That is the whole idea of pyrover: **different systems make different mistakes, and a vote removes them.**
 
 ## Do it with Python
 
-You need Python 3.11 or later. Install pyrover:
+You need Python 3.11 or later. Make an environment and install pyrover in it:
 
 ```bash
+python3 -m venv ~/pyrover-env
+source ~/pyrover-env/bin/activate
 pip install git+https://github.com/TigreGotico/pyrover
 ```
 
-Then give it the three texts:
+Keep the environment active: the examples and the `pyrover` command need it. Then give pyrover the three texts:
 
 ```python
 from pyrover import ROVER
@@ -60,7 +60,9 @@ Start Python in this folder. `said` has the correct commands, and `ann`, `bob` a
 
 ```python
 from example import ann, bob, cleo, said
+from pyrover import ROVER
 
+vote = ROVER()
 for texts in zip(ann, bob, cleo):
     print(vote(texts))
 ```
@@ -78,12 +80,7 @@ lock the front door
 
 Compare this with `said`: all eight commands are right.
 
-## Summary
-
-- A **source** is one version of the text.
-- A vote removes a mistake when most sources do not make it.
-
-One thing should bother you. The third word is "the" for Ann, "a" for Bob and "light" for Cleo. How does pyrover know which words to compare?
+The third word is "the" for Ann, "a" for Bob and "light" for Cleo. The next page shows how pyrover knows which words to compare.
 
 **Next:** [Line up the words](alignment.md)
 

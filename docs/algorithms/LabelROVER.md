@@ -168,7 +168,9 @@ The class sets the order of the sources in the network by accuracy, and the vote
 
 On real tags, `PrecisionRecallROVER` had the lowest tag error rate of the four, 2.69 %, and `TagPrecisionROVER` the highest, 2.80 %. The best tagger alone had 3.16 %.
 
-The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group.
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0).
+
+The test part has 11,964 tokens in 158 documents, and a document is a group.
 
 The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
 

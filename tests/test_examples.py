@@ -186,7 +186,10 @@ def test_docs_examples(page, tmp_path, monkeypatch):
     if page in READS_FILES:
         _write_files(page, tmp_path)
         monkeypatch.chdir(tmp_path)
-    monkeypatch.syspath_prepend(ROOT / "docs" / "guide")  # the reader of the guide has example.py in the folder
+    if page.startswith("docs/guide/"):  # the reader has example.py in the folder and has run it
+        monkeypatch.syspath_prepend(ROOT / "docs" / "guide")
+        monkeypatch.chdir(tmp_path)
+        subprocess.run([sys.executable, ROOT / "docs" / "guide" / "example.py"], check=True, capture_output=True)
     namespace = {}
     for start, marker, code, fence in PAGES[page]:
         if not marker:

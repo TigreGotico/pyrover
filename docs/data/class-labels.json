@@ -68,7 +68,7 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/FrameROVER.md#simulation",
-  "sentence": "The first class to try when the output needs its word times in order, or a source leaves out or repeats whole parts. Not measured on real data: in a simulation with timed words, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less and more errors with 50 ms (no interval), and no public set of the benchmark has word times ([simulation](../algorithms/FrameROVER.md#simulation))."
+  "sentence": "Try it first when the word times must be in order, or a source leaves out or repeats whole parts. It has no run on real data. In a simulation, it had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms (no interval) ([simulation](../algorithms/FrameROVER.md#simulation))."
  },
  "AvgConfidenceROVER": {
   "label": "special case",
@@ -265,14 +265,14 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/CharROVER.md#run-on-simulated-data|CharROVER",
-  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings, and `CharVote` had higher error than it (exploratory for the first fact) ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). Its run on real data is on crowd transcripts of speech, not on OCR text: there it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results))."
+  "sentence": "In a simulation, `CharROVER` had 3.0 to 4.1 points fewer character errors than the best source in four settings (exploratory). `CharVote` had more ([simulated data](../algorithms/CharROVER.md#run-on-simulated-data)). On crowd transcripts of speech, it had 1.16 to 2.53 points more word errors than `ROVER()` on all four splits (exploratory) ([crowd answers](../domains/crowd.md#results)). No run uses real OCR text."
  },
  "ISRIVote": {
   "label": "alternative",
   "finding": "higher error (simulation)",
   "original": false,
   "evidence": "algorithms/ISRIVote.md#run-on-simulated-data|ISRIVote",
-  "sentence": "In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines; with shared errors no difference is shown. The comparator of that run is `ROVER` with a character tokenizer, which gives the output of `CharROVER` for text strings ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data)). A second simulation gave a higher mean word error rate than `CharROVER` in all five seeds with independent errors and a lower one with shared errors, with no interval between them ([when it helps](../algorithms/CharROVER.md#when-it-helps))."
+  "sentence": "In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines. With shared errors no difference is shown ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data))."
  },
  "CharVote": {
   "label": "alternative",
@@ -292,7 +292,7 @@
   "label": "special case",
   "original": false,
   "evidence": "algorithms/TwoLevelROVER.md#when-it-helps|TwoLevelROVER",
-  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER`, but it had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts, and a higher mean character error rate in both settings of the OCR simulation (exploratory) ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps), [crowd answers](../domains/crowd.md#results), [OCR result](../domains/ocr.md#result))."
+  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four splits of the crowd transcripts ([crowd answers](../domains/crowd.md#results)), and a higher mean character error rate in the OCR simulation (exploratory) ([OCR result](../domains/ocr.md#result))."
  },
  "ConsensusMT": {
   "label": "recommended",
@@ -316,7 +316,7 @@
   "label": "special case",
   "original": false,
   "evidence": "domains/llm.md#measurement",
-  "sentence": "In a simulation, for `WeightedSumSelect` with normalized weights, the 95 % interval of its accuracy against the majority vote was above 0 in 28 of 30 runs of the two settings with informative weights and in 1 of 15 runs without information, and with unnormalized weights it was below 0 in all 15 runs of each of two settings (exploratory) ([measurement](../domains/llm.md#measurement))."
+  "sentence": "In a simulation, the interval of the accuracy of `WeightedSumSelect` against the majority vote was above 0 in 28 of 30 runs with informative, normalized weights. It was above 0 in 1 of 15 runs without information, and below 0 in all 30 runs with unnormalized weights (exploratory) ([measurement](../domains/llm.md#measurement))."
  },
  "WeightedAverageSelect": {
   "label": "alternative",
@@ -394,7 +394,7 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/DOVER.md#run-on-ami|DOVER",
-  "sentence": "On three diarization outputs of AMI meetings with one label in each overlap, `DOVER` had fewer errors than each of them (exploratory), but it had 3.06 points more errors than the best output as it is, and the planned comparison with `MultiAnchorDOVER` shows no difference ([run on AMI](../algorithms/DOVER.md#run-on-ami)). `DOVER` refuses input with overlapping speech. For overlapping speech, use `DOVERLap`."
+  "sentence": "On AMI meetings with one label in each overlap, `DOVER` had fewer errors than each of three outputs (exploratory), but 3.06 points more errors than the best output as it is ([run on AMI](../algorithms/DOVER.md#run-on-ami)). The planned comparison with `MultiAnchorDOVER` shows no difference. For overlapping speech, which `DOVER` refuses, use `DOVERLap`."
  },
  "MultiAnchorDOVER": {
   "label": "alternative",

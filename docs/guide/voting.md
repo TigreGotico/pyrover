@@ -44,7 +44,7 @@ None 0.67
 turn on the light
 ```
 
-## A list for your proofreader
+## Find the words to check
 
 The agreement is useful by itself. A word that all sources wrote is probably right. A word with two votes of three is worth a look. This prints the words that a person should check:
 
@@ -66,14 +66,11 @@ what is the weather today | check: ['the', 'today']
 lock the front door | check: ['lock']
 ```
 
-## Summary
+The list leaves out the words that lost to "no word", such as "please".
 
-That is all of ROVER: **align**, then **vote**.
+That is all of ROVER: **align**, then **vote**. Each entry of a slot is called a **candidate**, and "no word" is a candidate too.
 
-- Each entry of a slot is a **candidate**. "No word" is a candidate too.
-- **agreement** shows how sure the vote was.
-
-So far the vote was always right. Time to break it.
+In these examples the vote is always right. The next page shows when it is not.
 
 **Next:** [When a vote fails](limits.md)
 

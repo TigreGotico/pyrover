@@ -485,9 +485,6 @@ def _single_speaker_sources(labellings: Iterable[Any], who: str) -> list[Labelli
     return sources
 
 
-_TOO_SMALL = "the weight of a source, times its weight in `weights` when given, is too small for a float"
-
-
 def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | None) -> list[float]:
     """The weight of each labelling times the weight the caller gives it."""
     out = [_plain(s.weight) for s in sources]
@@ -498,7 +495,7 @@ def _source_weights(sources: Sequence[Labelling], weights: Sequence[float] | Non
         out = [own * _plain(w) for own, w in zip(out, weights)]
     _check_total(out)
     if not all(map(float, out)):  # a Fraction above 0 can be 0 as a float
-        raise ValueError(_TOO_SMALL)
+        raise ValueError("the weight of a source, times its weight in `weights` when given, is too small for a float")
     return out
 
 
@@ -958,11 +955,11 @@ class DOVERLap:
             for rank, s in enumerate(order, 1):
                 rank_weights[s] = rank**-RANK_EXPONENT
             weights, total = [b * w for b, w in zip(base, _normalised(rank_weights))], 1.0
-            if any(weights):  # else the sum is 0
+            if all(weights):
                 weights = _normalised(weights)
         shares = tuple(w / total for w in weights)
-        if not all(shares):  # the product, or the share of a sum much larger than the weight
-            raise ValueError(_TOO_SMALL)
+        if not all(shares):  # a product, or the share of a much larger sum
+            raise ValueError("the weight of a source is too small: its share of the votes is 0 as a float")
         relabelled = [_relabel(source, names) for source, names in zip(sources, mapping)]
         intervals, votes = _vote_overlap(relabelled, weights, self.tie, common, total)
         return IntervalResult(tuple(intervals), tuple(votes), tuple(mapping), tuple(order), shares)

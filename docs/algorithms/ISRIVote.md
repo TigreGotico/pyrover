@@ -27,7 +27,7 @@ Plain `ROVER` takes the first source here. [CharROVER](CharROVER.md) also gives 
 - Do not use it when sources share an error: it can hurt. The simulation of [CharROVER](CharROVER.md#when-it-helps) measures both cases for the two classes.
 - Do not use it as your first choice for characters (use [`CharROVER`](CharROVER.md)): in a simulation with independent errors it made more errors.
 
-**Label: alternative.** Higher error (simulation): In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines; with shared errors no difference is shown. The comparator of that run is `ROVER` with a character tokenizer, which gives the output of `CharROVER` for text strings ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data)). A second simulation gave a higher mean word error rate than `CharROVER` in all five seeds with independent errors and a lower one with shared errors, with no interval between them ([when it helps](../algorithms/CharROVER.md#when-it-helps)). [The three labels](../labels.md).
+**Label: alternative.** Higher error (simulation): In a simulation with independent errors, `ISRIVote` had more character errors than `CharROVER`, by +0.024 [+0.009, +0.039] points on single words and +0.033 [+0.018, +0.049] on lines. With shared errors no difference is shown ([run on simulated data](../algorithms/ISRIVote.md#run-on-simulated-data)). [The three labels](../labels.md).
 
 ## Details
 
@@ -240,6 +240,10 @@ aDEFz
 ## Run on simulated data
 
 The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
+
+The comparator is `ROVER` with a character tokenizer. For text strings, it gives the output of [CharROVER](CharROVER.md).
+
+A second simulation gave `ISRIVote` a higher mean word error rate than `CharROVER` in all five seeds with independent errors, and a lower one with shared errors. It has no interval between them ([when it helps](CharROVER.md#when-it-helps)).
 
 On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
 

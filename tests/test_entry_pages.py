@@ -155,7 +155,7 @@ def test_the_claims_of_the_start_table_hold_in_the_result_files():
     assert all(cell["classes"]["MaxConfidenceROVER"]["vs_rover"]["high"] < 0 for cell in cells)
 
 
-@pytest.mark.parametrize("page", ["docs/guide/files.md", "docs/measure.md", "docs/tune.md"])
+@pytest.mark.parametrize("page", ["docs/guide/files.md", "docs/guide/measuring.md", "docs/measure.md", "docs/tune.md"])
 def test_the_commands_of_a_page_run_as_written(page, tmp_path):
     fences = re.findall(r"^```(\w+)\n(.*?)^```", (ROOT / page).read_text(), re.M | re.S)
     examples = [
@@ -164,6 +164,8 @@ def test_the_commands_of_a_page_run_as_written(page, tmp_path):
     ]
     assert examples
     shutil.copy(DOCS / "guide" / "example.py", tmp_path)
+    if page == "docs/guide/measuring.md":  # the reader has the files from the page before
+        subprocess.run([sys.executable, "example.py"], cwd=tmp_path, check=True, capture_output=True)
     for commands, (language, shown) in examples:
         assert language == "text", f"no output after {commands!r}"
         script = f'pyrover() {{ "{sys.executable}" -m pyrover "$@"; }}\npython() {{ "{sys.executable}" "$@"; }}\n{commands}'
@@ -219,3 +221,15 @@ def test_a_page_of_the_guide_is_short_and_leads_to_the_next_one(name):
 @pytest.mark.parametrize("name", sorted(pyrover.catalogue()))
 def test_the_page_of_a_class_links_the_guide(name):
     assert "](../guide/" in (DOCS / f"algorithms/{name}.md").read_text().split("## Example")[0]
+
+
+@pytest.mark.parametrize("path", sorted(DOCS.rglob("*.md")), ids=lambda p: str(p.relative_to(DOCS)))
+def test_a_page_has_no_wall_of_text(path):
+    """At most 60 words in a paragraph and 45 in a list item. Tables, code and quotes of a source are free."""
+    text = re.sub(r"^```.*?^```|<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.M | re.S)
+    for block in text.split("\n\n"):
+        for part in re.split(r"\n(?=\s*(?:-|\d+\.) )", block.strip()):
+            item = re.match(r"\s*(?:-|\d+\.) ", part)
+            words = len(re.sub(r"\]\([^)]*\)", "]", part).split())
+            quote = part.startswith((">", "|")) or (item and part[item.end():].startswith('"'))
+            assert quote or words <= (45 if item else 60), f"{words} words: {part[:80]}"

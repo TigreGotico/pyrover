@@ -21,7 +21,7 @@ You need a little Python, and no knowledge of speech recognition or statistics. 
 
 Combine your own files, and find out if it helped.
 
-| Page | The question |
+| Page | What it answers |
 | :--- | :--- |
 | [Getting started](guide/getting-started.md) | Can three wrong texts give one right text? |
 | [Line up the words](guide/alignment.md) | Which words belong together? |
@@ -34,7 +34,7 @@ Combine your own files, and find out if it helped.
 
 Get the most from systems of different quality.
 
-| Page | The question |
+| Page | What it answers |
 | :--- | :--- |
 | [Use confidences](guide/confidence.md) | A system is unsure of a word. Can the vote use that? |
 | [Trust some sources more](guide/weights.md) | One system is better than the others. How does pyrover find out? |
@@ -44,10 +44,10 @@ Get the most from systems of different quality.
 
 Use pyrover for more than words, and change how it works.
 
-| Page | The question |
+| Page | What it answers |
 | :--- | :--- |
 | [Letters, labels, answers and speakers](guide/other-data.md) | What if your data is letters, labels, answers or speakers? |
-| [Inside ROVER](guide/inside.md) | The result is wrong. Which part is guilty? |
+| [Inside ROVER](guide/inside.md) | The result is wrong. Which part caused it? |
 | [Write your own part](guide/custom-parts.md) | How do you teach pyrover a rule of your own? |
 | [A full example](guide/full-example.md) | How does it all fit together? |
 

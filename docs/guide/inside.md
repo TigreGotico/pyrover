@@ -42,13 +42,13 @@ paint the   door  at   noon
 paint the   front door noon
 ```
 
-Which part is guilty? Look at the first slots: "the" is over "paint", and "front" is over "the". The vote counted well, but it counted the wrong things. **The alignment is broken, not the vote.**
+The network shows which part failed. Look at the first slots: "the" is over "paint", and "front" is over "the". The vote counted well, but it counted the wrong things. **The alignment is broken, not the vote.**
 
 Why? By default each different word costs the same, so "the" on "paint" is as cheap as a gap.
 
 ## Swap the cost
 
-`CharCost` looks at the spelling: "to" on "ten" is cheap, and "the" on "paint" is expensive. Then a gap is better:
+`CharCost` looks at the spelling: "tin" on "ten" is cheap, and "the" on "paint" is expensive. Then a gap is better:
 
 ```python
 from pyrover import CharCost
@@ -69,16 +69,11 @@ No source had the full command, and the vote has it.
 
 `CharCost` is not always better, so it is not the default. [Alignment costs](../costs.md) says when it helps. Measure it on your data, as in [Did it help?](measuring.md).
 
-## Other parts on the shelf
+## Other parts to swap
 
 - The sources join the alignment one after the other, and a bad first one can spoil it. [Aligners](../aligners.md) are other ways to do it.
 - The order of the sources can change the result. [Source order](../order.md) shows how to avoid that.
 - Some words must not go wrong, such as "not" or "left". [Policies](../policies.md) can protect them.
-
-## Summary
-
-- `ROVER` is an aligner with a cost, a voter and policies.
-- When a result is wrong, look at the network first. It shows whether the alignment or the vote failed.
 
 These are the parts that exist. You can also write your own.
 

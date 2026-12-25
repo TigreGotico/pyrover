@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
-from helpers import bench
+from helpers import bench, flat, missing, pieces
 
 report = bench("report_classes")
 main_comparisons = bench("main_comparisons")
@@ -91,14 +91,14 @@ def test_each_measured_page_shows_the_tables_and_sentences_of_the_files():
     for page, texts in pages.items():
         content = section(page)
         for text in texts:
-            assert text in content, f"{page}: {text}"
+            assert missing(text, content) is None, f"{page}: {missing(text, content)}"
 
 
 def test_no_number_of_a_measured_section_is_typed_by_hand():
     for page, texts in measured().items():
         rest = re.sub(r"!\[.*", "", section(page))  # tests/test_results.py holds each alt text to the file
-        for text in texts:
-            rest = rest.replace(text, "")
+        for piece in sorted((p for text in texts for p in pieces(text)), key=lambda p: not p.startswith("|")):
+            rest = rest.replace(piece, "") if piece.startswith("|") else flat(rest).replace(piece, "")
         assert set(re.findall(r"\d+\.\d{2,}|\d+,\d{3}", rest)) <= {"0.01"}, page  # 0.01: the tolerance of the script
 
 
@@ -143,7 +143,7 @@ def test_each_planned_section_shows_the_tables_and_sentences_of_the_files():
     for (page, heading), texts in planned.items():
         content = part(page, heading)
         for text in texts:
-            assert text in content, f"{page}: {text}"
+            assert missing(text, content) is None, f"{page}: {missing(text, content)}"
 
 
 def test_the_holm_table_has_the_numbers_that_the_script_prints():
@@ -233,3 +233,11 @@ def test_the_statements_about_the_simulations_crowd_labels_and_lists():
     section = part("algorithms/NBestROVER", "Run on N-best lists")
     for number in (nbest["utterances"], nbest["groups"], nbest["lists_with_one_text"]):
         assert str(number) in section
+
+
+def test_a_page_can_break_a_generated_text_but_not_change_it():
+    text = "`A` had 1.5 points more errors. The interval holds 0. This is exploratory."
+    assert missing(text, "`A` had 1.5 points more errors.\n\nThe interval\nholds 0.\n\n- This is exploratory.") is None
+    assert missing(text, text.replace("1.5", "1.4")) == "`A` had 1.5 points more errors."
+    assert missing(text, "The interval holds 0. `A` had 1.5 points more errors. This is exploratory.") == "The interval holds 0."
+    assert missing("| a |\n| 1 |", "| a |\n\n| 1 |") == "| a |\n| 1 |"

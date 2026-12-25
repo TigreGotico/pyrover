@@ -18,7 +18,7 @@ Three programs read the word "kitchen" from a photo. Each one gets a different l
 ```python
 from pyrover import ROVER, CharROVER
 
-photos = ["k1tchen", "kitchcn", "kitchon"]
+photos = ["k1tchen", "kitchcn", "kitcben"]
 print(ROVER()(photos))
 print(CharROVER()(photos))
 ```
@@ -81,26 +81,22 @@ for turn in result.intervals:
 5 9 0:bob
 ```
 
-`DOVERLap` found out that "ann", "x" and "S1" are one person, then voted on the time of the change.
+`DOVERLap` found out that "ann", "x" and "S1" are one person, then voted on the time of the change. The names come from the first system: `0:ann` is "ann" of source 0.
 
-## Which class is for me?
+## The class for your data
 
 | You have | Use | More |
 | :--- | :--- | :--- |
 | Words | `ROVER` | [Getting started](getting-started.md) |
 | Scanned text | `CharROVER` | [OCR](../domains/ocr.md) |
-| Speech sounds | `ROVER` with a sound distance | [Grapheme-to-phoneme](../domains/g2p.md) |
+| Speech sounds | `ROVER` with a cost that knows which sounds are alike | [Grapheme-to-phoneme](../domains/g2p.md) |
 | One label for each word | `LabelROVER` | [its page](../algorithms/LabelROVER.md) |
 | Answers of a language model | `MajoritySelect` | [Language model samples](../domains/llm.md) |
 | Answers of many people | `OneCoinROVER` | [Crowd answers](../domains/crowd.md) |
 | Translations | `ConsensusMT` | [its page](../algorithms/ConsensusMT.md) |
 | Speaker turns | `DOVERLap` | [its page](../algorithms/DOVERLap.md) |
 
-## Summary
-
-The idea stays, and the unit changes: words, letters, labels, answers or time.
-
-The table has the class for each kind. [Choose a class](../choose.md) has more cases. When the result is still wrong, look inside.
+[Choose a class](../choose.md) has more cases. The next page helps when a result is wrong.
 
 **Next:** [Inside ROVER](inside.md)
 

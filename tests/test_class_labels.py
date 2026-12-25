@@ -227,7 +227,7 @@ def weighted_sum():
     worse = [llm_setting(s, "sum unnormalized") for s in ("flat", "long-correct")]
     assert all(set(w) == {"below"} for w in worse)
     return [f"in {informed.count('above')} of {len(informed)} runs", f"in {flat.count('above')} of {len(flat)} runs",
-            f"below 0 in all {len(worse[0])} runs of each of {WORDS[len(worse)]} settings"]
+            f"below 0 in all {sum(map(len, worse))} runs"]
 
 
 def weighted_average():
@@ -270,7 +270,7 @@ def dover():
     classes = data("speakers")["classes"]
     reduced = [v for k, v in classes.items() if k.endswith(" one label")]
     assert all(r["against_base"]["low"] > 0 for r in reduced)
-    return [f"On {WORDS[len(reduced)]} diarization outputs", f"{classes['DOVER']['against_single']['delta']:.2f} points"]
+    return [f"each of {WORDS[len(reduced)]} outputs", f"{classes['DOVER']['against_single']['delta']:.2f} points"]
 
 
 def all_seeds(rows):
@@ -343,8 +343,8 @@ NUMBERS = {
 def isri_vote():
     deltas = [data("simulations")["tables"][f"{kind}/independent"]["classes"]["ISRIVote"]["against_base"]
               for kind in ("words", "lines")]
-    return [*all_seeds(data("chars")["independent"]),
-            *(f"{d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]" for d in deltas)]
+    assert all_seeds(data("chars")["independent"])[0] in (DOCS / "algorithms/ISRIVote.md").read_text()
+    return [f"{d['delta']:+.3f} [{d['low']:+.3f}, {d['high']:+.3f}]" for d in deltas]
 
 
 def numbers_of(sentence):

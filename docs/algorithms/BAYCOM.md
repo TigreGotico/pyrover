@@ -4,7 +4,7 @@
 
 One reliable source that is sure can win against two weak sources that agree.
 
-New to this? Read [Letters, labels, answers and speakers](../guide/other-data.md) first.
+New to this? Read [Trust some sources more](../guide/weights.md) first.
 
 ## Example
 

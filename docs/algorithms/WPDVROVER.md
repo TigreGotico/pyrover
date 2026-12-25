@@ -182,7 +182,9 @@ The script stops before it writes numbers if the token score or a tag score of a
 
 Each label class had fewer errors than the best tagger, and `WPDVROVER` has the lowest rate (exploratory).
 
-The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0). The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
+The data are the part-of-speech tags of five taggers of the CoNLL 2018 shared task (HIT-SCIR-18, LATTICE-18, CEA-LIST, TurkuNLP-18, SLT-Interactions) for UD English-EWT 2.2 (CC BY-SA 4.0).
+
+The test part has 11,964 tokens in 158 documents, and a document is a group. The rate is the tag error rate in percent, and differences are in points. The best tagger is HIT-SCIR-18, the one with the lowest error on the first half.
 
 The reference has 2,077 sentences. 147 are left out, 929 are in the first half and 1,001 are in the second half, the test part. The first half has 10,546 tokens. 20 systems of the archive have the tokens of the baseline, with the token score 99.03 of the results page.
 
@@ -211,7 +213,9 @@ Each of the 9 label classes had fewer errors than the best tagger, with every 95
 
 `LabelROVER`, `TotPrecisionROVER`, `PrecisionRecallROVER` and `TagPairROVER` show no difference from `WPDVROVER`. This is not proof of equality. [LabelROVER](LabelROVER.md#which-class-to-choose) says which vote class to take.
 
-`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER()` [+0.021, +0.281], p = 0.032270. The interval does not hold 0, but the sign-flip test with the Holm correction for 18 comparisons decides, and p = 0.032 before the correction does not pass. After the Holm correction over the 18 main comparisons (Holm p = 0.225888), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
+`MemoryBasedROVER` had 0.150 points more errors than `WPDVROVER()` [+0.021, +0.281], p = 0.032270. The interval does not hold 0, but the sign-flip test with the Holm correction for 18 comparisons decides, and p = 0.032 before the correction does not pass.
+
+After the Holm correction over the 18 main comparisons (Holm p = 0.225888), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 
 `WPDVWordROVER` had 0.025 points more errors than `WPDVROVER()` [+0.000, +0.057], p = 0.250027. After the Holm correction over the 18 main comparisons (Holm p = 1.000000), no difference is shown. This is not proof of equality. This is a main comparison of the planned runs.
 

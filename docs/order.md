@@ -2,7 +2,7 @@
 
 **In short.** The order in which you give the sources can change the result, for example when the vote is a tie. Give your best source first, or ask pyrover for an order that does not depend on yours. You do not need this page to use ROVER.
 
-New to this? Read [Inside ROVER](guide/inside.md) first.
+New to this? Read [When a vote fails](guide/limits.md) first.
 
 ## A first example
 
@@ -141,7 +141,7 @@ for first in ("door open", "open door"):
 
 ### Measurement of `most_equal`
 
-In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the table does not show the effect on real recognisers.
+In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the word error rates above do not show the effect on real recognisers.
 
 The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`, with the default rule and with `most_equal`:
 

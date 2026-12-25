@@ -123,9 +123,9 @@ On simulated data, 20 seeds. A result shows the order of the classes when the er
 
 All rows of this section are exploratory.
 
-The items are single words, and the engines draw their errors for each character. The engines are in the order of their nominal error rates, the best one first.
+The items are single words, and the engines draw their errors for each character.
 
-The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it.
+The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |

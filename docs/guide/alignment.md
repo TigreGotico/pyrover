@@ -11,25 +11,25 @@ see: ../index.md
 
 The [first example](getting-started.md) worked, but it hides a problem. Compare the three sources by position, and the vote goes wrong:
 
-| Position | 1 | 2 | 3 | 4 | 5 |
+| Position | 0 | 1 | 2 | 3 | 4 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Ann | turn | on | the | light | please |
 | Bob | turn | on | a | light | |
 | Cleo | turn | the | light | | |
 
-Cleo lost the word "on", so each word after it moved one place to the left. In position 3 the vote is "the" against "a" against "light". That makes no sense.
+Cleo lost the word "on", so each word after it moved one place to the left. In position 2 the vote is "the" against "a" against "light". That makes no sense.
 
 ## Leave a gap
 
 The fix is to leave a gap where a source lost a word:
 
-| | 1 | 2 | 3 | 4 | 5 |
+| Slot | 0 | 1 | 2 | 3 | 4 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Ann | turn | on | the | light | please |
 | Bob | turn | on | a | light | * |
 | Cleo | turn | * | the | light | * |
 
-Now each column is about one word. This step is the **alignment**. Each column is a **slot**, and `*` means "no word here".
+In this form, each column is about one word. This step is the **alignment**. Each column is a **slot**, counted from 0, and `*` means "no word here".
 
 pyrover does this for you. `combine` returns the full result, and not only the text:
 
@@ -51,17 +51,11 @@ The table of all slots is called the **network**.
 
 ## How does it choose the gaps?
 
-There are many ways to put gaps in. pyrover takes the one with the fewest differences. Each word that lands on a different word costs 1, and each gap costs 1. Equal words cost nothing. The cheapest alignment wins. ([Alignment costs](../costs.md) has the exact prices.)
+There are many ways to put gaps in. pyrover takes the one with the fewest differences. Each word that lands on a different word costs 1, and each gap costs 1. Equal words cost nothing. A gap costs nothing in a slot where an earlier source already has one. The cheapest alignment wins. ([Alignment costs](../costs.md) has the exact prices.)
 
 So with "turn the light", it is cheaper to leave one gap than to put "the" under "on" and "light" under "the".
 
-## Summary
-
-- The **alignment** puts words that belong together into one **slot**.
-- `*` means that a source has no word in that slot.
-- `combine` returns the full result. `result.network.pretty()` shows the slots.
-
-You have the columns. What exactly happens in each one?
+The next page shows what happens in each slot.
 
 **Next:** [Count the votes](voting.md)
 

@@ -26,7 +26,7 @@ The [contract](contract.md) has the full rules. The promises hold for one versio
 
 ## The pipeline
 
-`ROVER` is a preset of four stages: input, alignment, vote and policies. See [concepts](concepts.md). You can replace the `voter`, the `aligner` and the `policies`, also with [parts of your own](extend.md).
+`ROVER` is a preset of four stages: input, alignment, vote and policies. See [Inside ROVER](guide/inside.md). You can replace the `voter`, the `aligner` and the `policies`, also with [parts of your own](extend.md).
 
 ### Classes that fix a stage
 

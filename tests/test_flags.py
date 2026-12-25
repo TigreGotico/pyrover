@@ -59,7 +59,7 @@ def test_the_contract_names_the_declared_flags():
 
 @pytest.mark.parametrize("flag", sorted(FLAGS))
 def test_new_words_remove_the_flags_that_the_policies_page_names(flag):
-    sentence = re.search(r"^The flags (.*) of the vote do not stay on a changed decision\.", POLICIES, re.M)[1]
+    sentence = re.search(r"^These flags of the vote do not stay on a changed decision, .*?:\n\n(.*?)\n\n", POLICIES, re.M | re.S)[1]
     decision = Decision(0, "a", (Token("a"),), 1.0, None, 1.0, [], {}, {flag, "my_flag"}, time_source=1)
     replace_words(decision, "b", (Token("b"),))
     assert decision.flags == ({"my_flag"} if f"`{flag}`" in sentence else {flag, "my_flag"})
@@ -67,5 +67,5 @@ def test_new_words_remove_the_flags_that_the_policies_page_names(flag):
 
 
 def test_the_final_flags_are_those_of_the_policies_page():
-    sentence = re.search(r"A decision with the flags? ([^.]*?) is final", POLICIES)[1]
-    assert set(re.findall(r"`(\w+)`", sentence)) == {flag for flag, about in FLAGS.items() if about == "final"}
+    rows = re.search(r"^A decision is final when it has one of these flags .*?:\n\n(.*?)\n\n", POLICIES, re.M | re.S)[1]
+    assert set(re.findall(r"^\| `(\w+)`", rows, re.M)) == {flag for flag, about in FLAGS.items() if about == "final"}

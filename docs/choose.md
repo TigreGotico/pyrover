@@ -82,7 +82,7 @@ What is known about the differences:
 
 ### All classes
 
-The [index](pages.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
+The [list of all pages](pages.md#classes-by-family) lists every class with what it needs. `pyrover classes` prints the same list.
 
 ## When more than one row matches
 
