@@ -115,11 +115,13 @@ def main_comparisons(rows) -> dict:
 def tables(data) -> dict:
     lines = []
     for r in data["rows"]:
+        if not r["chosen"]:
+            continue  # the page gives the range of the rows with 3 and 5 sources
         c = counts(r)
         name = TITLES[r["data"]] + (", main comparison" if is_main(r) else "")
         lines.append([
             name, f"`{r['rover']}`", r["sources"], len(r["words"]), f"{r['changed']} of {r['items']}",
-            *(f"{rate(r, rule):.2f}" for rule in RULES), difference(interval(c["most_equal"], c["default"])),
+            *(f"{rate(r, rule):.2f}" for rule in RULES), difference(interval(c["most_equal"], c["default"]), 3),
         ])
     main = [[TITLES[n], r["groups"], f"{r['delta']:+.3f} [{r['low']:+.3f}, {r['high']:+.3f}]", f"{r['p']:.5f}", f"{r['holm_p']:.5f}",
              ("lower error" if r["delta"] < 0 else "higher error") if r["rejected"] else "no difference shown"]

@@ -139,9 +139,9 @@ for first in ("door open", "open door"):
 # door | door | door
 ```
 
-### Measurement of `most_equal`
+### `most_equal` on simulated sources
 
-In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the word error rates below do not show the effect on real recognisers.
+In this simulation, `most_equal` has the lower WER when the sources also delete and insert words, and the higher WER when they only substitute words. The sources are simulated, so the word error rates below do not show the effect on real sources: see [the next section](#most_equal-on-real-sources).
 
 The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`, with the default rule and with `most_equal`:
 
@@ -183,6 +183,47 @@ The script is `bench/tie_rule.py`. It runs `ROVER()` and `CrowdKitROVER(mbr=0.5,
 The rows with substitutions only have a reason: word `i` of each source belongs to word `i` of the reference. A pair of different words is then the right alignment, and an equal word in the next place is an accident.
 
 The default stays the pair, and `most_equal` is an option. In `bench/golden_weighted_crowdkit.jsonl`, `CrowdKitROVER(prefer="most_equal")` changes 1 of the 52 rows, `order-sensitive-two-words`.
+
+### `most_equal` on real sources
+
+Leave the default for the outputs of recognisers: no speech row shows a difference in word error rate (WER). For crowd transcripts, `most_equal` has a slightly lower WER, by 0.09 points with `ROVER()` and seven answers.
+
+`bench/tie_rule_public.py` runs both rules on the six Italian speech sets of [the benchmark](benchmark.md) and on the two test sets of [CrowdSpeech](domains/crowd.md). The two main comparisons, both with `ROVER()`, were fixed before the run, and Holm corrects their p-values:
+
+| Sources from | Groups | Difference in points, 95 % interval | p | Holm p | Decision |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| Common Voice | 1904 | -0.003 [-0.015, +0.008] | 0.81354 | 0.81354 | no difference shown |
+| CrowdSpeech | 57 | -0.090 [-0.129, -0.050] | 0.00007 | 0.00014 | lower error |
+
+These are the rows with the number of sources that `ROVER()` has in the benchmark, and with all seven answers of CrowdSpeech. All rows but the two main comparisons are exploratory:
+
+| Sources from | Class | Sources | Groups | Outputs that change | WER %, default | WER %, `"most_equal"` | Difference in points, 95 % interval |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Common Voice, main comparison | `ROVER` | 13 | 1904 | 32 of 7564 | 3.19 | 3.18 | -0.003 [-0.015, +0.008] |
+| Common Voice | `CrowdKitROVER` | 13 | 1904 | 28 of 7564 | 3.28 | 3.28 | -0.001 [-0.012, +0.011] |
+| FLEURS | `ROVER` | 5 | 433 | 2 of 433 | 1.53 | 1.54 | +0.010 [+0.000, +0.029] |
+| FLEURS | `CrowdKitROVER` | 5 | 433 | 2 of 433 | 1.52 | 1.53 | +0.010 [+0.000, +0.029] |
+| MINDS-14 | `ROVER` | 3 | 339 | 4 of 352 | 10.15 | 10.14 | -0.015 [-0.073, +0.031] |
+| MINDS-14 | `CrowdKitROVER` | 3 | 339 | 4 of 352 | 10.11 | 10.09 | -0.015 [-0.073, +0.031] |
+| MLS | `ROVER` | 9 | 5 | 31 of 678 | 8.97 | 8.98 | +0.004 [-0.025, +0.043] |
+| MLS | `CrowdKitROVER` | 9 | 5 | 37 of 678 | 9.00 | 9.00 | -0.004 [-0.091, +0.068] |
+| mTEDx | `ROVER` | 3 | 4 | 0 of 488 | 9.05 | 9.05 | +0.000 [+0.000, +0.000] |
+| mTEDx | `CrowdKitROVER` | 3 | 4 | 2 of 488 | 9.12 | 9.10 | -0.022 [-0.037, +0.000] |
+| VoxPopuli | `ROVER` | 3 | 85 | 19 of 596 | 15.43 | 15.42 | -0.006 [-0.047, +0.042] |
+| VoxPopuli | `CrowdKitROVER` | 3 | 85 | 21 of 596 | 15.75 | 15.77 | +0.017 [-0.056, +0.105] |
+| CrowdSpeech, main comparison | `ROVER` | 7 | 57 | 417 of 5559 | 9.45 | 9.36 | -0.090 [-0.129, -0.050] |
+| CrowdSpeech | `CrowdKitROVER` | 7 | 57 | 439 of 5559 | 9.21 | 9.17 | -0.037 [-0.069, -0.005] |
+
+- The difference is from -0.03 to +0.02 points in the 28 speech rows, with 3 and 5 sources included. The interval of each one holds 0.
+- The difference is from -0.14 to -0.04 points in the 6 crowd rows. The interval of each one is below 0.
+- The rule changes at most 5.5 % of the outputs of a speech set, and 6.6 to 7.9 % of the outputs of CrowdSpeech.
+- A group is a speaker, session, talk or call, an utterance of FLEURS, or a block of 100 consecutive recordings of CrowdSpeech. MLS and mTEDx have too few groups for a good interval.
+
+**Why the default stays.** The rule for a change was a lower error in both main comparisons, and only one has it. That rule is a choice of pyrover, fixed before the run.
+
+**For crowd transcripts, look at the order first.** `ROVER(order="centroid")` gains more there than `most_equal`: see [the crowd results](domains/crowd.md#pooled-word-error-rate). The two together have no measurement.
+
+The counts of every group are in `docs/data/tie-rule-public.json`. The outputs of the recognisers are not in this repository.
 
 ### Time and memory of `most_equal`
 
