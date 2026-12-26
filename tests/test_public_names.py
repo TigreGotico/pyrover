@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # `version.py` is written by the release tool, and `__main__` only runs the command.
 MODULES = sorted(info.name for info in pkgutil.iter_modules(pyrover.__path__) if info.name not in ("__main__", "version"))
 # The names of the top level that are not algorithm classes.
+# The release workflow writes CHANGELOG.md from the titles of pull requests, with escaped names.
+PAGES = [*({*ROOT.glob("*.md")} - {ROOT / "CHANGELOG.md"}), *ROOT.glob("docs/**/*.md")]
 TYPES = [
     # data
     "Hypothesis", "Token", "Result", "Decision", "Selection", "ConfusionNetwork", "NBestList", "Interval", "Labelling",
@@ -65,7 +67,7 @@ def test_each_top_level_name_is_public_in_its_module():
 
 def imports_of_the_docs():
     """(page, module, name) of each `from pyrover... import` in a Python example of the docs, and in the scripts of docs/."""
-    for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.py")]:
+    for page in [*PAGES, *ROOT.glob("docs/**/*.py")]:
         text = page.read_text()
         blocks = [text] if page.suffix == ".py" else re.findall(r"^```python[^\n]*\n(.*?)^```", text, re.M | re.S)
         for block in blocks:
@@ -91,7 +93,7 @@ def test_no_docs_text_names_an_attribute_that_does_not_exist():
     is a public name of the module."""
     modules = {*MODULES, "version"}
     wrong, in_a_module = [], 0
-    for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("docs/**/*.py")]:
+    for page in [*PAGES, *ROOT.glob("docs/**/*.py")]:
         # a quote before the name makes it a string value, such as the hash of a `Span`
         for found in re.finditer(r"""(?<![\w./"'-])pyrover\.([A-Za-z_]\w*)(?:\.([A-Za-z_]\w*))?(\(?)""", page.read_text()):
             name, member, call = found.groups()
@@ -110,7 +112,7 @@ def test_no_docs_text_names_an_attribute_of_an_imported_module_that_does_not_exi
     """`tune.Item`, after `from pyrover import tune` or in inline code, is a public name of the module. In inline code,
     `network`, `result` and `lm` are objects of the example, and `labels.json` is a file."""
     wrong, found = [], 0
-    for page in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md")]:
+    for page in PAGES:
         text = page.read_text()
         named = [(m[1], m[2]) for m in re.finditer(r"`(\w+)\.(?!(?:json|md|png|py)\b)([A-Za-z_]\w*)[^`\n]*`", text)
                  if m[1] in {*MODULES} - {"network", "result", "lm"}]
