@@ -340,8 +340,6 @@ def test_each_source_is_the_source_of_a_class_or_says_what_it_is_for():
 def test_a_page_uses_each_source_as_its_row_says():
     pages = {page.stem: page.read_text() for page in DOCS.rglob("*.md") if page.name != "sources.md"}
     for key, cell in source_rows().items():
-        if key in ISSUES:
-            continue
         using = {name for name, text in pages.items() if f"`{key}`" in text}
         assert using or key == "original", key
         if cell.startswith(("Rule of ", "Background of ")):
