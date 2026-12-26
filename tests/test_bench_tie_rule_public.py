@@ -85,6 +85,23 @@ def test_the_default_rule_has_the_stored_word_error_rates():
     assert found == pytest.approx(stored)
 
 
+def test_the_groups_are_those_of_the_benchmark():
+    speech = json.loads((ROOT / "docs" / "data" / "public.json").read_text())["sets"]
+    crowd = json.loads((ROOT / "docs" / "data" / "crowd-lm.json").read_text())
+    parts = {name: speech[name]["split"]["test"] for name in speech}
+    parts["crowdspeech"] = {"groups": crowd["groups"], "utterances": crowd["recordings"]["test"], "words": 104919}
+    for r in DATA["rows"]:
+        assert {"groups": len(r["words"]), "utterances": r["items"], "words": sum(r["words"])} == parts[r["data"]]
+    assert f"a block of {crowd['group_size']} consecutive recordings of CrowdSpeech" in PAGE
+
+
+def test_the_cache_depends_on_the_script_of_the_classes(tmp_path, monkeypatch):
+    named = []
+    monkeypatch.setattr(public, "code_digest", lambda *scripts: named.extend(Path(s).name for s in scripts) or "")
+    next(public.measure("fleurs", [TIE], [3], tmp_path, 1))
+    assert named == ["tie_rule_public.py", "tie_rule.py"]
+
+
 def test_the_tables_of_the_page():
     for text in public.tables(DATA).values():
         assert text in PAGE
@@ -102,7 +119,9 @@ def test_the_ranges_of_the_page():
     shares = [r["changed"] / r["items"] for r in crowd]
     assert f"{100 * min(shares):.1f} to {100 * max(shares):.1f} % of the outputs of CrowdSpeech" in PAGE
     assert f"by {-DATA['main']['crowdspeech']['delta']:.2f} points with `ROVER()` and seven answers" in PAGE
-    # the interval of every speech row holds 0, and that of every crowd row is below 0
+    assert "speech rows, with 3 and 5 sources included. The interval of each one holds 0." in PAGE
+    assert "crowd rows. The interval of each one is below 0." in PAGE
+    # no row of ROVER is above 0, and the interval of every speech row holds 0, and that of every crowd row is below 0
     intervals = [public.interval(c["most_equal"], c["default"]) for c in map(public.counts, DATA["rows"])]
     assert all(i["low"] <= 0 <= i["high"] for i in intervals[:28])
     assert all(i["high"] < 0 for i in intervals[28:])

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import crowd_lm
 import public
+import tie_rule
 from results import code_digest, difference, load, report, resume, save, table
 from significance import comparison, holm, interval
 from tie_rule import ROVERS, RULES
@@ -91,7 +92,7 @@ def measure(name, items, sizes, work, jobs):
     for rover in ROVERS:
         for count in sizes:
             tasks = [(rover, count, items[i : i + CHUNK]) for i in range(0, len(items), CHUNK)]
-            key = [name, rover, count, items, code_digest(__file__)]
+            key = [name, rover, count, items, code_digest(__file__, tie_rule.__file__)]
             done = resume(work / NAME / f"{name}.{rover}.{count}", key, score, tasks, jobs)
             yield row(name, rover, count, [s for chunk in done for s in chunk])
 

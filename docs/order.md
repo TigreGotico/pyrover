@@ -188,7 +188,9 @@ The default stays the pair, and `most_equal` is an option. In `bench/golden_weig
 
 Leave the default for the outputs of recognisers: no speech row shows a difference in word error rate (WER). For crowd transcripts, `most_equal` has a slightly lower WER, by 0.09 points with `ROVER()` and seven answers.
 
-`bench/tie_rule_public.py` runs both rules on the six Italian speech sets of [the benchmark](benchmark.md) and on the two test sets of [CrowdSpeech](domains/crowd.md). The two main comparisons, both with `ROVER()`, were fixed before the run, and Holm corrects their p-values:
+`bench/tie_rule_public.py` runs both rules on the six Italian speech sets of [the benchmark](benchmark.md) and on the two test sets of [CrowdSpeech](domains/crowd.md). The classes are `ROVER()` and `CrowdKitROVER(mbr=0.5, null_penalty=0.8)`. Those settings are not the defaults of `CrowdKitROVER`, so its rows differ from the ones on the pages of these data sets.
+
+The two main comparisons, both with `ROVER()`, were fixed before the run, and Holm corrects their p-values:
 
 | Sources from | Groups | Difference in points, 95 % interval | p | Holm p | Decision |
 | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -219,7 +221,10 @@ These are the rows with the number of sources that `ROVER()` has in the benchmar
 - The rule changes at most 5.5 % of the outputs of a speech set, and 6.6 to 7.9 % of the outputs of CrowdSpeech.
 - A group is a speaker, session, talk or call, an utterance of FLEURS, or a block of 100 consecutive recordings of CrowdSpeech. MLS and mTEDx have too few groups for a good interval.
 
-**Why the default stays.** The rule for a change was a lower error in both main comparisons, and only one has it. That rule is a choice of pyrover, fixed before the run.
+**Why the default stays.** The default changes only when two conditions hold. They are a choice of pyrover, fixed before the run:
+
+- Both main comparisons show a lower error after the correction. Only CrowdSpeech does, so the default stays.
+- No row of `ROVER` has an interval above 0. This one holds.
 
 **For crowd transcripts, look at the order first.** `ROVER(order="centroid")` gains more there than `most_equal`: see [the crowd results](domains/crowd.md#pooled-word-error-rate). The two together have no measurement.
 
