@@ -315,7 +315,6 @@ def test_the_docs_explain_each_need():
 # --- the sources ---------------------------------------------------------------------------------
 
 USES = ("Rule of `", "Background of `", "Tool `", "Format of `", "Metric `")
-ISSUES = {"li2020": 1, "kheang2015": 3}
 
 
 def source_rows():
@@ -333,8 +332,6 @@ def test_each_source_is_the_source_of_a_class_or_says_what_it_is_for():
         named = re.findall(r"`(\w+)`", cell)
         if key in classes:
             assert named == classes[key] and cell == ", ".join(f"`{name}`" for name in named), key
-        elif key in ISSUES:
-            assert cell == f"No class: issue [#{ISSUES[key]}](https://github.com/TigreGotico/pyrover/issues/{ISSUES[key]})", key
         else:
             assert cell.startswith(USES) or cell == "Data", (key, cell)
             assert set(named) <= public_objects().keys(), (key, cell)

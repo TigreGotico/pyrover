@@ -149,15 +149,16 @@ The paper has no rule for these cases:
 Crowd-Kit has a class with the same name (key `crowdkit_hrrasa`). It differs from the paper in these points, and pyrover follows the paper:
 
 - It scores an answer by the cosine distance to the estimate, not by Eq. 7.
-- It leaves out the questions with one answer.
-- It gives the texts to GLEU as strings, not as lists of words. So the runs are runs of characters.
+- Its first estimate is the mean weighted by the local reliability. The paper starts from the plain mean (Eq. 2).
+- It leaves the questions with one answer out of the fit.
+- It splits only one of the two texts into words for GLEU. The other stays a string, so its runs are runs of characters, and two equal texts can have the score 0.
 
 ## Limits
 
 - **One source can take over.** The iteration has the same weakness as that of `RASA`: see [the iteration collapses](RASA.md#the-iteration-collapses).
 - **The first example is such a case.** After the fit, w2 has the reliability 934840 and decides all three items alone. In the third item it wins against two workers that agree.
 - **The cost.** The local reliability compares all pairs of answers of an item, once for the fit and again for each `combine`.
-- **Translations.** The paper reports a higher GLEU than for `RASA` on its three sets of translations (Tables 3 to 5).
+- **Translations.** The paper reports a higher GLEU than for `RASA` on its three sets of translations (Tables 3 and 4).
 - **Transcripts.** Pavlichenko et al. (2021) report a higher mean error than for ROVER on all four sets: see [Crowd transcripts](../domains/crowd.md).
 
 ## Source

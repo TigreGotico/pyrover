@@ -708,7 +708,7 @@ Some of them refuse other arguments too:
 
 `LVROVER` does not call a `Voter`: its vote is the lexicon path vote.
 
-**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Seven of them raise `TypeError` for `weights` too:
+**Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Eight of them raise `TypeError` for `weights` too:
 
 - The reliabilities of `RASA` and `HRRASA`, and the points of `WeightedWordVote` and `WeightedCharVote` are the weights, and so are the learned probabilities of `BAYCOM`.
 - `MajoritySelect` and `CharVote` give each source one vote.
