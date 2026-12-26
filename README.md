@@ -41,7 +41,7 @@ It works when the systems make different mistakes. A mistake that most of them s
 ## Install
 
 ```bash
-pip install git+https://github.com/TigreGotico/pyrover
+pip install pyrover
 ```
 
 ## Use it

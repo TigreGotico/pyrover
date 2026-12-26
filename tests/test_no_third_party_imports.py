@@ -28,5 +28,6 @@ def test_package_imports_only_stdlib_and_itself():
 
 def test_version_string():
     import pyrover
+    from pyrover.version import VERSION_STR
 
-    assert pyrover.__version__ == "0.0.1"
+    assert pyrover.__version__ == VERSION_STR
