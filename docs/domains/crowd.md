@@ -32,6 +32,7 @@ The CrowdSpeech files have a header `INPUT:audio`, `OUTPUT:transcription`, `ASSI
 - Choose a class for your data: [Which classes apply](#which-classes-apply).
 - You have worker names on each answer: [Worker-keyed classes](#worker-keyed-classes).
 - See how well each class did: [Results](#results).
+- See what the tie rule of the alignment changes: [`most_equal` on real sources](../order.md#most_equal-on-real-sources).
 - Run the comparison again: [Reproduce](#reproduce).
 
 ## Which classes apply
