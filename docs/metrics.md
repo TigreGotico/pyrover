@@ -78,6 +78,20 @@ print(c.hits, c.substitutions, c.deletions, c.insertions, c.errors)  # 1 0 1 1 2
 
 For this pair, jiwer 4.0.0 gives 0 hits and 2 substitutions.
 
+## gleu
+
+`gleu(a, b)` tells how much two texts resemble each other, from 0 (nothing shared) to 1 (equal). It takes two lists of words. It is the GLEU score of Wu et al. (2016, key `wu2016`, p. 8), and `HRRASA` uses it to compare two answers.
+
+It counts the runs of 1, 2, 3 and 4 words of each text. The score is the number of shared runs, divided by the number of runs of the longer text. So the order of the two texts does not matter.
+
+```python
+from pyrover.metrics import gleu
+
+print(gleu("the red cup".split(), "the red cap".split()))  # 0.5
+```
+
+Each text has 6 runs: 3 of one word, 2 of two words and 1 of three words. They share "the", "red" and "the red", so the score is 3 / 6. Two empty lists have the score 1.
+
 ## alignment
 
 `alignment(reference, hypothesis)` shows which words belong together. It returns an optimal alignment as `(reference index, hypothesis index)` pairs in order:

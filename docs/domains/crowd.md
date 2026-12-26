@@ -49,7 +49,7 @@ The seven workers of one recording are not the seven workers of the next recordi
 | Yes, with `by="source"` | `BayesROVER`, `OneCoinROVER`, `AgreementROVER` | They keep one accuracy for each worker name, `Hypothesis.source`. |
 | Yes, with `by="source"` | [`CATD`](../algorithms/CATD.md) | It keeps one weight for each worker name, and a worker with few answers gets a small one. It is not measured on this page. |
 | Yes, with an embedding function | `SequenceMajorityVoting`, `SequenceMaximumSimilarity` | The choice uses the answers of one item only. |
-| Yes, with an embedding function and `by="source"` | `RASA` | It keeps one reliability for each worker name. |
+| Yes, with an embedding function and `by="source"` | `RASA`, `HRRASA` | They keep one reliability for each worker name. `HRRASA` is not measured on this page. |
 | No, for transcripts | `DawidSkeneROVER` | It is for a small set of labels, with `by="source"` for crowd workers. See [when to use it](../algorithms/DawidSkeneROVER.md#when-to-use-it). On one set of crowd labels it had more errors than `OneCoinROVER`, see [Run on crowd labels](#run-on-crowd-labels). |
 | No | `NaiveBayesROVER`, `IROVER`, `WeightedROVER`, `ClassAwareROVER`, `WeightedWordVote`, `WeightedCharVote`, `BAYCOM` | They keep one accuracy, weight or rank for each source index of the caller. |
 
@@ -119,7 +119,7 @@ Word error rate in percent, mean over recordings. All numbers are in `docs/data/
 RASA and HRRASA are published methods that choose one worker answer for each item.
 
 - RASA (reliability-aware sequence aggregation) embeds each answer and estimates one reliability for each worker. It takes the answer closest to the weighted mean embedding. pyrover has the class [RASA](../algorithms/RASA.md).
-- HRRASA also uses a local reliability, from the distance of an answer to the other answers of the item (Pavlichenko et al. 2021, section 6.1).
+- HRRASA ([class](../algorithms/HRRASA.md)) also uses a local reliability, from the distance of an answer to the other answers of the item (Pavlichenko et al. 2021, section 6.1).
 
 Published numbers: Table 4 of Pavlichenko et al. 2021, page 9. Each split has the recordings and answers of Table 2:
 

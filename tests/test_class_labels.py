@@ -398,6 +398,7 @@ UNPLANNED = {
     **{name: lambda name=name: rule(splits("embedding_classes", name))
        for name in ("SequenceMajorityVoting", "SequenceMaximumSimilarity")},
     "RASA": lambda: rule(splits("embedding_classes", "RASA(by=source)")),
+    "HRRASA": lambda: rule([]),  # not measured
     "StarROVER": lambda: rule([{side(*v["star"]["difference"][1:])} for v in data("alignment-public").values()]),
     "SplitMergeROVER": lambda: rule(split_merge()),
     "ISRIVote": lambda: rule(isri_settings(), "simulation"),

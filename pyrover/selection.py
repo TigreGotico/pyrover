@@ -15,7 +15,7 @@ from pyrover.calibrate import _check_bins
 from pyrover.chars import _CharacterEngine
 from pyrover.cn import ConfusionNetworkCombination
 from pyrover.intervals import DOVER, DOVERLap, IntervalVote, MultiAnchorDOVER
-from pyrover.metrics import edit_counts
+from pyrover.metrics import edit_counts, gleu
 from pyrover.mt import _SkeletonROVER
 from pyrover.reliability import _check_labels, _chi2_isf, _distinct, _Items
 from pyrover.oracle import OracleROVER
@@ -29,6 +29,7 @@ __all__ = [
     "BAYCOM",
     "CharVote",
     "ConfidenceSelect",
+    "HRRASA",
     "HybridSelect",
     "MBRSelect",
     "MajoritySelect",
@@ -467,7 +468,7 @@ class RASA(_Items, _EmbeddingChoice):
         **kwargs,
     ):
         if "weights" in kwargs:
-            raise TypeError(NO_WEIGHTS)
+            raise TypeError(NO_WEIGHTS.format(type(self).__name__))
         if by not in ("index", "source"):
             raise ValueError(f"by must be 'index' or 'source', got {by!r}")
         if by == "index" and (default is not None or isinstance(reliabilities, Mapping)):
@@ -501,7 +502,7 @@ class RASA(_Items, _EmbeddingChoice):
 
     def _prepare(self, hyps, weights):
         if weights is not None:
-            raise TypeError(NO_WEIGHTS)
+            raise TypeError(NO_WEIGHTS.format(type(self).__name__))
         return super()._prepare(hyps, None)
 
     def scores(self, sources):
@@ -509,6 +510,10 @@ class RASA(_Items, _EmbeddingChoice):
         vectors = self._vectors(sources)
         estimate = _weighted_mean(vectors, reliabilities)
         return [_cosine(v, estimate) for v in vectors]
+
+    def _local(self, sources, vectors) -> list[float]:
+        """The reliability of each answer inside its item. All answers of an item are equal here."""
+        return [1.0] * len(sources)
 
     def _reliabilities(self, sources) -> list[float]:
         if self.reliabilities is None:
@@ -535,18 +540,20 @@ class RASA(_Items, _EmbeddingChoice):
             vectors = self._vectors(sources)
             # A coordinate that is 0 in every vector of the item changes nothing. Count vectors have many.
             used = [column for column in zip(*vectors) if any(column)]
-            items.append((self._workers(sources, j), list(zip(*used)) or vectors))
-        counts = Counter(w for workers, _ in items for w in workers)
+            items.append((self._workers(sources, j), list(zip(*used)) or vectors, self._local(sources, vectors)))
+        counts = Counter(w for workers, _, _ in items for w in workers)
         quantiles = {n: _chi2_isf(self.alpha / 2, n) for n in {*counts.values()}}
-        estimates = [_weighted_mean(vectors, [1.0] * len(vectors)) for _, vectors in items]
+        estimates = [_weighted_mean(vectors, [1.0] * len(vectors)) for _, vectors, _ in items]
         for iteration in range(1, self.max_iter + 1):
             squares = defaultdict(list)
-            for (workers, vectors), estimate in zip(items, estimates):
-                for w, v in zip(workers, vectors):
-                    squares[w].append(math.dist(v, estimate) ** 2)
+            for (workers, vectors, local), estimate in zip(items, estimates):
+                for w, v, g in zip(workers, vectors, local):
+                    squares[w].append(math.dist(v, estimate) ** 2 / g)
             beta = {w: quantiles[n] / max(math.fsum(squares[w]), self.floor) for w, n in counts.items()}
             previous = estimates
-            estimates = [_weighted_mean(vectors, [beta[w] for w in workers]) for workers, vectors in items]
+            estimates = [
+                _weighted_mean(vectors, [g * beta[w] for w, g in zip(workers, local)]) for workers, vectors, local in items
+            ]
             change = math.fsum(math.dist(a, b) ** 2 for a, b in zip(estimates, previous))
             if change <= self.tol:
                 break
@@ -560,12 +567,70 @@ class RASA(_Items, _EmbeddingChoice):
         return self
 
 
-NO_WEIGHTS = "RASA takes no weights: the reliabilities are the weights"
+class HRRASA(RASA):
+    """Hybrid Reliability and Representation Aware Sequence Aggregation (li2020, section 2.3): `RASA` with one more
+    reliability for each answer, from its similarity to the other answers of the item, in the embedding and in the words.
+
+    `embedding_share` is lambda_emb of the paper, and lambda_seq is 1 minus it. `similarity` compares two lists of token
+    values and gives a number from 0 to 1."""
+
+    def __init__(
+        self,
+        embed: Callable[[Hypothesis], Sequence[float]],
+        reliabilities: Sequence[float] | Mapping[str, float] | None = None,
+        *,
+        embedding_share: float = 0.5,
+        similarity: Callable[[list, list], float] = gleu,
+        **kwargs,
+    ):
+        if not _is_number(embedding_share) or not 0 <= embedding_share <= 1:
+            raise ValueError(f"embedding_share must be a number from 0 to 1, got {embedding_share!r}")
+        super().__init__(embed, reliabilities, **kwargs)
+        self.embedding_share = embedding_share
+        self.similarity = similarity
+
+    def scores(self, sources):
+        reliabilities = self._reliabilities(sources)
+        vectors = self._vectors(sources)
+        local = self._local(sources, vectors)
+        estimate = _weighted_mean(vectors, [g * r for g, r in zip(local, reliabilities)])
+        return [r * _kernel(v, estimate) + g for r, v, g in zip(reliabilities, vectors, local)]
+
+    def _local(self, sources, vectors):
+        """gamma of Eq. 4 to 6, at least `floor`: a gamma of 0 would be a divisor. A single answer has 1."""
+        if len(sources) == 1:
+            return [1.0]
+        texts = [[t.value for t in h.tokens] for h in sources]
+        share, others = self.embedding_share, len(sources) - 1
+        local = []
+        for i, (v, text) in enumerate(zip(vectors, texts)):
+            near = math.fsum(_kernel(v, w) for j, w in enumerate(vectors) if j != i) / others
+            alike = math.fsum(self._similarity(text, other) for j, other in enumerate(texts) if j != i) / others
+            local.append(max(share * near + (1 - share) * alike, self.floor))
+        return local
+
+    def _similarity(self, a, b) -> float:
+        value = self.similarity(a, b)
+        if not _is_number(value) or not 0 <= value <= 1:
+            raise ValueError(f"similarity must give a number from 0 to 1, got {value!r}")
+        return value
+
+
+NO_WEIGHTS = "{} takes no weights: the reliabilities are the weights"
 
 
 def _weighted_mean(vectors: list[list[float]], weights: list[float]) -> list[float]:
     total = math.fsum(weights)
     return [math.fsum(map(operator.mul, weights, column)) / total for column in zip(*vectors)]
+
+
+def _kernel(a: Sequence[float], b: Sequence[float]) -> float:
+    """exp(-|a - b|^2 / (|a|^2 |b|^2)) of li2020, Eq. 4 and 7. With a zero vector: 1 for equal vectors, else 0."""
+    distance, size = math.dist(a, b), math.hypot(*a) * math.hypot(*b)
+    if not distance:
+        return 1.0
+    ratio = distance / size if size else math.inf
+    return math.exp(-ratio * ratio)
 
 
 def _cosine(a: list[float], b: list[float]) -> float:

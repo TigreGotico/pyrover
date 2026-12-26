@@ -120,4 +120,4 @@ The test is "at least": an agreement equal to `min_agreement` gives the vote.
 Key `original`: original to pyrover. See [sources](../sources.md).
 
 ---
-[← RASA](RASA.md) · [Home](../index.md) · [OracleSelect →](OracleSelect.md)
+[← HRRASA](HRRASA.md) · [Home](../index.md) · [OracleSelect →](OracleSelect.md)

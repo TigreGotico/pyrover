@@ -57,6 +57,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`AvgConfidenceROVER`](algorithms/AvgConfidenceROVER.md) | Mixes the vote share with the mean confidence |
 | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | Mixes the vote share with the largest confidence |
 | [`SystemWeightedConfidenceROVER`](algorithms/SystemWeightedConfidenceROVER.md) | Mixes the vote share with the confidences, with one weight for each system |
+| [`PriorityROVER`](algorithms/PriorityROVER.md) | The word that the best sources agree on wins. The other slots go to the vote |
 | [`SCTKROVER`](algorithms/SCTKROVER.md) | The scoring methods of the SCTK `rover` program |
 | [`AcousticROVER`](algorithms/AcousticROVER.md) | Mixes the vote share with an outside score of each candidate |
 | [`LMROVER`](algorithms/LMROVER.md) | Chooses among the tied words with an n-gram model |
@@ -130,6 +131,7 @@ Each class takes its sources with `combine(sources)`, which returns a `Result`. 
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The source closest to the mean embedding of all sources |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources |
 | [`RASA`](algorithms/RASA.md) | The source closest to the mean embedding, weighted by a reliability of each source learned without references |
+| [`HRRASA`](algorithms/HRRASA.md) | `RASA` with a second reliability for each answer, from its similarity to the other answers of the item |
 | [`HybridSelect`](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else the choice of a `Select` |
 | [`Selection`](algorithms/MBRSelect.md) | The result: the chosen source, its index and the score of each source. The index is `None` when a vote made the output, as in `HybridSelect`, `FrameROVER` and `CharVote` |
 
@@ -394,6 +396,7 @@ Give policies to `ROVER(policies=[...])`.
 | [`alignment`](metrics.md#alignment) | The aligned index pairs of a reference and a hypothesis |
 | [`class_counts`](metrics.md#class_counts) | The edit counts of each class of tokens |
 | [`ClassCounts`](metrics.md#class_counts) | The counts of one class |
+| [`gleu`](metrics.md#gleu) | The similarity of two texts, from their shared runs of 1 to 4 words |
 | [`sum_of_pairs`](metrics.md#sum_of_pairs) | The slots where two sources differ, summed over the pairs of sources |
 | [`oracle_wer`](metrics.md#oracle_wer) | The lowest error count of any path through a network |
 | [`OracleResult`](metrics.md#oracle_wer) | The result of `oracle_wer` |

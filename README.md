@@ -73,7 +73,7 @@ DET NOUN VERB
 
 ## Variants, for when plain ROVER is not enough
 
-Later work changed each part of ROVER: how to align, how much a vote counts, and who decides. pyrover has 65 classes: 56 from published methods and programs, and 9 of its own. Each page names the source.
+Later work changed each part of ROVER: how to align, how much a vote counts, and who decides. pyrover has 67 classes: 58 from published methods and programs, and 9 of its own. Each page names the source.
 
 | Your situation | Idea | Start with |
 | :--- | :--- | :--- |

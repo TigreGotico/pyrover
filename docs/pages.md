@@ -97,6 +97,7 @@ Each class has a [label](labels.md).
 | [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md) | Vote share and average confidence | `confidences` |
 | [MaxConfidenceROVER](algorithms/MaxConfidenceROVER.md) | Vote share and maximum confidence | `confidences` |
 | [SystemWeightedConfidenceROVER](algorithms/SystemWeightedConfidenceROVER.md) | Vote share and confidences with one weight for each system | `confidences`, `system_weights` |
+| [PriorityROVER](algorithms/PriorityROVER.md) | The word that the best sources agree on. In the other slots, the vote share and one confidence for each source | — |
 | [FrameROVER](algorithms/FrameROVER.md) | No alignment: the cheapest path through the timed words of all sources, by the vote in each time frame | `times` |
 | [AcousticROVER](algorithms/AcousticROVER.md) | Vote share and an outside score of each candidate, such as a forced-alignment likelihood | `scorer` |
 
@@ -173,6 +174,7 @@ The output of these classes is one source, not a new word string. `HybridSelect`
 | [SequenceMajorityVoting](algorithms/SequenceMajorityVoting.md) | The source that is closest to the mean of all sources in an embedding space | `embed` |
 | [SequenceMaximumSimilarity](algorithms/SequenceMaximumSimilarity.md) | The source with the largest sum of similarities to the other sources | `embed` |
 | [RASA](algorithms/RASA.md) | The mean embedding weighted by the reliability of each source, learned from many items with no references | `embed`, `fit-unlabelled` |
+| [HRRASA](algorithms/HRRASA.md) | RASA with one more reliability for each answer, from its similarity to the other answers of the item | `embed`, `fit-unlabelled` |
 | [HybridSelect](algorithms/HybridSelect.md) | The vote of a `ROVER` when the sources agree, else a choice | — |
 | [OracleSelect](algorithms/OracleSelect.md) | The source with the fewest errors against a reference: a bound | `reference` |
 

@@ -30,11 +30,11 @@ from pyrover.policies import Abstain, Arbitrate, Blend, Protect
 from pyrover.reliability import AgreementROVER, BayesROVER, CATD, ClassAwareROVER, OneCoinROVER
 from pyrover.result import Decision, Result
 from pyrover.rover import (
-    AcousticROVER, AvgConfidenceROVER, IterativeROVER, MaxConfidenceROVER, MinRiskROVER, ROVER, SCTKROVER,
-    StarROVER, SystemWeightedConfidenceROVER, TimeROVER, WeightedROVER,
+    AcousticROVER, AvgConfidenceROVER, IterativeROVER, MaxConfidenceROVER, MinRiskROVER, PriorityROVER, ROVER,
+    SCTKROVER, StarROVER, SystemWeightedConfidenceROVER, TimeROVER, WeightedROVER,
 )
 from pyrover.selection import (
-    BAYCOM, CharVote, ConfidenceSelect, HybridSelect, MBRSelect, MajoritySelect, OracleSelect, RASA, Selection,
+    BAYCOM, CharVote, ConfidenceSelect, HRRASA, HybridSelect, MBRSelect, MajoritySelect, OracleSelect, RASA, Selection,
     SequenceMajorityVoting, SequenceMaximumSimilarity, WeightedAverageSelect, WeightedCharVote, WeightedSumSelect,
     WeightedWordVote,
 )
@@ -72,6 +72,7 @@ __all__ = [
     "DistanceCost",
     "FrameROVER",
     "GlobalMappingDOVER",
+    "HRRASA",
     "HybridSelect",
     "Hypothesis",
     "IROVER",
@@ -107,6 +108,7 @@ __all__ = [
     "POAligner",
     "PositionalAligner",
     "PrecisionRecallROVER",
+    "PriorityROVER",
     "ProgressiveAligner",
     "Protect",
     "RASA",

@@ -195,4 +195,4 @@ score(w, i) = 1/L * sum over l = 1..L of [ alpha * delta(w, w_l,i) + (1 - alpha)
 The paper chooses the weights and the parameters of ROVER on development sets (p. 539).
 
 ---
-[← MaxConfidenceROVER](MaxConfidenceROVER.md) · [Home](../index.md) · [FrameROVER →](FrameROVER.md)
+[← MaxConfidenceROVER](MaxConfidenceROVER.md) · [Home](../index.md) · [PriorityROVER →](PriorityROVER.md)

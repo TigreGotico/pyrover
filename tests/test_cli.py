@@ -376,11 +376,11 @@ def test_diagnose_source_item_not_in_reference(tmp_path, capsys):
 TEXT_SET = {
     "ROVER", "SCTKROVER", "StarROVER", "IterativeROVER", "POAROVER", "MinRiskROVER", "CrowdKitROVER", "SplitMergeROVER", "LVROVER",
     "ConfusionNetworkCombination", "MaxPosteriorCombination", "LabelROVER", "CharROVER", "ISRIVote", "CharVote", "TwoLevelROVER", "ConsensusMT", "MultiSkeletonMT", "MBRDecoding", "MBRSelect", "MajoritySelect",
-    "WeightedSumSelect", "WeightedAverageSelect", "HybridSelect",
+    "WeightedSumSelect", "WeightedAverageSelect", "HybridSelect", "PriorityROVER",
 }
 NO_NETWORK = {
     "CharVote", "WeightedCharVote", "MajoritySelect", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect", "HybridSelect", "WeightedWordVote", "BAYCOM", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
-    "RASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "MultiAnchorDOVER", "GlobalMappingDOVER", "DOVERLap",
+    "RASA", "HRRASA", "OracleSelect", "FrameROVER", "IntervalVote", "DOVER", "MultiAnchorDOVER", "GlobalMappingDOVER", "DOVERLap",
 }
 # CharROVER, ISRIVote and CharVote write the space between two words as a token, which a CTM record cannot hold
 CTM_SET = (TEXT_SET - {"CharROVER", "ISRIVote", "CharVote"}) | {"AvgConfidenceROVER", "MaxConfidenceROVER", "TimeROVER", "FrameROVER", "ConfidenceSelect"}

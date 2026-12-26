@@ -32,6 +32,7 @@ FLAGS = {
     "split_merge": "tokens",
     "convention": "tokens",
     "class_choice": "tokens",
+    "priority_choice": "tokens",
     "lm_choice": "tokens",
     "classifier_choice": "tokens",
     "poa_choice": "tokens",

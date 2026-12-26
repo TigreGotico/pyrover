@@ -131,7 +131,7 @@ These flags of the vote do not stay on a changed decision, because they describe
 
 - Times: `time_borrowed`, `time_interpolated`.
 - Splits and joins: `split_merge`, `convention`, `joined`.
-- The way the vote chose: `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `char_vote`.
+- The way the vote chose: `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `priority_choice`, `char_vote`.
 - Marks on the word: `unproposed`, `suspect`.
 
 ## Protect

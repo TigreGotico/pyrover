@@ -48,6 +48,7 @@ Some classes can pick another candidate from the ranked candidates of all slots.
 | `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` | `lm_choice` |
 | `IROVER` | `classifier_choice` |
 | `POAROVER` | `poa_choice` |
+| `PriorityROVER` | `priority_choice` |
 | a class of a caller | `class_choice` |
 
 In such a decision:
@@ -693,7 +694,7 @@ These voters give the default chain or output of the two classes:
 | `mbr` greater than 0 | `MinRiskVoter(mbr, null_penalty)` |
 | `SplitMergeROVER(align21=True)` | `MinRiskVoter(mbr, null_penalty, join="")` |
 
-**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER`, `AcousticROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `NBestROVER`, `MBRDecoding`, `BayesROVER`, `AgreementROVER`, `ClassAwareROVER`, `NaiveBayesROVER`, `OneCoinROVER`, `DawidSkeneROVER`, `CATD`, `IROVER`, `LabelROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `StackedROVER`, `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER`, `MemoryBasedROVER`, `LVROVER`, `OracleROVER` and `ISRIVote` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm.
+**Classes that refuse `voter=`.** `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER`, `PriorityROVER`, `AcousticROVER`, `SCTKROVER`, `WeightedROVER`, `MinRiskROVER`, `NBestROVER`, `MBRDecoding`, `BayesROVER`, `AgreementROVER`, `ClassAwareROVER`, `NaiveBayesROVER`, `OneCoinROVER`, `DawidSkeneROVER`, `CATD`, `IROVER`, `LabelROVER`, `TotPrecisionROVER`, `TagPrecisionROVER`, `PrecisionRecallROVER`, `StackedROVER`, `TagPairROVER`, `WPDVROVER`, `WPDVWordROVER`, `WPDVContextROVER`, `MemoryBasedROVER`, `LVROVER`, `OracleROVER` and `ISRIVote` raise `TypeError("<Class> sets its own voter; use ROVER(voter=...) for another voter")`. For each of them the voter is the algorithm.
 
 Some of them refuse other arguments too:
 
@@ -709,7 +710,7 @@ Some of them refuse other arguments too:
 
 **Every other class of `catalogue()`** has no `voter` argument, so `voter=` raises `TypeError`. Seven of them raise `TypeError` for `weights` too:
 
-- The reliabilities of `RASA` and the points of `WeightedWordVote` and `WeightedCharVote` are the weights, and so are the learned probabilities of `BAYCOM`.
+- The reliabilities of `RASA` and `HRRASA`, and the points of `WeightedWordVote` and `WeightedCharVote` are the weights, and so are the learned probabilities of `BAYCOM`.
 - `MajoritySelect` and `CharVote` give each source one vote.
 - `HybridSelect` takes the weights in `combine`.
 
@@ -855,7 +856,7 @@ An object that occurs twice on one path becomes its class name.
 
 A flag is a mark on a decision. These names exist:
 
-- Flag names: `tie`, `abstained`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `approximate`, `member_gap`, `single_support`, `oracle`, `unproposed`, `vote_shares`, `char_vote`, `suspect`, `arbitrated`. `tie` is set when the winner and the runner-up have the same score.
+- Flag names: `tie`, `abstained`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `priority_choice`, `approximate`, `member_gap`, `single_support`, `oracle`, `unproposed`, `vote_shares`, `char_vote`, `suspect`, `arbitrated`. `tie` is set when the winner and the runner-up have the same score.
 - Policy flags, set by `Protect`, `Arbitrate` and `Blend`: `arbitrated` (Arbitrate), `critical_disagreement` (Protect), `critical_override` (Protect), `scorer_blocked` (Blend), `scorer_tiebreak` (Blend) and `scorer_override` (Blend).
 
 #### Flags for a winner that is not the vote winner
@@ -868,6 +869,7 @@ Each of these flags is on a decision whose key is not the vote winner:
 | `lm_choice` | `LMROVER`, `LMNetworkROVER` and `LMSearchROVER`. See [LMROVER](algorithms/LMROVER.md) |
 | `classifier_choice` | `IROVER`. See [IROVER](algorithms/IROVER.md) |
 | `poa_choice` | `POAROVER`. See [POAROVER](algorithms/POAROVER.md) |
+| `priority_choice` | `PriorityROVER`. See [PriorityROVER](algorithms/PriorityROVER.md#read-the-result) |
 
 #### Flags of one class
 

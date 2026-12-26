@@ -37,6 +37,7 @@ EXPECTED = {
     "AvgConfidenceROVER": "fiscus1997",
     "MaxConfidenceROVER": "fiscus1997",
     "SystemWeightedConfidenceROVER": "hoffmeister2006",
+    "PriorityROVER": "kheang2015",
     "FrameROVER": "hoffmeister2006",
     "AcousticROVER": "original",
     "ConfusionNetworkCombination": "hoffmeister2006",
@@ -81,6 +82,7 @@ EXPECTED = {
     "SequenceMajorityVoting": "li2019",
     "SequenceMaximumSimilarity": "li2019",
     "RASA": "li2019",
+    "HRRASA": "li2020",
     "HybridSelect": "original",
     "OracleSelect": "matusov2006",
     "IntervalVote": "stolcke2019",
@@ -217,7 +219,7 @@ LABELS = "voter aligner order cost weights gaps"
 INTERVALS = NO_VOTE_ON_SLOTS + " tokenizer detokenizer normalizer"
 NOT_TAKEN = {
     **dict.fromkeys(("SCTKROVER", "WeightedROVER", "MinRiskROVER", "AvgConfidenceROVER", "MaxConfidenceROVER",
-                     "SystemWeightedConfidenceROVER", "AcousticROVER", "NBestROVER", "IROVER"), "voter"),
+                     "SystemWeightedConfidenceROVER", "PriorityROVER", "AcousticROVER", "NBestROVER", "IROVER"), "voter"),
     **dict.fromkeys(("BayesROVER", "ClassAwareROVER", "AgreementROVER", "OneCoinROVER", "DawidSkeneROVER", "CATD"), "voter weights"),
     **dict.fromkeys(("CrowdKitROVER", "SplitMergeROVER", "IterativeROVER"), "aligner"),
     **dict.fromkeys(("LVROVER", "MBRDecoding"), "voter aligner order cost gaps"),
@@ -228,7 +230,7 @@ NOT_TAKEN = {
                     "voter aligner cost gaps segment_bounds normalizer"),
     **dict.fromkeys(("FrameROVER", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect",
                      "SequenceMajorityVoting", "SequenceMaximumSimilarity", "OracleSelect"), NO_VOTE_ON_SLOTS),
-    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "BAYCOM", "RASA"), NO_VOTE_ON_SLOTS + " weights"),
+    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "BAYCOM", "RASA", "HRRASA"), NO_VOTE_ON_SLOTS + " weights"),
     **dict.fromkeys(("CharVote", "WeightedCharVote"), NO_VOTE_ON_SLOTS + " weights tokenizer detokenizer"),
     **dict.fromkeys(("IntervalVote", "MultiAnchorDOVER", "DOVERLap"), INTERVALS),
     **dict.fromkeys(("DOVER", "GlobalMappingDOVER"), INTERVALS.replace(" order", "")),

@@ -63,7 +63,7 @@ def test_a_hash_seed_difference_fails_the_run(monkeypatch):
 PLAIN = {
     "AvgConfidenceROVER", "CharROVER", "CharVote", "ConfidenceSelect", "ConfusionNetworkCombination", "ConsensusMT", "CrowdKitROVER",
     "FrameROVER", "HybridSelect", "ISRIVote", "LVROVER", "LabelROVER", "MBRDecoding", "MBRSelect", "MajoritySelect", "MaxConfidenceROVER", "MaxPosteriorCombination", "MinRiskROVER", "MultiSkeletonMT",
-    "IterativeROVER", "POAROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
+    "IterativeROVER", "POAROVER", "PriorityROVER", "ROVER", "SCTKROVER", "SplitMergeROVER", "StarROVER", "TimeROVER", "TwoLevelROVER",
     "WeightedAverageSelect", "WeightedSumSelect",
 }
 FITTED = {
@@ -71,7 +71,7 @@ FITTED = {
     "WPDVROVER", "WPDVContextROVER", "MemoryBasedROVER", "WeightedCharVote", "WeightedWordVote", "BAYCOM",
 }
 NOT_FUZZED = {
-    "AcousticROVER", "AgreementROVER", "CATD", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "GlobalMappingDOVER", "IntervalVote",
+    "AcousticROVER", "AgreementROVER", "CATD", "ClassAwareROVER", "DOVER", "DOVERLap", "DawidSkeneROVER", "GlobalMappingDOVER", "HRRASA", "IntervalVote",
     "LMNetworkROVER", "LMROVER", "LMSearchROVER", "MultiAnchorDOVER", "NBestROVER", "OneCoinROVER", "OracleROVER", "OracleSelect", "RASA", "SequenceMajorityVoting", "SequenceMaximumSimilarity",
     "SystemWeightedConfidenceROVER", "WPDVWordROVER", "WeightedROVER",
 }

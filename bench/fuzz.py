@@ -407,7 +407,7 @@ def check_result(result, spec):
 
 # The flags that the built-in classes set. `class_choice` is absent: only a class of a caller sets it.
 FLAGS = {"tie", "abstained", "kept_anchor", "time_borrowed", "time_interpolated", "split_merge",
-         "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "approximate", "member_gap", "single_support",
+         "convention", "joined", "lm_choice", "classifier_choice", "poa_choice", "priority_choice", "approximate", "member_gap", "single_support",
          "oracle", "unproposed", "vote_shares", "char_vote", "arbitrated", "critical_disagreement", "critical_override", "scorer_blocked", "scorer_tiebreak", "scorer_override"}
 
 

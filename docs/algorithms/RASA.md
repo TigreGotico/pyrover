@@ -256,11 +256,11 @@ The mean over recordings gives the same order on three splits. On dev-other the 
 - The fits of CrowdSpeech need [108 to 153 rounds](../domains/crowd.md#embedding-classes).
 - A worker with few answers collapses with little evidence, because few distances have to get small.
 - The quality of the choice depends on the embedding function. The class has none, and `combine` calls it again for the items of the fit.
-- HRRASA adds a local reliability to RASA. pyrover does not have it: no open copy of its paper was found.
+- The reliability belongs to a worker, not to one answer. [HRRASA](HRRASA.md) adds a second reliability for each answer inside its item.
 
 ## Source
 
 Key `li2019`: Li and Fukumoto 2019, section 3.3, pp. 26 and 27, and the code of the authors for the quantile and the stop rule. Key `li2014`: Li et al. 2014, Eq. 5 and Table 5 (p. 429) and Eq. 7 (p. 430). Key `crowdkit_rasa`: Crowd-Kit, for the floor. pyrover copies no code from either program. See [sources](../sources.md).
 
 ---
-[← SequenceMaximumSimilarity](SequenceMaximumSimilarity.md) · [Home](../index.md) · [HybridSelect →](HybridSelect.md)
+[← SequenceMaximumSimilarity](SequenceMaximumSimilarity.md) · [Home](../index.md) · [HRRASA →](HRRASA.md)
