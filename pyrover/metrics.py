@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -18,6 +19,7 @@ __all__ = [
     "alignment",
     "class_counts",
     "edit_counts",
+    "gleu",
     "oracle_wer",
     "sum_of_pairs",
     "wer",
@@ -165,6 +167,15 @@ def edit_counts(
     # With cost C and hits H on every best path: S = N + M - 2H - C, D = N - H - S, I = M - H - S.
     subs = n + m - 2 * hits - cost
     return EditCounts(hits, subs, n - hits - subs, m - hits - subs)
+
+
+def gleu(a: Sequence, b: Sequence) -> float:
+    """The GLEU score of wu2016 (section 5): the matching runs of 1 to 4 tokens of two sequences, divided by the runs
+    of the longer one. It is the smaller of precision and recall. Two empty sequences have 1."""
+    if not a and not b:
+        return 1.0
+    runs_a, runs_b = (Counter(tuple(s[i : i + n]) for n in range(1, 5) for i in range(len(s) - n + 1)) for s in (a, b))
+    return (runs_a & runs_b).total() / max(runs_a.total(), runs_b.total())
 
 
 def wer(references: Sequence, hypotheses: Sequence, **kwargs: Any) -> float:

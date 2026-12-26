@@ -8,7 +8,7 @@ from pyrover.costs import Cost, TimeCost, UntimedSource
 from pyrover.gaps import MemberGaps, without
 from pyrover.network import Network
 from pyrover.result import Decision, Result, _bounds, _output_tokens, _refuse_result, _retime
-from pyrover.tokens import Hypothesis, Token, _check_total, _check_weight_list, _is_number, _source_list, _timed
+from pyrover.tokens import Hypothesis, Token, _check_total, _check_weight_list, _is_number, _plain, _source_list, _timed
 from pyrover.voting import (
     AcousticVoter,
     Candidate,
@@ -28,6 +28,7 @@ __all__ = [
     "IterativeROVER",
     "MaxConfidenceROVER",
     "MinRiskROVER",
+    "PriorityROVER",
     "ROVER",
     "SCTKROVER",
     "StarROVER",
@@ -287,6 +288,54 @@ class SystemWeightedConfidenceROVER(ROVER):
         _refuse(self, kwargs, "voter")
         voter = SystemWeightedConfidenceVoter(system_weights, alpha, null_conf, default_conf)
         super().__init__(voter=voter, **kwargs)
+
+
+class _SourceConfidenceVoter(ConfidenceVoter):
+    """`ConfidenceVoter` with one confidence for each source, which its null cells have too."""
+
+    def __init__(self, mode: str, alpha: float, confidences: tuple[float, ...] | None):
+        super().__init__(mode, alpha)
+        self.confidences = confidences
+
+    def score(self, candidates, slot, net):
+        if self.confidences is not None and len(self.confidences) != len(net.sources):
+            raise ValueError(f"{len(self.confidences)} confidences for {len(net.sources)} sources")
+        super().score(candidates, slot, net)
+
+    def _cell_conf(self, net, slot, source):
+        return self.confidences[source]
+
+
+class PriorityROVER(ROVER):
+    """Model prioritization voting (kheang2015, Algorithm 1): when the `best` first sources agree on a slot, their word
+    wins at once. In the other slots, the vote share and the confidence of the sources decide."""
+
+    choice_flag = "priority_choice"
+
+    def __init__(
+        self, best: int = 2, alpha: float = 1.0, confidences: Sequence[float] | None = None, mode: str = "avg", **kwargs,
+    ):
+        _refuse(self, kwargs, "voter")
+        if isinstance(best, bool) or not isinstance(best, int) or best < 1:
+            raise ValueError(f"best must be an integer of at least 1, got {best!r}")
+        if mode not in ("avg", "max"):
+            raise ValueError(f"mode must be 'avg' or 'max', got {mode!r}")
+        if confidences is not None:
+            confidences = tuple(confidences)
+            if not all(_is_number(x) for x in confidences):
+                raise ValueError(f"confidences must be finite numbers, got {confidences!r}")
+            confidences = tuple(map(_plain, confidences))
+        voter = _SourceConfidenceVoter(mode, alpha, confidences)
+        if confidences is None and alpha != 1:
+            raise ValueError("alpha below 1 needs confidences: give one number for each source")
+        super().__init__(voter=voter, **kwargs)
+        self.best = best
+
+    def _choose(self, ranked_by_slot, network):
+        first = set(range(min(self.best, len(network.sources))))
+        if len(first) < 2:
+            return super()._choose(ranked_by_slot, network)
+        return [next((c for c in ranked if first.issubset(c.sources)), ranked[0]) for ranked in ranked_by_slot]
 
 
 class SCTKROVER(ROVER):

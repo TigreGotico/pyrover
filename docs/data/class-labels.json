@@ -88,6 +88,12 @@
   "evidence": "algorithms/SystemWeightedConfidenceROVER.md#measurement",
   "sentence": "In a simulation with one good source, the system weights lowered the error against unit weights at correlations 0.2 and 0.5, and the main comparison of that run, against `MaxConfidenceROVER` with two noisy sources, shows no difference ([measurement](../algorithms/SystemWeightedConfidenceROVER.md#measurement))."
  },
+ "PriorityROVER": {
+  "label": "special case",
+  "original": false,
+  "evidence": "not measured",
+  "sentence": "This class is not measured: it needs a known order of the sources from best to worst, and no benchmark of pyrover runs it."
+ },
  "FrameROVER": {
   "label": "special case",
   "original": false,
@@ -370,6 +376,13 @@
   "original": false,
   "evidence": "domains/crowd.md#embedding-classes|RASA",
   "sentence": "On crowd transcripts, with character pairs as the embedding, `RASA` had more errors than `ROVER()` on three of four splits and fewer on none ([embedding classes](../domains/crowd.md#embedding-classes))."
+ },
+ "HRRASA": {
+  "label": "alternative",
+  "finding": "no difference shown",
+  "original": false,
+  "evidence": "not measured",
+  "sentence": "This class is not measured: no run compares it with `RASA` or with `ROVER()`, so there is no interval."
  },
  "HybridSelect": {
   "label": "alternative",

@@ -50,6 +50,7 @@ ARGUMENTS = {
     "SequenceMajorityVoting": (lambda text: [1.0],),
     "SequenceMaximumSimilarity": (lambda text: [1.0],),
     "RASA": (lambda text: [1.0],),
+    "HRRASA": (lambda text: [1.0],),
 }
 
 

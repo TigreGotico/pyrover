@@ -439,4 +439,4 @@ With two sources of equal weight, a gap across two words of the other source cos
 Key `hoffmeister2006`: equations 4, 5 and 6, p. 538. Key `hoffmeister2011`: the thesis of the first author, which calls the decoder "min.hyp-nFE", and Eq. 4.4 and 4.5 for the two symmetric errors. See [sources](../sources.md).
 
 ---
-[← SystemWeightedConfidenceROVER](SystemWeightedConfidenceROVER.md) · [Home](../index.md) · [AcousticROVER →](AcousticROVER.md)
+[← PriorityROVER](PriorityROVER.md) · [Home](../index.md) · [AcousticROVER →](AcousticROVER.md)

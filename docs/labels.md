@@ -68,7 +68,7 @@ For the second case, these rules say what counts:
 
 ## All classes
 
-The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 27 special cases and 27 alternative classes.
+The file `docs/data/class-labels.json` holds the label, the finding, the evidence and the sentence of each class. A test compares this table and each class page with it. There are 11 recommended classes, 28 special cases and 28 alternative classes.
 
 | Class | Label | Finding | Evidence |
 | :--- | :--- | :--- | :--- |
@@ -86,6 +86,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`AvgConfidenceROVER`](algorithms/AvgConfidenceROVER.md) | special case | - | [AvgConfidenceROVER](algorithms/AvgConfidenceROVER.md#run-on-simulated-data) |
 | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | recommended | - | [shared-errors](shared-errors.md#all-classes) |
 | [`SystemWeightedConfidenceROVER`](algorithms/SystemWeightedConfidenceROVER.md) | special case | - | [SystemWeightedConfidenceROVER](algorithms/SystemWeightedConfidenceROVER.md#measurement) |
+| [`PriorityROVER`](algorithms/PriorityROVER.md) | special case | - | not measured |
 | [`FrameROVER`](algorithms/FrameROVER.md) | special case | - | [FrameROVER](algorithms/FrameROVER.md#simulation) |
 | [`AcousticROVER`](algorithms/AcousticROVER.md) | special case | - | not measured |
 | [`ConfusionNetworkCombination`](algorithms/ConfusionNetworkCombination.md) | special case | - | [benchmark](benchmark.md#planned-comparisons) |
@@ -130,6 +131,7 @@ The file `docs/data/class-labels.json` holds the label, the finding, the evidenc
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
 | [`RASA`](algorithms/RASA.md) | alternative | higher error (exploratory) | [crowd](domains/crowd.md#embedding-classes) |
+| [`HRRASA`](algorithms/HRRASA.md) | alternative | no difference shown | not measured |
 | [`HybridSelect`](algorithms/HybridSelect.md) | alternative | no difference shown | [benchmark](benchmark.md#classes-against-rover) |
 | [`OracleSelect`](algorithms/OracleSelect.md) | special case | - | [benchmark](benchmark.md#bounds) |
 | [`IntervalVote`](algorithms/IntervalVote.md) | recommended | - | [benchmark](benchmark.md#planned-comparisons) |

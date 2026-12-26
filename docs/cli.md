@@ -717,6 +717,7 @@ Vote with confidences, scores or time frames
   AvgConfidenceROVER             fiscus1997          confidences
   MaxConfidenceROVER             fiscus1997          confidences
   SystemWeightedConfidenceROVER  hoffmeister2006     confidences, system_weights
+  PriorityROVER                  kheang2015
   FrameROVER                     hoffmeister2006     times
   AcousticROVER                  original            scorer
 
@@ -773,6 +774,7 @@ Choose one whole source
   SequenceMajorityVoting         li2019              embed
   SequenceMaximumSimilarity      li2019              embed
   RASA                           li2019              embed, fit-unlabelled
+  HRRASA                         li2020              embed, fit-unlabelled
   HybridSelect                   original
   OracleSelect                   matusov2006         reference
 
@@ -831,6 +833,7 @@ LVROVER                      stuner2017
 StarROVER                    shamir_lec05
 IterativeROVER               barton1987
 POAROVER                     lee2002
+PriorityROVER                kheang2015
 ConfusionNetworkCombination  hoffmeister2006
 MaxPosteriorCombination      original
 MBRDecoding                  xu2011
@@ -862,6 +865,7 @@ POAROVER                     lee2002
 TimeROVER                    sctk_time_distance
 AvgConfidenceROVER           fiscus1997
 MaxConfidenceROVER           fiscus1997
+PriorityROVER                kheang2015
 FrameROVER                   hoffmeister2006
 ConfusionNetworkCombination  hoffmeister2006
 MaxPosteriorCombination      original

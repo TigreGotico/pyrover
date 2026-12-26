@@ -37,6 +37,7 @@ EXPECTED = {
     "AvgConfidenceROVER": "fiscus1997",
     "MaxConfidenceROVER": "fiscus1997",
     "SystemWeightedConfidenceROVER": "hoffmeister2006",
+    "PriorityROVER": "kheang2015",
     "FrameROVER": "hoffmeister2006",
     "AcousticROVER": "original",
     "ConfusionNetworkCombination": "hoffmeister2006",
@@ -81,6 +82,7 @@ EXPECTED = {
     "SequenceMajorityVoting": "li2019",
     "SequenceMaximumSimilarity": "li2019",
     "RASA": "li2019",
+    "HRRASA": "li2020",
     "HybridSelect": "original",
     "OracleSelect": "matusov2006",
     "IntervalVote": "stolcke2019",
@@ -217,7 +219,7 @@ LABELS = "voter aligner order cost weights gaps"
 INTERVALS = NO_VOTE_ON_SLOTS + " tokenizer detokenizer normalizer"
 NOT_TAKEN = {
     **dict.fromkeys(("SCTKROVER", "WeightedROVER", "MinRiskROVER", "AvgConfidenceROVER", "MaxConfidenceROVER",
-                     "SystemWeightedConfidenceROVER", "AcousticROVER", "NBestROVER", "IROVER"), "voter"),
+                     "SystemWeightedConfidenceROVER", "PriorityROVER", "AcousticROVER", "NBestROVER", "IROVER"), "voter"),
     **dict.fromkeys(("BayesROVER", "ClassAwareROVER", "AgreementROVER", "OneCoinROVER", "DawidSkeneROVER", "CATD"), "voter weights"),
     **dict.fromkeys(("CrowdKitROVER", "SplitMergeROVER", "IterativeROVER"), "aligner"),
     **dict.fromkeys(("LVROVER", "MBRDecoding"), "voter aligner order cost gaps"),
@@ -228,7 +230,7 @@ NOT_TAKEN = {
                     "voter aligner cost gaps segment_bounds normalizer"),
     **dict.fromkeys(("FrameROVER", "WeightedSumSelect", "WeightedAverageSelect", "MBRSelect", "ConfidenceSelect",
                      "SequenceMajorityVoting", "SequenceMaximumSimilarity", "OracleSelect"), NO_VOTE_ON_SLOTS),
-    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "BAYCOM", "RASA"), NO_VOTE_ON_SLOTS + " weights"),
+    **dict.fromkeys(("MajoritySelect", "WeightedWordVote", "BAYCOM", "RASA", "HRRASA"), NO_VOTE_ON_SLOTS + " weights"),
     **dict.fromkeys(("CharVote", "WeightedCharVote"), NO_VOTE_ON_SLOTS + " weights tokenizer detokenizer"),
     **dict.fromkeys(("IntervalVote", "MultiAnchorDOVER", "DOVERLap"), INTERVALS),
     **dict.fromkeys(("DOVER", "GlobalMappingDOVER"), INTERVALS.replace(" order", "")),
@@ -313,7 +315,6 @@ def test_the_docs_explain_each_need():
 # --- the sources ---------------------------------------------------------------------------------
 
 USES = ("Rule of `", "Background of `", "Tool `", "Format of `", "Metric `")
-ISSUES = {"li2020": 1, "kheang2015": 3}
 
 
 def source_rows():
@@ -331,8 +332,6 @@ def test_each_source_is_the_source_of_a_class_or_says_what_it_is_for():
         named = re.findall(r"`(\w+)`", cell)
         if key in classes:
             assert named == classes[key] and cell == ", ".join(f"`{name}`" for name in named), key
-        elif key in ISSUES:
-            assert cell == f"No class: issue [#{ISSUES[key]}](https://github.com/TigreGotico/pyrover/issues/{ISSUES[key]})", key
         else:
             assert cell.startswith(USES) or cell == "Data", (key, cell)
             assert set(named) <= public_objects().keys(), (key, cell)
@@ -341,8 +340,6 @@ def test_each_source_is_the_source_of_a_class_or_says_what_it_is_for():
 def test_a_page_uses_each_source_as_its_row_says():
     pages = {page.stem: page.read_text() for page in DOCS.rglob("*.md") if page.name != "sources.md"}
     for key, cell in source_rows().items():
-        if key in ISSUES:
-            continue
         using = {name for name, text in pages.items() if f"`{key}`" in text}
         assert using or key == "original", key
         if cell.startswith(("Rule of ", "Background of ")):

@@ -200,6 +200,9 @@ class ConfidenceVoter(Voter):
         for c, conf in zip(candidates, confs):
             c.score = self.alpha * (c.weight / total) + (1 - self.alpha) * conf
 
+    def _cell_conf(self, net, slot, source) -> float:
+        return cell_conf(net, slot, source, self.null_conf, self.default_conf)
+
     def _conf(self, c, slot, net, total):
         """The mean or the largest confidence of the candidate; its weighted sum in the mode "share"."""
         if c.key is None and self.null_conf_mode == "fraction":
@@ -209,7 +212,7 @@ class ConfidenceVoter(Voter):
             weights, confs = [c.weight], [fraction]
         else:
             weights = [net.weight(s) for s in c.sources]
-            confs = [cell_conf(net, slot, s, self.null_conf, self.default_conf) for s in c.sources]
+            confs = [self._cell_conf(net, slot, s) for s in c.sources]
         if self.mode == "max":
             return max(confs)
         weight = c.weight

@@ -27,6 +27,7 @@ from pyrover.rover import (
     IterativeROVER,
     MaxConfidenceROVER,
     MinRiskROVER,
+    PriorityROVER,
     SCTKROVER,
     StarROVER,
     SystemWeightedConfidenceROVER,
@@ -35,6 +36,7 @@ from pyrover.rover import (
 )
 from pyrover.selection import (
     BAYCOM,
+    HRRASA,
     RASA,
     CharVote,
     ConfidenceSelect,
@@ -122,6 +124,10 @@ _TABLE = (
     Algorithm(
         SystemWeightedConfidenceROVER, "hoffmeister2006", "confidence", "Vote share and confidences with one weight for each system",
         frozenset({"confidences", "system_weights"}),
+    ),
+    Algorithm(
+        PriorityROVER, "kheang2015", "confidence",
+        "The word that the best sources agree on. In the other slots, the vote share and one confidence for each source",
     ),
     Algorithm(
         FrameROVER, "hoffmeister2006", "confidence",
@@ -275,6 +281,11 @@ _TABLE = (
     Algorithm(
         RASA, "li2019", "selection",
         "The mean embedding weighted by the reliability of each source, learned from many items with no references",
+        frozenset({"embed", "fit-unlabelled"}), takes_weights=False,
+    ),
+    Algorithm(
+        HRRASA, "li2020", "selection",
+        "RASA with one more reliability for each answer, from its similarity to the other answers of the item",
         frozenset({"embed", "fit-unlabelled"}), takes_weights=False,
     ),
     Algorithm(HybridSelect, "original", "selection", "The vote of a ROVER when the sources agree, else a choice"),

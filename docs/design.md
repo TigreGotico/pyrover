@@ -112,7 +112,7 @@ An empty line is a source with no words, and it votes for no word. See [member g
 | a token value `None` | `ValueError` |
 | a token without a confidence, to a class that needs confidences, when `default_conf` is `None` | `ValueError` |
 
-The classes that need confidences are `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER` and `ConfidenceSelect`. `SCTKROVER` with `alpha` below 1 needs them too. `IROVER` reads confidences as a feature and does not need them.
+The classes that need confidences are `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SystemWeightedConfidenceROVER` and `ConfidenceSelect`. `SCTKROVER` with `alpha` below 1 needs them too. `PriorityROVER` takes one confidence for each source and does not read those of the words. `IROVER` reads confidences as a feature and does not need them.
 
 ## What is not promised
 

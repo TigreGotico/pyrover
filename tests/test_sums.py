@@ -119,6 +119,9 @@ ALLOWED = {
     },
     "metrics.py": {
         'sum((n * (n - 1) // 2 for n in counts.values()))': (1, COUNT),
+        '(runs_a & runs_b).total()': (1, COUNT),
+        'runs_a.total()': (1, COUNT),
+        'runs_b.total()': (1, COUNT),
     },
     "mt.py": {
         'sum(map(len, refs))': (1, COUNT),

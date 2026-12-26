@@ -167,6 +167,25 @@ p a
 
 [MinRiskROVER](../algorithms/MinRiskROVER.md) is not the class for this recipe. It sets its own voter, which compares the characters of the phones, and it takes no distance. It is original to pyrover and is not the method of a paper. The vote by risk is not measured on phones.
 
+## Some systems are better than others
+
+Do you know which of your systems are the best? [PriorityROVER](../algorithms/PriorityROVER.md) comes from a paper on G2P. When the best systems agree on a phone, it wins. In the other slots, all systems vote. Put the best systems first:
+
+```python
+from pyrover import PriorityROVER
+
+systems = ["b a t", "b a t", "p a t", "p a t", "p a t"]
+print(ROVER(cost=cost)(systems))
+print(PriorityROVER(best=2, cost=cost)(systems))
+```
+
+```text
+p a t
+b a t
+```
+
+It takes the same `cost` as `ROVER`. The paper uses a cost from the features of the phones too.
+
 ## Measurement
 
 On simulated data, `DistanceCost` gives a lower phone error rate (PER) than `ROVER()`, and the gain is clear in 3 of 5 seeds. The script is `bench/g2p.py`.
@@ -209,7 +228,7 @@ The table gives the PER and the paired bootstrap against `ROVER()`. `delta` is t
 
 ## Source
 
-The distance cost is pyrover's own. It has no source. The paper `kheang2015` (ROVER for g2p with model priority) was not read, so this page does not describe its method. See [sources](../sources.md).
+The distance cost is pyrover's own. It has no source. The class `PriorityROVER` follows `kheang2015`. See [sources](../sources.md).
 
 ---
 [← OCR](ocr.md) · [Home](../index.md) · [Language model samples →](llm.md)

@@ -89,9 +89,9 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 
 ## Result
 
-No case failed in a run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,542 cases ran and passed. 9,458 cases ended in a refusal from the table above. The run found no permutation difference and no difference between the two hash seeds (1,000 cases).
+No case failed in a run with `--cases 100000 --seed 0` on one core: 100,000 cases in, 100,000 out. 90,634 cases ran and passed. 9,366 cases ended in a refusal from the table above. The run found no permutation difference and no difference between the two hash seeds (1,000 cases).
 
-The fit classes ran in 4,547 cases, `POAROVER` in 3,654, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 6,237, `CharROVER` in 1,164, `ISRIVote` in 1,166 and `IterativeROVER` in 1,251.
+The fit classes ran in 4,547 cases, `POAROVER` in 3,609, `ROVER` with `POAligner` in 2,477, `TwoLevelROVER` in 6,223, `CharROVER` in 1,129, `ISRIVote` in 1,133 and `IterativeROVER` in 1,207.
 
 ### How many cases does a class refuse?
 
@@ -112,19 +112,19 @@ The command fails when a class with 200 cases or more has a share above 0.5. The
 | `WPDVContextROVER`, `LabelROVER` | 0.35 |
 | `TagPairROVER` | 0.34 |
 | `PrecisionRecallROVER` | 0.33 |
-| `FrameROVER` | 0.23 |
+| `FrameROVER` | 0.22 |
 | `MinRiskROVER` (with the policies) | 0.20 |
-| `ConfidenceSelect` | 0.19 |
+| `ConfidenceSelect` | 0.18 |
 | `TimeROVER`, `CharVote`, `ROVER` (with the aligners and policies) | 0.10 |
-| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `HybridSelect`, `WeightedSumSelect`, `WeightedAverageSelect` | 0.09 |
-| `MajoritySelect`, `MBRSelect` | 0.08 |
+| `AvgConfidenceROVER`, `MaxConfidenceROVER`, `HybridSelect`, `WeightedAverageSelect` | 0.09 |
+| `MajoritySelect`, `MBRSelect`, `WeightedSumSelect` | 0.08 |
 | every other class | 0 |
 
 ### Which classes does it not run?
 
 The fuzz runs the classes whose needs in `catalogue()` are only confidences, times or a fit with references. Each class that it does not run has another need, such as a language model, intervals, weights as an argument or a fit without references.
 
-The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not.
+The fuzz prints the catalogue classes that it does not run: `AcousticROVER`, `AgreementROVER`, `CATD`, `ClassAwareROVER`, `DOVER`, `DOVERLap`, `DawidSkeneROVER`, `GlobalMappingDOVER`, `HRRASA`, `IntervalVote`, `LMNetworkROVER`, `LMROVER`, `LMSearchROVER`, `MultiAnchorDOVER`, `NBestROVER`, `OneCoinROVER`, `OracleROVER`, `OracleSelect`, `RASA`, `SequenceMajorityVoting`, `SequenceMaximumSimilarity`, `SystemWeightedConfidenceROVER`, `WPDVWordROVER` and `WeightedROVER`. `tests/test_fuzz.py` pins the names of the classes that it runs and of those that it does not.
 
 Because of these fixed lists, a class that stops working cannot drop out unseen.
 

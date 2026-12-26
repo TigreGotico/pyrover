@@ -58,6 +58,7 @@ Many systems say how sure they are of each word. A vote can use that.
 | [`MaxConfidenceROVER`](algorithms/MaxConfidenceROVER.md) | The vote count and the highest confidence of the word |
 | [`AvgConfidenceROVER`](algorithms/AvgConfidenceROVER.md) | The vote count and the mean confidence of the word |
 | [`SystemWeightedConfidenceROVER`](algorithms/SystemWeightedConfidenceROVER.md) | Also one weight for each system |
+| [`PriorityROVER`](algorithms/PriorityROVER.md) | The word that your best sources agree on wins at once. Elsewhere, all sources vote |
 | [`AcousticROVER`](algorithms/AcousticROVER.md) | The vote count and a score that you compute, for example from the audio |
 | [`FrameROVER`](algorithms/FrameROVER.md) | No alignment: the sources vote in each short frame of time |
 
@@ -144,6 +145,7 @@ A vote can build a sentence that nobody wrote. When you need a whole answer from
 | [`SequenceMajorityVoting`](algorithms/SequenceMajorityVoting.md) | The text closest to the mean of all embeddings |
 | [`SequenceMaximumSimilarity`](algorithms/SequenceMaximumSimilarity.md) | The text with the most similar embedding to the others |
 | [`RASA`](algorithms/RASA.md) | The text closest to a mean embedding in which reliable sources count more, learned with `fit` |
+| [`HRRASA`](algorithms/HRRASA.md) | As `RASA`, and an answer that resembles the other answers of its question counts more |
 | [`HybridSelect`](algorithms/HybridSelect.md) | The vote when the sources agree, else a whole source |
 | [`OracleSelect`](algorithms/OracleSelect.md) | Not for real use: the best source, found with the correct answer |
 
