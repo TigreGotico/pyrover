@@ -14,9 +14,9 @@ import pyrover
 ROOT = Path(__file__).resolve().parents[1]
 # `version.py` is written by the release tool, and `__main__` only runs the command.
 MODULES = sorted(info.name for info in pkgutil.iter_modules(pyrover.__path__) if info.name not in ("__main__", "version"))
-# The names of the top level that are not algorithm classes.
 # The release workflow writes CHANGELOG.md from the titles of pull requests, with escaped names.
 PAGES = [*({*ROOT.glob("*.md")} - {ROOT / "CHANGELOG.md"}), *ROOT.glob("docs/**/*.md")]
+# The names of the top level that are not algorithm classes.
 TYPES = [
     # data
     "Hypothesis", "Token", "Result", "Decision", "Selection", "ConfusionNetwork", "NBestList", "Interval", "Labelling",
