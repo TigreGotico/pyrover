@@ -28,7 +28,7 @@ You need Python 3.11 or later. Make an environment and install pyrover in it:
 ```bash
 python3 -m venv ~/pyrover-env
 source ~/pyrover-env/bin/activate
-pip install git+https://github.com/TigreGotico/pyrover
+pip install pyrover
 ```
 
 Keep the environment active: the examples and the `pyrover` command need it. Then give pyrover the three texts:
