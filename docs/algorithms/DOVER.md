@@ -243,7 +243,7 @@ For each seed, 20 items. The rate is the summed errors over the summed reference
 | 3 | 0.2836 | 0.2607 | 0.1042 | -0.1564 [-0.1886, -0.1241] |
 | 4 | 0.2703 | 0.2576 | 0.0975 | -0.1600 [-0.1887, -0.1321] |
 
-The simulation has independent noise in each source. With sources that share errors, a vote gains less.
+The simulation has independent noise in each source. It does not test sources that share errors. For words, see [shared errors](../shared-errors.md).
 
 ## Run on AMI
 
@@ -293,7 +293,7 @@ The intervals are a paired bootstrap over meetings (B = 10,000, 95 %). The p val
 
 `docs/img/plot_results.py` makes this figure from `docs/data/speakers.json`.
 
-With one label in each overlap, each output has a higher error rate: VB 25.74 % against 21.50 %, SC 26.40 % against 23.56 %, RPN 28.78 % against 25.43 %.
+With one label in each overlap, the error rates are VB 25.74 % (21.50 % as it is), SC 26.40 % (23.56 % as it is), RPN 28.78 % (25.43 % as it is). For VB the difference is +4.241 [+2.774, +6.013]. For the two other outputs, no interval of this difference exists.
 
 `DOVER` had fewer errors than each of the three reduced outputs. With one label in each overlap, VB had 1.182 points more errors than `DOVER` [+0.846, +1.511], SC had 1.843 points more errors than `DOVER` [+0.975, +2.939] and RPN had 4.222 points more errors than `DOVER` [+2.358, +6.364]. These comparisons are exploratory.
 

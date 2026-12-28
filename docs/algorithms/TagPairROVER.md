@@ -220,7 +220,7 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 ## Limits
 
 - The [policies](../policies.md) measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources.
-- A tag that no source proposed has support 0. So `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
+- A tag that no source proposed has support 0. `Blend` switches to it only when the scores of the scorer differ by `threshold`. The exception is a slot where no source proposed any candidate: `Blend` treats it as a tie.
 - The sources must be aligned: one label for each token of each source.
 - The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md).
 - The table of pairs grows with the square of the tagset size. A pair with few training tokens has noisy probabilities. The fall back to single tags covers only a pair with no token.

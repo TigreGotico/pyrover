@@ -20,7 +20,7 @@ flowchart LR
     V --> O["Who decides?<br>the count, a language model,<br>a classifier"]
 ```
 
-The name of a class says what is different. Each class has a [label](labels.md): start with the recommended ones, and take another one when its case is yours. Each class page has the source, the parameters and the measured evidence.
+The name of a class says what is different. Each class has a [label](labels.md): start with the recommended ones, and take another one when its case is yours. Each class page has the source, the parameters and the measured evidence, or says that there is none.
 
 ## The vote on words
 

@@ -115,7 +115,7 @@ print(ranked(lines))   # the long road
 
 ### What was measured
 
-`bench/simulations.py` measures `CharVote` and `WeightedCharVote` on the engines of `bench/ocr.py`, on single words. The [simulation below](#simulation) measures none of the votes of this section.
+`bench/simulations.py` measures `CharVote` and `WeightedCharVote` on the engines of `bench/ocr.py`, on single words and on lines. It measures `WeightedWordVote` on single words. The two results below are for single words. The [simulation below](#simulation) measures none of the votes of this section.
 
 - On simulated data, `CharVote` had 0.171 points more errors than `CharROVER()` [+0.134, +0.213], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `CharVote` is higher.
 - On simulated data, `WeightedCharVote` had 0.516 points more errors than `CharVote()` [+0.477, +0.551], p = 0.000002. After the Holm correction over the 18 main comparisons (Holm p = 0.000034), the error of `WeightedCharVote` is higher.
@@ -126,7 +126,7 @@ The engines delete and insert characters, and `CharVote` and `WeightedCharVote` 
 
 ## NaiveBayesROVER
 
-With lines that have a ground truth, `NaiveBayesROVER` counts how each engine confuses each character, and votes with these counts. The class is the method of Boschetti et al. (2009), for single characters. It needs one training line for each item, from the same engines in the same order as the lines to combine.
+With lines that have a ground truth, `NaiveBayesROVER` counts how each engine confuses each character, and votes with these counts. The class is the method of Boschetti et al. (2009), for single characters. It needs training lines with a ground truth, from the same engines in the same order as the lines to combine.
 
 ```python no-run: train_lines and train_truth are the reader's data
 from pyrover import NaiveBayesROVER
@@ -136,7 +136,7 @@ rover.fit(train_lines, train_truth)        # train_lines[j] holds the outputs of
 print(rover(["the 1ong road", "the long r0ad", "the long road"]))
 ```
 
-The default `smoothing=1` is a choice of pyrover, for the reason in the simulation below. With `smoothing=0`, the rule of the paper, a pair of characters that the training never held makes every score `-inf`, and the best engine decides.
+The default `smoothing=1` is a choice of pyrover, for the reason in the simulation below. With `smoothing=0`, the rule of the paper, a pair of characters that the training never held gives its candidate the score `-inf`. When every candidate has `-inf`, the best engine decides.
 
 See [NaiveBayesROVER](../algorithms/NaiveBayesROVER.md) for the model, its unseen-event rules and its limits.
 
@@ -336,7 +336,7 @@ Per seed:
 - Independent: mean 0.0007 against 0.0066 for `ROVER`.
 - Shared: mean 0.0006 against 0.0125.
 
-Every combination has a lower mean rate than the best single engine (0.0412 and 0.0423).
+Every combination has a lower rate than the best single engine (mean 0.0412 and 0.0423) in each of the 10 runs, with every paired 95 % interval below 0.
 
 #### What does the shared confusion do?
 
@@ -351,7 +351,7 @@ The independence warning is about a shared error that the training lines do not 
 - In the setting `independent`, in all 5 seeds (interval above 0 in all 5, mean 0.0142).
 - In the setting `shared`, in 5 seeds by the mean (0.0159 against 0.0125), and the interval is above 0 in seed 4 only.
 
-The random substitutions give pairs that the 200 training lines never held. A slot with such a pair has every score at `-inf`, and the best engine decides. This is why the default is `smoothing=1`.
+The random substitutions give pairs that the 200 training lines never held. Such a pair can rule out the right character. When it rules out every candidate, the best engine decides. This is why the default is `smoothing=1`.
 
 #### Do the other classes differ from `ROVER`?
 
@@ -363,7 +363,7 @@ The random substitutions give pairs that the 200 training lines never held. A sl
 
 - The simulation has four engines (two settings), one alphabet, one mix of confusions and one error model. It shows that a table of confusions can help when the engines have stable confusions. It does not show how much a real engine set gains.
 - A table of confusions needs training lines with a ground truth, from the same engines and the same kind of text. A new font or a new engine needs a new fit.
-- All methods here vote on single characters. The method of Boschetti et al. also counts n-grams of 2 to 4 characters. `NaiveBayesROVER` does not.
+- No method here counts groups of characters. The method of Boschetti et al. also counts n-grams of 2 to 4 characters, and `NaiveBayesROVER` does not.
 - A line that the engines cut in different places, or a layout error, is outside these classes.
 
 ## Sources

@@ -92,7 +92,7 @@ The numbers are not exact, but the order is right.
 
 **Do not use it when sources copy each other.** Copies always agree, so it trusts them most, right or wrong.
 
-**When is this worth it?** When the sources differ a lot in quality, as with crowd workers. When they are about equally good, plain `ROVER` does as well. On [six real speech sets](../benchmark.md), `BayesROVER` and `OneCoinROVER` did not clearly beat it on any set.
+**When is this worth it?** When the sources differ a lot in quality, as with [crowd workers](../domains/crowd.md#worker-keyed-classes). When they are about equally good, use plain `ROVER`. On [six real speech sets](../benchmark.md), `BayesROVER` and `OneCoinROVER` did not clearly beat it on any set.
 
 The model learns from one half of the commands, and the other half tests it. The next page explains why.
 

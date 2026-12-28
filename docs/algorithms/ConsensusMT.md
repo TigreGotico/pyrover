@@ -32,7 +32,7 @@ The three translations put `last night` in three places. Plain `ROVER` loses the
 - Do not use it when the sources keep the same word order, as speech recognisers do (use [ROVER](ROVER.md)).
 - Do not use it when the output must keep the word times of the input.
 
-**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ROVER` ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+**Label: recommended.** Not measured on real data: in a simulation with moved blocks of words, `ConsensusMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ROVER`, with the interval below 0 in 8 of 10 runs ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
 
 ## Details
 
@@ -51,7 +51,7 @@ The method follows Rosti et al. (2007, section 5, `rosti2007`), who extend Sim e
 
 ## About the example
 
-Three translations that put "last night" in three places. `ROVER` puts it in three slots, and the null candidate wins each of them. `ConsensusMT` moves it.
+Three translations that put "last night" in three places. `ROVER` puts it in six slots, two for each place, and the null candidate wins each of them. `ConsensusMT` moves it.
 
 The three sentences tie in Eq. 8 (one shift each way), so the first one is the skeleton.
 
@@ -118,7 +118,7 @@ Rosti et al. write: "aligning more than one hypothesis (N = 10) from each system
 
 ## Simulation
 
-When phrases move, `ConsensusMT` had a lower TER than `ROVER`, on invented data.
+When phrases move, `ConsensusMT` had a lower TER than `ROVER` on invented data. The interval is below 0 in 8 of 10 runs.
 
 ### The data and the tables
 
@@ -164,7 +164,7 @@ TER (per cent):
 - **`ROVER`** already has a WER of 1 to 2 %, because each system moves a block in only 30 % of the sentences and the vote outvotes it.
 - **`ConsensusMT`, TER.** It is lower than that of `ROVER` in every seed (mean 0.73 against 1.36). The interval excludes 0 in seeds 0, 1 and 3 (the upper end is +0.31 in seed 2 and +0.12 in seed 4).
 - **`ConsensusMT`, WER.** It is not lower: the mean is 1.89 against 1.43. Every interval includes 0 (that of seed 2 is [+0.00, +2.88], and its lower end is exactly 0).
-- **`MultiSkeletonMT`** has the lowest error of the three. The whole TER interval is below 0 in every seed, and the WER interval is below 0 in four seeds (the upper end is +0.06 in seed 2).
+- **`MultiSkeletonMT`** has the lowest point values of the three (no interval against `ConsensusMT`). Against `ROVER`, the whole TER interval is below 0 in every seed, and the WER interval is below 0 in four seeds (the upper end is +0.06 in seed 2).
 
 A moved block is one edit in TER and up to six in the WER.
 
@@ -199,7 +199,7 @@ TER (per cent):
 - **`ROVER`** has a WER of 22 to 25 %. Each system moves a block in 4 of 5 sentences.
 - **`ConsensusMT`** has a lower WER and TER than `ROVER` in every seed. The WER interval excludes 0 in seeds 3 and 4 only, and the TER interval excludes 0 in every seed.
 - **`MultiSkeletonMT`** has the whole interval below 0 for both rates in every seed.
-- **The best single system** is worse than every combination in both settings. In the hard setting its TER interval against `ROVER` includes 0 in seeds 2 to 4.
+- **The best single system** has higher rates than every combination in both settings. Only the difference to `ROVER` has an interval. In the hard setting its TER interval against `ROVER` includes 0 in seeds 2 to 4.
 
 ## Limits
 

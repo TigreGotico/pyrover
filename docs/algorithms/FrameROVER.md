@@ -41,7 +41,7 @@ The rest of this page is for readers who want the exact behaviour.
 | `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
 | `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
 
-`alpha` with another `error` than `"hyp"`, and `gamma` with another `error` than `"path"`, raise `TypeError`: the equations do not have them.
+An `alpha` other than 0.05 needs `error="hyp"`, and a `gamma` other than 0.5 needs `error="path"`. Otherwise the class raises `TypeError`, because the equations do not have them.
 
 Every token needs a `start` and an `end`. `FrameROVER` raises `ValueError` for a token without times, for a token that ends before it starts, for a token that starts before the token in front of it, and for a list with no source.
 

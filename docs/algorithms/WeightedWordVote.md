@@ -20,7 +20,7 @@ The vote counts points and not heads, so plain `ROVER()`, which gives "y" here, 
 
 ## When to use it
 
-- Use it when the answers are very short, such as one word or one number, and you know which sources are better. No measurement here shows a gain for this case.
+- Use it when the answers are very short, such as one word or one number, and you know which sources are better. In a [simulation](#run-on-simulated-data) of this case, it beat the best source and lost to a vote on characters.
 - Do not use it when you have only three sources, because the best one then always wins (use at least four).
 - Do not use it when the answers are sentences (use [ROVER](ROVER.md); on speech sentences this class often had more errors).
 
@@ -126,6 +126,8 @@ All rows of this section are exploratory.
 The items are single words, and the engines draw their errors for each character.
 
 The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
+
+In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does.
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |

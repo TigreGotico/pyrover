@@ -63,7 +63,7 @@ A bin is a mapping from a word to its posterior, a list of (word, posterior) pai
 
 ### The order inside a `Bin`
 
-A `Bin` stores the entries sorted by posterior (largest first), then by `repr` of the word, with the null word last. So two bins that hold the same posteriors compare equal and have the same hash, whatever the order of the input.
+A `Bin` stores the entries sorted by posterior (largest first), then by `repr` of the word, with the null word last. So two bins with the same posteriors and the same times compare equal and have the same hash, whatever the order of the input.
 
 ## Alignment cost
 

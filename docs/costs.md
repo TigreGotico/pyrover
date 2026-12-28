@@ -117,7 +117,7 @@ Use it only when the errors are spelling variants. The default stays `ZeroOne`.
 
 ### Speed
 
-`CharCost` takes about 1.3 to 3.4 times the time of `ZeroOne`: 1.3 times for 5 sources of 30 tokens, and 3.2 to 3.4 times for 5 sources of 2,000 tokens.
+In `bench/costs.py`, `CharCost` takes about 1.4 times the time of `ZeroOne` for 5 sources of 30 tokens (20 different words). It takes 3.2 to 3.4 times for 5 sources of 2,000 tokens (300 different words). With more different words, the factor can be larger.
 
 `pair_row` computes the row of one token with a loop that has no call of `match`. The distance of a pair of words comes from a cache (`functools.lru_cache`, 65,536 pairs).
 
@@ -294,7 +294,7 @@ The proof covers the total cost only:
 
 - A slot has no times when none of its non-null cells has times.
 - A source without times raises in the first alignment that has it.
-- The text that `ROVER` splits into words has no times. So `TimeROVER` needs `Hypothesis` objects with timed tokens, or `untimed`.
+- The text that `ROVER` splits into words has no times. So `TimeROVER` needs `Token` objects with times, in a list or in a `Hypothesis`, or `untimed`.
 - A character that `CharROVER` or `ISRIVote` makes from a word has only [the times of the word](algorithms/CharROVER.md#times), so it counts as a token without times.
 
 ### Anchors are off

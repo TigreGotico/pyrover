@@ -100,7 +100,7 @@ A set of CTM files, for example, holds plain words, times and confidences. Answe
 
 If question 3 stops at `TimeROVER` and you also have confidences and a development set, see [times and confidences](#times-and-confidences-together).
 
-`TimeROVER` is not measured on real data. In a [simulation](algorithms/FrameROVER.md#simulation), it had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms. That simulation does not leave out whole parts. So with references, [compare](measure.md) the two.
+`TimeROVER` is not measured on real data. In a [simulation](algorithms/FrameROVER.md#simulation), its word error rate with three sources was below that of `ROVER` with a boundary noise of 10 ms or less, and above it with 50 ms (no interval). That simulation does not leave out whole parts. So with references, [compare](measure.md) the two.
 
 ### An example of the two reasons
 

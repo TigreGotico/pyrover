@@ -226,7 +226,7 @@ These are the rows with the number of sources that `ROVER()` has in the benchmar
 - Both main comparisons show a lower error after the correction. Only CrowdSpeech does, so the default stays.
 - No row of `ROVER` has an interval above 0. This one holds.
 
-**For crowd transcripts, look at the order first.** `ROVER(order="centroid")` gains more there than `most_equal`: see [the crowd results](domains/crowd.md#pooled-word-error-rate). The two together have no measurement.
+**For crowd transcripts, look at the order first.** `ROVER(order="centroid")` has a larger difference to `ROVER()` there than `most_equal`: see [the crowd results](domains/crowd.md#pooled-word-error-rate). No interval between the two exists, and the two together have no measurement.
 
 The counts of every group are in `docs/data/tie-rule-public.json`. The outputs of the recognisers are not in this repository.
 

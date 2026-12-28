@@ -125,7 +125,9 @@ The list is in the order of the table:
 4. **Score.** The test part gives the numbers of this page, except where a table says "development part".
 5. **Intervals.** They come from 10,000 bootstrap samples of speakers, sessions, talks, calls or utterances. See [confidence intervals](evaluation.md).
 
-Two classes have a special case in step 3. For `WeightedWordVote` the number starts at 5, because with 3 sources it gives the text of the best one. `WeightedWordVote` and `WeightedCharVote` also learn their ranking on the development part. No other setting is tuned.
+Two classes have a special case in step 3. For `WeightedWordVote` the number starts at 5, because with 3 sources it gives the text of the best one. `WeightedWordVote` and `WeightedCharVote` also learn their ranking on the development part.
+
+The classes that learn an accuracy have one more setting that the development part chooses: see [the rules](#rules-of-this-comparison). No other setting is tuned.
 
 ### What the units are
 
@@ -211,7 +213,7 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 - `MBRDecoding` has a 95 % interval below 0 on all six sets.
 - `CharVote` has more errors than the best single system on all six sets, with every interval above 0.
 - `WeightedCharVote` chose 3 sources on every set. It gives the text of the best system there, so its difference is 0.
-- `WeightedWordVote` has a 95 % interval below 0 on all six sets, and gains less than `ROVER` on all sets except mTEDx.
+- `WeightedWordVote` has a 95 % interval below 0 on all six sets. It gains less than `ROVER` on Common Voice, MINDS-14 and MLS, and more on mTEDx. FLEURS and VoxPopuli show no difference between the two.
 - The outputs have no confidences, so the confidence classes are not here.
 
 The intervals of each class are in `docs/data/public.json`.
@@ -310,7 +312,7 @@ A word in both `number` and `short` is a `number`.
 
 ### What the numbers show
 
-Use `ROVER()` with a chosen number of sources for systems like these. The learned classes are for sources whose accuracies differ much more. The accuracies of the voting sources in this benchmark differ by less than 0.06, so it does not test that case.
+Use `ROVER()` with a chosen number of sources for systems like these. The learned classes are for sources whose accuracies differ much more. The accuracies that `BayesROVER` learns for the voting sources differ by less than 0.06, so its rows do not test that case.
 
 - No interval of `BayesROVER`, `OneCoinROVER` or `AgreementROVER` is below 0.
 - On the development part, `BayesROVER` is within 0.05 points of `ROVER()` for each number of sources and each value of `labels`.

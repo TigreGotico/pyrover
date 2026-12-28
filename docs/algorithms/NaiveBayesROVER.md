@@ -26,7 +26,7 @@ Two sources write `a` and one writes `b`, so plain `ROVER` gives `a`. This class
 
 - Use it when you have items with correct answers, and each source makes its own typical mistakes, as OCR engines do.
 - Do not use it when you have no correct answers (use [DawidSkeneROVER](DawidSkeneROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
-- Do not use it when the sources share their mistakes: the class counts them as separate proof.
+- Do not use it when the sources share mistakes that the practice items do not show: the class counts them as separate proof.
 - Do not use it when you set `smoothing=0` and have few practice items: one mistake that practice never showed can rule out the right answer.
 
 **Label: special case.** In a simulation of OCR engines, `NaiveBayesROVER` with `smoothing=1` had fewer errors than `ROVER` ([OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
@@ -212,7 +212,7 @@ With a > 0 no score is `-inf`:
 
 `smoothing` is read at `fit`. Another value needs another `fit`.
 
-`smoothing=0` is the rule of the paper: a probability of 0 selects the best engine. The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md):
+`smoothing=0` is the rule of the paper: when every candidate has the probability 0, the best engine decides. The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md):
 
 - With 0, the class has a higher character error rate than `ROVER` in all 5 seeds of the setting `independent` and in the mean of the setting `shared`.
 - With 1, it has a lower rate in all 10 runs.
@@ -231,7 +231,7 @@ See [OneCoinROVER](OneCoinROVER.md) for the quote of Ghahramani and Kim (2003): 
 
 - The paper counts n-grams of 2 to 4 characters in its error file, in addition to single characters. This class counts single tokens only.
 - A slot that the network cuts differently from the reference counts as it is. An alignment error counts as an error of the source.
-- With `smoothing=0`, a pair that the training never held makes the product 0. The vote then follows the best source.
+- With `smoothing=0`, a pair that the training never held makes the product of its candidate 0. The vote follows the best source only when every product is 0.
 - The cost is one dictionary lookup for each source and candidate. The tables grow with the number of different pairs in the training.
 - The paper tests three OCR engines on ancient Greek print. See [OCR](../domains/ocr.md) for a simulation with invented data.
 - With `smoothing=0`, a score can be `-inf`, and the margin of a finite winner against a `-inf` rival is `inf`. `Result.to_dict()` then holds non-finite floats. The default `smoothing=1` gives finite scores and margins.

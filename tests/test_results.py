@@ -330,6 +330,92 @@ def test_the_ocr_rates_follow_from_the_errors_of_the_lines():
                 assert close({**ocr.rates(r["characters"], x["errors"], base, seed), "errors": x["errors"]}, x)
 
 
+def test_every_ocr_combination_is_below_the_best_engine_in_each_run():
+    for seed, r in ((s, r) for runs in results.load("ocr").values() for s, r in enumerate(runs)):
+        best, *methods = [list(zip(r["characters"], x["errors"])) for x in r["methods"].values()]
+        assert list(r["methods"])[0].startswith("best engine")
+        assert all(results.against(m, best, seed)["high"] < 0 for m in methods)
+    assert "in each of the 10 runs, with every paired 95 % interval below 0" in page("domains/ocr")
+
+
+def test_the_text_about_the_two_ways_to_read_the_poa_network():
+    text = page(ALGORITHMS + "alignment-compared")
+    differences = {}
+    for kind, x in results.load("alignment-compared").items():
+        path, vote = (list(zip(x["words"], x[name]["errors"])) for name in ("poa", "poa_vote"))
+        differences[kind] = results.difference(results.against(path, vote, seed=0))
+    assert "The difference is {} points {}.".format(*differences["deletions"].split(" ", 1)) in text
+    assert f"the heaviest link adds {differences['substitutions']} and {differences['insertions']} points" in text
+    assert f"With mixed errors, the interval holds 0: {differences['mixed']}." in text
+
+
+def test_the_pooled_intervals_in_the_text_about_irover():
+    text, data = page(ALGORITHMS + "IROVER"), results.load("irover")
+
+    def pooled(group, system, base):
+        """The difference over the items of all seeds. Each item has 15 words."""
+        ours, other = ([(15, e) for run in data[group].values() for e in run["errors"][name]] for name in (system, base))
+        return results.difference(results.against(ours, other, seed=0)).split(" ", 1)
+
+    assert irover.wer(data["equal noise"]["21"], "ROVER") == pytest.approx(100 * 148 / (200 * 15))
+    gap, ends = pooled("equal noise", "IROVER", "IROVER, no confidence")
+    assert f"({gap} {ends} over all seeds)" in text
+    alone = results.difference(data["equal noise"]["21"]["against"]["IROVER, no confidence"])
+    assert f"On seed 21 alone, the noise adds errors ({alone})" in text
+    penalty, ours = ([" points ".join(pooled(group, system, "ROVER")) for group in ("equal noise", "unequal")]
+                     for system in ("ROVER, null penalty", "IROVER"))
+    assert f"by {penalty[0]} for the equal sources and by {penalty[1]} for the unequal sources. `IROVER` changes it by {ours[0]} and by {ours[1]}." in text
+
+
+def test_the_sums_of_pairs_of_the_two_ways_to_iterate():
+    mixed = results.load("aligners")["mixed"]["aligners"]
+    better, plain = ([(1, x) for seed in mixed[name]["sum_of_pairs"] for x in seed] for name in ("iter_better", "iterative"))
+    d = results.difference(results.against(better, plain, seed=0), 2, 1)
+    assert f"is lower than that of `iterative` ({d})" in page("aligners")
+
+
+def test_the_counts_in_the_text_about_the_public_sets():
+    sets = results.load("public")["sets"]
+    names = {"commonvoice": "Common Voice", "fleurs": "FLEURS", "minds14": "MINDS-14", "mls": "MLS", "mtedx": "mTEDx", "voxpopuli": "VoxPopuli"}
+    sides = {"above": [], "below": [], "none": []}
+    for key, name in names.items():
+        x = sets[key]["classes"]["WeightedWordVote"]["against_rover"]
+        sides["above" if x["delta_low"] > 0 else "below" if x["delta_high"] < 0 else "none"].append(name)
+    listed = {side: " and ".join(filter(None, [", ".join(found[:-1]), found[-1]])) for side, found in sides.items()}
+    assert "It gains less than `ROVER` on {above}, and more on {below}. {none} show no difference".format(**listed) in page("benchmark")
+    learned = {key: x["classes"]["AgreementROVER"]["accuracies"] for key, x in sets.items()}
+    spread = {key: max(a) - min(a) for key, a in learned.items()}
+    assert [key for key, d in spread.items() if d >= 0.06] == ["mls"]
+    assert f"less than 0.06 on five sets, and by {spread['mls']:.2f} on MLS" in page(ALGORITHMS + "AgreementROVER")
+
+
+def test_the_counts_in_the_text_about_rasa_isri_and_the_samples():
+    rasa = {key: x["embedding_classes"]["RASA(by=source)"]["delta_pooled_vs_ROVER"] for key, x in results.load("crowd")["splits"].items()}
+    above = [x["delta"] for x in rasa.values() if x["low"] > 0]
+    other = rasa["dev-other"]
+    assert len(above) == 3 and other["low"] <= 0 <= other["high"]
+    assert (f"on three of the four splits of CrowdSpeech, by {min(above):+.2f} to {max(above):+.2f} points. "
+            f"On dev-other the difference is {other['delta']:+.2f}, and its interval holds 0.") in page(ALGORITHMS + "RASA")
+    flat = [run["sum normalized"] for runs in results.load("llm")["flat"].values() for run in runs]
+    assert sum(x["low"] > 0 for x in flat) == 1 and not any(x["high"] < 0 for x in flat)
+    assert f"One of its {len(flat)} intervals is above 0, and the others hold 0." in page("domains/llm")
+    lower = [r["ISRIVote"]["word"] < r["CharROVER"]["word"] for r in results.load("chars")["shared"]]
+    assert (sum(lower), len(lower)) == (4, 5) and "in four of five seeds with shared errors" in page(ALGORITHMS + "ISRIVote")
+
+
+def test_the_text_about_weights_from_model_scores():
+    def cells(link, name):
+        return [d for x in results.load("cross")["scenarios"] if x["link"] == link for d in x[name].values() if "delta" in d]
+
+    for name in ("MBRSelect", "ROVER"):
+        assert not any(d["high"] < 0 for link in ("weak", "none") for d in cells(link, name))
+    strong = [-d["delta"] for d in cells("strong", "MBRSelect")]
+    assert all(d["high"] < 0 for d in cells("strong", "MBRSelect")) and all(d["low"] > 0 for d in cells("none", "MBRSelect"))
+    assert f"by {min(strong):.2f} to {max(strong):.2f} points. They raised it when the scores were noise." in page(ALGORITHMS + "MBRSelect")
+    noise = [d["low"] > 0 for d in cells("none", "ROVER")]
+    assert f"They raised it in {sum(noise)} of {len(noise)} cells when the scores were noise." in page(ALGORITHMS + "ROVER")
+
+
 def test_the_statement_about_equal_accuracies_of_the_classes():
     flat = results.load("class-aware")["flat"]
     assert flat["ROVER"]["errors"] == flat["BayesROVER"]["errors"] == flat["ClassAwareROVER"]["errors"]

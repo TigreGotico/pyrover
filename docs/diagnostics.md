@@ -79,7 +79,7 @@ It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only,
 | `same_share` | `same` / `both`; `None` when `both` is 0 |
 | `joint_ratio` | `both` * `words` / (`wrong_a` * `wrong_b`); `None` when `wrong_a` or `wrong_b` is 0 |
 
-A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A vote cannot remove a shared error, and a shared wrong output wins the vote.
+A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A shared wrong output wins the vote when the sources that share it have most of the weight.
 
 See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
 
@@ -107,7 +107,7 @@ A decision with the flag `kept_anchor` gives the win to the sources of the ancho
 A source index is the index in the network, which is the position in the list that the caller gave to `combine`. It does not depend on `order`.
 
 - For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists.
-- `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- `LVROVER`, `NBestROVER` and `ISRIVote(nearest=...)` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
 
 So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
 
@@ -162,7 +162,7 @@ for decision in result.decisions:
 
 - `decision.key` is the winner. The key `None` is the null: the source has no word there.
 - `candidates` holds each word of the slot, best first, and `sources` are the positions of the sources that gave it.
-- The flag `tie` marks a slot where the two best candidates have the same score.
+- The flag `tie` marks a slot where the two best candidates have the same score. [Flags](contract.md#6-result-pyroverresultpy) gives the exact rule.
 
 For files, `pyrover inspect` prints all slots of one item: see [inspect](cli.md#inspect). The fields are in the [contract](contract.md#6-result-pyroverresultpy).
 

@@ -240,7 +240,7 @@ Each of 5 sources:
 - confuses the label of 12% of the intervals;
 - drops 6% of them and adds false stretches.
 
-Sources 0 to 2 keep 60% of the overlapping stretches. Sources 3 and 4 have none. For each seed there are 20 items.
+Sources 0 to 2 keep about 60% of the overlapping stretches of the reference, and sources 3 and 4 keep none. Moved boundaries and false stretches also make some overlap in all five sources. For each seed there are 20 items.
 
 `bench/dover.py` writes the numbers to `docs/data/dover.json` and prints the table. The generator is in `bench/generators.py`.
 
@@ -271,7 +271,7 @@ The paired bootstrap (B = 1000, alpha = 0.025, so a 95 % interval) is over the 2
 - The two rank options differ by at most 0.005 in the rate. The data do not show that one rank option is better.
 - For the difference of `rank="paper"` and `rank="centroid"`, the interval includes 0 in all 5 seeds (the closest is seed 1, from -0.0008 to +0.0109).
 
-The sources have independent noise. With sources that share errors, a vote gains less.
+The sources have independent noise. This simulation does not test sources that share errors. For words, see [shared errors](../shared-errors.md).
 
 ## Run on AMI
 
@@ -289,7 +289,7 @@ The error rate is the diarization error in percent against the full reference (9
 | `DOVER` | comparator | 24.56 [19.21, 29.84] | - | +3.059 [+1.595, +4.760] |
 | `DOVERLap` | exploratory | 19.84 [15.03, 25.05] | -4.713 [-6.376, -3.227] | -1.654 [-2.889, -0.568] |
 
-With one label in each overlap, each output has a higher error rate: VB 25.74 % against 21.50 %, SC 26.40 % against 23.56 %, RPN 28.78 % against 25.43 %.
+With one label in each overlap, the error rates are VB 25.74 % (21.50 % as it is), SC 26.40 % (23.56 % as it is), RPN 28.78 % (25.43 % as it is). For VB the difference is +4.241 [+2.774, +6.013]. For the two other outputs, no interval of this difference exists.
 
 `DOVERLap` had 4.713 points fewer errors than `DOVER` [-6.376, -3.227]. Against VB the difference is -1.654 [-2.889, -0.568]. These comparisons are exploratory.
 

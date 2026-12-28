@@ -235,13 +235,17 @@ Use `"prefix"` first.
 | | `"prefix"` | `"all"` |
 | :--- | :--- | :--- |
 | What it tries | one subset for each size | every subset of each size |
-| Cost | `len(ks)` votes for each parameter combination and item | It grows with the binomial coefficient: 5 sources give 10 subsets of size 3, 12 sources give 220. |
+| Cost | At least `len(ks)` votes for each parameter combination and item. A fold that ranks the sources in another order adds votes | The same, with every subset in place of `len(ks)`. The number grows with the binomial coefficient: 5 sources give 10 subsets of size 3, 12 sources give 220 |
 | What to know | It assumes that a good vote uses the good sources. | It finds subsets that the ranking hides, for example sources that make different errors. |
 | Limit | none | It refuses more than 12 sources. |
 
 ### What is computed again
 
-With `fit=True` the engine is built and fitted again for each candidate and fold, so nothing is reused between folds. Without `fit` the errors of a candidate on an item are computed once and shared by all folds.
+With `fit=True` the engine is built and fitted again for each candidate and fold, so nothing is reused between folds. Without `fit`, a vote is computed once for each item, parameter combination and ordered list of sources. Folds that rank the sources in the same order share it.
+
+## Parameters with one value for each source
+
+`tune.select` changes the order of the sources. A parameter that counts the sources by position, such as `weights` of `ROVER`, then gives its values to other sources, with no error. Do not set one in the class that you tune.
 
 ## Why the best source votes first
 

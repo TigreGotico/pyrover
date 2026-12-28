@@ -92,18 +92,18 @@ Later work changed each part of ROVER: how to align, how much a vote counts, and
 
 ## Does it help?
 
-Often. It helps most when the sources make different mistakes and none is much better than the others. Results on public data:
+Often. In a [simulation](https://github.com/TigreGotico/pyrover/blob/dev/docs/shared-errors.md), the vote beat the best source when the sources shared few mistakes. It lost when they shared many and one source was clearly the best. Results on public data:
 
-| What was combined | Language | One source alone | Combined | Class |
-| :--- | :--- | ---: | ---: | :--- |
-| Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/domains/crowd.md) |
-| Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md) |
-| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error, the share of speaker time that is wrong (best system) | 19.84 % | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md#run-on-ami) |
-| 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) |
+| What was combined | Language | One source alone | Combined | Difference in points, 95 % interval | Class |
+| :--- | :--- | ---: | ---: | ---: | :--- |
+| Transcripts of the same recording by crowd workers | English | 19.00 % word errors (average transcript) | 7.52 % | no interval | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/domains/crowd.md) |
+| Part-of-speech tags of 5 taggers | English | 3.16 % wrong tags (best tagger) | 2.77 % | -0.39 [-0.66, -0.14] | [`LabelROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/LabelROVER.md) |
+| Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error, the share of speaker time that is wrong (best system) | 19.84 % | -1.65 [-2.89, -0.57] | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md#run-on-ami) |
+| 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | -0.82 [-0.94, -0.70] | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) |
 
-The comparison in the last row was planned before the first score. The other three were not, so take them as a hint and not as a proof. The crowd row has no test for luck. The docs give the data and the method.
+A difference below 0 means fewer errors, and the brackets hold the range that fits the data. Only the comparison of the 13 speech recognisers was planned before the first score. Take the other three as a hint and not as a proof. The docs give the data and the method.
 
-A vote can also lose: [weak sources or shared mistakes](https://github.com/TigreGotico/pyrover/blob/dev/docs/shared-errors.md) can make the result worse than your best source. The class matters too. On the same meetings, `DOVER` keeps only one speaker at a time, so it cannot follow overlapping speech, and it did worse than the best system: 24.56 %. So [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) on your own data.
+A vote can also lose, and the class matters. On the same meetings, `DOVER` keeps only one speaker at a time, so it cannot follow overlapping speech. It did worse than the best system: 24.56 %, a difference of +3.06 points [+1.60, +4.76]. So [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) on your own data.
 
 ## Good to know
 

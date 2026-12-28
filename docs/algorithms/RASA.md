@@ -32,7 +32,7 @@ The class learned from both items that w1 is more reliable than w3, so it takes 
 ## When to use it
 
 - Use it when the same workers or systems answer many items, and you can compare their answers as lists of numbers.
-- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` (use [ROVER](ROVER.md)).
+- Do not use it when you combine transcripts with a function that only counts pairs of neighbouring letters: it had more errors than `ROVER()` on three of four splits ([embedding classes](../domains/crowd.md#embedding-classes)). Use [ROVER](ROVER.md).
 - Do not use it when you cannot check the result: one source can take over and decide alone (see [the iteration collapses](#the-iteration-collapses)).
 - Do not use it when you have only one item (use [SequenceMajorityVoting](SequenceMajorityVoting.md)).
 
@@ -235,7 +235,7 @@ One round is enough for n to win against two workers that agree. With the small 
 
 ## Results
 
-The class has a higher pooled word error rate than `ROVER()` on all four splits of CrowdSpeech, by +0.34 to +1.27 points. The embedding is counts of character pairs, with `by="source"`. A neural encoder is not measured. The tables are in [Embedding classes](../domains/crowd.md#embedding-classes).
+The class has a higher pooled word error rate than `ROVER()` on three of the four splits of CrowdSpeech, by +0.62 to +1.27 points. On dev-other the difference is +0.34, and its interval holds 0. The embedding is counts of character pairs, with `by="source"`. A neural encoder is not measured. The tables are in [Embedding classes](../domains/crowd.md#embedding-classes).
 
 | Split | Pooled rate against `ROVER()`, 95 % interval | Pooled rate against `SequenceMajorityVoting`, 95 % interval |
 | :--- | :--- | :--- |

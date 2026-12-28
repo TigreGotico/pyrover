@@ -42,6 +42,8 @@ The rest of this page is for readers who want the exact behaviour.
 | `gaps` | `None` | A `MemberGaps`: a source that is silent over a long run does not vote there; see [member gaps](../gaps.md). |
 | `segment_bounds` | `False` | Use the segment span for untimed words at the edges; see [output times](../times.md). |
 
+The weights can come from models that score each text: see [cross-scoring](../cross-scoring.md). In [its simulation](../cross-scoring.md#effect-in-a-simulation), such weights lowered the word error rate of `ROVER` only when the scores were strongly linked to the errors, and not in every setting. They raised it in 7 of 8 cells when the scores were noise.
+
 ## Formula
 
 A [slot](../concepts.md#glossary) is one position of the aligned sources. A [candidate](../concepts.md#glossary) is one option of a slot: a word, or no word.
