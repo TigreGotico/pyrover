@@ -101,7 +101,7 @@ Often. In a [simulation](https://github.com/TigreGotico/pyrover/blob/dev/docs/sh
 | Who spoke when in 16 meetings, 3 systems | English | 21.50 % diarization error, the share of speaker time that is wrong (best system) | 19.84 % | -1.65 [-2.89, -0.57] | [`DOVERLap`](https://github.com/TigreGotico/pyrover/blob/dev/docs/algorithms/DOVER.md#run-on-ami) |
 | 13 speech recognisers | Italian | 4.01 % word errors (best recogniser) | 3.19 % | -0.82 [-0.94, -0.70] | [`ROVER`](https://github.com/TigreGotico/pyrover/blob/dev/docs/benchmark.md) |
 
-A difference below 0 means fewer errors, and the brackets hold the range that fits the data. Only the comparison of the 13 speech recognisers was planned before the first score. Take the other three as a hint and not as a proof. The docs give the data and the method.
+A difference below 0 means fewer errors. The brackets show how far chance could move the difference: when both ends are below 0, chance alone is an unlikely reason. Only the comparison of the 13 speech recognisers was planned before the first score. Take the other three as a hint and not as a proof. The docs give the data and the method.
 
 A vote can also lose, and the class matters. On the same meetings, `DOVER` keeps only one speaker at a time, so it cannot follow overlapping speech. It did worse than the best system: 24.56 %, a difference of +3.06 points [+1.60, +4.76]. So [measure](https://github.com/TigreGotico/pyrover/blob/dev/docs/measure.md) on your own data.
 

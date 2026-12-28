@@ -328,7 +328,7 @@ The substitution rates are 0.05, 0.12, 0.20, 0.30 and 0.40, with `BayesROVER` fi
 
 ### Baseline with a null penalty
 
-Without informative confidence, a null penalty reaches most of the gain of `IROVER`. `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`.
+Without informative confidence, a null penalty alone gives a gain close to that of `IROVER`. `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`.
 
 Over the items of all seeds, the penalty changes the WER of `ROVER()` by -0.72 points [-0.89, -0.56] for the equal sources and by -0.53 points [-0.69, -0.38] for the unequal sources. `IROVER` changes it by -0.86 points [-1.04, -0.68] and by -0.47 points [-0.60, -0.35].
 

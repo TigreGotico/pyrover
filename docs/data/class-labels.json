@@ -298,7 +298,7 @@
   "label": "special case",
   "original": false,
   "evidence": "algorithms/TwoLevelROVER.md#when-it-helps|TwoLevelROVER",
-  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four crowd splits ([crowd answers](../domains/crowd.md#results)). In the OCR simulation, 9 of 10 intervals hold 0, and one is above 0 ([OCR result](../domains/ocr.md#result)). All are exploratory."
+  "sentence": "In a simulation with character errors, `TwoLevelROVER` with `contested=\"tie\"` had fewer errors than `ROVER` ([when it helps](../algorithms/TwoLevelROVER.md#when-it-helps)). It had 0.28 to 0.74 points more errors than `ROVER` on the four crowd splits ([crowd answers](../domains/crowd.md#results)). In the OCR simulation, 9 of 10 intervals hold 0, and one shows more errors ([OCR result](../domains/ocr.md#result)). All are exploratory."
  },
  "ConsensusMT": {
   "label": "recommended",

@@ -898,7 +898,7 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 | Flag | Set by | When |
 | :--- | :--- | :--- |
 | `arbitrated` | `Arbitrate` | The judge chose the words of the span of the decision |
-| `critical_disagreement` | `Protect` | One of the four cases below |
+| `critical_disagreement` | `Protect` | One of the five cases below |
 | `critical_override` | `Protect` | The reference cell has another key than the vote |
 | `scorer_blocked` | `Blend` | It found a protected candidate and kept the vote |
 | `scorer_tiebreak` | `Blend` | It broke a tie of the vote weights |

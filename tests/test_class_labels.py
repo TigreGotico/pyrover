@@ -259,7 +259,7 @@ def two_level():
     runs = [run["methods"]["TwoLevelROVER"] for setting in data("ocr").values() for run in setting]
     holds = [side(r["low"], r["high"]) for r in runs].count("none")
     assert [side(r["low"], r["high"]) for r in runs].count("above") == 1 == len(runs) - holds
-    return [loss, f"the {splits} crowd splits", f"{holds} of {len(runs)} intervals hold 0, and one is above 0"]
+    return [loss, f"the {splits} crowd splits", f"{holds} of {len(runs)} intervals hold 0, and one shows more errors"]
 
 
 def mbr_select():

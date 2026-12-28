@@ -245,7 +245,7 @@ With `fit=True` the engine is built and fitted again for each candidate and fold
 
 ## Parameters with one value for each source
 
-`tune.select` changes the order of the sources. A parameter that counts the sources by position, such as `weights` of `ROVER`, then gives its values to other sources, with no error. Do not set one in the class that you tune.
+`tune.select` changes the order of the sources. A parameter that counts the sources by position, such as `weights` of `ROVER`, then gives its values to other sources, and Python raises no error. Do not set one in the class that you tune. The command `pyrover tune` refuses [most of these parameters](cli.md#fixed-values-with---param).
 
 ## Why the best source votes first
 
