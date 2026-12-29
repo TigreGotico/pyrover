@@ -119,7 +119,7 @@ So every result needs the same sources in the same order. `contested` raises `Va
 
 **With N-best lists, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
 
-With names, call `contested` once for each order of the sources in the network. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]`.
+With names, make groups of the results whose `network.sources` have the same names in the same order. Call `contested` once for each group. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
 
 ## Example
 

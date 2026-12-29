@@ -216,7 +216,9 @@ The decision has a critical disagreement when a source wrote such a word in the 
 
 #### Rare case: a word with no key
 
-A word whose key is `None` is no word for the vote. When every source wrote such a word, the words go away. There is no flag when all of these words are protected, or none is. The protected words are then in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
+A word whose key is `None` is no word for the vote. When every source wrote such a word, the words go away. There is no flag when all of these words are protected, or none is. When only some are, the decision has a critical disagreement.
+
+Protected words that go away with no flag are in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
 
 ### Actions
 

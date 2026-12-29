@@ -162,7 +162,7 @@ def test_the_wins_by_name_of_votes_that_put_the_nearest_text_first():
         contested(results)
     text = read("diagnostics.md")
     assert "So index 0 is the nearest text, and not the first text of the caller." in text
-    assert "Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]`." in text
+    assert "Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]` and `sole_wins[i]`." in text
 
 
 def test_the_indexes_of_n_best_lists_count_hypotheses():
