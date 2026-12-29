@@ -193,7 +193,7 @@ A reference cell whose key is not one of the candidates has the same effect. `LV
 
 The first two cases are decisions with one candidate only. The third case can have one candidate or more.
 
-**A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement. The same holds when the key gives `None` for the protected word of one source and another source has no word in the slot.
+**A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement. A decision with the null candidate only has one too, when the key gives `None` for the protected word of one source and another source has no word in the slot.
 
 When all forms of the candidate are protected, or its key is, the forms are one word for the key, and nothing is in dispute. So do not use a key that gives one key to two protected words that differ in meaning, such as two numbers.
 
@@ -252,7 +252,7 @@ That index depends on the class:
 | Class | The order of the sources |
 | :--- | :--- |
 | `ROVER` | The position that the caller gave. |
-| `LVROVER`, and `NBestROVER` and `MBRDecoding` with N-best lists | The order of the caller in each of the two parts. With lists, a number counts hypotheses. |
+| `LVROVER`, and `NBestROVER` and `MBRDecoding` with N-best lists | The kept sources in the order of the caller, then the dropped ones in the order of the caller. With lists, a number counts hypotheses. |
 | `ISRIVote` with `nearest` | The voting texts in the order of their distance, then the others in the order of the caller. |
 
 ```python

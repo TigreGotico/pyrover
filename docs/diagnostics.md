@@ -110,9 +110,14 @@ A source index is the index in the network. For most classes, that is the positi
 - These two classes, `LVROVER` and `ISRIVote(nearest=...)` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
 - `ISRIVote(nearest=...)` also puts the nearest text first, even when it leaves no source out. So index 0 is the nearest text, and not the first text of the caller.
 
-So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
+So every result needs the same sources in the same order. `contested` raises `ValueError` in two cases:
 
-**With `ISRIVote(nearest=...)`, give every source a name.** Then `names[i]` is the source of `wins[i]`, and results with different orders raise `ValueError`. Without names, results with different orders give no error when no source is left out. Then `contested` adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
+- The names of the sources (`Hypothesis.source`) differ between two results, or their order does.
+- A result left a source out, and a source has no name.
+
+**With `ISRIVote(nearest=...)`, give every source a name.** Without names, `contested` cannot see that the order changed. It gives no error when no source is left out, and it adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
+
+With names, call `contested` once for each order of the sources in the network. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]`.
 
 ## Example
 

@@ -186,7 +186,7 @@ Each row has 300 cases, and the table gives the mean over the cases:
 
 The intervals come from `paired_bootstrap` over the 300 cases (1000 samples, alpha 0.025, seed 0). The errors of each case are in `docs/data/costs.json`, which `bench/costs.py` writes.
 
-### Speed
+### Measured times
 
 Sources are noisy copies of one reference (10 % disagreement) from `bench/speed.py`. The machine is the one of [performance](performance.md).
 
@@ -323,7 +323,7 @@ It hurts when one source has shifted or bad times, such as a constant offset bet
 
 Check the offsets between the systems first. Use the default cost when the times are not measured.
 
-### Measured times
+### Speed
 
 `TimeCost` is slower than `ZeroOne`. `pair_row` computes the row of one token in one loop. The cells of a slot (start, end and key of each non-null cell) come from a memo that stays valid until the next merge.
 

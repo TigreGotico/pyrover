@@ -749,7 +749,7 @@ class Result:
     text -> str                 # detokenizer(values)
     gaps: list[tuple[int, int, int]]  # (source, first slot, last slot) of each member gap; empty by default
     dropped: tuple[Hypothesis, ...]   # prepared sources that the engine left out of the network; empty by default
-    lost_words: tuple[tuple[str | int, value], ...]   # protected words that are not in the output; empty by default
+    lost_words: tuple[tuple[str | int, value], ...]   # protected words that `Protect` did not find; empty by default
     span: tuple[int, int, float | None, float | None] | None  # (first slot, end slot, t0, t1) of a chunk; None by default
     chunks(max_len, *, min_gap=0.0, measure="tokens") -> list[Result]
     to_dict() -> dict           # JSON-ready record
@@ -801,7 +801,7 @@ The network of `ConsensusMT` and `MultiSkeletonMT` has two more attributes. `Res
 
 ```python no-run: the shape of a record, not a program
 {"text": str,
- "sources": [{"index": int, "name": str, "weight": float}],   # network.sources, caller order
+ "sources": [{"index": int, "name": str, "weight": float}],   # network.sources, in its order
  "decisions": [{                                              # every decision, null winners included
      "index": int,
      "form": str | None,                                      # form of the key; None for the null winner
@@ -899,7 +899,7 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 | :--- | :--- | :--- |
 | `arbitrated` | `Arbitrate` | The judge chose the words of the span of the decision |
 | `critical_disagreement` | `Protect` | One of the cases below |
-| `critical_override` | `Protect` | The reference cell has another key than the vote |
+| `critical_override` | `Protect` | The reference cell has another key than the vote, and the action is not `"keep_anchor"` |
 | `scorer_blocked` | `Blend` | It found a protected candidate and kept the vote |
 | `scorer_tiebreak` | `Blend` | It broke a tie of the vote weights |
 | `scorer_override` | `Blend` | It switched because the score margin reached the threshold |

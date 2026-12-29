@@ -13,6 +13,7 @@ from helpers import public_objects, slow
 
 import pyrover
 from pyrover import tune
+from pyrover.diagnostics import contested
 from pyrover.voting import FrequencyVoter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -123,6 +124,24 @@ def test_a_hypothesis_with_a_posterior_of_0_is_dropped(name):
     result = getattr(pyrover, name)(policies=[pyrover.Protect({"n": {"not"}})]).combine(lists)
     assert [[t.value for t in h.tokens] for h in result.dropped] == [["a", "not"]]
     assert len(result.network.sources) == 3 and result.lost_words == ((3, "not"),)
+
+
+def test_the_wins_by_name_of_votes_that_put_the_nearest_text_first():
+    good, bad = ["the cat sat", "the cat sat", "the cat sit"], ["zzz qqq ccc"]
+    vote, wins = pyrover.ISRIVote(nearest=4), dict.fromkeys("abcd", 0)
+    plain = [0] * 4
+    results = []
+    for texts in (bad + good, good + bad):
+        hyps = [pyrover.Hypothesis([pyrover.Token(w) for w in text.split()], source=name) for name, text in zip("abcd", texts)]
+        results.append(vote.combine(hyps))
+        contest = contested(results[-1:])
+        for name, won in zip(contest.names, contest.wins):
+            wins[name] += won
+        plain = [a + b for a, b in zip(plain, contested([pyrover.ISRIVote().combine(hyps)]).wins)]
+    assert results[0].network.sources[0].source == "b"  # the nearest text
+    assert list(wins.values()) == plain
+    with pytest.raises(ValueError, match="the same sources in the same order"):
+        contested(results)
 
 
 def test_a_key_that_makes_a_protected_word_equal_to_no_word():

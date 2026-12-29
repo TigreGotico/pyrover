@@ -136,7 +136,7 @@ rover.fit(train_lines, train_truth)        # train_lines[j] holds the outputs of
 print(rover(["the 1ong road", "the long r0ad", "the long road"]))
 ```
 
-The default `smoothing=1` is a choice of pyrover, for the reason in the simulation below. With `smoothing=0`, the rule of the paper, a pair of characters that the training never held gives its candidate the score `-inf`. When every candidate has `-inf`, the best engine decides.
+The default `smoothing=1` is a choice of pyrover, for the reason in the simulation below. With `smoothing=0`, the rule of the paper, a pair of characters that the training never held gives its candidate the score `-inf`. When every candidate has `-inf`, the best engine decides by default.
 
 See [NaiveBayesROVER](../algorithms/NaiveBayesROVER.md) for the model, its unseen-event rules and its limits.
 

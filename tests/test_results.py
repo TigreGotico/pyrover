@@ -413,8 +413,10 @@ def test_the_order_sensitivities_in_the_text_about_the_iteration():
 
 def test_the_factors_of_the_character_cost_are_those_of_its_table_of_times():
     text = page("costs")
-    short = re.search(r"^\| 5 sources of 30 tokens \| (\d+) combines per second \| (\d+) combines per second \|$", text, re.M)
-    long = re.search(r"^\| 5 sources of 2,000 tokens \| ([\d.]+) s \| ([\d.]+) s \|$", text, re.M)
+    times = text.split("### Measured times\n")[1].split("\n## ")[0]
+    short = re.search(r"^\| 5 sources of 30 tokens \| (\d+) combines per second \| (\d+) combines per second \|$", times, re.M)
+    long = re.search(r"^\| 5 sources of 2,000 tokens \| ([\d.]+) s \| ([\d.]+) s \|$", times, re.M)
+    assert "| `ZeroOne` | `CharCost` |" in times and "(#measured-times)" in text
     assert f"about {int(short[1]) / int(short[2]):.1f} times the time of `ZeroOne` for 5 sources of 30 tokens" in text
     assert f"about {float(long[2]) / float(long[1]):.1f} times for 5 sources of 2,000 tokens" in text
 
@@ -447,6 +449,9 @@ def test_the_seeds_that_the_text_about_the_label_classes_counts():
     text = page(ALGORITHMS + "WPDVROVER")
     assert all(r["WPDVROVER"] < r["PrecisionRecallROVER"] for r in stacked)
     assert f"`WPDVROVER` has fewer errors than `PrecisionRecallROVER` in all {len(stacked)} seeds" in text
+    simulated = results.load("simulations")
+    d = simulated["tables"]["tags"]["classes"]["TagPairROVER"]["against_base"]
+    assert d["low"] <= 0 <= d["high"] and f"over {len(simulated['test_seeds'])} seeds the [interval of that difference](#run-on-simulated-data) holds 0" in text
     gaps = [round(100 * (r["TagPairROVER"] - r["WPDVROVER"]), 2) for r in stacked]
     assert min(gaps) == 0 and gaps.count(0) == 1
     assert f"at most {max(gaps):.2f} points below `TagPairROVER`, and it is equal in seed {gaps.index(0)}." in text
