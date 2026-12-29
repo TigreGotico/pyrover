@@ -124,7 +124,10 @@ def test_the_result_table_comes_from_the_result_files():
     text = (ROOT / "README.md").read_text()
     rows = re.findall(r"^\| .+? \| (?:English|Italian) \| ([\d.]+) % .+? \| ([\d.]+) % \| (.+?) \| \[`(\w+)`\]", text, re.M)
     assert rows == [(f"{alone:.2f}", f"{combined:.2f}", d, name) for name, alone, combined, d in expected]
-    assert f"| {speech['classes']['ROVER']['k']} speech recognisers |" in text
+    assert f"| {vote['k']} speech recognisers |" in text and f"Only the comparison of the {vote['k']} speech recognisers was planned" in text
+    assert f"| Part-of-speech tags of {len(result('tags')['systems'])} taggers |" in text
+    outputs = [name for name in result("speakers")["published"] if name != "DOVERLap"]
+    assert f"| Who spoke when in {result('speakers')['groups']} meetings, {len(outputs)} systems |" in text
     dover = interval(speakers["DOVER"]["against_single"]).split(" ", 1)
     assert f"best system: {speakers['DOVER']['error']:.2f} %, a difference of {dover[0]} points {dover[1]}" in text
 

@@ -117,7 +117,7 @@ Use it only when the errors are spelling variants. The default stays `ZeroOne`.
 
 ### Speed
 
-In `bench/costs.py`, `CharCost` takes about 1.4 times the time of `ZeroOne` for 5 sources of 30 tokens (20 different words). It takes 3.2 to 3.4 times for 5 sources of 2,000 tokens (300 different words). With more different words, the factor can be larger.
+In `bench/costs.py`, `CharCost` takes about 1.4 times the time of `ZeroOne` for 5 sources of 30 tokens (20 different words). It takes about 3.4 times for 5 sources of 2,000 tokens (300 different words). The [table of times](#measured-times) has the values. With more different words, the factor can be larger.
 
 `pair_row` computes the row of one token with a loop that has no call of `match`. The distance of a pair of words comes from a cache (`functools.lru_cache`, 65,536 pairs).
 
@@ -323,7 +323,7 @@ It hurts when one source has shifted or bad times, such as a constant offset bet
 
 Check the offsets between the systems first. Use the default cost when the times are not measured.
 
-### Speed
+### Measured times
 
 `TimeCost` is slower than `ZeroOne`. `pair_row` computes the row of one token in one loop. The cells of a slot (start, end and key of each non-null cell) come from a memo that stays valid until the next merge.
 

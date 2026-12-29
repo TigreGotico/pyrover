@@ -543,7 +543,7 @@ A voter for a network with 2:1 cells passes `join=""` to join the two words with
 
 | Voter | Module | Parameters and defaults | Score of a candidate | Used by |
 | :--- | :--- | :--- | :--- | :--- |
-| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `TimeROVER`, `StarROVER`, `IterativeROVER`, `POAROVER`, `TwoLevelROVER`, `ConsensusMT`, `MultiSkeletonMT`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER`, `IROVER`, `CATD`, and `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
+| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `TimeROVER`, `StarROVER`, `IterativeROVER`, `POAROVER`, `TwoLevelROVER`, `ConsensusMT`, `MultiSkeletonMT`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER`, `IROVER`, `CATD`, `OracleROVER`, and `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
 | `MinRiskVoter` | `pyrover.voting` | `mbr=0.5`, `null_penalty=0.8`, `distance=None` (edit distance), `tie_break=None`, `join=" "` | minus the expected distance to the other candidates, weighted by `vote_weight` | `MinRiskROVER`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr` above 0 |
 | `ConfidenceVoter` | `pyrover.voting` | `mode="avg"`, `alpha=1.0`, `null_conf=0.0`, `null_conf_mode="fixed"`, `default_conf=None`, `tie_break=None` | `alpha` (from 0 to 1) times the weight share plus `1 - alpha` times the confidence of the candidate (`null_conf` and `default_conf` are finite numbers): the mean (`"avg"`) or the largest (`"max"`), or its share of the confidence of the slot (`"share"`) | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, and `PriorityROVER` with a subclass |
 | `SystemWeightedConfidenceVoter` | `pyrover.voting` | `system_weights`, `alpha`, `null_conf`, `default_conf=None`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the sum over the sources of the source weight times the system weight times the confidence, divided by the total source weight | `SystemWeightedConfidenceROVER` |
@@ -767,7 +767,7 @@ class Result:
 | :--- | :--- |
 | `LVROVER` | the sources that the token-count vote dropped, in caller order |
 | `ISRIVote(nearest=...)` | the sources that it left out, in caller order |
-| `NBestROVER` | the hypotheses with a posterior of 0 |
+| `NBestROVER`, and `MBRDecoding` with N-best lists | the hypotheses with a posterior of 0 |
 
 #### What the indexes of `Decision.cells` count
 
@@ -775,7 +775,7 @@ class Result:
 
 | Engine | What an index counts |
 | :--- | :--- |
-| `NBestROVER` | The hypotheses of all lists, because its network holds them all. So an index is not the position of a list in the input |
+| `NBestROVER`, and `MBRDecoding` with N-best lists | The hypotheses of all lists, without those of `Result.dropped`. So an index is not the position of a list in the input |
 | `LVROVER` | The kept sources, because it keeps only some sources |
 | `ISRIVote(nearest=...)` | The voting texts, the nearest first |
 
@@ -898,16 +898,17 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 | Flag | Set by | When |
 | :--- | :--- | :--- |
 | `arbitrated` | `Arbitrate` | The judge chose the words of the span of the decision |
-| `critical_disagreement` | `Protect` | One of the five cases below |
+| `critical_disagreement` | `Protect` | One of the cases below |
 | `critical_override` | `Protect` | The reference cell has another key than the vote |
 | `scorer_blocked` | `Blend` | It found a protected candidate and kept the vote |
 | `scorer_tiebreak` | `Blend` | It broke a tie of the vote weights |
 | `scorer_override` | `Blend` | It switched because the score margin reached the threshold |
 
-`critical_disagreement` has five cases:
+`critical_disagreement` has these cases:
 
 - two or more candidates, one of them protected;
-- one candidate that a custom key made from a protected and an unprotected word, when the key itself is not protected;
+- one candidate that a custom key made from a protected word and an unprotected word, when the key itself is not protected;
+- one candidate `None`, when a custom key gives `None` for the protected word of one source and another source has no word;
 - one candidate that a join made, when its sources wrote different protected words or the output lost one;
 - a protected word that all sources wrote and that the `convention` table or the spelling of `SplitMergeROVER` took out of the output;
 - a protected word that the class left out of the candidates and the output.

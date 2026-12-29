@@ -89,7 +89,7 @@ print(ROVER(policies=[keep]).combine(["turn on the light please", "turn on a lig
 
 `anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together.
 
-With `LVROVER` and `ISRIVote(nearest=...)`, `network.sources` holds only the kept sources, so name the sources.
+With `LVROVER`, `ISRIVote(nearest=...)` and N-best lists, `network.sources` holds only the kept sources, so name the sources.
 
 An `anchor` that is not exactly one source raises `ValueError`:
 
@@ -193,7 +193,7 @@ A reference cell whose key is not one of the candidates has the same effect. `LV
 
 The first two cases are decisions with one candidate only. The third case can have one candidate or more.
 
-**A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement.
+**A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement. The same holds when the key gives `None` for the protected word of one source and another source has no word in the slot.
 
 When all forms of the candidate are protected, or its key is, the forms are one word for the key, and nothing is in dispute. So do not use a key that gives one key to two protected words that differ in meaning, such as two numbers.
 
@@ -214,7 +214,7 @@ The decision has a critical disagreement when a source wrote such a word in the 
 
 #### Rare case: a word with no key
 
-A word whose key is `None` is no word for the vote. When all sources wrote such a word, it goes away with no flag, and a protected word is in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
+A word whose key is `None` is no word for the vote. When all sources wrote the same such word, it goes away with no flag, and a protected word is in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
 
 ### Actions
 
@@ -228,7 +228,7 @@ A reference cell that is not a candidate is no reference cell. So `"keep_anchor"
 
 Two kinds of text are in no slot, so a protected word in them gives no flag. `Result.lost_words` holds these words.
 
-- A source that the engine dropped (`Result.dropped`): for `LVROVER` by its token count, for `NBestROVER` with a posterior of 0 and for `ISRIVote` with `nearest`.
+- A source that the engine dropped (`Result.dropped`): for `LVROVER` by its token count, for `NBestROVER` and `MBRDecoding` with a posterior of 0 in an N-best list, and for `ISRIVote` with `nearest`.
 - The characters after the end of a region of `ISRIVote`.
 
 ### Lost words
@@ -252,7 +252,7 @@ That index depends on the class:
 | Class | The order of the sources |
 | :--- | :--- |
 | `ROVER` | The position that the caller gave. |
-| `LVROVER` | The order of the caller in each of the two parts. |
+| `LVROVER`, and `NBestROVER` and `MBRDecoding` with N-best lists | The order of the caller in each of the two parts. With lists, a number counts hypotheses. |
 | `ISRIVote` with `nearest` | The voting texts in the order of their distance, then the others in the order of the caller. |
 
 ```python

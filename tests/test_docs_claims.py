@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ import pytest
 from helpers import public_objects, slow
 
 import pyrover
+from pyrover import tune
 from pyrover.voting import FrequencyVoter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,6 +78,63 @@ def test_the_voter_lists_of_the_contract():
             assert "unexpected keyword argument 'voter'" in str(error.value), name
     assert takes | refuses <= {*pyrover.catalogue(), "StackedROVER"}
     assert not takes & refuses
+
+
+def test_the_voter_table_of_the_contract_names_the_classes_that_use_each_voter():
+    table = read("contract.md").split("### Public voters", 1)[1].split("#### What a voter needs", 1)[0]
+    rows = [line.strip("|").split(" | ") for line in table.splitlines() if line.startswith("| `")]
+    users = {row[0].strip(" `"): names(row[-1]) - {"mbr"} for row in rows}
+    found = {name: set() for name in users}
+    for name in set(pyrover.catalogue()) - {"LVROVER"}:  # LVROVER has a voter and does not call it
+        variants = ({"mbr": 0}, {"mbr": 0.5}) if name in ("CrowdKitROVER", "SplitMergeROVER") else ({},)
+        for kwargs in variants:
+            voter = getattr(public_objects()[name](*ARGUMENTS.get(name, ()), **kwargs), "voter", None)
+            if voter is not None:
+                found[next(c.__name__ for c in type(voter).__mro__ if c.__name__ in users)].add(name)
+    assert users == found
+
+
+# --- sentences about behaviour ------------------------------------------------------------------
+
+
+def test_the_number_of_values_decides_if_a_positional_parameter_raises():
+    items = [tune.Item([text] * 3 + ["x"], text, text) for text in "ab"]
+    make = lambda: pyrover.ROVER(weights=[1, 1, 1, 2])
+    assert len(tune.select(make, items, ks=(4,)).final.sources) == 4
+    with pytest.raises(ValueError, match="4 weights for 3 sources"):
+        tune.select(make, items)
+
+
+@pytest.mark.parametrize("smoothing, sources, score", [(0, "bba", -math.inf), (1, "ab", None)])
+def test_the_merge_order_decides_equal_products(smoothing, sources, score):
+    items, references = (["aab", "aab", "bab", "bbb"] + ["aaa"] * 4, "bbbbaaaa") if smoothing == 0 else (["ab", "aa", "bb", "ab"], "aabb")
+    for order in ("accuracy", "given"):
+        rover = pyrover.NaiveBayesROVER(smoothing=smoothing, order=order, tokenizer=list, detokenizer="".join)
+        decision = rover.fit(list(map(list, items)), list(references)).combine(list(sources)).decisions[0]
+        first, second = decision.candidates
+        assert first.score == second.score and (first.score == score if score else math.isfinite(first.score))
+        best = rover.accuracies.index(max(rover.accuracies)) if order == "accuracy" else 0
+        assert decision.key == sources[best]
+
+
+@pytest.mark.parametrize("name", ["NBestROVER", "MBRDecoding"])
+def test_a_hypothesis_with_a_posterior_of_0_is_dropped(name):
+    lists = [pyrover.NBestList(["a b", "a not"], [[0.0], [-1e9]]), pyrover.NBestList(["a b", "a c"], [[0.0], [0.0]])]
+    result = getattr(pyrover, name)(policies=[pyrover.Protect({"n": {"not"}})]).combine(lists)
+    assert [[t.value for t in h.tokens] for h in result.dropped] == [["a", "not"]]
+    assert len(result.network.sources) == 3 and result.lost_words == ((3, "not"),)
+
+
+def test_a_key_that_makes_a_protected_word_equal_to_no_word():
+    def key(content):
+        words = tuple(w for w in (content if isinstance(content, tuple) else (content,)) if w != "um")
+        return words or None
+
+    rover = pyrover.ROVER(aligner=pyrover.ProgressiveAligner(key=key), policies=[pyrover.Protect({"filler": {"um"}})])
+    decision = rover.combine(["a um b", "a b"]).decisions[1]
+    assert [c.key for c in decision.candidates] == [None] and decision.flags == {"critical_disagreement"}
+    result = rover.combine(["a um b", "a um b"])
+    assert not result.decisions[1].flags and result.lost_words == ((0, "um"), (1, "um"))
 
 
 # --- robustness.md: the classes that the fuzz does not run --------------------------------------

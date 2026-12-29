@@ -3,7 +3,7 @@
 covers: what each variant of ROVER changes
 source: pyrover/algorithms.py:catalogue
 generated: no
-verify: .venv/bin/python -m pytest tests/test_entry_pages.py "tests/test_examples.py::test_docs_examples[docs/variants.md]" -q
+verify: .venv/bin/python -m pytest tests/test_entry_pages.py -q
 see: choose.md
 -->
 

@@ -85,7 +85,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 | I6 | When all sources are equal in values and times, and each source has increasing times, the output starts do not decrease (rule 1 of [Output times](times.md) gives the tokens of one source). The contract promises no order in other cases, so the fuzz checks no other case. |
 | I7 | The same input gives the same output under `PYTHONHASHSEED` 0 and 1. A subprocess checks this on 1,000 cases. |
 | I8 | With `order="canonical"` and with `order="centroid"`, a permutation of the sources gives the same decisions. This runs on each 10th case. |
-| I9 | Each flag name is a name that a page lists. `Decision.agreement` is above 0 and at most 1. It can be 0 for an `unproposed` winner. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
+| I9 | Each flag name is a name that a page lists. `Decision.agreement` is above 0 and at most 1, or 0 for an `unproposed` winner. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
 
 ## Result
 
@@ -164,7 +164,7 @@ The GitHub workflow runs every test, and so does the check before a release.
 - Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
 - I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
-- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took 3.9 s on six sources of 44 to 52 tokens over two distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
+- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` is slow on long sources that have only a few distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
 - Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.
 
 ---

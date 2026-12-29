@@ -342,7 +342,7 @@ Every combination has a lower rate than the best single engine (mean 0.0412 and 
 
 The shared confusion raises the rate of `ROVER` from 0.0066 to 0.0125, because two engines agree on a wrong character more often. `NaiveBayesROVER` with `smoothing=1` does not lose from it: its table counts how often engines 0 and 2 write 1 where the truth is l, so it learns the shared confusion from the training lines.
 
-The independence warning is about a shared error that the training lines do not show. For example, a new font that two engines misread in the same new way has no pattern in the training data, and the product counts the two engines as two pieces of evidence. This simulation does not test that case.
+The class still counts the two engines as two pieces of evidence. When more engines share an error, or when the training lines do not show it, the vote can follow the wrong character. An example is a new font that several engines misread in the same way. This simulation does not test these cases.
 
 #### Why is the default `smoothing=1`?
 

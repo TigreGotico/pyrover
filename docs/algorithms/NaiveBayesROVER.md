@@ -26,7 +26,7 @@ Two sources write `a` and one writes `b`, so plain `ROVER` gives `a`. This class
 
 - Use it when you have items with correct answers, and each source makes its own typical mistakes, as OCR engines do.
 - Do not use it when you have no correct answers (use [DawidSkeneROVER](DawidSkeneROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
-- Do not use it when the sources share mistakes that the practice items do not show: the class counts them as separate proof.
+- When the sources share mistakes, compare the class with your best source first. The class counts each copy of a mistake as separate proof, also when the practice items show the mistake.
 - Do not use it when you set `smoothing=0` and have few practice items: one mistake that practice never showed can rule out the right answer.
 
 **Label: special case.** In a simulation of OCR engines, `NaiveBayesROVER` with `smoothing=1` had fewer errors than `ROVER` ([OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
@@ -187,7 +187,7 @@ The rule is a choice of pyrover. The paper has the same zero: when the training 
 
 ### A key that a source never gave in training
 
-A source can give a key c with no known x for which the training held the pair (c, x). This makes every candidate `-inf`. The best source then decides. This case is common for OCR with rare characters. Use `smoothing` to avoid it.
+A source can give a key c with no known x for which the training held the pair (c, x). This makes every candidate `-inf`. With the default `order`, the best source then decides. This case is common for OCR with rare characters. Use `smoothing` to avoid it.
 
 ### The margin of two candidates at `-inf`
 
@@ -212,7 +212,7 @@ With a > 0 no score is `-inf`:
 
 `smoothing` is read at `fit`. Another value needs another `fit`.
 
-`smoothing=0` is the rule of the paper: when every candidate has the probability 0, the best engine decides. The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md):
+`smoothing=0` is the rule of the paper: when every candidate has the probability 0, the best engine decides (with the default `order`). The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md):
 
 - With 0, the class has a higher character error rate than `ROVER` in all 5 seeds of the setting `independent` and in the mean of the setting `shared`.
 - With 1, it has a lower rate in all 10 runs.
@@ -231,7 +231,8 @@ See [OneCoinROVER](OneCoinROVER.md) for the quote of Ghahramani and Kim (2003): 
 
 - The paper counts n-grams of 2 to 4 characters in its error file, in addition to single characters. This class counts single tokens only.
 - A slot that the network cuts differently from the reference counts as it is. An alignment error counts as an error of the source.
-- With `smoothing=0`, a pair that the training never held makes the product of its candidate 0. The vote follows the best source only when every product is 0.
+- With `smoothing=0`, a pair that the training never held makes the product of its candidate 0.
+- When the highest products are equal, the merge order decides, with any `smoothing`. By default, the most accurate source is first in that order.
 - The cost is one dictionary lookup for each source and candidate. The tables grow with the number of different pairs in the training.
 - The paper tests three OCR engines on ancient Greek print. See [OCR](../domains/ocr.md) for a simulation with invented data.
 - With `smoothing=0`, a score can be `-inf`, and the margin of a finite winner against a `-inf` rival is `inf`. `Result.to_dict()` then holds non-finite floats. The default `smoothing=1` gives finite scores and margins.

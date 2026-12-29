@@ -209,7 +209,7 @@ Difference to the best single system, in WER points. Below 0 is better than the 
 - `HybridSelect` is almost the same test as `ROVER`. It gives the vote when the mean agreement is at least 0.5. Its difference to `ROVER()` is +0.00 on all six sets.
 - `ConfusionNetworkCombination` gets no posteriors here, so it is also close to `ROVER`. Its difference to `ROVER()` is at most 0.01 point.
 - On MINDS-14 and VoxPopuli, `LVROVER` is not better than the best single system. It ran without a lexicon, and it uses only the sources that have the most common length.
-- On MINDS-14, MLS and VoxPopuli, `MajoritySelect` gains less than `ROVER`. It needs two equal whole texts.
+- On Common Voice, MINDS-14, MLS and VoxPopuli, `MajoritySelect` gains less than `ROVER`. It needs two equal whole texts.
 - `MBRDecoding` has a 95 % interval below 0 on all six sets.
 - `CharVote` has more errors than the best single system on all six sets, with every interval above 0.
 - `WeightedCharVote` chose 3 sources on every set. It gives the text of the best system there, so its difference is 0.
