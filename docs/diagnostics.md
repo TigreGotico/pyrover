@@ -106,16 +106,18 @@ A decision with the flag `kept_anchor` gives the win to the sources of the ancho
 
 A source index is the index in the network. For most classes, that is the position in the list that the caller gave to `combine`, and it does not depend on `order`. The exceptions:
 
-- For `NBestROVER`, and for `MBRDecoding` with N-best lists, an index counts hypotheses and not lists.
-- These two classes, `LVROVER` and `ISRIVote(nearest=...)` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- With N-best lists (`NBestROVER`, `MBRDecoding`, and `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`), an index counts hypotheses and not lists.
+- `NBestROVER`, `MBRDecoding`, `LVROVER` and `ISRIVote(nearest=...)` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
 - `ISRIVote(nearest=...)` also puts the nearest text first, even when it leaves no source out. So index 0 is the nearest text, and not the first text of the caller.
 
 So every result needs the same sources in the same order. `contested` raises `ValueError` in two cases:
 
 - The names of the sources (`Hypothesis.source`) differ between two results, or their order does.
-- A result left a source out, and a source has no name.
+- A result left a source out, and a source that stays has no name.
 
-**With `ISRIVote(nearest=...)`, give every source a name.** Without names, `contested` cannot see that the order changed. It gives no error when no source is left out, and it adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
+**With `ISRIVote(nearest=...)`, give every source its own name.** Without names, `contested` cannot see that the order changed. It gives no error when no source is left out, and it adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
+
+**With N-best lists, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
 
 With names, call `contested` once for each order of the sources in the network. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]`.
 

@@ -104,18 +104,34 @@ def test_the_number_of_values_decides_if_a_positional_parameter_raises():
     assert len(tune.select(make, items, ks=(4,)).final.sources) == 4
     with pytest.raises(ValueError, match="4 weights for 3 sources"):
         tune.select(make, items)
+    assert "Python raises `ValueError` only when the number of values differs from the number of sources in a vote." in read("tune.md")
 
 
-@pytest.mark.parametrize("smoothing, sources, score", [(0, "bba", -math.inf), (1, "ab", None)])
-def test_the_merge_order_decides_equal_products(smoothing, sources, score):
-    items, references = (["aab", "aab", "bab", "bbb"] + ["aaa"] * 4, "bbbbaaaa") if smoothing == 0 else (["ab", "aa", "bb", "ab"], "aabb")
+@pytest.mark.parametrize("smoothing, items, references, sources", [
+    (0, ["aab", "aab", "bab", "bbb"] + ["aaa"] * 4, "bbbbaaaa", "bba"),
+    (1, ["aa", "bb", "bb", "bb", "ba", "bb", "ba", "ba"], "aabbabba", "ab"),
+    (1, ["ab", "aa", "ab", "aa", "ab", "bb", "aa", "aa"], "baaabbab", "ba"),
+])
+def test_the_merge_order_decides_equal_scores(smoothing, items, references, sources):
+    keys = {}
     for order in ("accuracy", "given"):
         rover = pyrover.NaiveBayesROVER(smoothing=smoothing, order=order, tokenizer=list, detokenizer="".join)
         decision = rover.fit(list(map(list, items)), list(references)).combine(list(sources)).decisions[0]
         first, second = decision.candidates
-        assert first.score == second.score and (first.score == score if score else math.isfinite(first.score))
-        best = rover.accuracies.index(max(rover.accuracies)) if order == "accuracy" else 0
-        assert decision.key == sources[best]
+        assert first.score == second.score and math.isfinite(first.score) == bool(smoothing)
+        keys[order] = decision.key
+    best = rover.accuracies.index(max(rover.accuracies))
+    assert keys == {"accuracy": sources[best], "given": sources[0]} and sources[best] != sources[0]
+    assert ("When the highest scores are equal, the merge order decides, with any `smoothing`. "
+            "By default, the most accurate source is first in that order.") in read("algorithms/NaiveBayesROVER.md")
+
+
+def test_equal_products_can_give_scores_that_differ():
+    rover = pyrover.NaiveBayesROVER(smoothing=0, tokenizer=list, detokenizer="".join)
+    decision = rover.fit(list(map(list, ["aa", "ba", "aa", "ba"])), list("babb")).combine(list("ba")).decisions[0]
+    first, second = (c.score for c in decision.candidates)  # both products are 1/4
+    assert first != second and first == pytest.approx(second, abs=1e-12) == math.log(1 / 4)
+    assert "two equal products can give scores that differ in the last digit" in read("algorithms/NaiveBayesROVER.md")
 
 
 @pytest.mark.parametrize("name", ["NBestROVER", "MBRDecoding"])
@@ -124,6 +140,8 @@ def test_a_hypothesis_with_a_posterior_of_0_is_dropped(name):
     result = getattr(pyrover, name)(policies=[pyrover.Protect({"n": {"not"}})]).combine(lists)
     assert [[t.value for t in h.tokens] for h in result.dropped] == [["a", "not"]]
     assert len(result.network.sources) == 3 and result.lost_words == ((3, "not"),)
+    row = next(line for line in read("contract.md").splitlines() if line.endswith("| the hypotheses with the weight 0 (the posterior times the weight of the list) |"))
+    assert f"`{name}`" in row
 
 
 def test_the_wins_by_name_of_votes_that_put_the_nearest_text_first():
@@ -142,18 +160,42 @@ def test_the_wins_by_name_of_votes_that_put_the_nearest_text_first():
     assert list(wins.values()) == plain
     with pytest.raises(ValueError, match="the same sources in the same order"):
         contested(results)
+    text = read("diagnostics.md")
+    assert "So index 0 is the nearest text, and not the first text of the caller." in text
+    assert "Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]`." in text
+
+
+def test_the_indexes_of_n_best_lists_count_hypotheses():
+    lists = [["a b c", "a x c"], ["a y c", "a b c"]]
+    for name in ("ConsensusMT", "MultiSkeletonMT"):
+        assert len(getattr(pyrover, name)().combine_nbest(lists).network.sources) == 4
+    named = [pyrover.NBestList(texts, [[0.0], [0.0]], source=f"asr{i}") for i, texts in enumerate(lists, 1)]
+    keep = pyrover.Abstain(outcome="keep_anchor", anchor="asr1#1")
+    assert [h.source for h in pyrover.NBestROVER(policies=[keep]).combine(named).network.sources] == ["asr1#1", "asr1#2", "asr2#1", "asr2#2"]
+    with pytest.raises(ValueError, match="names 0 sources"):
+        pyrover.NBestROVER(policies=[pyrover.Abstain(outcome="keep_anchor", anchor="asr1")]).combine(named)
+    assert "the name of its list and its rank, for example `asr1#1`" in read("policies.md")
+    assert "(`NBestROVER`, `MBRDecoding`, and `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`), an index counts hypotheses" in read("diagnostics.md")
 
 
 def test_a_key_that_makes_a_protected_word_equal_to_no_word():
     def key(content):
-        words = tuple(w for w in (content if isinstance(content, tuple) else (content,)) if w != "um")
+        words = tuple(w for w in (content if isinstance(content, tuple) else (content,)) if w not in ("um", "er", "uh"))
         return words or None
 
-    rover = pyrover.ROVER(aligner=pyrover.ProgressiveAligner(key=key), policies=[pyrover.Protect({"filler": {"um"}})])
-    decision = rover.combine(["a um b", "a b"]).decisions[1]
-    assert [c.key for c in decision.candidates] == [None] and decision.flags == {"critical_disagreement"}
-    result = rover.combine(["a um b", "a um b"])
-    assert not result.decisions[1].flags and result.lost_words == ((0, "um"), (1, "um"))
+    rover = pyrover.ROVER(aligner=pyrover.ProgressiveAligner(key=key), policies=[pyrover.Protect({"filler": {"um", "er"}})])
+
+    def second(*texts):
+        result = rover.combine(texts)
+        decision = result.decisions[1]
+        assert [c.key for c in decision.candidates] == [None]
+        return decision.flags, result.lost_words
+
+    assert second("a um b", "a b")[0] == second("a um b", "a uh b")[0] == {"critical_disagreement"}
+    assert second("a um b", "a er b") == (set(), ((0, "um"), (1, "er"))) and second("a uh b", "a uh b") == (set(), ())
+    text = read("policies.md")
+    assert "for the protected word of one source, and another source has no word in the slot. This decision has a critical disagreement too." in text
+    assert "There is no flag when all of these words are protected, or none is." in text
 
 
 # --- robustness.md: the classes that the fuzz does not run --------------------------------------

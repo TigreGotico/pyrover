@@ -85,7 +85,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 | I6 | When all sources are equal in values and times, and each source has increasing times, the output starts do not decrease (rule 1 of [Output times](times.md) gives the tokens of one source). The contract promises no order in other cases, so the fuzz checks no other case. |
 | I7 | The same input gives the same output under `PYTHONHASHSEED` 0 and 1. A subprocess checks this on 1,000 cases. |
 | I8 | With `order="canonical"` and with `order="centroid"`, a permutation of the sources gives the same decisions. This runs on each 10th case. |
-| I9 | Each flag name is a name that a page lists. `Decision.agreement` is above 0 and at most 1, or 0 for an `unproposed` winner. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
+| I9 | Each flag name is a name that a page lists. `Decision.agreement` is from 0 to 1. Only an `unproposed` winner can have 0. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
 
 ## Result
 

@@ -767,7 +767,7 @@ class Result:
 | :--- | :--- |
 | `LVROVER` | the sources that the token-count vote dropped, in caller order |
 | `ISRIVote(nearest=...)` | the sources that it left out, in caller order |
-| `NBestROVER`, and `MBRDecoding` with N-best lists | the hypotheses with a posterior of 0 |
+| `NBestROVER`, and `MBRDecoding` with N-best lists | the hypotheses with the weight 0 (the posterior times the weight of the list) |
 
 #### What the indexes of `Decision.cells` count
 
@@ -777,6 +777,7 @@ class Result:
 | :--- | :--- |
 | `NBestROVER`, and `MBRDecoding` with N-best lists | The hypotheses of all lists, without those of `Result.dropped`. So an index is not the position of a list in the input |
 | `LVROVER` | The kept sources, because it keeps only some sources |
+| `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT` | The hypotheses of all lists |
 | `ISRIVote(nearest=...)` | The voting texts, the nearest first |
 
 Two cases need more care:
@@ -899,7 +900,7 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 | :--- | :--- | :--- |
 | `arbitrated` | `Arbitrate` | The judge chose the words of the span of the decision |
 | `critical_disagreement` | `Protect` | One of the cases below |
-| `critical_override` | `Protect` | The reference cell has another key than the vote, and the action is not `"keep_anchor"` |
+| `critical_override` | `Protect` | The decision has a critical disagreement, the reference cell has another key than the vote, and the action is not `"keep_anchor"` |
 | `scorer_blocked` | `Blend` | It found a protected candidate and kept the vote |
 | `scorer_tiebreak` | `Blend` | It broke a tie of the vote weights |
 | `scorer_override` | `Blend` | It switched because the score margin reached the threshold |

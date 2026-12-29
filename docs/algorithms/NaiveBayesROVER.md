@@ -143,6 +143,8 @@ The training differs from the paper in these ways, and each is a choice of pyrov
 - **`N`.** In the paper, N is the number of characters. Here, it is the number of slots.
 - **Slots with no reference token.** Here, a slot where the reference has no token counts.
 - **Smoothing.** The paper has none. See [Smoothing](#smoothing).
+- **Keys.** The paper also counts n-grams of 2 to 4 characters. Here, a key is one token.
+- **Prior.** The paper stores each probability multiplied with the cube root of C(b) / N. Here, the prior is a separate table.
 
 An item with no token in the reference and in all sources has no slot, so it adds nothing. When no item has a token, `fit` raises `ValueError`.
 
@@ -233,7 +235,8 @@ See [OneCoinROVER](OneCoinROVER.md) for the quote of Ghahramani and Kim (2003): 
 - The paper counts n-grams of 2 to 4 characters in its error file, in addition to single characters. This class counts single tokens only.
 - A slot that the network cuts differently from the reference counts as it is. An alignment error counts as an error of the source.
 - With `smoothing=0`, a pair that the training never held makes the product of its candidate 0.
-- When the highest products are equal, the merge order decides, with any `smoothing`. By default, the most accurate source is first in that order.
+- When the highest scores are equal, the merge order decides, with any `smoothing`. By default, the most accurate source is first in that order.
+- The scores are rounded sums of logarithms, so two equal products can give scores that differ in the last digit. Then the higher score wins.
 - The cost is one dictionary lookup for each source and candidate. The tables grow with the number of different pairs in the training.
 - The paper tests three OCR engines on ancient Greek print. See [OCR](../domains/ocr.md) for a simulation with invented data.
 - With `smoothing=0`, a score can be `-inf`, and the margin of a finite winner against a `-inf` rival is `inf`. `Result.to_dict()` then holds non-finite floats. The default `smoothing=1` gives finite scores and margins.

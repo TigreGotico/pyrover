@@ -469,7 +469,7 @@ def test_the_counts_in_the_text_about_the_public_sets():
     assert all(x["classes"]["WeightedWordVote"]["delta_high"] < 0 for x in sets.values())
     assert "`WeightedWordVote` has a 95 % interval below 0 on all six sets." in page("benchmark") and len(sets) == 6
     less = [names[key] for key in names if sets[key]["classes"]["MajoritySelect"]["against_rover"]["delta_low"] > 0]
-    assert f"- On {', '.join(less[:-1])} and {less[-1]}, `MajoritySelect` gains less than `ROVER`." in page("benchmark")
+    assert f"- On {', '.join(less[:-1])} and {less[-1]}, `MajoritySelect` gains less than `ROVER`, with a 95 % interval above 0." in page("benchmark")
     bayes = [x["classes"]["BayesROVER"]["accuracies"] for x in sets.values()]
     assert 0.05 <= max(max(a) - min(a) for a in bayes) < 0.06
     assert page("benchmark").count("differ by less than 0.06") == 2 and page("benchmark").count("differ by less than") == 2
