@@ -548,7 +548,13 @@ These are errors:
 
 `--param` sets one parameter for every run. The final parameters and the printed `combine` command have it too. A name can be in `--param` or in `--grid`, not in both.
 
-`tune` orders the systems by their error rate, and that order can change between the folds. A parameter that counts the systems by position is thus an error: `weights`, a list of `accuracies`, `confidences`, `ranking` or `system_weights`, and a number for `skeleton`. `--grid skeleton=0` counts in the order of `tune`.
+`tune` orders the systems by their error rate, and that order can change between the folds. A value that depends on the position of a system is thus an error. Use it from Python, or with `combine` when `combine` takes the class. These values are errors:
+
+- `weights`
+- `accuracies`, `confidences`, `ranking` or `system_weights`, as a list with one value for each system
+- `skeleton`, as a number. `--grid skeleton=0` is not an error: it counts in the order of `tune`, from the best system.
+
+The parameter `confidences` belongs to `PriorityROVER`. The confidences of the words in a CTM file are not a parameter, and `tune` reads them.
 
 ### Which words are counted
 
