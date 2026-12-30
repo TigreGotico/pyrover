@@ -221,8 +221,8 @@ def time_rover():
 
     little, much = sides({r["noise"] for r in rows if r["noise"] <= always}), sides({never})
     assert set(much) == {"above"}
-    return [f"with three sources, the interval against `ROVER` was below 0 in {little.count('below')} of {len(little)} rows "
-            f"with {always * 1000:.0f} ms of noise or less, and above 0 with {never * 1000:.0f} ms"]
+    return [f"with three sources, `TimeROVER` had fewer errors than `ROVER` with noise up to {always * 1000:.0f} ms "
+            f"(interval below 0 in {little.count('below')} of {len(little)} rows), and more with {never * 1000:.0f} ms"]
 
 
 def frame_rover():

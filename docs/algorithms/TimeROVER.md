@@ -36,7 +36,7 @@ Each line is one source, and `*` is no word. `ROVER` puts the `b` of the second 
 - Do not use it when the sources have no word times (use [`ROVER`](ROVER.md)). `TimeROVER` raises `ValueError`, or with `untimed=1` it aligns like `ROVER`.
 - Do not use it for very long sources: the alignment is exact and takes no shortcut, so the memory grows with the product of the lengths.
 
-**Label: recommended.** Not measured on real data: in a simulation with three sources, the interval against `ROVER` was below 0 in 5 of 6 rows with 10 ms of noise or less, and above 0 with 50 ms ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when word times must be in order, or a source drops or repeats whole parts. [The three labels](../labels.md).
+**Label: recommended.** Not measured on real data: in a simulation with three sources, `TimeROVER` had fewer errors than `ROVER` with noise up to 10 ms (interval below 0 in 5 of 6 rows), and more with 50 ms ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when word times must be in order, or a source drops or repeats whole parts. [The three labels](../labels.md).
 
 ## Details
 
