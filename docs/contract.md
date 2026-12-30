@@ -900,7 +900,7 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 | :--- | :--- | :--- |
 | `arbitrated` | `Arbitrate` | The judge chose the words of the span of the decision |
 | `critical_disagreement` | `Protect` | One of the cases below |
-| `critical_override` | `Protect` | The decision has a critical disagreement, the reference cell has another key than the vote, and the action is not `"keep_anchor"` |
+| `critical_override` | `Protect` | The decision has a critical disagreement, no earlier policy made it [final](policies.md#policy-order), the [reference cell](policies.md#the-reference-cell) exists and has another key than the decision, and the action is not `"keep_anchor"` |
 | `scorer_blocked` | `Blend` | It found a protected candidate and kept the vote |
 | `scorer_tiebreak` | `Blend` | It broke a tie of the vote weights |
 | `scorer_override` | `Blend` | It switched because the score margin reached the threshold |
@@ -909,9 +909,9 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 
 - two or more candidates, one of them protected;
 - one candidate that a custom key made from a protected word and an unprotected word, when the key itself is not protected;
-- one candidate `None`, when a custom key gives `None` for the protected word of one source and another source has no word;
+- one candidate `None`, when a custom key gives `None` for the protected word of one source, and another source has no word there and is not silent in a [member gap](gaps.md);
 - one candidate that a join made, when its sources wrote different protected words or the output lost one;
-- a protected word that all sources wrote and that the `convention` table or the spelling of `SplitMergeROVER` took out of the output;
+- a protected word that one or more sources wrote and that the `convention` table or the spelling of `SplitMergeROVER` took out of the output;
 - a protected word that the class left out of the candidates and the output.
 
 See [Policies](policies.md).

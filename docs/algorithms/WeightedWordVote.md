@@ -20,7 +20,7 @@ The vote counts points and not heads, so plain `ROVER()`, which gives "y" here, 
 
 ## When to use it
 
-- Use it when the answers are very short, such as one word or one number, and you know which sources are better. In a [simulation](#run-on-simulated-data) of this case, it beat the best source and lost to a vote on characters.
+- Use it when the answers are very short, such as one word or one number, and you know which sources are better. In a [simulation](#run-on-simulated-data) of this case, it beat the best source and lost to a vote on characters. It also lost to [`MajoritySelect`](MajoritySelect.md#run-on-simulated-data), which needs no ranking. With independent errors, the character error rate was 2.66 % for `WeightedWordVote` and 1.52 % for `MajoritySelect`. With shared errors, it was 3.05 % and 2.03 %. In both cases, the 95 % intervals of the two rates do not overlap.
 - Do not use it when you have only three sources, because the best one then always wins (use at least four).
 - Do not use it when the answers are sentences (use [ROVER](ROVER.md); on speech sentences this class often had more errors).
 

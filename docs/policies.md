@@ -89,7 +89,12 @@ print(ROVER(policies=[keep]).combine(["turn on the light please", "turn on a lig
 
 `anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together.
 
-With `LVROVER`, `ISRIVote(nearest=...)` and N-best lists, `network.sources` holds only the kept sources, so name the sources. A hypothesis of an N-best list has the name of its list and its rank, for example `asr1#1`.
+With `LVROVER`, `ISRIVote(nearest=...)`, `NBestROVER` and `MBRDecoding`, `network.sources` holds only the kept sources, so name the sources.
+
+With N-best lists, the anchor is one hypothesis, and not a list:
+
+- **`NBestROVER` and `MBRDecoding`.** A hypothesis has the name of its `NBestList` and its position in that list, from 1, for example `asr1#1`. The scores do not change the number, so `asr1#1` is the best text only when the caller put it first.
+- **`combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`.** The method gives no names. An index counts the hypotheses of all lists, one list after the other, from 0. To use a name, give the hypothesis its own `source`: `Hypothesis.of(text, source="asr1#1")`.
 
 An `anchor` that is not exactly one source raises `ValueError`:
 
@@ -175,7 +180,7 @@ The rule is: a protected word is in dispute. The flag does not say that the outp
 | Flag | When the decision gets it |
 | :--- | :--- |
 | `critical_disagreement` | It has two or more candidates, of which at least one is protected, or it is one of the [other cases](#other-cases-of-critical-disagreement). This is a critical disagreement. |
-| `critical_override` | It has a critical disagreement, the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision. The action `"keep_anchor"` does not set it. |
+| `critical_override` | It has a critical disagreement, no earlier policy made it [final](#policy-order), the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision. The action `"keep_anchor"` does not set it. |
 
 #### The reference cell
 
@@ -195,7 +200,7 @@ The first two cases are decisions with one candidate only. The third case can ha
 
 **A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement.
 
-The null candidate can also be the one candidate: the key gives `None` for the protected word of one source, and another source has no word in the slot. This decision has a critical disagreement too.
+The null candidate can also be the one candidate: the key gives `None` for the protected word of one source, and another source has no word there and is not silent in a [member gap](gaps.md). This decision has a critical disagreement too.
 
 When all forms of the candidate are protected, or its key is, the forms are one word for the key, and nothing is in dispute. So do not use a key that gives one key to two protected words that differ in meaning, such as two numbers.
 
@@ -225,7 +230,7 @@ Protected words that go away with no flag are in [`lost_words`](#lost-words). Wh
 | Action | On a critical disagreement |
 | :--- | :--- |
 | `"flag"` | Only the flags. |
-| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the reference cell differs from the vote, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
+| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the key of that cell differs from the key of the decision, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
 | `"abstain"` | The decision becomes the mask token `mask`, as with `Abstain(outcome="mask")`. It gets `abstained`. |
 
 A reference cell that is not a candidate is no reference cell. So `"keep_anchor"` keeps the output of the vote there, with `critical_disagreement` and no `kept_anchor`: the class left the word out on purpose. `"abstain"` masks the slot.

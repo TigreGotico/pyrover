@@ -317,29 +317,30 @@ The mean of 0.02 is 0.11 points below the mean of 0.05, and this difference has 
 
 ### Three sources with errors
 
-All tables from here on are of another draw, the evaluation draw. WER in %, and the difference to `ROVER` in points with the 95 % interval of a paired bootstrap:
+All tables from here on are of another draw, the evaluation draw. WER in %, and two differences to `ROVER` in points with the 95 % interval of a paired bootstrap:
 
 ![With the default frame of 0.02 s and a noise of 20 ms or less, the 95 % interval of FrameROVER minus ROVER is below 0 in 5 of 9 cells. With a noise of 50 ms, no interval is below 0.](../img/frames.png)
 
 `docs/img/plot_results.py` makes this figure from `docs/data/frames.json`, which has the intervals of all four frame lengths.
 
-| Median word | Noise | `ROVER` | `TimeROVER` | frame 0.01 | frame 0.02 | frame 0.05 | frame 0.1 | frame 0.02 minus `ROVER` |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 280 ms | 0 ms | 6.93 | 5.88 | 7.28 | 6.15 | 5.03 | 4.67 | -0.78 [-1.35, -0.20] |
-| 280 ms | 10 ms | 7.20 | 6.50 | 7.98 | 6.75 | 5.37 | 4.85 | -0.45 [-0.98, +0.07] |
-| 280 ms | 20 ms | 6.88 | 6.10 | 7.80 | 6.77 | 5.38 | 4.82 | -0.12 [-0.70, +0.50] |
-| 280 ms | 50 ms | 7.33 | 8.28 | 10.88 | 9.87 | 8.48 | 7.78 | +2.53 [+1.85, +3.20] |
-| 170 ms | 0 ms | 7.67 | 6.35 | 7.12 | 6.10 | 5.50 | 5.87 | -1.57 [-2.03, -1.10] |
-| 170 ms | 10 ms | 6.67 | 6.27 | 7.33 | 5.92 | 5.15 | 5.75 | -0.75 [-1.28, -0.18] |
-| 170 ms | 20 ms | 6.90 | 6.47 | 7.97 | 7.00 | 6.17 | 6.52 | +0.10 [-0.48, +0.72] |
-| 170 ms | 50 ms | 7.52 | 13.08 | 14.85 | 13.77 | 12.97 | 11.62 | +6.25 [+5.47, +7.02] |
-| 110 ms | 0 ms | 7.08 | 5.67 | 5.83 | 5.23 | 4.83 | 8.68 | -1.85 [-2.30, -1.42] |
-| 110 ms | 10 ms | 7.18 | 6.45 | 7.23 | 6.30 | 5.47 | 10.38 | -0.88 [-1.45, -0.30] |
-| 110 ms | 20 ms | 6.35 | 7.25 | 9.83 | 8.60 | 7.10 | 10.38 | +2.25 [+1.58, +2.95] |
-| 110 ms | 50 ms | 6.67 | 21.28 | 17.60 | 17.63 | 16.72 | 16.15 | +10.97 [+10.07, +11.85] |
+| Median word | Noise | `ROVER` | `TimeROVER` | frame 0.01 | frame 0.02 | frame 0.05 | frame 0.1 | frame 0.02 minus `ROVER` | `TimeROVER` minus `ROVER` |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 280 ms | 0 ms | 6.93 | 5.88 | 7.28 | 6.15 | 5.03 | 4.67 | -0.78 [-1.35, -0.20] | -1.05 [-1.43, -0.63] |
+| 280 ms | 10 ms | 7.20 | 6.50 | 7.98 | 6.75 | 5.37 | 4.85 | -0.45 [-0.98, +0.07] | -0.70 [-1.15, -0.27] |
+| 280 ms | 20 ms | 6.88 | 6.10 | 7.80 | 6.77 | 5.38 | 4.82 | -0.12 [-0.70, +0.50] | -0.78 [-1.18, -0.40] |
+| 280 ms | 50 ms | 7.33 | 8.28 | 10.88 | 9.87 | 8.48 | 7.78 | +2.53 [+1.85, +3.20] | +0.95 [+0.43, +1.47] |
+| 170 ms | 0 ms | 7.67 | 6.35 | 7.12 | 6.10 | 5.50 | 5.87 | -1.57 [-2.03, -1.10] | -1.32 [-1.77, -0.90] |
+| 170 ms | 10 ms | 6.67 | 6.27 | 7.33 | 5.92 | 5.15 | 5.75 | -0.75 [-1.28, -0.18] | -0.40 [-0.87, +0.10] |
+| 170 ms | 20 ms | 6.90 | 6.47 | 7.97 | 7.00 | 6.17 | 6.52 | +0.10 [-0.48, +0.72] | -0.43 [-0.93, +0.08] |
+| 170 ms | 50 ms | 7.52 | 13.08 | 14.85 | 13.77 | 12.97 | 11.62 | +6.25 [+5.47, +7.02] | +5.57 [+4.83, +6.28] |
+| 110 ms | 0 ms | 7.08 | 5.67 | 5.83 | 5.23 | 4.83 | 8.68 | -1.85 [-2.30, -1.42] | -1.42 [-1.78, -1.07] |
+| 110 ms | 10 ms | 7.18 | 6.45 | 7.23 | 6.30 | 5.47 | 10.38 | -0.88 [-1.45, -0.30] | -0.73 [-1.17, -0.25] |
+| 110 ms | 20 ms | 6.35 | 7.25 | 9.83 | 8.60 | 7.10 | 10.38 | +2.25 [+1.58, +2.95] | +0.90 [+0.43, +1.40] |
+| 110 ms | 50 ms | 6.67 | 21.28 | 17.60 | 17.63 | 16.72 | 16.15 | +10.97 [+10.07, +11.85] | +14.62 [+13.75, +15.50] |
 
 - With the default, the interval is below 0 in 5 of the 12 rows, holds 0 in 3 rows, and is above 0 in 4 rows.
 - With `frame=0.05` and a noise of 20 ms or less, the interval is below 0 in 8 of 9 rows. The exception is 110 ms with 20 ms of noise. So with three sources, try 0.05 on your own data.
+- For `TimeROVER`, the interval is below 0 in 5 of the 6 rows with 10 ms of noise or less, and above 0 in all 3 rows with 50 ms.
 - With a noise of 50 ms, no frame length has an interval below 0. `ROVER` reads no times, so the noise does not change it.
 
 ### Two sources with the same text

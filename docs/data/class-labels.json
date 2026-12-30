@@ -68,7 +68,7 @@
   "label": "recommended",
   "original": false,
   "evidence": "algorithms/FrameROVER.md#simulation",
-  "sentence": "Not measured on real data: in a simulation with three sources, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms (no interval) ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when the word times must be in order, or a source leaves out or repeats whole parts."
+  "sentence": "Not measured on real data: in a simulation with three sources, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less (95 % interval below 0 in 5 of 6 rows), and more errors with 50 ms (above 0 in 3 of 3 rows) ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when the word times must be in order, or a source leaves out or repeats whole parts."
  },
  "AvgConfidenceROVER": {
   "label": "special case",

@@ -295,11 +295,16 @@ def test_the_text_about_the_frame_vote():
     assert f"The mean of 0.02 is {means['0.05'] - means['0.02']:.2f} points below the mean of 0.05" in text
     same = frames.mean_wer(data["development"], (2,))
     assert f"grows with the frame, from {same['0.01']:.2f} % at 0.01 s to {same['0.1']:.2f} % at 0.1 s" in text and list(same.values()) == sorted(same.values())
-    time = {noise: [sum(x["errors"]["TimeROVER"]) - sum(x["errors"]["ROVER"]) for x in data["evaluation"] if (x["sources"], x["noise"]) == (3, noise)]
+    time = {noise: [frames.intervals(x, ["TimeROVER"])["TimeROVER"] for x in data["evaluation"] if (x["sources"], x["noise"]) == (3, noise)]
             for noise in frames.NOISE}
-    low = max(noise for noise in time if all(d < 0 for n in time if n <= noise for d in time[n]))
-    (high,) = [noise for noise in time if all(d > 0 for d in time[noise])]
-    assert f"with a boundary noise of {1000 * low:.0f} ms or less, and above it with {1000 * high:.0f} ms (no interval)" in page("choose")
+    low = max(noise for noise in time if all(d["delta"] < 0 for n in time if n <= noise for d in time[n]))
+    (high,) = [noise for noise in time if all(d["delta"] > 0 for d in time[noise])]
+    little = [d["high"] < 0 for noise in time if noise <= low for d in time[noise]]
+    much = [d["low"] > 0 for d in time[high]]
+    assert (f"with a boundary noise of {1000 * low:.0f} ms or less (95 % interval below 0 in {sum(little)} of {len(little)} rows), "
+            f"and above it with {1000 * high:.0f} ms (above 0 in {sum(much)} of {len(much)} rows)") in page("choose")
+    assert (f"- For `TimeROVER`, the interval is below 0 in {sum(little)} of the {len(little)} rows with {1000 * low:.0f} ms of noise or less, "
+            f"and above 0 in all {len(much)} rows with {1000 * high:.0f} ms.") in text and all(much)
     exact = next(x for x in data["evaluation"] if (x["sources"], x["median"], x["noise"]) == (3, 0.11, 0.0))
     assert f"`frame=0.1` has a WER of {frames.wer(exact, '0.1'):.2f} %, and `frame=0.05` has {frames.wer(exact, '0.05'):.2f} %" in text
 
@@ -469,7 +474,7 @@ def test_the_counts_in_the_text_about_the_public_sets():
     assert all(x["classes"]["WeightedWordVote"]["delta_high"] < 0 for x in sets.values())
     assert "`WeightedWordVote` has a 95 % interval below 0 on all six sets." in page("benchmark") and len(sets) == 6
     less = [names[key] for key in names if sets[key]["classes"]["MajoritySelect"]["against_rover"]["delta_low"] > 0]
-    assert f"- On {', '.join(less[:-1])} and {less[-1]}, `MajoritySelect` gains less than `ROVER`, with a 95 % interval above 0." in page("benchmark")
+    assert f"- On {', '.join(less[:-1])} and {less[-1]}, `MajoritySelect` gains less than `ROVER`: the 95 % interval of its difference to `ROVER` is above 0." in page("benchmark")
     bayes = [x["classes"]["BayesROVER"]["accuracies"] for x in sets.values()]
     assert 0.05 <= max(max(a) - min(a) for a in bayes) < 0.06
     assert page("benchmark").count("differ by less than 0.06") == 2 and page("benchmark").count("differ by less than") == 2
@@ -508,8 +513,25 @@ def test_the_text_about_weights_from_model_scores():
     strong = [-d["delta"] for d in cells("strong", "MBRSelect")]
     assert all(d["high"] < 0 for d in cells("strong", "MBRSelect")) and all(d["low"] > 0 for d in cells("none", "MBRSelect"))
     assert f"by {min(strong):.2f} to {max(strong):.2f} points. They raised it when the scores were noise." in page(ALGORITHMS + "MBRSelect")
-    noise = [d["low"] > 0 for d in cells("none", "ROVER")]
-    assert f"They raised it in {sum(noise)} of {len(noise)} cells when the scores were noise." in page(ALGORITHMS + "ROVER")
+    counts = {link: (sum(d["high"] < 0 for d in found), sum(d["low"] > 0 for d in found), len(found))
+              for link in ("strong", "weak", "none") for found in [cells(link, "ROVER")]}
+    assert counts["weak"][0] == counts["none"][0] == 0
+    below, above, total = counts["strong"]
+    assert f"strongly linked to the errors, the 95 % interval of the change was below 0 in {below} of {total} cells and above 0 in {above}.\n" in page(ALGORITHMS + "ROVER")
+    assert "- With a weak link, it was below 0 in no cell and above 0 in {1} of {2}.\n".format(*counts["weak"]) in page(ALGORITHMS + "ROVER")
+    assert "- With scores that were noise, it was below 0 in no cell and above 0 in {1} of {2}.\n".format(*counts["none"]) in page(ALGORITHMS + "ROVER")
+
+
+def test_the_advice_of_the_ranked_word_vote_names_the_class_that_beats_it():
+    tables = results.load("simulations")["tables"]
+    text = page(ALGORITHMS + "WeightedWordVote").split("## When to use it", 1)[1].split("## Details", 1)[0]
+    pairs = []
+    for setting in ("independent", "shared"):
+        ranked, plain = (tables[f"words/{setting}"]["classes"][name] for name in ("WeightedWordVote", "MajoritySelect"))
+        assert plain["high"] < ranked["low"]
+        pairs += [f"{ranked['error']:.2f}", f"{plain['error']:.2f}"]
+    assert ("With independent errors, the character error rate was {} % for `WeightedWordVote` and {} % for `MajoritySelect`. "
+            "With shared errors, it was {} % and {} %.").format(*pairs) in text
 
 
 def test_the_statement_about_equal_accuracies_of_the_classes():

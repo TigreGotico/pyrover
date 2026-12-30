@@ -5,9 +5,11 @@ import re
 from pathlib import Path
 
 import pytest
+from helpers import bench
 
 from pyrover import ROVER, CharROVER, catalogue
 
+frames = bench("frames")
 DOCS = Path(__file__).parent.parent / "docs"
 LABELS = json.loads((DOCS / "data/class-labels.json").read_text())
 NAMES = {"recommended", "special case", "alternative"}
@@ -212,7 +214,15 @@ def time_rover():
     always = max(n for n in {r["noise"] for r in rows} if all(
         sum(r["errors"]["TimeROVER"]) < sum(r["errors"]["ROVER"]) for r in rows if r["noise"] <= n))
     never = min(n for n in {r["noise"] for r in rows} - fewer)
-    return ["with three sources", f"noise of {always * 1000:.0f} ms or less", f"with {never * 1000:.0f} ms"]
+
+    def sides(noises):
+        found = [frames.intervals(r, ["TimeROVER"])["TimeROVER"] for r in rows if r["noise"] in noises]
+        return [side(d["low"], d["high"]) for d in found]
+
+    little, much = sides({r["noise"] for r in rows if r["noise"] <= always}), sides({never})
+    return ["with three sources",
+            f"noise of {always * 1000:.0f} ms or less (95 % interval below 0 in {little.count('below')} of {len(little)} rows)",
+            f"with {never * 1000:.0f} ms (above 0 in {much.count('above')} of {len(much)} rows)"]
 
 
 def frame_rover():

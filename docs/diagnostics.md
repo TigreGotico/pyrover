@@ -79,7 +79,7 @@ It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only,
 | `same_share` | `same` / `both`; `None` when `both` is 0 |
 | `joint_ratio` | `both` * `words` / (`wrong_a` * `wrong_b`); `None` when `wrong_a` or `wrong_b` is 0 |
 
-A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A shared wrong output wins the vote when the sources that share it have most of the weight.
+A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A shared wrong output wins the vote of `ROVER` when it has more weight than each other candidate, or when it ties and comes first in the merge order. So two of five equal sources can be enough, when the other three differ from one another.
 
 See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
 
@@ -117,7 +117,9 @@ So every result needs the same sources in the same order. `contested` raises `Va
 
 **With `ISRIVote(nearest=...)`, give every source its own name.** Without names, `contested` cannot see that the order changed. It gives no error when no source is left out, and it adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
 
-**With N-best lists, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
+**With `NBestROVER` and `MBRDecoding`, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
+
+**With `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`, give each hypothesis its own `source`**, for example `Hypothesis.of(text, source="asr1#1")`. The method takes lists of hypotheses, not `NBestList` objects, and it gives no names. When the lists of another result have other lengths, the same index can be a hypothesis of another list. Without names, `contested` can then add the wins of different lists together with no error.
 
 With names, make groups of the results whose `network.sources` have the same names in the same order. Call `contested` once for each group. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
 

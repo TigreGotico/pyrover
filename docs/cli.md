@@ -585,7 +585,7 @@ The classes of the second kind, for `text`, `segments` and `ctm`:
 | :--- | :--- |
 | `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `BAYCOM` | — |
 | `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER` | They need label files in which each item has the same number of labels in every system |
-| `WeightedWordVote`, `WeightedCharVote` (not for `ctm`) | They need at least four systems, for example `--ks 4,5` |
+| `WeightedWordVote`, `WeightedCharVote` (not for `ctm`) | Use at least four systems, for example `--ks 4,5` |
 
 With three systems, the output of `WeightedWordVote` and `WeightedCharVote` is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)).
 

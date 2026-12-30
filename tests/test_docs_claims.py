@@ -174,8 +174,81 @@ def test_the_indexes_of_n_best_lists_count_hypotheses():
     assert [h.source for h in pyrover.NBestROVER(policies=[keep]).combine(named).network.sources] == ["asr1#1", "asr1#2", "asr2#1", "asr2#2"]
     with pytest.raises(ValueError, match="names 0 sources"):
         pyrover.NBestROVER(policies=[pyrover.Abstain(outcome="keep_anchor", anchor="asr1")]).combine(named)
-    assert "the name of its list and its rank, for example `asr1#1`" in read("policies.md")
     assert "(`NBestROVER`, `MBRDecoding`, and `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`), an index counts hypotheses" in read("diagnostics.md")
+
+
+def test_the_number_of_an_n_best_hypothesis_is_its_position_and_not_its_score():
+    best_last = pyrover.NBestList(["we can not go", "we can go"], [[-5.0], [0.0]], source="asr1")
+    keep = pyrover.Abstain(min_margin=1, outcome="keep_anchor", anchor="asr1#1")
+    for cls in (pyrover.NBestROVER, pyrover.MBRDecoding):
+        result = cls().combine([best_last])
+        assert [h.source for h in result.network.sources] == ["asr1#1", "asr1#2"] and result.text == "we can go"
+        assert cls(policies=[keep]).combine([best_last]).text == "we can not go"
+    assert ("the name of its `NBestList` and its position in that list, from 1, for example `asr1#1`. "
+            "The scores do not change the number") in read("policies.md")
+
+
+@pytest.mark.parametrize("cls", [pyrover.ConsensusMT, pyrover.MultiSkeletonMT])
+def test_combine_nbest_gives_no_names(cls):
+    first, second = [["a b", "a c"], ["a d"]], [["a b"], ["a c", "a d"]]
+    result = cls().combine_nbest(first)
+    assert [h.source for h in result.network.sources] == [""] * 3 and result.dropped == ()
+    with pytest.raises(TypeError):
+        cls().combine_nbest([pyrover.NBestList(["a b"], [[0.0]], source="asr1")])
+    assert contested([result, cls().combine_nbest(second)]).contested == 2  # index 1 is of list 1, then of list 2
+
+    def named(lists):
+        return [[pyrover.Hypothesis.of(text, source=f"asr{i}#{n}") for n, text in enumerate(texts, 1)] for i, texts in enumerate(lists, 1)]
+
+    with pytest.raises(ValueError, match="the same sources in the same order"):
+        contested([cls().combine_nbest(named(lists)) for lists in (first, second)])
+    by_name, by_index = (cls(policies=[pyrover.Abstain(outcome="keep_anchor", anchor=a)]).combine_nbest(named(first)) for a in ("asr2#1", 2))
+    assert by_name.network.sources[2].source == "asr2#1" and by_name.text == by_index.text
+    assert "The method gives no names. An index counts the hypotheses of all lists, one list after the other, from 0." in read("policies.md")
+    assert "**With `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`, give each hypothesis its own `source`**" in read("diagnostics.md")
+
+
+def test_two_of_five_sources_with_one_mistake_win():
+    assert pyrover.ROVER()(["the bat", "the bat", "the cat", "the hat", "the mat"]) == "the bat"
+    assert [pyrover.ROVER()(texts) for texts in (["cat", "cat", "bat", "bat"], ["bat", "bat", "cat", "cat"])] == ["cat", "bat"]
+    assert "So two of five equal sources can be enough, when the other three differ from one another." in read("diagnostics.md")
+
+
+def test_when_a_decision_gets_critical_override():
+    def flags(texts, policies, **kwargs):
+        return pyrover.ROVER(policies=policies, **kwargs).combine(texts).decisions[1].flags
+
+    protect = [pyrover.Protect({"negation": {"not"}}, anchor=a) for a in (0, 1)]
+    final = pyrover.Abstain(outcome="keep_anchor", anchor=0)
+    texts = ["do not go", "do now go"]
+    assert "critical_override" in flags(texts, [protect[1]])
+    assert "critical_override" not in flags(texts, [final, protect[1]]) and "critical_disagreement" in flags(texts, [final, protect[1]])
+    # Blend changes the decision of the vote from "may" to "not", without a final flag
+    blend = pyrover.Blend(lambda decision, network: {c.key: 10.0 * (c.key == "not") for c in decision.candidates})
+    found = [flags(["we not go", "we may go"], [blend, p], weights=[1, 1.5]) for p in protect]
+    assert all("scorer_override" in f for f in found) and ["critical_override" in f for f in found] == [False, True]
+    assert "no earlier policy made it [final](policies.md#policy-order), the [reference cell](policies.md#the-reference-cell) exists and has another key than the decision" in read("contract.md")
+    assert "no earlier policy made it [final](#policy-order), the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision." in read("policies.md")
+
+
+def test_a_word_that_the_convention_table_takes_out_needs_one_source():
+    rover = pyrover.SplitMergeROVER(convention={"nay": "no"}, policies=[pyrover.Protect({"negation": {"nay"}})])
+    decision = rover.combine(["we nay go", "we no go"]).decisions[1]
+    assert len(decision.candidates) == 1 and "critical_disagreement" in decision.flags
+    assert "- a protected word that one or more sources wrote and that the `convention` table" in read("contract.md")
+
+
+def test_the_agreement_is_0_after_an_unproposed_winner_also_when_a_policy_replaced_it():
+    def decide(*policies):
+        rover = pyrover.TagPairROVER(policies=policies).fit([[["a"] * 9, ["b"] * 9]], [list("cccccccab")])
+        return rover.combine([["a"], ["b"]]).decisions[0]
+
+    vote = decide()
+    assert vote.agreement == 0 and "unproposed" in vote.flags
+    for policy, flag in ((pyrover.Abstain(), "abstained"), (pyrover.Abstain(outcome="keep_anchor"), "kept_anchor")):
+        decision = decide(policy)
+        assert decision.agreement == 0 and flag in decision.flags and "unproposed" not in decision.flags
+    assert "It is 0 only when the vote chose an `unproposed` winner, also after a policy replaced that winner." in read("robustness.md")
 
 
 def test_a_key_that_makes_a_protected_word_equal_to_no_word():
@@ -183,9 +256,8 @@ def test_a_key_that_makes_a_protected_word_equal_to_no_word():
         words = tuple(w for w in (content if isinstance(content, tuple) else (content,)) if w not in ("um", "er", "uh"))
         return words or None
 
-    rover = pyrover.ROVER(aligner=pyrover.ProgressiveAligner(key=key), policies=[pyrover.Protect({"filler": {"um", "er"}})])
-
-    def second(*texts):
+    def second(*texts, gaps=None):
+        rover = pyrover.ROVER(aligner=pyrover.ProgressiveAligner(key=key), policies=[pyrover.Protect({"filler": {"um", "er"}})], gaps=gaps)
         result = rover.combine(texts)
         decision = result.decisions[1]
         assert [c.key for c in decision.candidates] == [None]
@@ -193,8 +265,11 @@ def test_a_key_that_makes_a_protected_word_equal_to_no_word():
 
     assert second("a um b", "a b")[0] == second("a um b", "a uh b")[0] == {"critical_disagreement"}
     assert second("a um b", "a er b") == (set(), ((0, "um"), (1, "er"))) and second("a uh b", "a uh b") == (set(), ())
-    text = read("policies.md")
-    assert "for the protected word of one source, and another source has no word in the slot. This decision has a critical disagreement too." in text
+    flags, lost = second("a um b", "a b", gaps=pyrover.MemberGaps(min_len=1))
+    assert "member_gap" in flags and "critical_disagreement" not in flags and lost == ((0, "um"),)
+    text, silent = read("policies.md"), "and another source has no word there and is not silent in a [member gap](gaps.md)"
+    assert f"for the protected word of one source, {silent}. This decision has a critical disagreement too." in text
+    assert f"for the protected word of one source, {silent};" in read("contract.md")
     assert "There is no flag when all of these words are protected, or none is." in text
 
 
