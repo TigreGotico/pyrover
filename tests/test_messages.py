@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from pyrover import ROVER, MaxConfidenceROVER, ConfidenceSelect, TimeROVER, wer
-from pyrover.cli import _OBJECTS, _accepted, accepted_classes, catalogue, fit_classes, main
+from pyrover import ROVER, MaxConfidenceROVER, ConfidenceSelect, Hypothesis, TimeROVER, Token, wer
+from pyrover.cli import _OBJECTS, _PER_SYSTEM, _accepted, accepted_classes, catalogue, fit_classes, main
 
 
 def run(capsys, *argv):
@@ -242,7 +242,6 @@ def test_tune_refuses_a_parameter_that_counts_systems_by_position(tmp_path, caps
     assert err.startswith(f"pyrover: error: tune cannot take --param {name}: it counts the systems in the order of the files")
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="pyrover#25")
 def test_tune_refuses_a_confidence_for_each_system(tmp_path, capsys, monkeypatch):
     # The first file has the most errors, so tune puts it last. The first confidence would go to another file.
     reference = "the cat sat\na dog ran\n"
@@ -305,6 +304,28 @@ def test_the_listed_parameters_are_those_that_param_takes(name):
     for parameter in every_argument() - set(listed) - _OBJECTS:
         with pytest.raises((TypeError, ValueError, AttributeError)):
             cls(**{parameter: VALID.get(parameter, 1)})
+
+
+def takes(cls, parameter: str, value: list, systems: int) -> bool:
+    try:
+        cls(**{parameter: value}).combine([Hypothesis([Token("a", 0.0, 1.0, 0.9)])] * systems)
+    except (TypeError, ValueError, AttributeError, RuntimeError):  # RuntimeError: IROVER has no fit here
+        return False
+    return True
+
+
+def test_tune_refuses_every_list_that_must_have_one_value_for_each_system():
+    # Such a list of three values works for three systems and fails for two.
+    found = {
+        parameter
+        for name in CLI_CLASSES
+        for cls in [catalogue()[name].cls]
+        for parameter in _accepted(cls)[1]
+        for value in ([0.9, 0.5, 0.1], [2, 1, 0])
+        if takes(cls, parameter, value, 3) and not takes(cls, parameter, value, 2)
+    }
+    # `tune` refuses `weights` by its own rule. The only class with `system_weights` is not one that the command takes.
+    assert found | {"system_weights"} == _PER_SYSTEM | {"weights"}
 
 
 @pytest.mark.parametrize("name, listed, not_listed", [

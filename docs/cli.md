@@ -548,7 +548,7 @@ These are errors:
 
 `--param` sets one parameter for every run. The final parameters and the printed `combine` command have it too. A name can be in `--param` or in `--grid`, not in both.
 
-`tune` orders the systems by their error rate, and that order can change between the folds. A parameter that counts the systems by position is thus an error: `weights`, a list of `accuracies`, `ranking` or `system_weights`, and a number for `skeleton`. `--grid skeleton=0` counts in the order of `tune`.
+`tune` orders the systems by their error rate, and that order can change between the folds. A parameter that counts the systems by position is thus an error: `weights`, a list of `accuracies`, `confidences`, `ranking` or `system_weights`, and a number for `skeleton`. `--grid skeleton=0` counts in the order of `tune`.
 
 ### Which words are counted
 

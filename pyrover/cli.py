@@ -707,7 +707,7 @@ def _percent(x: float) -> str:
 
 
 # Parameters that take a list with one value for each system, by position. `skeleton` can be the index of one.
-_PER_SYSTEM = {"accuracies", "ranking", "system_weights"}
+_PER_SYSTEM = {"accuracies", "confidences", "ranking", "system_weights"}
 
 
 def _tune(args) -> str:
