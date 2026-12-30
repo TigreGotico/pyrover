@@ -242,6 +242,19 @@ def test_tune_refuses_a_parameter_that_counts_systems_by_position(tmp_path, caps
     assert err.startswith(f"pyrover: error: tune cannot take --param {name}: it counts the systems in the order of the files")
 
 
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="pyrover#25")
+def test_tune_refuses_a_confidence_for_each_system(tmp_path, capsys, monkeypatch):
+    # The first file has the most errors, so tune puts it last. The first confidence would go to another file.
+    reference = "the cat sat\na dog ran\n"
+    files(tmp_path, monkeypatch, ref=reference, h1=reference, h2="the cat sit\na dog ran\n", h3="the cut sit\na fog run\n")
+    code, _, err = run(
+        capsys, "tune", "h3", "h2", "h1", "--ref", "ref", "--class", "PriorityROVER",
+        "--param", "alpha=0.1", "--param", "confidences=[0.9,0.5,0.1]",
+    )
+    assert code == 2
+    assert err.startswith("pyrover: error: tune cannot take --param confidences: it counts the systems in the order of the files")
+
+
 def test_tune_param_changes_the_error_rate_in_the_table(tmp_path, capsys, monkeypatch):
     # Two of three systems say a second word that the reference lacks. The vote keeps it: 1 insertion for 1 word,
     # 100 %. With a null penalty of 10 the empty candidate of that slot wins: 0 %.
