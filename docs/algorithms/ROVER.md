@@ -44,7 +44,7 @@ The rest of this page is for readers who want the exact behaviour.
 
 The weights can come from models that score each text: see [cross-scoring](../cross-scoring.md). In [its simulation](../cross-scoring.md#effect-in-a-simulation), such weights lowered or raised the word error rate of `ROVER`:
 
-- With scores that were strongly linked to the errors, the 95 % interval of the change was below 0 in 3 of 8 cells and above 0 in 2.
+- With scores that were strongly linked to the errors, the 95 % interval of the change was below 0 (fewer errors) in 3 of 8 cells and above 0 (more errors) in 2.
 - With a weak link, it was below 0 in no cell and above 0 in 4 of 8.
 - With scores that were noise, it was below 0 in no cell and above 0 in 7 of 8.
 

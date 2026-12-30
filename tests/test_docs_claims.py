@@ -238,17 +238,17 @@ def test_a_word_that_the_convention_table_takes_out_needs_one_source():
     assert "- a protected word that one or more sources wrote and that the `convention` table" in read("contract.md")
 
 
-def test_the_agreement_is_0_after_an_unproposed_winner_also_when_a_policy_replaced_it():
+@pytest.mark.parametrize("action, flag", [("keep_anchor", "kept_anchor"), ("abstain", "abstained")])
+def test_an_action_of_protect_leaves_a_final_decision(action, flag):
     def decide(*policies):
-        rover = pyrover.TagPairROVER(policies=policies).fit([[["a"] * 9, ["b"] * 9]], [list("cccccccab")])
-        return rover.combine([["a"], ["b"]]).decisions[0]
+        return pyrover.ROVER(policies=policies).combine(["now", "not"]).decisions[0]
 
-    vote = decide()
-    assert vote.agreement == 0 and "unproposed" in vote.flags
-    for policy, flag in ((pyrover.Abstain(), "abstained"), (pyrover.Abstain(outcome="keep_anchor"), "kept_anchor")):
-        decision = decide(policy)
-        assert decision.agreement == 0 and flag in decision.flags and "unproposed" not in decision.flags
-    assert "It is 0 only when the vote chose an `unproposed` winner, also after a policy replaced that winner." in read("robustness.md")
+    protect = pyrover.Protect({"negation": {"not"}}, action, anchor=1)
+    assert flag in decide(protect).flags
+    first = pyrover.Abstain(outcome="null" if action == "keep_anchor" else "keep_anchor")
+    before, after = decide(first), decide(first, protect)
+    assert after.key == before.key and after.flags == before.flags | {"critical_disagreement"}
+    assert "| Action | On a critical disagreement, when no earlier policy made the decision [final](#policy-order) |" in read("policies.md")
 
 
 def test_a_key_that_makes_a_protected_word_equal_to_no_word():
@@ -270,7 +270,12 @@ def test_a_key_that_makes_a_protected_word_equal_to_no_word():
     text, silent = read("policies.md"), "and another source has no word there and is not silent in a [member gap](gaps.md)"
     assert f"for the protected word of one source, {silent}. This decision has a critical disagreement too." in text
     assert f"for the protected word of one source, {silent};" in read("contract.md")
-    assert "There is no flag when all of these words are protected, or none is." in text
+    assert "Without a `convention` table, there is no flag when all of these words are protected, or none is." in text
+    # the null candidate of the first source holds its protected word
+    rover = pyrover.ROVER(aligner=pyrover.ProgressiveAligner(key=key), policies=[pyrover.Protect({"filler": {"um"}})])
+    decision = rover.combine(["um", "a"]).decisions[0]
+    assert [c.key is None for c in decision.candidates] == [True, False] and "critical_disagreement" in decision.flags
+    assert "The null candidate has none, unless a [custom key](#other-cases-of-critical-disagreement) gives `None` for a word." in text
 
 
 # --- robustness.md: the classes that the fuzz does not run --------------------------------------

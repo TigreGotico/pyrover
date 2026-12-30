@@ -517,7 +517,7 @@ def test_the_text_about_weights_from_model_scores():
               for link in ("strong", "weak", "none") for found in [cells(link, "ROVER")]}
     assert counts["weak"][0] == counts["none"][0] == 0
     below, above, total = counts["strong"]
-    assert f"strongly linked to the errors, the 95 % interval of the change was below 0 in {below} of {total} cells and above 0 in {above}.\n" in page(ALGORITHMS + "ROVER")
+    assert f"strongly linked to the errors, the 95 % interval of the change was below 0 (fewer errors) in {below} of {total} cells and above 0 (more errors) in {above}.\n" in page(ALGORITHMS + "ROVER")
     assert "- With a weak link, it was below 0 in no cell and above 0 in {1} of {2}.\n".format(*counts["weak"]) in page(ALGORITHMS + "ROVER")
     assert "- With scores that were noise, it was below 0 in no cell and above 0 in {1} of {2}.\n".format(*counts["none"]) in page(ALGORITHMS + "ROVER")
 

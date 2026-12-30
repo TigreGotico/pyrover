@@ -151,7 +151,7 @@ Protect(classes, action="flag", anchor="heaviest", mask="<?>")
 
 ### Which candidates are protected?
 
-A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none.
+A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none, unless a [custom key](#other-cases-of-critical-disagreement) gives `None` for a word.
 
 The values of a candidate are:
 
@@ -175,7 +175,7 @@ print([sorted(d.flags) for d in ROVER(policies=[protect]).combine(sources).decis
 
 ### Rules
 
-The rule is: a protected word is in dispute. The flag does not say that the output lost the word. The flags describe the vote. The policy sets them before the action changes the decision.
+The rule is: a protected word is in dispute. The flag does not say that the output lost the word. The flags describe the decision as `Protect` finds it, after the earlier policies and before its own action.
 
 | Flag | When the decision gets it |
 | :--- | :--- |
@@ -221,16 +221,16 @@ The decision has a critical disagreement when a source wrote such a word in the 
 
 #### Rare case: a word with no key
 
-A word whose key is `None` is no word for the vote. When every source wrote such a word, the words go away. There is no flag when all of these words are protected, or none is. When only some are, the decision has a critical disagreement.
+A word whose key is `None` is no word for the vote. When every source wrote such a word, the words go away. Without a `convention` table, there is no flag when all of these words are protected, or none is. When only some are, the decision has a critical disagreement.
 
 Protected words that go away with no flag are in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
 
 ### Actions
 
-| Action | On a critical disagreement |
+| Action | On a critical disagreement, when no earlier policy made the decision [final](#policy-order) |
 | :--- | :--- |
 | `"flag"` | Only the flags. |
-| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the key of that cell differs from the key of the decision, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
+| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor`, and this action adds no `critical_override`. When the key of that cell differs from the key of the decision, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
 | `"abstain"` | The decision becomes the mask token `mask`, as with `Abstain(outcome="mask")`. It gets `abstained`. |
 
 A reference cell that is not a candidate is no reference cell. So `"keep_anchor"` keeps the output of the vote there, with `critical_disagreement` and no `kept_anchor`: the class left the word out on purpose. `"abstain"` masks the slot.
