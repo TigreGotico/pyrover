@@ -147,11 +147,11 @@ def error_overlap(
 
 
 def contested(results: Sequence[Result]) -> Contest:
-    """Who wins the slots with 2 or more candidates. A source is the network index in caller order.
+    """Who wins the slots with 2 or more candidates. A source is its index in `Result.network.sources`.
 
     A decision whose key is no candidate key, as after `Abstain(outcome="mask")`, or with the flag `abstained`,
     has no winner among the sources. Every result needs the same sources in the same order: the same names,
-    and, when a result left a source out, a name for every source.
+    and, when a result left a source out or changed the order of the sources, a name for every source.
     """
     if not results:
         return Contest(0, 0, 0, (), (), (), 0)
@@ -159,8 +159,9 @@ def contested(results: Sequence[Result]) -> Contest:
     for r in results:
         if _names(r.network.sources) != names:
             raise ValueError(f"every result needs the same sources in the same order, got {names} and {_names(r.network.sources)}")
-        if r.dropped and any(not (isinstance(h, Hypothesis) and h.source) for h in r.network.sources):
-            raise ValueError("a result left a source out, so every source needs a name to match the results")
+        if (r.dropped or r.network.reordered) and any(not (isinstance(h, Hypothesis) and h.source) for h in r.network.sources):
+            change = "left a source out" if r.dropped else "changed the order of the sources"
+            raise ValueError(f"a result {change}, so every source needs a name to match the results")
     sources = results[0].network.sources
     wins = [0] * len(sources)
     sole = [0] * len(sources)

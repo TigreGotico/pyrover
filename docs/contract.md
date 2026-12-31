@@ -239,11 +239,13 @@ class Slot:
 
 ```python no-run: a signature, not a program
 class Network:
-    sources: tuple[Hypothesis, ...]  # caller order
+    sources: tuple[Hypothesis, ...]  # caller order, unless `reordered`
     order: tuple[int, ...]           # merge order, indexes into sources
     slots: list[Slot]
     key: Callable[[tuple], Hashable]
     approximate: bool                 # True when an aligner did not use the exact DP everywhere
+    dropped: tuple[Hypothesis, ...]   # sources that the engine left out; empty by default
+    reordered: bool                   # True when the engine changed the order of the sources that stay
 
     def values(self, slot, source) -> tuple       # token values of one cell
     def tokens(self, slot, source) -> tuple[Token, ...]
@@ -253,6 +255,8 @@ class Network:
     def remove(self, source) -> None              # drop a source and the slots that only it filled
     def pretty(self) -> str                        # one row per source, one column per slot
 ```
+
+pyrover does not detect a changed order or a source that is left out. An aligner or a subclass that changes the order of the sources must set `network.reordered = True`. One that leaves sources out must put them in `network.dropped`. Without this, [`contested`](diagnostics.md#what-a-source-index-means) can count wins for the wrong source.
 
 Invariant, tested after every `seed` and `merge`: for each merged source, the cells read across the slots, in slot order, give the indexes `0 .. len(tokens) - 1` exactly once and in order. So the network read along one source gives that source back.
 
@@ -778,7 +782,7 @@ class Result:
 | `NBestROVER`, and `MBRDecoding` with N-best lists | The hypotheses of all lists, without those of `Result.dropped`. So an index is not the position of a list in the input |
 | `LVROVER` | The kept sources, because it keeps only some sources |
 | `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT` | The hypotheses of all lists |
-| `ISRIVote(nearest=...)` | The voting texts, the nearest first |
+| `ISRIVote(nearest=...)` | The voting texts, the nearest first. `Network.reordered` is `True` when the voting texts are not in the order of the caller |
 
 Two cases need more care:
 

@@ -121,7 +121,7 @@ For `"seconds"`:
 
 A chunk is a new result of the same class as the parent:
 
-- `network` is a new `Network` with the same `sources`, `key`, `order`, `approximate` and `dropped`. Its `slots` are `slots[s:b]` of the parent. The `Slot` objects are the same objects as in the parent.
+- `network` is a new `Network` with the same `sources`, `key`, `order`, `approximate`, `dropped` and `reordered`. Its `slots` are `slots[s:b]` of the parent. The `Slot` objects are the same objects as in the parent.
 - `decisions` are copies of the parent decisions `[s, b)`, with `index` reduced by `s`. The `flags`, `cells` and `candidates` are new objects. A policy that runs on a chunk does not change the parent.
 - `gaps` are the parent gaps that overlap `[s, b)`, clipped to it and shifted by `-s`, in the same order.
 - `dropped` and `detokenizer` are the values of the parent.

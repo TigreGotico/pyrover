@@ -268,6 +268,7 @@ class Result:
         network.order = parent.order
         network.approximate = parent.approximate
         network.dropped = parent.dropped
+        network.reordered = parent.reordered
         network.slots = parent.slots[s:b]
         decisions = [
             replace(

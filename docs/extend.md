@@ -99,6 +99,8 @@ A cost of your own for `align` is another part that you can give. The [cost prot
 
 With `aligner=`, `ROVER` takes no `order` and no `cost`: give them to the aligner.
 
+An aligner that changes the order of the sources, or that leaves one out, must say so in the network: see the [contract](contract.md#26-network-pyrovernetworkpy).
+
 [IterativeROVER](algorithms/IterativeROVER.md) does not take an object of this kind as its `base`: it raises `TypeError`. This is on purpose. It realigns each source with the settings of its base. The base must thus be a [ProgressiveAligner](contract.md#44-progressivealigner) or a [StarAligner](contract.md#45a-staraligner).
 
 ## A policy

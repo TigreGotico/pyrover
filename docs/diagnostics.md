@@ -106,24 +106,53 @@ A decision with the flag `kept_anchor` gives the win to the sources of the ancho
 
 ### What a source index means
 
-A source index is the index in the network. For most classes, that is the position in the list that the caller gave to `combine`, and it does not depend on `order`. The exceptions:
+A source index is the index in `Result.network.sources`. For most classes, that is the position in the list that the caller gave to `combine`, and it does not depend on `order`. The exceptions:
 
 - With N-best lists (`NBestROVER`, `MBRDecoding`, and `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`), an index counts hypotheses and not lists.
-- `NBestROVER`, `MBRDecoding`, `LVROVER` and `ISRIVote(nearest=...)` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
-- `ISRIVote(nearest=...)` also puts the nearest text first, even when it leaves no source out. So index 0 is the nearest text, and not the first text of the caller.
+- `NBestROVER`, `MBRDecoding` and `LVROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- `ISRIVote(nearest=n)` keeps the `n` [most typical texts](algorithms/ISRIVote.md#the-nearest-texts) and puts the most typical one first. So index 0 can be any text of the caller, also when no text is left out.
 
-So every result needs the same sources in the same order. `contested` raises `ValueError` in two cases:
+So every result needs the same sources in the same order. `contested` raises `ValueError` in these cases:
 
-- The names of the sources (`Hypothesis.source`) differ between two results, or their order does.
-- A result left a source out, and a source that stays has no name.
+- The number of the sources, their names (`Hypothesis.source`) or the order of the names differ between two results.
+- A result left a source out (`Result.dropped` is not empty), and a source that stays has no name.
+- The engine changed the order of the sources (`Result.network.reordered` is `True`), and a source has no name.
 
-**With `ISRIVote(nearest=...)`, give every source its own name.** Without names, `contested` cannot see that the order changed. It gives no error when no source is left out, and it adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
+Give each source its own name. `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
 
 **With `NBestROVER` and `MBRDecoding`, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
 
 **With `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`, give each hypothesis its own `source`**, for example `Hypothesis.of(text, source="asr1#1")`. The method takes no `NBestList`, and it gives no names. When the lists of two results differ in length, one index can be a hypothesis of different lists. Without names, `contested` can then add the wins of these lists together with no error.
 
-With names, make groups of the results whose `network.sources` have the same names in the same order. Call `contested` once for each group. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
+### Results with different sources or orders
+
+With `LVROVER` and `ISRIVote(nearest=n)`, the sources that stay or their order can change from one item to the next. Then `contested` refuses the list of results, also with names. Call it once for each result, and add the wins by name:
+
+```python
+from collections import Counter
+
+from pyrover import Hypothesis, ISRIVote
+from pyrover.diagnostics import contested
+
+pages = [
+    ["the cat sat", "the cat sat", "the cot sat", "zzz qqq"],
+    ["zzz qqq", "a big dog", "a big dog", "a bog dog"],
+]
+wins = Counter()
+for texts in pages:
+    sources = [Hypothesis.of(text, source=f"scan{i}") for i, text in enumerate(texts, 1)]
+    c = contested([ISRIVote(nearest=3).combine(sources)])
+    wins.update(dict(zip(c.names, c.wins)))
+print(dict(wins))
+```
+
+```text
+{'scan1': 1, 'scan2': 2, 'scan3': 1, 'scan4': 0}
+```
+
+`ISRIVote` votes on characters, so these counts are characters and not words.
+
+A source that is left out of a result gets no win there, and `names` does not have it. So its sum can be lower only because it voted in fewer results.
 
 ## Example
 

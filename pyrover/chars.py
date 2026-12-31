@@ -128,6 +128,7 @@ class ISRIVote(_CharacterEngine):
             return self.aligner.build(sources)
         voters = self._ranked(sources)[: self.nearest]
         network = self.aligner.build([sources[s] for s in voters])
+        network.reordered = network.reordered or voters != sorted(voters)  # an aligner can set it too
         network.dropped = tuple(
             dataclasses.replace(h, tokens=_without_marks(h.tokens)) for s, h in enumerate(sources) if s not in voters
         )
@@ -176,6 +177,7 @@ class ISRIVote(_CharacterEngine):
         rounds.order = network.order
         rounds.approximate = network.approximate
         rounds.dropped = network.dropped
+        rounds.reordered = network.reordered
         slots: list[Slot] = []
         region_of: list[int | None] = []
         pending: list[Slot] = []
