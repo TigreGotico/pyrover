@@ -80,7 +80,7 @@ Some classes as `rover` have a special case:
 
 ### Weights of the choice
 
-Weights or a normalizer that you give to `select` itself apply on top. `MajoritySelect` gives each source one vote, whatever its weight: use `WeightedSumSelect` to keep the weights.
+Weights that you give to `select` itself replace the weights of the vote in the choice. The vote and its agreement keep the weights of `rover`. A normalizer that you give to `select` applies after the one of `rover`. `MajoritySelect` gives each source one vote, whatever its weight: use `WeightedSumSelect` to keep the weights.
 
 ### Rare case: characters with times
 

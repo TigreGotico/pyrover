@@ -230,7 +230,7 @@ def tag_texts(tags: dict) -> dict[str, list[str]]:
     rates = {n: classes[n]["error"] for n in FOUR}
     low, high = min(rates, key=rates.get), max(rates, key=rates.get)
     choice = (f"On real tags, `{low}` had the lowest tag error rate of the four, {rates[low]:.2f} %, and `{high}` the highest, "
-              f"{rates[high]:.2f} %. The best tagger alone had {classes[single]['error']:.2f} %.")
+              f"{rates[high]:.2f} %. No interval between the four classes exists. The best tagger alone had {classes[single]['error']:.2f} %.")
     seeds = result("labels")["weights"]
     if any(s["against"]["PrecisionRecallROVER"]["high"] >= 0 for s in seeds):
         raise SystemExit("PrecisionRecallROVER no longer has an interval below 0 in every seed")
@@ -258,8 +258,10 @@ def speaker_texts(speakers: dict) -> dict[str, list[str]]:
              + ", ".join(f"{n} {rows[n]['error']:.2f} % (published {published[n]:.2f} %)" for n in OUTPUTS)
              + f". `DOVERLap` has {rows['DOVERLap']['error']:.2f} %, and the published value for dover-lap is "
              f"{published['DOVERLap']:.2f} % with the greedy mapping.")
-    reduced = ("With one label in each overlap, each output has a higher error rate: "
-               + ", ".join(f"{n} {rows[n + ' one label']['error']:.2f} % against {rows[n]['error']:.2f} %" for n in OUTPUTS) + ".")
+    reduced = ("With one label in each overlap, the error rates are "
+               + ", ".join(f"{n} {rows[n + ' one label']['error']:.2f} % ({rows[n]['error']:.2f} % as it is)" for n in OUTPUTS)
+               + f". For VB the difference is {difference_cell(rows['VB one label']['against_single'])}. For the two other outputs, no "
+               "interval of this difference exists.")
     if any(rows[n + " one label"]["against_base"]["low"] <= 0 for n in OUTPUTS):
         raise SystemExit("DOVER no longer has fewer errors than each reduced output")
     fair = [f"{n} had {rows[n + ' one label']['against_base']['delta']:.3f} points more errors than `{base}` "
@@ -323,6 +325,7 @@ MAPPED = ("In the rows \"other label names\", each source has its own label name
           "map them. The five sources have one quality and independent errors, so a vote against the best source is favoured by construction.")
 TAGGED = ("Two of the three taggers confuse one tag in a fixed way. The data favours the classes that learn what the "
           "taggers write over `PrecisionRecallROVER`.")
+ON_CHARACTERS = "In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does."
 TIES = ("The engines are in the order of their nominal error rates, the best one first. `CharVote` gives a tie to the first "
         "source, so it gives ties to the best engine without a development choice.")
 WHOLE_TEXTS = ("The items are single words, and the engines draw their errors for each character. The data favours the votes "
@@ -333,12 +336,12 @@ CHOSEN_ALPHA = ("The row `SCTKROVER` is the method `avgconf`. Its default `alpha
                 "needs a chosen `alpha`.")
 # page -> (rows of its tables, tables, fairness sentences)
 SIMULATED = {
-    "CharVote": (("CharVote", "CharROVER"), CHARACTERS, (ALIGNS,)),
-    "WeightedCharVote": (("WeightedCharVote", "CharVote"), CHARACTERS, (ALIGNS, TIES)),
-    "CharROVER": (("CharROVER", "ROVER"), CHARACTERS, (ALIGNS,)),
-    "ISRIVote": (("ISRIVote", "ROVER"), CHARACTERS, (ALIGNS,)),
-    "WeightedWordVote": (("WeightedWordVote", "ROVER"), CHARACTERS[:2], (WHOLE_TEXTS,)),
-    "MajoritySelect": (("MajoritySelect", "ROVER"), CHARACTERS[:2], (WHOLE_TEXTS, FIRST_ON_A_TIE)),
+    "CharVote": (("CharVote", "CharROVER"), CHARACTERS, (ALIGNS, ON_CHARACTERS)),
+    "WeightedCharVote": (("WeightedCharVote", "CharVote"), CHARACTERS, (ALIGNS, ON_CHARACTERS, TIES)),
+    "CharROVER": (("CharROVER", "ROVER"), CHARACTERS, (ALIGNS, ON_CHARACTERS)),
+    "ISRIVote": (("ISRIVote", "ROVER"), CHARACTERS, (ALIGNS, ON_CHARACTERS)),
+    "WeightedWordVote": (("WeightedWordVote", "ROVER"), CHARACTERS[:2], (WHOLE_TEXTS, ON_CHARACTERS)),
+    "MajoritySelect": (("MajoritySelect", "ROVER"), CHARACTERS[:2], (WHOLE_TEXTS, ON_CHARACTERS, FIRST_ON_A_TIE)),
     "SCTKROVER": (("SCTKROVER", "SCTKROVER meth1", "SCTKROVER maxconf", "SCTKROVER maxconfa", "AvgConfidenceROVER", "ROVER"),
                   CONFIDENCE, (CONFIDENT, CHOSEN_ALPHA)),
     "AvgConfidenceROVER": (("AvgConfidenceROVER", "ROVER"), CONFIDENCE, (CONFIDENT,)),

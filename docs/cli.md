@@ -310,7 +310,7 @@ A weight is a finite number greater than 0. A count that is not the number of fi
 
 With the format `ctm`, any class can write records whose begin times are out of order, when the times of the sources cross. The words keep the order of the vote. [contract](contract.md) allows this, but `read_ctm` refuses such a file. The command writes it and gives one warning, which names the output and the first line out of order.
 
-`--class TimeROVER` keeps the time order more often, but not always, and the words can change with it: see [Output times](times.md).
+`--class TimeROVER` aligns by the word times. It does not guarantee the time order, and the words can change with it: see [TimeROVER](algorithms/TimeROVER.md).
 
 ### Example with text files
 
@@ -589,7 +589,7 @@ The classes of the second kind, for `text`, `segments` and `ctm`:
 | :--- | :--- |
 | `BayesROVER`, `IROVER`, `NaiveBayesROVER`, `BAYCOM` | — |
 | `MemoryBasedROVER`, `PrecisionRecallROVER`, `TagPairROVER`, `TagPrecisionROVER`, `TotPrecisionROVER`, `WPDVContextROVER`, `WPDVROVER` | They need label files in which each item has the same number of labels in every system |
-| `WeightedWordVote`, `WeightedCharVote` (not for `ctm`) | They need at least four systems, for example `--ks 4,5` |
+| `WeightedWordVote`, `WeightedCharVote` (not for `ctm`) | Use at least four systems, for example `--ks 4,5` |
 
 With three systems, the output of `WeightedWordVote` and `WeightedCharVote` is always that of the best system ([WeightedWordVote](algorithms/WeightedWordVote.md#limits)).
 

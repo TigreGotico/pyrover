@@ -91,6 +91,8 @@ The main comparisons of this section are `WeightedCharVote` against `CharVote` i
 
 The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`.
 
+In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does.
+
 The engines are in the order of their nominal error rates, the best one first. `CharVote` gives a tie to the first source, so it gives ties to the best engine without a development choice.
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |

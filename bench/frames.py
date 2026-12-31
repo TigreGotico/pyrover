@@ -98,10 +98,10 @@ def cell(draw, sources, median, noise, cases=CASES) -> dict:
             "overlap": {n: round(x, 3) for n, x in shared.items()}, "decreasing": back}
 
 
-def intervals(x: dict) -> dict[str, dict]:
-    """The WER of each frame minus the WER of ROVER."""
+def intervals(x: dict, names=tuple(FRAMES)) -> dict[str, dict]:
+    """The WER of each of `names` minus the WER of ROVER."""
     counts = {n: [(LENGTH, e) for e in errors] for n, errors in x["errors"].items()}
-    return {n: against(counts[n], counts["ROVER"], seed=0) for n in FRAMES}
+    return {n: against(counts[n], counts["ROVER"], seed=0) for n in names}
 
 
 def cells(draw: str) -> list[dict]:
@@ -133,9 +133,10 @@ def tables(data: dict) -> dict[str, str]:
     return {
         "choice": table(["Frame", "All cells", "3 sources, own errors", "2 sources, same text"], "rrrr", [
             [f"{f} s", *(f"{p[f]:.2f}" for p in parts)] for f in FRAMES]),
-        "own errors": table(["Median word", "Noise", "`ROVER`", "`TimeROVER`", *(f"frame {f}" for f in FRAMES), f"frame {default} minus `ROVER`"],
-                            "r" * (5 + len(FRAMES)), [
-            [*_place(x), *(f"{wer(x, n):.2f}" for n in x["errors"]), difference(x["against"][default])] for x in three]),
+        "own errors": table(["Median word", "Noise", "`ROVER`", "`TimeROVER`", *(f"frame {f}" for f in FRAMES), f"frame {default} minus `ROVER`", "`TimeROVER` minus `ROVER`"],
+                            "r" * (6 + len(FRAMES)), [
+            [*_place(x), *(f"{wer(x, n):.2f}" for n in x["errors"]), difference(x["against"][default]),
+             difference(intervals(x, ["TimeROVER"])["TimeROVER"])] for x in three]),
         "same text": table(["Median word", "Noise", "`ROVER`", "`TimeROVER`", *(f"frame {f}" for f in FRAMES)], "r" * (4 + len(FRAMES)), [
             [*_place(x), *(f"{wer(x, n):.2f}" for n in x["errors"])] for x in two]),
         "times": table(["Median word", "Noise", "Largest overlap", "Outputs with a start that decreases"], "rrrr", [

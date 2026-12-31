@@ -198,7 +198,7 @@ The best of the 5 sources alone has a word error rate of 11.76 %. Without weight
 
 **No link.** The scores are noise. The posteriors make the result worse: by at most 0.28 points with `T=1`, and by 0.94 to 4.08 points with `T=0.1`. One cell with `T=1`, `ROVER` without bias (+0.08), has an interval that touches 0. So it is not separated from 0.
 
-Use the weights only when the scores are shown to hold information, on data with references.
+Use the weights only when they lower the error on data with references.
 
 **Own score.** The bias of this simulation is the same for every model, so each hypothesis gets one bonus. A bias that differs between models is not tested.
 
@@ -208,7 +208,7 @@ Use the weights only when the scores are shown to hold information, on data with
 **Temperature.** Choose `T` on data with references. A score for each unit differs little between hypotheses, so `T=1` gives flat posteriors.
 
 - For `MBRSelect`, and for both methods with a weak link or no link, `T=0.1` moves the result further than `T=1`, up or down.
-- With a strong link, `ROVER` gains more with `T=1`.
+- With a strong link, `ROVER` has the lower word error rate with `T=1`. No interval between the two temperatures exists.
 
 ## Source
 

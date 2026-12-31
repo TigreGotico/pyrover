@@ -127,28 +127,39 @@ The sum of pairs, the order sensitivity and the WER are means over the 5 seeds. 
 | `iter_stable` | 58.74 | 0.2253 | 0.0227 | -0.0039 | [-0.0054, -0.0024] |
 | `iter_centroid` | 58.53 | 0.0000 | 0.0203 | -0.0063 | [-0.0086, -0.0040] |
 
+The same bootstrap for the two other measures of the table, the mean sum of pairs and the order sensitivity, with the paired 95 % interval. Below 0 is a lower value than that of the base:
+
+| Aligner | Sum of pairs vs `given` | Sum of pairs vs `centroid` | Order sensitivity vs `given` |
+| :--- | ---: | ---: | ---: |
+| `centroid` | -0.83 [-1.00, -0.67] | - | -0.326 [-0.350, -0.303] |
+| `star` | +0.29 [+0.12, +0.49] | +1.12 [+0.97, +1.27] | -0.315 [-0.339, -0.292] |
+| `iterative` | -0.58 [-0.70, -0.46] | +0.26 [+0.13, +0.39] | -0.100 [-0.117, -0.083] |
+| `iter_better` | -0.86 [-0.98, -0.76] | -0.03 [-0.16, +0.10] | -0.081 [-0.097, -0.066] |
+| `iter_stable` | -0.58 [-0.70, -0.46] | +0.26 [+0.13, +0.39] | -0.101 [-0.118, -0.084] |
+| `iter_centroid` | -0.79 [-0.95, -0.63] | +0.04 [-0.04, +0.12] | -0.326 [-0.350, -0.303] |
+
 #### `centroid` and `star`
 
 - Among `given`, `centroid` and `star`, `order="centroid"` gives the lowest sum of pairs and the lowest mean WER. Its pooled interval excludes 0, and so do the intervals of seeds 1 and 4.
-- The iterative rows are lower still in sum of pairs (`iter_better`) and in WER (`iter_centroid`).
+- `iter_better` has a lower mean sum of pairs than `centroid`, and `iter_centroid` a lower mean WER. Neither difference is shown, because both intervals hold 0. The table above has the first interval, and the [table below](#the-difference-to-centroid) has the second one.
 - `StarAligner` is not better than `order="given"`. Its sum of pairs is higher in all 5 seeds, and its WER is higher in 3 seeds, equal in 1 and lower in 1. All five seed intervals hold 0, and so does the pooled interval.
 - The star is much less sensitive to the order than `given` (about 1 % against 33 %). It is not as insensitive as `centroid`, which has none. A permutation changes the star through the gaps and through the tie rule of the vote.
 - A centre that is close to all sources does not give a tight alignment of the others to each other. With 5 sources, Theorem 5.3 allows a score up to 8/5 of the optimum.
 
 #### The iterative aligners
 
-- The iteration helps. `iterative` has a lower sum of pairs (58.74 against 59.32) and a lower WER than `given`. Its pooled interval excludes 0, and so do the intervals of seeds 0, 1 and 4. In seed 3 the WER is higher by 0.0003.
-- `keep="better"` gives the lowest mean sum of pairs (58.45) and, with `iterative`, a pooled interval that excludes 0 (-0.0053). Its WER (0.0213) is the same as that of `centroid` (0.0214).
-- The sum of pairs of `keep="better"` is lower than that of `iterative` because a realignment that raises it is refused.
+- The iteration helps. `iterative` has a lower sum of pairs (58.74 against 59.32) and a lower WER than `given`. The pooled WER interval excludes 0, and so do those of seeds 0, 1 and 4. In seed 3 the WER is higher by 0.0003.
+- `keep="better"` gives the lowest mean sum of pairs (58.45) and, with `iterative`, a pooled interval that excludes 0 (-0.0053). Its WER (0.0213) shows no difference from that of `centroid` (0.0214).
+- The sum of pairs of `keep="better"` is lower than that of `iterative` (-0.29 [-0.34, -0.23]) because a realignment that raises it is refused.
 - `iter_stable` (up to 10 rounds, stop at a cycle without change) gives the same mean sum of pairs, WER and pooled interval as `iterative` with 2 rounds.
 - More rounds give no gain here, in line with the remark of Barton and Sternberg on iterations beyond two.
-- The iteration does not remove the order sensitivity of `given`: 0.2263 against 0.3260 for `iterative`, and 0.2447 for `iter_better`. It cannot, because the realignment keeps the merge order of the start network and a tie goes to the first supporter in that order.
+- The iteration lowers the order sensitivity of `given` (0.3260) to 0.2263 (`iterative`) and 0.2447 (`iter_better`). It cannot remove it, because the realignment keeps the merge order of the start network and a tie goes to the first supporter in that order.
 
 #### `iter_centroid`
 
 `iter_centroid` has the lowest mean WER (0.0203 against 0.0214 for `centroid`), and a lower WER in each of the 5 seeds. The paired interval of `iter_centroid` against `centroid` holds 0 (table below), so the gain over `centroid` is not shown to be more than chance. Its order sensitivity is 0.
 
-Its sum of pairs is higher than that of `centroid` in 4 seeds (58.53 against 58.49 in the mean). The reason is that the realignment minimises the cost of `ZeroOne`, and this is not the sum of pairs.
+Its sum of pairs is higher than that of `centroid` in 4 seeds (58.53 against 58.49 in the mean), but the pooled interval holds 0. It can be higher, because the realignment minimises the cost of `ZeroOne`, and this is not the sum of pairs.
 
 #### The difference to `centroid`
 

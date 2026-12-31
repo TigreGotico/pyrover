@@ -164,7 +164,7 @@ Each seed has 100 development items for `fit` and 100 test items of 20 words. WE
 | `BayesROVER` | 9.73 [9.13, 10.36] | +1.84 [+1.22, +2.50] | |
 | `ClassAwareROVER` | 3.15 [2.82, 3.49] | -4.74 [-5.20, -4.29] | -6.58 [-7.15, -6.02] |
 
-`BayesROVER` gives the three sources the same accuracy, 0.75, so it has nothing to learn.
+The three sources have the same true accuracy over both kinds of word, 0.75. So the differences that `BayesROVER` learns between them are noise.
 
 When the accuracy does not depend on the class (0.9, 0.8 and 0.7 on both kinds), the three classes make the same output on all 10 000 words: the difference is +0.00 [+0.00, +0.00].
 

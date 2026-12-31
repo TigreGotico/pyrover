@@ -28,7 +28,7 @@ the old man went home 2
 - Do not use it when speed matters (use [ConsensusMT](ConsensusMT.md)).
 - Do not use it when the sources keep the same word order (use [ROVER](ROVER.md)).
 
-**Label: special case.** In a simulation, `MultiSkeletonMT` had a lower [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ConsensusMT`, with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
+**Label: special case.** In a simulation, `MultiSkeletonMT` had a lower mean [TER](../ter.md) (the number of changes to reach the correct text, where a moved phrase is one change) than `ConsensusMT` (no interval), with a part of the lead from the TER that it chooses by ([simulation](../algorithms/ConsensusMT.md#simulation)). [The three labels](../labels.md).
 
 ## Details
 

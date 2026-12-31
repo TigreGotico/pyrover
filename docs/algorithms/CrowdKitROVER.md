@@ -17,7 +17,7 @@ The two words have one vote each. `ROVER` takes the word of the first source, an
 
 ## When to use it
 
-- Use it when the sources are transcripts typed by crowd workers: on such data it had fewer errors than `ROVER` on all four test sets.
+- Use it when the sources are transcripts typed by crowd workers: on such data it had fewer errors than `ROVER` on all four splits.
 - Use it when you replace Crowd-Kit and you need the same output.
 - Do not use it when you have no need for its rules (use [`ROVER`](ROVER.md)).
 

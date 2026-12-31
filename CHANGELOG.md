@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2a2](https://github.com/TigreGotico/pyrover/tree/0.0.2a2) (2026-12-31)
+
+[Full Changelog](https://github.com/TigreGotico/pyrover/compare/0.0.2a1...0.0.2a2)
+
+**Merged pull requests:**
+
+- docs: correct claims that the code or the intervals do not support [\#26](https://github.com/TigreGotico/pyrover/pull/26) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.2a1](https://github.com/TigreGotico/pyrover/tree/0.0.2a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/pyrover/compare/f781ca569e280d824219895e85668e7b0fff4dd3...0.0.2a1)

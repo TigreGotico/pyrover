@@ -19,7 +19,7 @@ print(WeightedROVER([1, 1, 3])(texts))  # b
 ## When to use it
 
 - Use it when you know from a test on your own data that some systems are better than others.
-- Do not use it when you have no reason for the weights (use [`ROVER`](ROVER.md)). No measurement shows that it beats `ROVER`.
+- Do not use it when you have no reason for the weights (use [`ROVER`](ROVER.md)). On the six public speech sets, no 95 % interval shows that it beats `ROVER`.
 - Do not use it for weights on the confidences only (use [`SystemWeightedConfidenceROVER`](SystemWeightedConfidenceROVER.md)).
 
 **Label: alternative.** No difference shown: No 95 % interval of `WeightedROVER` against `ROVER()` excludes 0 on the six public speech sets (exploratory) ([benchmark](../benchmark.md#classes-against-rover)). [The three labels](../labels.md).

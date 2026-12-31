@@ -34,7 +34,7 @@ In the second word the three taggers say three different tags, so a plain majori
 - Do not use it when a tag is rare in the practice data: its share is then unsure.
 - Do not use it when the sources split the text into different words (use [ROVER](ROVER.md)).
 
-**Label: alternative.** No difference shown: On real tags, one data set, the interval of `TagPrecisionROVER` against `WPDVROVER` is above 0 (exploratory; one data set is too few for a finding of higher error), and `PrecisionRecallROVER` of the same paper had a lower mean error in a simulation ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)). [The three labels](../labels.md).
+**Label: alternative.** No difference shown: On real tags, one data set, the interval of `TagPrecisionROVER` against `WPDVROVER` is above 0 (exploratory; one data set is too few for a finding of higher error) ([run on real tags](../algorithms/WPDVROVER.md#run-on-real-tags)), and `PrecisionRecallROVER` of the same paper had a lower mean error in a simulation (no interval) ([simulation](../algorithms/LabelROVER.md#simulation)). [The three labels](../labels.md).
 
 ## Details
 

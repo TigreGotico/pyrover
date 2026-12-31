@@ -249,7 +249,7 @@ No source writes "abcdf" as one token, so Part 1 does nothing. Without Part 2, t
 | VoxPopuli | 3 | -0.02 | +0.00 to +0.03 | 3 | +0.35 [+0.20, +0.53] |
 
 - **The repair gives no clear gain on this data.** On the test parts it changes the WER by -0.02 to +0.08 points. The largest loss is on MLS. The data file has no interval for this comparison.
-- **On the development parts, the repair is more often worse than better.** With 3, 5, 7, 9, 11 and 13 sources on six sets, it is worse in 29 of 36 cases, better in 3 and equal in 4.
+- **On the development parts, the repair is more often worse than better.** With 3, 5, 7, 9, 11 and 13 sources on six sets, it is worse in 29 of 36 cases, better in 3 and equal in 4. There is no interval.
 - **The clear differences to `ROVER()` come from the base class, not from the repair.** `CrowdKitROVER` without the repair has almost the same differences to `ROVER()`: +0.11 on Common Voice 17, -0.16 on mTEDx and +0.37 on VoxPopuli.
 
 On Common Voice 17 and mTEDx, `ROVER()` also votes with a different number of sources.
@@ -260,7 +260,7 @@ These comparisons are exploratory. The test parts of MLS and mTEDx have only 5 s
 
 The repair is made for sources that disagree about word boundaries. It joins "a b" into "ab" only when another source wrote "ab", or when the convention table holds the form.
 
-It can join two real words when another source wrote their concatenation as one word. Keep it off when the sources have no boundary disagreement.
+It can join two real words when another source wrote their concatenation as one word. Use [`CrowdKitROVER`](CrowdKitROVER.md) when the sources have no boundary disagreement.
 
 `align21` also can merge two words that are close in form to a word of another source, so keep `max21` low.
 
