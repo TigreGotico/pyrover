@@ -49,7 +49,7 @@ A segment on this page is one unit that the bootstrap draws again, for example o
 | `interval(replications, alpha)` | `(low, high)` by eq. 7 |
 | `mean_and_se(replications)` | `(mean, se)` by eq. 5 and eq. 6, for at least 2 replications |
 
-The input must follow these rules. Any other input raises `ValueError`.
+The input must follow these rules. A number or a count outside them raises `ValueError`.
 
 - `B` is an integer of at least 2.
 - `alpha` is greater than 0 and less than 0.5.

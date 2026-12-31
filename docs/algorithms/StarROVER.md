@@ -117,7 +117,7 @@ Each line is one source, and `*` is no token. Slots 0, 2 and 4 differ, with 3 di
 ## Limits
 
 - The cost of the centre is quadratic in the number of sources: K * (K - 1) / 2 edit distances, as for `order="centroid"`.
-- The bound of Theorem 5.3 holds for the sum-of-pairs score. It says nothing about the vote. On the simulated sources of [aligners](../aligners.md), the star gives no lower word error rate than `order="given"`.
+- The bound of Theorem 5.3 holds for the sum-of-pairs score. It says nothing about the vote. On the simulated sources of [aligners](../aligners.md), the star is not shown to have a lower word error rate than `order="given"`: the interval holds 0.
 - Gusfield (1997) has no open copy. Only the lecture was read.
 
 ### The order of the other sources still counts

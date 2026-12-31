@@ -382,6 +382,8 @@ Take a run on diagonal d, between runs on diagonals a and b. It is dropped when 
 
 **A large gap.** A gap with more than `exact_cells` cells uses a band with half-width `W = max(abs(n_gap - m_gap) + 50, 200)`. Each row has up to `2W + 1` cells, centred on the line from the corner (0, 0) to the corner (n_gap, m_gap).
 
+When `W` is at least the number of slots of the gap, the exact DP runs.
+
 ### 4.3 How `Network.merge` applies each step
 
 The new source `s` gets one cell in each slot:
@@ -545,9 +547,9 @@ A voter for a network with 2:1 cells passes `join=""` to join the two words with
 
 | Voter | Module | Parameters and defaults | Score of a candidate | Used by |
 | :--- | :--- | :--- | :--- | :--- |
-| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `TimeROVER`, `StarROVER`, `IterativeROVER`, `POAROVER`, `TwoLevelROVER`, `ConsensusMT`, `MultiSkeletonMT`, and `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
+| `FrequencyVoter` | `pyrover.voting` | `null_penalty=1.0`, `tie_break=None` | `vote_weight` divided by the total source weight | `ROVER`, `WeightedROVER`, `NBestROVER`, `MBRDecoding`, `CharROVER`, `ISRIVote`, `TimeROVER`, `StarROVER`, `IterativeROVER`, `POAROVER`, `TwoLevelROVER`, `ConsensusMT`, `MultiSkeletonMT`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER`, `IROVER`, `CATD`, `OracleROVER`, and `CrowdKitROVER` and `SplitMergeROVER` with `mbr=0` |
 | `MinRiskVoter` | `pyrover.voting` | `mbr=0.5`, `null_penalty=0.8`, `distance=None` (edit distance), `tie_break=None`, `join=" "` | minus the expected distance to the other candidates, weighted by `vote_weight` | `MinRiskROVER`, `CrowdKitROVER` and `SplitMergeROVER` with `mbr` above 0 |
-| `ConfidenceVoter` | `pyrover.voting` | `mode="avg"`, `alpha=1.0`, `null_conf=0.0`, `null_conf_mode="fixed"`, `default_conf=None`, `tie_break=None` | `alpha` (from 0 to 1) times the weight share plus `1 - alpha` times the confidence of the candidate (`null_conf` and `default_conf` are finite numbers): the mean (`"avg"`) or the largest (`"max"`), or its share of the confidence of the slot (`"share"`) | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER` |
+| `ConfidenceVoter` | `pyrover.voting` | `mode="avg"`, `alpha=1.0`, `null_conf=0.0`, `null_conf_mode="fixed"`, `default_conf=None`, `tie_break=None` | `alpha` (from 0 to 1) times the weight share plus `1 - alpha` times the confidence of the candidate (`null_conf` and `default_conf` are finite numbers): the mean (`"avg"`) or the largest (`"max"`), or its share of the confidence of the slot (`"share"`) | `AvgConfidenceROVER`, `MaxConfidenceROVER`, `SCTKROVER`, and `PriorityROVER` with a subclass |
 | `SystemWeightedConfidenceVoter` | `pyrover.voting` | `system_weights`, `alpha`, `null_conf`, `default_conf=None`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the sum over the sources of the source weight times the system weight times the confidence, divided by the total source weight | `SystemWeightedConfidenceROVER` |
 | `AcousticVoter` | `pyrover.voting` | `scorer`, `alpha=0.5`, `temperature=1.0`, `margin=0.0`, `null_first=False`, `tie_break=None` | `alpha` times the weight share plus `1 - alpha` times the softmax of the outside scores of the slot; the plain share when the scorer gives `None`, a score is NaN or positive infinity, all scores are negative infinity, no word has a finite score with `null_first`, or the lead is under `margin`; one negative-infinity score remains usable; a wrong-length scorer list raises `ValueError` | `AcousticROVER` |
 | `LabelVoter` | `pyrover.labels` | `qualities=None`, `tie_break=None` | the number of sources that propose the tag | `LabelROVER` |
@@ -594,7 +596,7 @@ A voter for a network with 2:1 cells passes `join=""` to join the two words with
 It ranks the tags by these keys, in order:
 
 1. the score;
-2. the accuracy of the most accurate supporting source;
+2. the most accurate source that proposed the tag, where equal accuracy keeps the caller order;
 3. the training frequency of the tag;
 4. the text of the tag.
 
@@ -751,7 +753,7 @@ class Result:
     text -> str                 # detokenizer(values)
     gaps: list[tuple[int, int, int]]  # (source, first slot, last slot) of each member gap; empty by default
     dropped: tuple[Hypothesis, ...]   # prepared sources that the engine left out of the network; empty by default
-    lost_words: tuple[tuple[str | int, value], ...]   # protected words that are not in the output; empty by default
+    lost_words: tuple[tuple[str | int, value], ...]   # protected words that `Protect` did not find; empty by default
     span: tuple[int, int, float | None, float | None] | None  # (first slot, end slot, t0, t1) of a chunk; None by default
     chunks(max_len, *, min_gap=0.0, measure="tokens") -> list[Result]
     to_dict() -> dict           # JSON-ready record
@@ -769,7 +771,7 @@ class Result:
 | :--- | :--- |
 | `LVROVER` | the sources that the token-count vote dropped, in caller order |
 | `ISRIVote(nearest=...)` | the sources that it left out, in caller order |
-| `NBestROVER` | the hypotheses with a posterior of 0 |
+| `NBestROVER`, and `MBRDecoding` with N-best lists | the hypotheses with the weight 0 (the posterior times the weight of the list) |
 
 #### What the indexes of `Decision.cells` count
 
@@ -777,8 +779,9 @@ class Result:
 
 | Engine | What an index counts |
 | :--- | :--- |
-| `NBestROVER` | The hypotheses of all lists, because its network holds them all. So an index is not the position of a list in the input |
+| `NBestROVER`, and `MBRDecoding` with N-best lists | The hypotheses of all lists, without those of `Result.dropped`. So an index is not the position of a list in the input |
 | `LVROVER` | The kept sources, because it keeps only some sources |
+| `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT` | The hypotheses of all lists |
 | `ISRIVote(nearest=...)` | The voting texts, the nearest first. `Network.reordered` is `True` when the voting texts are not in the order of the caller |
 
 Two cases need more care:
@@ -803,7 +806,7 @@ The network of `ConsensusMT` and `MultiSkeletonMT` has two more attributes. `Res
 
 ```python no-run: the shape of a record, not a program
 {"text": str,
- "sources": [{"index": int, "name": str, "weight": float}],   # network.sources, caller order
+ "sources": [{"index": int, "name": str, "weight": float}],   # network.sources, in its order
  "decisions": [{                                              # every decision, null winners included
      "index": int,
      "form": str | None,                                      # form of the key; None for the null winner
@@ -860,7 +863,8 @@ An object that occurs twice on one path becomes its class name.
 
 A flag is a mark on a decision. These names exist:
 
-- Flag names: `tie`, `abstained`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `priority_choice`, `approximate`, `member_gap`, `single_support`, `oracle`, `unproposed`, `vote_shares`, `char_vote`, `suspect`, `arbitrated`. `tie` is set when the winner and the runner-up have the same score.
+- Flag names: `tie`, `abstained`, `kept_anchor`, `time_borrowed`, `time_interpolated`, `split_merge`, `convention`, `joined`, `class_choice`, `lm_choice`, `classifier_choice`, `poa_choice`, `priority_choice`, `approximate`, `member_gap`, `single_support`, `oracle`, `unproposed`, `vote_shares`, `char_vote`, `suspect`, `arbitrated`. `tie` is set when the first two candidates in the rank of the vote have the same score.
+- Exception for `tie`: with a lexicon, `LVROVER` sets it only when both candidates are in the lexicon, or both are not.
 - Policy flags, set by `Protect`, `Arbitrate` and `Blend`: `arbitrated` (Arbitrate), `critical_disagreement` (Protect), `critical_override` (Protect), `scorer_blocked` (Blend), `scorer_tiebreak` (Blend) and `scorer_override` (Blend).
 
 #### Flags for a winner that is not the vote winner
@@ -899,17 +903,19 @@ It is also set by `Arbitrate` with `free_form`, on a decision that a free form c
 | Flag | Set by | When |
 | :--- | :--- | :--- |
 | `arbitrated` | `Arbitrate` | The judge chose the words of the span of the decision |
-| `critical_disagreement` | `Protect` | One of the four cases below |
-| `critical_override` | `Protect` | The reference cell has another key than the vote |
+| `critical_disagreement` | `Protect` | One of the cases below |
+| `critical_override` | `Protect` | The decision has a critical disagreement, no earlier policy made it [final](policies.md#policy-order), the [reference cell](policies.md#the-reference-cell) exists and has another key than the decision, and the action is not `"keep_anchor"` |
 | `scorer_blocked` | `Blend` | It found a protected candidate and kept the vote |
 | `scorer_tiebreak` | `Blend` | It broke a tie of the vote weights |
 | `scorer_override` | `Blend` | It switched because the score margin reached the threshold |
 
-`critical_disagreement` has four cases:
+`critical_disagreement` has these cases:
 
 - two or more candidates, one of them protected;
-- one candidate whose sources wrote different protected words;
-- a protected word that all sources wrote and that the `convention` table or the spelling of `SplitMergeROVER` took out of the output;
+- one candidate that a custom key made from a protected word and an unprotected word, when the key itself is not protected;
+- one candidate `None`, when a custom key gives `None` for the protected word of one source, and another source has no word there and is not silent in a [member gap](gaps.md);
+- one candidate that a join made, when its sources wrote different protected words or the output lost one;
+- a protected word that one or more sources wrote and that the `convention` table or the spelling of `SplitMergeROVER` took out of the output;
 - a protected word that the class left out of the candidates and the output.
 
 See [Policies](policies.md).
@@ -1009,7 +1015,7 @@ The `pyrover.selection.Select` classes make no network of their own, so they ret
 
 - `index` is the position of the chosen source in `sources`, and `hypothesis` is that source. `index` is `None` when a vote made the output, as in `HybridSelect` and `FrameROVER`. Then `hypothesis` holds the output, and its `source` is `"vote"`.
 - `sources` holds the sources that took part, after the tokenizer and the `normalizer`.
-- `scores` has one value for each source, and a higher value is better. `None` means that the source took no part in the choice. `scores` is `()` when `HybridSelect` uses the vote.
+- `scores` has one value for each source, and a higher value is better. `None` means that the source took no part in the choice. `scores` is `()` for `CharVote` and `WeightedCharVote`, and when `HybridSelect` uses the vote.
 - `score` is the score of the output.
 - `result` is the `Result` of the vote inside `HybridSelect`, and `None` for the other classes.
 - `tokens`, `values` and `text` are the output. They read `hypothesis`, and `text` uses the `detokenizer`.

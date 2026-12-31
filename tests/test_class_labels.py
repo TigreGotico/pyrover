@@ -5,9 +5,11 @@ import re
 from pathlib import Path
 
 import pytest
+from helpers import bench
 
 from pyrover import ROVER, CharROVER, catalogue
 
+frames = bench("frames")
 DOCS = Path(__file__).parent.parent / "docs"
 LABELS = json.loads((DOCS / "data/class-labels.json").read_text())
 NAMES = {"recommended", "special case", "alternative"}
@@ -212,7 +214,15 @@ def time_rover():
     always = max(n for n in {r["noise"] for r in rows} if all(
         sum(r["errors"]["TimeROVER"]) < sum(r["errors"]["ROVER"]) for r in rows if r["noise"] <= n))
     never = min(n for n in {r["noise"] for r in rows} - fewer)
-    return [f"noise of {always * 1000:.0f} ms or less", f"with {never * 1000:.0f} ms"]
+
+    def sides(noises):
+        found = [frames.intervals(r, ["TimeROVER"])["TimeROVER"] for r in rows if r["noise"] in noises]
+        return [side(d["low"], d["high"]) for d in found]
+
+    little, much = sides({r["noise"] for r in rows if r["noise"] <= always}), sides({never})
+    assert set(much) == {"above"}
+    return [f"with three sources, `TimeROVER` had fewer errors than `ROVER` with noise up to {always * 1000:.0f} ms "
+            f"(interval below 0 in {little.count('below')} of {len(little)} rows), and more with {never * 1000:.0f} ms"]
 
 
 def frame_rover():
@@ -256,7 +266,22 @@ def crowd_loss(name):
 
 def two_level():
     loss, splits = crowd_loss("TwoLevelROVER")
-    return [loss, f"the {splits} crowd splits"]
+    runs = [run["methods"]["TwoLevelROVER"] for setting in data("ocr").values() for run in setting]
+    holds = [side(r["low"], r["high"]) for r in runs].count("none")
+    assert [side(r["low"], r["high"]) for r in runs].count("above") == 1 == len(runs) - holds
+    return [loss, f"the {splits} crowd splits", f"{holds} of {len(runs)} intervals hold 0, and one shows more errors"]
+
+
+def mbr_select():
+    loss, splits = crowd_loss("MajoritySelect")
+    below, total = crowd_count("classes", "MBRSelect", "below")
+    assert total == splits and crowd_count("classes", "MBRSelect", "above")[0] == "zero"
+    return [loss, f"on {below} of {total} splits and more on none"]
+
+
+def consensus_mt():
+    ends = [run["ConsensusMT"]["TER"][1:] for setting in data("consensus-mt").values() for run in setting]
+    return [f"below 0 in {[side(*e) for e in ends].count('below')} of {len(ends)} runs"]
 
 
 def char_rover():
@@ -291,7 +316,7 @@ def nbest():
 
 def majority():
     sides = public("MajoritySelect", "best single")
-    return [f"On {WORDS[len(sides)]} public speech sets", f"on {WORDS[sides.count('below')]} (exploratory)"]
+    return [f"On {WORDS[len(sides)]} public speech sets", f"on {WORDS[sides.count('below')]} (exploratory"]
 
 
 def star():
@@ -333,6 +358,8 @@ NUMBERS = {
     "ISRIVote": lambda: isri_vote(),
     "CharROVER": char_rover,
     "TwoLevelROVER": two_level,
+    "MBRSelect": mbr_select,
+    "ConsensusMT": consensus_mt,
     "MajoritySelect": majority,
     "WeightedSumSelect": weighted_sum,
     "WeightedAverageSelect": weighted_average,

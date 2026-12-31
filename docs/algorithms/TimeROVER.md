@@ -29,14 +29,14 @@ Each line is one source, and `*` is no word. `ROVER` puts the `b` of the second 
 
 ## When to use it
 
-- Use it when the output needs its word times in order (it helps, but gives no guarantee), or a source leaves out or repeats whole parts.
+- Use it when the output needs its word times in order (this is not measured, and there is no guarantee), or a source leaves out or repeats whole parts.
 - Use it when the sources have measured word times from the same audio, such as the CTM files of several recognisers (`pyrover.io.read_ctm`).
 - Use it when the sources often write a wrong word in place of the right one. A wrong word at the right time shares the slot of the right word.
 - Do not use it when a source has shifted or bad times, such as a constant offset, or times that come from a spread over a segment. Its words pair with the wrong neighbours (use [`ROVER`](ROVER.md)).
 - Do not use it when the sources have no word times (use [`ROVER`](ROVER.md)). `TimeROVER` raises `ValueError`, or with `untimed=1` it aligns like `ROVER`.
 - Do not use it for very long sources: the alignment is exact and takes no shortcut, so the memory grows with the product of the lengths.
 
-**Label: recommended.** Not measured on real data: in a simulation, `TimeROVER` had fewer errors than `ROVER` with a boundary noise of 10 ms or less, and more errors with 50 ms (no interval) ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when the word times must be in order, or a source leaves out or repeats whole parts. [The three labels](../labels.md).
+**Label: recommended.** Not measured on real data: in a simulation with three sources, `TimeROVER` had fewer errors than `ROVER` with noise up to 10 ms (interval below 0 in 5 of 6 rows), and more with 50 ms ([simulation](../algorithms/FrameROVER.md#simulation)). Try it first when word times must be in order, or a source drops or repeats whole parts. [The three labels](../labels.md).
 
 ## Details
 

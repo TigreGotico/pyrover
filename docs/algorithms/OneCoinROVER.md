@@ -128,9 +128,9 @@ A slot of the network is an item. A label is the key of a candidate, and the [nu
 1. `fit(hyps_list)` aligns each item with the engine: its tokenizer, normalizer and aligner.
 2. Each slot becomes a pattern: the sorted tuple of (source, label number) pairs.
 3. The engine counts how often each pattern occurs. EM needs only these counts, so the cost of one round does not grow with the number of slots.
-4. The start value of q is the vote share in each pattern. With `start="moments"`, it is the E step on the start accuracies. A label that no source gave starts at 0.
+4. The start value of q is the vote share in each pattern. A label that no source gave then starts at 0. With `start="moments"`, q is the E step on the start accuracies.
 5. One round is an M step, then an E step. After the M step, each accuracy is clipped to [1e-6, 1 - 1e-6].
-6. The loop stops when the largest change of an accuracy between two rounds is at most `tol`, or after `max_iter` rounds. The first round has no earlier round, so the loop stops after round 2 at the earliest.
+6. The loop stops when the largest change of an accuracy between two rounds is at most `tol`, or after `max_iter` rounds. The first round has no earlier round, so `tol` can stop the loop after round 2 at the earliest.
 7. The sums over the patterns use `math.fsum`.
 
 Details of the steps:
@@ -210,7 +210,7 @@ The model assumes that the sources err independently given the true label. Dawid
 
 When this is false, EM can rate the weak sources above the good one. Ghahramani and Kim (2003), section 3, p. 5: "Consider several poor classifiers that make highly correlated mistakes and one good classifier. Assuming independence results in performance biased toward majority voting".
 
-Example with invented data: one source is right in 90 percent of the items. Four copies of one weak source are right in 60 percent. The copies always agree, so EM takes their word as the truth.
+Example with invented data: one source is right with the probability 0.9. Four copies of one weak source are right with the probability 0.6. The copies always agree, so EM takes their word as the truth.
 
 | Class | Accuracy of the good source | Accuracy of each copy |
 | :--- | ---: | ---: |

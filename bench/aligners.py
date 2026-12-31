@@ -111,6 +111,17 @@ def tables(results: dict) -> dict[str, str]:
         out[f"{setting}, all seeds"] = table(
             ["Aligner", "Sum of pairs (mean)", "Order sensitivity (mean)", "WER (mean)", "Pooled `delta` vs `given`", "Pooled interval"], "lrrrrl",
             [[f"`{n}`", *cells(*map(mean, zip(*(rates(data, n, s) for s in SEEDS))), x["pooled"])] for n, x in names.items()])
+    mixed = results["mixed"]["aligners"]
+
+    def pair(name: str, base: str, key: str, units: int, digits: int) -> str:
+        """The difference of two aligners in the mean of `key` for each item, with the paired 95 % interval over the items."""
+        ours, other = ([(units, x) for seed in mixed[n][key] for x in seed] for n in (name, base))
+        return difference(against(ours, other, seed=0), digits, 1)
+
+    out["mixed, sum of pairs and order sensitivity"] = table(
+        ["Aligner", "Sum of pairs vs `given`", "Sum of pairs vs `centroid`", "Order sensitivity vs `given`"], "lrrr",
+        [[f"`{n}`", pair(n, "given", "sum_of_pairs", 1, 2), pair(n, "centroid", "sum_of_pairs", 1, 2) if n != "centroid" else "-",
+          pair(n, "given", "changed", PERMUTATIONS, 3)] for n in mixed if n != "given"])
     out["against centroid"] = table(["Aligner", "`delta` vs `centroid`", "Pooled interval"], "lrl", [
         [f"`{n}`", *split(x["against_centroid"])] for n, x in results["mixed"]["aligners"].items() if n != "centroid"])
     return out

@@ -250,7 +250,7 @@ The README of the data set gives the accuracy 0.952 for Dawid-Skene and 0.927 fo
 - **Many parameters.** "For a model as highly parameterized as this, having (J- 1)(JK+ 1) parameters, it would be naive to expect any of the theoretical large sample optimality properties to hold." (p. 25). Each key needs many slots, for each source.
 - **Wrong names.** The names of the keys come from the votes. When most sources are wrong about a key in the same way, the tables learn the wrong name.
 - **Policies.** The policies `Abstain`, `Protect` and `Blend` count the sources. They do not read the probability.
-- **One prior.** One class prior holds for all items. Groups of items with one dominant class, answered by workers who always give that class, can make the model worse than the majority vote.
+- **One prior.** One class prior holds for all items. Groups of items with one dominant class, answered by workers who always give that class, can make the model worse than the majority vote. The crowd labels above show it by point value only.
 
 ## Check against the paper
 

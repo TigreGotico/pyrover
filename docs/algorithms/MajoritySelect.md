@@ -24,7 +24,7 @@ Three of the four texts end in 42, so the first of these three is the output. Yo
 - Do not use it when the outputs are long free text that is rarely equal (use [MBRSelect](MBRSelect.md)).
 - Do not use it when some sources are more reliable than others, and you have numbers for that (use [WeightedSumSelect](WeightedSumSelect.md)).
 
-**Label: recommended.** On six public speech sets, `MajoritySelect` had fewer errors than the best single system on five (exploratory), and `WeightedWordVote` had higher error than it on Common Voice 17 ([all classes](../benchmark.md#all-classes)). [The three labels](../labels.md).
+**Label: recommended.** On six public speech sets, `MajoritySelect` had fewer errors than the best single system on five (exploratory, intervals in `docs/data/public.json`) ([all classes](../benchmark.md#all-classes)), and `WeightedWordVote` had higher error than it on Common Voice 17 ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
 ## Details
 
@@ -69,6 +69,8 @@ On simulated data, 20 seeds. A result shows the order of the classes when the er
 All rows of this section are exploratory.
 
 The items are single words, and the engines draw their errors for each character. The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
+
+In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does.
 
 `MajoritySelect` gives a tie to the first source, so it gives ties to the best engine.
 

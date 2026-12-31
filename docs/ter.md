@@ -33,7 +33,7 @@ An edit is one of these:
 
 Snover et al. write: "All edits, including shifts of any number of words, by any distance, have equal cost."
 
-Punctuation marks are words, and a different case is an edit, unless `key` maps them to one value.
+A punctuation mark is a word of its own only when white space separates it, because a text is split on white space. A different case is an edit, unless `key` maps both forms to one value.
 
 [ConsensusMT](algorithms/ConsensusMT.md) and [MultiSkeletonMT](algorithms/MultiSkeletonMT.md) use TER to reorder translations.
 

@@ -188,7 +188,8 @@ Each source drops 5 % of the words, replaces 10 % of the others, and adds a rand
 ## Reading of the simulation
 
 - The two POA rows share one network, so the difference between them is the difference between the two ways to choose the output.
-- With deletions, the heaviest link has 291 errors and the plain vote has 665. With substitutions and insertions, the plain vote has fewer errors.
+- With deletions, the heaviest link has 291 errors and the plain vote has 665. The difference is -6.23 points [-6.87, -5.56].
+- The plain vote has fewer errors with substitutions and with insertions: the heaviest link adds +0.18 [+0.08, +0.30] and +0.60 [+0.32, +0.85] points. With mixed errors, the interval holds 0: +0.10 [-0.39, +0.54].
 - The gain of `POAROVER` on deletions thus comes from the heaviest-link path, not from the network. With the plain vote, the POA network is worse than the progressive network on deletions and on mixed errors, and better on insertions.
 - The sums of pairs are comparable, because aligned tokens share one slot in each network. The sum of POA is higher than that of `ROVER` for every kind of error but substitutions, where all rows are equal.
 - `IterativeROVER` is better than `ROVER` on insertions and on mixed errors.

@@ -79,7 +79,9 @@ It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only,
 | `same_share` | `same` / `both`; `None` when `both` is 0 |
 | `joint_ratio` | `both` * `words` / (`wrong_a` * `wrong_b`); `None` when `wrong_a` or `wrong_b` is 0 |
 
-A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A vote cannot remove a shared error, and a shared wrong output wins the vote.
+A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors.
+
+In a slot of `ROVER`, a shared wrong output wins when it has more weight than each other candidate, or when it ties and comes first in the merge order. So two of five equal sources can be enough, when the other three differ from one another.
 
 See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
 
@@ -106,8 +108,8 @@ A decision with the flag `kept_anchor` gives the win to the sources of the ancho
 
 A source index is the index in `Result.network.sources`. For most classes, that is the position in the list that the caller gave to `combine`, and it does not depend on `order`. The exceptions:
 
-- For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists.
-- `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- With N-best lists (`NBestROVER`, `MBRDecoding`, and `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`), an index counts hypotheses and not lists.
+- `NBestROVER`, `MBRDecoding` and `LVROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
 - `ISRIVote(nearest=n)` keeps the `n` [most typical texts](algorithms/ISRIVote.md#the-nearest-texts) and puts the most typical one first. So index 0 can be any text of the caller, also when no text is left out.
 
 So every result needs the same sources in the same order. `contested` raises `ValueError` in these cases:
@@ -117,6 +119,10 @@ So every result needs the same sources in the same order. `contested` raises `Va
 - The engine changed the order of the sources (`Result.network.reordered` is `True`), and a source has no name.
 
 Give each source its own name. `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
+
+**With `NBestROVER` and `MBRDecoding`, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
+
+**With `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`, give each hypothesis its own `source`**, for example `Hypothesis.of(text, source="asr1#1")`. The method takes no `NBestList`, and it gives no names. When the lists of two results differ in length, one index can be a hypothesis of different lists. Without names, `contested` can then add the wins of these lists together with no error.
 
 ### Results with different sources or orders
 
@@ -199,7 +205,7 @@ for decision in result.decisions:
 
 - `decision.key` is the winner. The key `None` is the null: the source has no word there.
 - `candidates` holds each word of the slot, best first, and `sources` are the positions of the sources that gave it.
-- The flag `tie` marks a slot where the two best candidates have the same score.
+- The flag `tie` marks a slot where the two best candidates have the same score. [Flags](contract.md#6-result-pyroverresultpy) gives the exact rule.
 
 For files, `pyrover inspect` prints all slots of one item: see [inspect](cli.md#inspect). The fields are in the [contract](contract.md#6-result-pyroverresultpy).
 
