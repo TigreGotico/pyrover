@@ -241,13 +241,13 @@ aDEFz
 
 The method of `bench/simulations.py` is in [Run on simulated data](CharVote.md#run-on-simulated-data).
 
-The comparator is `ROVER` with a character tokenizer. For text strings, it gives the output of [CharROVER](CharROVER.md).
-
 On simulated data, 20 seeds. A result shows the order of the classes when the errors have a known form, and not the size of a gain on real data.
 
 All rows of this section are exploratory.
 
 The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`.
+
+In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does.
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -264,7 +264,7 @@ The engines delete and insert characters, and `CharVote` and `WeightedCharVote` 
 | lines, shared confusion | `ROVER` | character error rate | 1.25 [1.19, 1.31] | - | -3.019 [-3.149, -2.902] |
 | lines, shared confusion | best source | character error rate | 4.27 [4.14, 4.41] | +3.019 [+2.902, +3.149] to `ROVER` | - |
 
-A second simulation gave `ISRIVote` a higher mean word error rate than `CharROVER` in all five seeds with independent errors, and a lower one with shared errors. It has no interval between them ([when it helps](CharROVER.md#when-it-helps)).
+A second simulation gave `ISRIVote` a higher mean word error rate than `CharROVER` in all five seeds with independent errors, and a lower one in four of five seeds with shared errors. It has no interval between them ([when it helps](CharROVER.md#when-it-helps)).
 
 ## Source
 

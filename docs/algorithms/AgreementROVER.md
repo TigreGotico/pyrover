@@ -185,7 +185,7 @@ The protocol is in the [benchmark](../benchmark.md): the development part fits t
 
 ### Against `ROVER()`
 
-No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies of the sources that vote differ by less than 0.06 on each set, so the weights decide only close votes.
+No interval is below 0. On MLS the class is worse than `ROVER()`. On the other five sets, the intervals contain 0. The accuracies that the class learns for the voting sources differ by less than 0.06 on five sets, and by 0.11 on MLS.
 
 ### Against `OneCoinROVER`
 

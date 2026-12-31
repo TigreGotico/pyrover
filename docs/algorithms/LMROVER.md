@@ -41,7 +41,7 @@ The rest of this page is for readers who want the exact behaviour.
 
 `voter` is accepted: the LM works on any vote. The other keyword arguments go to `ROVER`. Any other value raises `ValueError`.
 
-**Your own model.** `logprob(context, value)` gives the log10 probability of `value` after `context`. The context holds the last `order - 1` values, or fewer at the start, and it starts with `bos`.
+**Your own model.** `logprob(context, value)` gives the log10 probability of `value` after `context`. The context holds the last `order - 1` values. At the start of the text it can be shorter, and `bos` is its first value.
 
 ## Algorithm
 
@@ -186,7 +186,7 @@ SRILM does not do this: "The correctness of the N-gram counts n1, n2, ... in the
 | Case | What happens |
 | :--- | :--- |
 | A malformed line, also one with a number that is not finite | `ValueError` with the line number |
-| An n-gram is listed twice | The last line counts |
+| An n-gram is listed twice | The last probability counts, and the last back-off weight that a line gives. The header must count both lines |
 | A file that is not UTF-8 | `ValueError` with the path and the line number |
 
 A file is read as UTF-8, with or without a BOM: for another encoding, give the lines to `ArpaLM.parse`.

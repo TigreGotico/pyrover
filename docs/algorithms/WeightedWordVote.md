@@ -20,9 +20,13 @@ The vote counts points and not heads, so plain `ROVER()`, which gives "y" here, 
 
 ## When to use it
 
-- Use it when the answers are very short, such as one word or one number, and you know which sources are better. No measurement here shows a gain for this case.
+- Use it when the answers are very short, such as one word or one number, and you know which sources are better. Try [`MajoritySelect`](MajoritySelect.md) first, which needs no ranking.
 - Do not use it when you have only three sources, because the best one then always wins (use at least four).
 - Do not use it when the answers are sentences (use [ROVER](ROVER.md); on speech sentences this class often had more errors).
+
+In a [simulation](#run-on-simulated-data) with single words, the class beat the best source. It lost to a vote on characters and to [`MajoritySelect`](MajoritySelect.md#run-on-simulated-data).
+
+With independent errors, the character error rate was 2.66 % for `WeightedWordVote` and 1.52 % for `MajoritySelect`. With shared errors, it was 3.05 % and 2.03 %. In both cases, the 95 % intervals of the two rates do not overlap.
 
 **Label: alternative.** Higher error: On Common Voice 17, `WeightedWordVote` had higher error than `MajoritySelect` ([planned comparisons](../benchmark.md#planned-comparisons)). [The three labels](../labels.md).
 
@@ -126,6 +130,8 @@ All rows of this section are exploratory.
 The items are single words, and the engines draw their errors for each character.
 
 The data favours the votes on characters over the votes on whole texts, because a character vote can build the right word when no engine wrote it. The engines are in the order of their nominal error rates, the best one first.
+
+In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does.
 
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |

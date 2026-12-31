@@ -26,7 +26,7 @@ Two sources write `a` and one writes `b`, so plain `ROVER` gives `a`. This class
 
 - Use it when you have items with correct answers, and each source makes its own typical mistakes, as OCR engines do.
 - Do not use it when you have no correct answers (use [DawidSkeneROVER](DawidSkeneROVER.md) or [OneCoinROVER](OneCoinROVER.md)).
-- Do not use it when the sources share their mistakes: the class counts them as separate proof.
+- When the sources share mistakes, compare the class with your best source first, on items that you did not give to `fit`. The class counts each copy of a mistake as separate proof, also when the practice items show the mistake.
 - Do not use it when you set `smoothing=0` and have few practice items: one mistake that practice never showed can rule out the right answer.
 
 **Label: special case.** In a simulation of OCR engines, `NaiveBayesROVER` with `smoothing=1` had fewer errors than `ROVER` ([OCR result](../domains/ocr.md#result)). [The three labels](../labels.md).
@@ -137,11 +137,14 @@ The paper also says: "a triple agreement is unprocessed and in case of probabili
 
 `C(null)` is the number of slots where the reference has no token: a slot that only some sources fill. The source counts and the prior use the same slots: every slot of every item. Every source has a cell in every slot, because `NaiveBayesROVER` takes no `gaps` rule.
 
-The training differs from the paper in three ways, and each is a choice of pyrover:
+The training differs from the paper in these ways, and each is a choice of pyrover:
 
 - **Alignment.** The paper aligns each engine to the ground truth on its own (p. 5). Here, one multiple alignment holds the reference and all sources of an item.
 - **`N`.** In the paper, N is the number of characters. Here, it is the number of slots.
 - **Slots with no reference token.** Here, a slot where the reference has no token counts.
+- **Smoothing.** The paper has none. See [Smoothing](#smoothing).
+- **Keys.** The paper also counts n-grams of 2 to 4 characters. Here, a key is one token.
+- **Prior.** The paper stores each probability multiplied with the cube root of C(b) / N. Here, the prior is a separate table.
 
 An item with no token in the reference and in all sources has no slot, so it adds nothing. When no item has a token, `fit` raises `ValueError`.
 
@@ -175,19 +178,19 @@ The default is `order="accuracy"`: the sources sorted by their training accuracy
 
 With `order="given"`, the merge order is the caller order, and the first source of the caller wins when every score is `-inf`.
 
-The default is a choice of pyrover. The paper uses the accuracy rating only to choose which pairs of engines to align first: "it is enough to rate each engine according to the average accuracy value established during the training process" (p. 6).
+The default is a choice of pyrover. The paper uses the accuracy rating to choose which pairs of engines to align first: "it is enough to rate each engine according to the average accuracy value established during the training process" (p. 6).
 
 The paper picks FineReader, the engine with the highest accuracy, when the probability is zero (p. 7).
 
 ### A key that the references never held
 
-A candidate x with C(x) = 0 has P(x) = 0, so its score is `-inf`. Such a candidate cannot win against a candidate with a finite score.
+With `smoothing=0`, a candidate x with C(x) = 0 has P(x) = 0, so its score is `-inf`. Such a candidate cannot win against a candidate with a finite score.
 
 The rule is a choice of pyrover. The paper has the same zero: when the training sets lack an error pattern, "the probability for a correct item is zero" (section 3.5, p. 7).
 
 ### A key that a source never gave in training
 
-A source can give a key c with no known x for which the training held the pair (c, x). This makes every candidate `-inf`. The best source then decides. This case is common for OCR with rare characters. Use `smoothing` to avoid it.
+A source can give a key c with no known x for which the training held the pair (c, x). This makes every candidate `-inf`. With the default `order`, the best source then decides. This case is common for OCR with rare characters. Use `smoothing` to avoid it.
 
 ### The margin of two candidates at `-inf`
 
@@ -212,7 +215,7 @@ With a > 0 no score is `-inf`:
 
 `smoothing` is read at `fit`. Another value needs another `fit`.
 
-`smoothing=0` is the rule of the paper: a probability of 0 selects the best engine. The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md):
+`smoothing=0` is the rule of the paper: when every candidate has the probability 0, the best engine decides (with the default `order`). The default `smoothing=1.0` is a choice of pyrover. The reason is measured in the simulation of [OCR](../domains/ocr.md):
 
 - With 0, the class has a higher character error rate than `ROVER` in all 5 seeds of the setting `independent` and in the mean of the setting `shared`.
 - With 1, it has a lower rate in all 10 runs.
@@ -231,7 +234,9 @@ See [OneCoinROVER](OneCoinROVER.md) for the quote of Ghahramani and Kim (2003): 
 
 - The paper counts n-grams of 2 to 4 characters in its error file, in addition to single characters. This class counts single tokens only.
 - A slot that the network cuts differently from the reference counts as it is. An alignment error counts as an error of the source.
-- With `smoothing=0`, a pair that the training never held makes the product 0. The vote then follows the best source.
+- With `smoothing=0`, a pair that the training never held makes the product of its candidate 0.
+- When the highest scores are equal, the merge order decides, with any `smoothing`. By default, the most accurate source is first in that order.
+- The scores are rounded sums of logarithms, so two equal products can give scores that differ in the last digit. Then the higher score wins.
 - The cost is one dictionary lookup for each source and candidate. The tables grow with the number of different pairs in the training.
 - The paper tests three OCR engines on ancient Greek print. See [OCR](../domains/ocr.md) for a simulation with invented data.
 - With `smoothing=0`, a score can be `-inf`, and the margin of a finite winner against a `-inf` rival is `inf`. `Result.to_dict()` then holds non-finite floats. The default `smoothing=1` gives finite scores and margins.

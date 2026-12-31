@@ -71,7 +71,7 @@ A refusal is a `ValueError` that the engine raises on purpose. The fuzz counts i
 
 Any other exception, and any run that takes more than 20 s of CPU time, is a failure. A refusal of a valid anchor is a failure. The timer is `ITIMER_PROF`, so the time limit works on Unix only. A run that waits and uses no CPU is not stopped.
 
-Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect`, `TimeROVER`, `FrameROVER`) get fully confident or fully timed sources in 80 % of their cases.
+Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVER`, `ConfidenceSelect`, `TimeROVER`, `FrameROVER`) get fully confident or fully timed sources in at least 80 % of their cases.
 
 ## Invariants
 
@@ -85,7 +85,7 @@ Classes that need confidences or times (`AvgConfidenceROVER`, `MaxConfidenceROVE
 | I6 | When all sources are equal in values and times, and each source has increasing times, the output starts do not decrease (rule 1 of [Output times](times.md) gives the tokens of one source). The contract promises no order in other cases, so the fuzz checks no other case. |
 | I7 | The same input gives the same output under `PYTHONHASHSEED` 0 and 1. A subprocess checks this on 1,000 cases. |
 | I8 | With `order="canonical"` and with `order="centroid"`, a permutation of the sources gives the same decisions. This runs on each 10th case. |
-| I9 | Each flag name is a name that a page lists. `Decision.agreement` is above 0 and at most 1. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
+| I9 | Each flag name is a name that a page lists. `Decision.agreement` is from 0 to 1. `time_source` is a source index. `Result.to_dict()` gives JSON when the values are `str` or `int`. `Result.chunks(3)` gives back the output tokens. |
 
 ## Result
 
@@ -142,7 +142,7 @@ The tests check the fuzz itself. A planted defect in the library fails them:
 - a cell that `ISRIVote` empties in an agreement slot or in a round slot.
 - the defects that invariants I1 to I5 and I8 cover.
 
-`Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner makes them.
+`Network.merge` has a unit test for a multi-item step and a multi-slot step, because no aligner that the fuzz runs makes them.
 
 ## Run the tests
 
@@ -164,7 +164,7 @@ The GitHub workflow runs every test, and so does the check before a release.
 - Rule 5 is checked only as far as a null decision has no tokens. `Decision.time_source` is checked only to be a source index.
 - I6 holds only for sources that are identical and fully timed. For other sources, the contract promises no order, and the fuzz checks none.
 - The values of scores, margins and weights. The fuzz checks that they are the same under two hash seeds, not that they are right.
-- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` took about 30 s of CPU time on one input of the fuzz, with six sources of 44 to 52 tokens over two distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
+- The slowest inputs. The random cases of this run do not include every slow one. `MultiSkeletonMT` is slow on long sources that have only a few distinct words ([limits](algorithms/MultiSkeletonMT.md#limits)).
 - Custom `key` functions, `MemberGaps`, `segment_bounds`, `LMROVER`, `LMNetworkROVER`, `LMSearchROVER` and the classes that need an argument other than a fit.
 
 ---

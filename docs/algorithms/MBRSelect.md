@@ -23,7 +23,7 @@ The weights say how much each text counts. "a d x" and "a d y" are equally close
 - Do not use it when you want to repair errors by mixing the outputs (use [ROVER](ROVER.md)).
 - Do not use it when you want the published method that can also build a new text (use [MBRDecoding](MBRDecoding.md)).
 
-**Label: special case.** On crowd transcripts, where whole answers rarely match, `MBRSelect` had far fewer errors than `MajoritySelect` (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
+**Label: special case.** On crowd transcripts, where whole answers rarely match, `MajoritySelect` had 6.66 to 9.56 points more errors than `ROVER()`, and `MBRSelect` had fewer errors than `ROVER()` on one of four splits and more on none (exploratory) ([crowd answers](../domains/crowd.md#results)). [The three labels](../labels.md).
 
 ## Details
 
@@ -38,6 +38,8 @@ A source is one output that takes part in the vote, and the null is "no word her
 | `distance` | `None` | `distance(values_a, values_b)` for another distance. It is called once for each ordered pair of different sources, with W first. It can be asymmetric. `None` uses the word edit distance, computed once for each pair. |
 | `weights` | `None` (all 1.0) | One weight for each source. `combine(weights=...)` wins over this value. |
 | `tokenizer`, `detokenizer`, `normalizer` | as `ROVER` | Input and output of text. |
+
+The weights can come from models that score each text: see [cross-scoring](../cross-scoring.md). In [its simulation](../cross-scoring.md#effect-in-a-simulation), such weights lowered the word error rate of `MBRSelect` only when the scores were strongly linked to the errors, by 0.56 to 1.55 points. They raised it when the scores were noise.
 
 `combine` returns a `Selection`: `index` (the chosen source), `hypothesis`, `score`, `scores` (one for each source), `sources`, `text`, `tokens` and `values`. Calling the object returns the text.
 

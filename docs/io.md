@@ -131,6 +131,7 @@ The reader checks each word in file order, and the first bad word raises the err
 - It has no `word`, `start` or `end` key.
 - Its `word` is not a string.
 - Its `start`, `end` or `conf` is not a finite number. A bool, `null`, NaN, infinity and an integer too large for a float are not finite numbers.
+- Its `start` is greater than its `end`.
 
 A missing `conf` is not an error: it gives `None`.
 

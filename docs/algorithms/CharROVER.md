@@ -134,6 +134,8 @@ All rows of this section are exploratory.
 
 The engines delete and insert characters, and `CharVote` and `WeightedCharVote` have no alignment. The data favours the classes that align, such as `CharROVER`.
 
+In this section, `ROVER` has a character tokenizer, so it votes on characters as `CharROVER` does.
+
 | Data | System | Rate | Percent, 95 % interval | Difference in points to the comparator, 95 % interval | Difference to the best source, 95 % interval |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | single words, independent errors | `CharROVER` | character error rate | 0.74 [0.70, 0.79] | +0.000 [+0.000, +0.000] to `ROVER` | -4.138 [-4.331, -3.977] |

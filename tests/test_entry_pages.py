@@ -109,18 +109,27 @@ def result(name):
 def test_the_result_table_comes_from_the_result_files():
     crowd, tags, speakers = result("crowd")["splits"]["test-clean"], result("tags")["classes"], result("speakers")["classes"]
     speech = result("public")["sets"]["commonvoice"]
+    vote = speech["classes"]["ROVER"]
+
+    def interval(d, low="low", high="high"):
+        return f"{d['delta']:+.2f} [{d[low]:+.2f}, {d[high]:+.2f}]"
+
     expected = [
-        ("ROVER", crowd["Random"]["mean_wer"], crowd["classes"]["ROVER"]["mean_wer"]),
-        ("LabelROVER", tags["best tagger"]["error"], tags["LabelROVER"]["error"]),
-        ("DOVERLap", speakers["VB"]["error"], speakers["DOVERLap"]["error"]),
-        ("ROVER", speech["best_single"]["test_wer"], speech["classes"]["ROVER"]["test_wer"]),
+        ("ROVER", crowd["Random"]["mean_wer"], crowd["classes"]["ROVER"]["mean_wer"], "no interval"),
+        ("LabelROVER", tags["best tagger"]["error"], tags["LabelROVER"]["error"], interval(tags["LabelROVER"]["against_single"])),
+        ("DOVERLap", speakers["VB"]["error"], speakers["DOVERLap"]["error"], interval(speakers["DOVERLap"]["against_single"])),
+        ("ROVER", speech["best_single"]["test_wer"], vote["test_wer"], interval(vote, "delta_low", "delta_high")),
     ]
     assert speakers["VB"]["error"] == min(speakers[name]["error"] for name in ("VB", "SC", "RPN"))
     text = (ROOT / "README.md").read_text()
-    rows = re.findall(r"^\| .+? \| (?:English|Italian) \| ([\d.]+) % .+? \| ([\d.]+) % \| \[`(\w+)`\]", text, re.M)
-    assert rows == [(f"{alone:.2f}", f"{combined:.2f}", name) for name, alone, combined in expected]
-    assert f"| {speech['classes']['ROVER']['k']} speech recognisers |" in text
-    assert f"best system: {speakers['DOVER']['error']:.2f} %" in text
+    rows = re.findall(r"^\| .+? \| (?:English|Italian) \| ([\d.]+) % .+? \| ([\d.]+) % \| (.+?) \| \[`(\w+)`\]", text, re.M)
+    assert rows == [(f"{alone:.2f}", f"{combined:.2f}", d, name) for name, alone, combined, d in expected]
+    assert f"| {vote['k']} speech recognisers |" in text and f"Only the comparison of the {vote['k']} speech recognisers was planned" in text
+    assert f"| Part-of-speech tags of {len(result('tags')['systems'])} taggers |" in text
+    outputs = [name for name in result("speakers")["published"] if name != "DOVERLap"]
+    assert f"| Who spoke when in {result('speakers')['groups']} meetings, {len(outputs)} systems |" in text
+    dover = interval(speakers["DOVER"]["against_single"]).split(" ", 1)
+    assert f"best system: {speakers['DOVER']['error']:.2f} %, a difference of {dover[0]} points {dover[1]}" in text
 
 
 def test_the_family_page_has_each_class_once():

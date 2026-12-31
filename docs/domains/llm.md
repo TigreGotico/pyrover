@@ -176,7 +176,7 @@ In `flat` the weights carry no information. In `informative` a correct sample is
 
 **`flat`**, where the weights carry no information:
 
-- The normalized weighted sum equals the vote within 0.004 in accuracy.
+- The mean accuracy of the normalized weighted sum is within 0.004 of the vote. One of its 15 intervals is above 0, and the others hold 0.
 - The other 3 variants are much worse than the vote in all 5 seeds. With no information in the weights, they still let one heavy sample outweigh the others, and the unnormalized weights vary the most.
 
 The paper explains its own result for the normalized weighted sum (close to the vote) in the same way: "the normalized conditional probabilities P(r_i, a_i | prompt, question) are quite close to each other" (p. 3).
@@ -191,7 +191,7 @@ The paper explains its own result for the normalized weighted sum (close to the 
 
 - The normalized weighted sum is better than the vote in 14 of 15 runs.
 - The unnormalized weighted sum is far worse than the vote in all 15 runs, because it penalises the correct samples for their length.
-- The unnormalized weighted average is the worst variant.
+- The unnormalized weighted average has the lowest accuracy of the four variants in all 15 runs. No interval between the variants exists.
 
 **Over all settings:**
 

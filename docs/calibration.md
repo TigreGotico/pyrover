@@ -193,7 +193,7 @@ print([t.conf for t in calibrate.apply(hyps[1])[0].tokens])  # [0.75, 0.75, 0.75
 
 ## Simulation
 
-Both methods make the confidences of the simulated sources better. The simulation has two parts: the measures of the confidences, then the vote.
+Both methods give the simulated sources a lower ECE and a higher NCE. These two measures have no intervals. The simulation has two parts: the measures of the confidences, then the vote.
 
 ### Measures of the confidences
 

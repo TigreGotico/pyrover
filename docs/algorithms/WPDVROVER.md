@@ -124,7 +124,9 @@ A case with m sources has 2^m subsets. `fit` counts all of them for each trainin
 
 ## Simulation
 
-On simulated data, `WPDVROVER` has the lowest mean error rate of the classes in the table. The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token.
+On simulated data, `WPDVROVER` has fewer errors than `PrecisionRecallROVER` in all 5 seeds. Its mean is also below that of `TagPairROVER`, but over 20 seeds the [interval of that difference](#run-on-simulated-data) holds 0.
+
+The data is that of [TagPairROVER](TagPairROVER.md#simulation): three taggers, 6 tags, and two taggers that confuse the tag C in a systematic way. `WPDVROVER` runs with the threshold 5 and three sources, so 8 subsets for each token.
 
 The numbers are the error rate of the test set in percent. `bench/labels.py` writes them to `docs/data/labels.json` and prints the tables. The generator is in `bench/generators.py`.
 
@@ -151,7 +153,7 @@ Paired bootstrap of the difference to `PrecisionRecallROVER` (B = 2000, alpha = 
 | 3 | -3.62 [-4.24, -3.02] | -3.64 [-4.30, -3.00] |
 | 4 | -4.86 [-5.54, -4.16] | -4.86 [-5.56, -4.18] |
 
-In every seed, `WPDVROVER` is at most 0.64 points below `TagPairROVER`, and it is equal in seed 4. The simulation does not test a case in which a subset of three tags carries information that no pair has.
+In every seed, `WPDVROVER` is at most 0.64 points below `TagPairROVER`, and it is equal in seed 4. This table has no interval of that difference. The simulation does not test a case in which a subset of three tags carries information that no pair has.
 
 ## Run on real tags
 
@@ -242,7 +244,7 @@ Two of the three taggers confuse one tag in a fixed way. The data favours the cl
 ## Limits
 
 - The policies measure the support of a candidate (`vote_weight`, the summed weight of its sources), not its score. `Abstain` uses the agreement and margin of the sources.
-- A tag that no source proposed has support 0, so `Blend` switches to it only when the scores of the scorer differ by `threshold`, never as a tie-break.
+- A tag that no source proposed has support 0. `Blend` switches to it only when the scores of the scorer differ by `threshold`. The exception is a slot where no source proposed any candidate: `Blend` treats it as a tie.
 - The sources must be aligned: one label for each token of each source.
 - The model needs references. Without them, use [AgreementROVER](AgreementROVER.md) or [OneCoinROVER](OneCoinROVER.md).
 - The cost is 2^m subsets for each token, for m sources.

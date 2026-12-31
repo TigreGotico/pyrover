@@ -89,7 +89,12 @@ print(ROVER(policies=[keep]).combine(["turn on the light please", "turn on a lig
 
 `anchor` is an index of `network.sources`, or a source name (`Hypothesis.source`). A name must match exactly one source, among the kept and the dropped sources together.
 
-With `LVROVER` and `ISRIVote(nearest=...)`, `network.sources` holds only the kept sources, so name the sources.
+With `LVROVER`, `ISRIVote(nearest=...)`, `NBestROVER` and `MBRDecoding`, `network.sources` holds only the kept sources, so name the sources.
+
+With N-best lists, the anchor is one hypothesis, and not a list:
+
+- **`NBestROVER` and `MBRDecoding`.** A hypothesis has the name of its `NBestList` and its position in that list, from 1, for example `asr1#1`. The scores do not change the number, so `asr1#1` is the best text only when the caller put it first.
+- **`combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`.** The method gives no names. An index counts the hypotheses of all lists, one list after the other, from 0. To use a name, give the hypothesis its own `source`: `Hypothesis.of(text, source="asr1#1")`.
 
 An `anchor` that is not exactly one source raises `ValueError`:
 
@@ -146,7 +151,7 @@ Protect(classes, action="flag", anchor="heaviest", mask="<?>")
 
 ### Which candidates are protected?
 
-A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none.
+A candidate is protected when one of its values is in a class. A cell with several tokens has several values. The null candidate has none, unless a [custom key](#other-cases-of-critical-disagreement) gives `None` for a word.
 
 The values of a candidate are:
 
@@ -170,12 +175,12 @@ print([sorted(d.flags) for d in ROVER(policies=[protect]).combine(sources).decis
 
 ### Rules
 
-The rule is: a protected word is in dispute. The flag does not say that the output lost the word. The flags describe the vote. The policy sets them before the action changes the decision.
+The rule is: a protected word is in dispute. The flag does not say that the output lost the word. The flags describe the decision as `Protect` finds it, after the earlier policies and before its own action.
 
 | Flag | When the decision gets it |
 | :--- | :--- |
 | `critical_disagreement` | It has two or more candidates, of which at least one is protected, or it is one of the [other cases](#other-cases-of-critical-disagreement). This is a critical disagreement. |
-| `critical_override` | It has a critical disagreement, the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision. The action `"keep_anchor"` does not set it. |
+| `critical_override` | It has a critical disagreement, no earlier policy made it [final](#policy-order), the [reference cell](#the-reference-cell) exists, and the key of that cell differs from the key of the decision. The action `"keep_anchor"` does not set it. |
 
 #### The reference cell
 
@@ -194,6 +199,8 @@ A reference cell whose key is not one of the candidates has the same effect. `LV
 The first two cases are decisions with one candidate only. The third case can have one candidate or more.
 
 **A custom key** can put a protected word and an unprotected word in one candidate. A decision with this candidate only has a critical disagreement.
+
+The null candidate can also be the one candidate: the key gives `None` for the protected word of one source, and another source has no word there and is not silent in a [member gap](gaps.md). This decision has a critical disagreement too.
 
 When all forms of the candidate are protected, or its key is, the forms are one word for the key, and nothing is in dispute. So do not use a key that gives one key to two protected words that differ in meaning, such as two numbers.
 
@@ -214,21 +221,23 @@ The decision has a critical disagreement when a source wrote such a word in the 
 
 #### Rare case: a word with no key
 
-A word whose key is `None` is no word for the vote. When all sources wrote such a word, it goes away with no flag, and a protected word is in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
+A word whose key is `None` is no word for the vote. When every source wrote such a word, the words go away. Without a `convention` table, there is no flag when all of these words are protected, or none is. When only some are, the decision has a critical disagreement.
+
+Protected words that go away with no flag are in [`lost_words`](#lost-words). When the reference source wrote a protected one, the slot has no reference cell.
 
 ### Actions
 
-| Action | On a critical disagreement |
+| Action | On a critical disagreement, when no earlier policy made the decision [final](#policy-order) |
 | :--- | :--- |
 | `"flag"` | Only the flags. |
-| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor` and no `critical_override`. When the reference cell differs from the vote, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
+| `"keep_anchor"` | When a reference cell exists, the decision gets `kept_anchor`, and this action adds no `critical_override`. When the key of that cell differs from the key of the decision, the decision also switches to the candidate of the reference cell. When the output form does not hold a protected word of the reference cell, the decision takes the form of the reference cell. |
 | `"abstain"` | The decision becomes the mask token `mask`, as with `Abstain(outcome="mask")`. It gets `abstained`. |
 
 A reference cell that is not a candidate is no reference cell. So `"keep_anchor"` keeps the output of the vote there, with `critical_disagreement` and no `kept_anchor`: the class left the word out on purpose. `"abstain"` masks the slot.
 
 Two kinds of text are in no slot, so a protected word in them gives no flag. `Result.lost_words` holds these words.
 
-- A source that the engine dropped (`Result.dropped`): for `LVROVER` by its token count, for `NBestROVER` with a posterior of 0 and for `ISRIVote` with `nearest`.
+- A source that the engine dropped (`Result.dropped`): for `LVROVER` by its token count, for `NBestROVER` and `MBRDecoding` a hypothesis of an N-best list with the weight 0, and for `ISRIVote` with `nearest`.
 - The characters after the end of a region of `ISRIVote`.
 
 ### Lost words
@@ -252,7 +261,7 @@ That index depends on the class:
 | Class | The order of the sources |
 | :--- | :--- |
 | `ROVER` | The position that the caller gave. |
-| `LVROVER` | The order of the caller in each of the two parts. |
+| `LVROVER`, and `NBestROVER` and `MBRDecoding` with N-best lists | The kept sources in the order of the caller, then the dropped ones in the order of the caller. With lists, a number counts hypotheses. |
 | `ISRIVote` with `nearest` | The voting texts in the order of their distance, then the others in the order of the caller. |
 
 ```python

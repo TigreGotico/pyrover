@@ -96,7 +96,7 @@ The paper has six classes of features. pyrover computes the first class of the p
 
 The hook can pass such values. It can read these fields:
 
-- `candidate.sources` holds the indexes of the supporters in the order of the caller.
+- `candidate.sources` holds the indexes of the supporters, in merge order. Each index is the place of the source in the list of the caller.
 - `candidate.key` is the key of the form.
 - `network.tokens(slot_index, source)` returns the tokens of the cell with their times and confidences.
 
@@ -285,7 +285,7 @@ Five equal sources have the substitution rate 0.2 and the confidence `"noise"`. 
 
 `IROVER` has a lower WER than `ROVER()` in every seed, by 0.9 points on average. The interval is below 0 on 5 seeds. On seed 22, it holds 0.
 
-`IROVER` has the same gain with no confidence: the mean difference between the two columns of `IROVER` is 0.03 points. So the gain does not come from the noise. It comes from the features of the vote.
+Without the confidence, `IROVER` keeps its gain: the mean difference between the two columns of `IROVER` is 0.03 points (+0.03 [-0.04, +0.09] over all seeds). On seed 21 alone, the noise adds errors (+0.17 [+0.03, +0.33]). So the gain does not come from the noise. It comes from the features of the vote.
 
 #### Which decisions change
 
@@ -306,7 +306,7 @@ On seed 21 without confidence, `IROVER` changes 48 decisions of `ROVER()`, and t
 
 ### Noise confidence, unequal sources
 
-The substitution rates are 0.05, 0.15, 0.30, 0.40 and 0.50. The WER is 4.13 % for `IROVER` and 4.43 % for `ROVER()`. The difference is -0.30 points, with the 95 % interval -0.50 to -0.13. The confidence has no information, so the gain comes from the source indicators and the vote features.
+The substitution rates are 0.05, 0.15, 0.30, 0.40 and 0.50. The WER is 4.13 % for `IROVER` and 4.43 % for `ROVER()`. The difference is -0.30 points, with the 95 % interval -0.50 to -0.13. The confidence has no information, so the gain comes from the other features.
 
 ### Unequal sources, no confidence
 
@@ -328,7 +328,9 @@ The substitution rates are 0.05, 0.12, 0.20, 0.30 and 0.40, with `BayesROVER` fi
 
 ### Baseline with a null penalty
 
-Most of the gain without informative confidence comes from the null. `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`.
+Without informative confidence, a null penalty alone gives a gain close to that of `IROVER`. `ROVER(voter=pyrover.voting.FrequencyVoter(null_penalty=p))` gives a null fewer votes, and needs only the same references to choose `p`.
+
+Over the items of all seeds, the penalty changes the WER of `ROVER()` by -0.72 points [-0.89, -0.56] for the equal sources and by -0.53 points [-0.69, -0.38] for the unequal sources. `IROVER` changes it by -0.86 points [-1.04, -0.68] and by -0.47 points [-0.60, -0.35].
 
 For each seed, `p` is the value from 0.3 to 1.0 (step 0.1) with the lowest WER on the training part of `IROVER`. On a tie, the largest `p` wins. WER in percent on the test part:
 

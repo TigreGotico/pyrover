@@ -79,7 +79,9 @@ It returns `PairErrors(a, b, names, words, wrong_a, wrong_b, both, same, a_only,
 | `same_share` | `same` / `both`; `None` when `both` is 0 |
 | `joint_ratio` | `both` * `words` / (`wrong_a` * `wrong_b`); `None` when `wrong_a` or `wrong_b` is 0 |
 
-A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors. A vote cannot remove a shared error, and a shared wrong output wins the vote.
+A `joint_ratio` of 1 means that the errors are independent. Above 1, the sources share errors.
+
+In a slot of `ROVER`, a shared wrong output wins when it has more weight than each other candidate, or when it ties and comes first in the merge order. So two of five equal sources can be enough, when the other three differ from one another.
 
 See [shared errors](shared-errors.md). [Benchmark](benchmark.md#shared-errors) gives the numbers for 13 real systems.
 
@@ -104,12 +106,24 @@ A decision with the flag `kept_anchor` gives the win to the sources of the ancho
 
 ### What a source index means
 
-A source index is the index in the network, which is the position in the list that the caller gave to `combine`. It does not depend on `order`.
+A source index is the index in the network. For most classes, that is the position in the list that the caller gave to `combine`, and it does not depend on `order`. The exceptions:
 
-- For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists.
-- `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- With N-best lists (`NBestROVER`, `MBRDecoding`, and `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`), an index counts hypotheses and not lists.
+- `NBestROVER`, `MBRDecoding`, `LVROVER` and `ISRIVote(nearest=...)` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- `ISRIVote(nearest=...)` also puts the nearest text first, even when it leaves no source out. So index 0 is the nearest text, and not the first text of the caller.
 
-So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
+So every result needs the same sources in the same order. `contested` raises `ValueError` in two cases:
+
+- The names of the sources (`Hypothesis.source`) differ between two results, or their order does.
+- A result left a source out, and a source that stays has no name.
+
+**With `ISRIVote(nearest=...)`, give every source its own name.** Without names, `contested` cannot see that the order changed. It gives no error when no source is left out, and it adds the wins of different sources together ([issue 27](https://github.com/TigreGotico/pyrover/issues/27)).
+
+**With `NBestROVER` and `MBRDecoding`, give each `NBestList` its own `source`.** The hypotheses of lists with no name are `#1`, `#2` and so on, the same in each list. So `contested` can add the wins of different lists together with no error ([issue 28](https://github.com/TigreGotico/pyrover/issues/28)).
+
+**With `combine_nbest` of `ConsensusMT` and `MultiSkeletonMT`, give each hypothesis its own `source`**, for example `Hypothesis.of(text, source="asr1#1")`. The method takes no `NBestList`, and it gives no names. When the lists of two results differ in length, one index can be a hypothesis of different lists. Without names, `contested` can then add the wins of these lists together with no error.
+
+With names, make groups of the results whose `network.sources` have the same names in the same order. Call `contested` once for each group. Then add the numbers of these calls by name: `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
 
 ## Example
 
@@ -162,7 +176,7 @@ for decision in result.decisions:
 
 - `decision.key` is the winner. The key `None` is the null: the source has no word there.
 - `candidates` holds each word of the slot, best first, and `sources` are the positions of the sources that gave it.
-- The flag `tie` marks a slot where the two best candidates have the same score.
+- The flag `tie` marks a slot where the two best candidates have the same score. [Flags](contract.md#6-result-pyroverresultpy) gives the exact rule.
 
 For files, `pyrover inspect` prints all slots of one item: see [inspect](cli.md#inspect). The fields are in the [contract](contract.md#6-result-pyroverresultpy).
 
