@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from helpers import docs_section, fenced, run_printed
-from pyrover import LVROVER, ROVER, Abstain, Hypothesis, edit_counts
+from pyrover import LVROVER, ROVER, Abstain, Hypothesis, ISRIVote, edit_counts
 from pyrover.diagnostics import Contest, agreement, contested, error_overlap
 from pyrover.metrics import alignment
 
@@ -358,6 +358,22 @@ def test_a_result_that_left_a_source_out_needs_named_sources():
     assert [h.source for h in second.network.sources] == ["B", "C", "D"]
     with pytest.raises(ValueError, match="same sources"):
         contested([first, second])
+
+
+# The character pairs of "zzz qqq ccc" are far from the median counts, so `nearest` puts this text last.
+BAD_FIRST = ["zzz qqq ccc", "the cat sat", "the cat sat", "the cat sit"]
+BAD_LAST = ["the cat sat", "the cat sat", "the cat sit", "zzz qqq ccc"]
+
+
+def test_wins_count_the_sources_of_the_caller_without_nearest():
+    assert contested([ISRIVote().combine(BAD_FIRST)]).wins[0] == 0
+
+
+@pytest.mark.xfail(strict=True, raises=pytest.fail.Exception, reason="pyrover#27")
+def test_nearest_without_source_names_is_refused():
+    vote = ISRIVote(nearest=4)
+    with pytest.raises(ValueError):
+        contested([vote.combine(BAD_FIRST), vote.combine(BAD_LAST)])
 
 
 def test_a_string_item_raises():
