@@ -108,29 +108,43 @@ A source index is the index in `Result.network.sources`. For most classes, that 
 
 - For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists.
 - `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
-- `ISRIVote(nearest=...)` can leave sources out too, and it puts the nearest text first. So index 0 is the nearest text, and not the first text of the caller.
+- `ISRIVote(nearest=n)` keeps the `n` [most typical texts](algorithms/ISRIVote.md#the-nearest-texts) and puts the most typical one first. So index 0 can be any text of the caller, also when no text is left out.
 
 So every result needs the same sources in the same order. `contested` raises `ValueError` in these cases:
 
 - The number of the sources, their names (`Hypothesis.source`) or the order of the names differ between two results.
 - A result left a source out, and a source that stays has no name.
-- A result has the sources in another order than the caller (`Result.network.reordered`), and a source has no name.
+- The engine changed the order of the sources (`Result.network.reordered` is `True`), and a source has no name.
 
-With names, `names[i]` is the source of `wins[i]` and `sole_wins[i]`:
+Give each source its own name. `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
+
+### Results with different sources or orders
+
+With `LVROVER` and `ISRIVote(nearest=n)`, the sources that stay or their order can change from one item to the next. Then `contested` refuses the list of results, also with names. Call it once for each result, and add the wins by name:
 
 ```python
+from collections import Counter
+
 from pyrover import Hypothesis, ISRIVote
 from pyrover.diagnostics import contested
 
-texts = {"scan1": "zzz qqq ccc", "scan2": "the cat sat", "scan3": "the cat sat", "scan4": "the cat sit"}
-sources = [Hypothesis.of(text, source=name) for name, text in texts.items()]
-c = contested([ISRIVote(nearest=4).combine(sources)])
-print(dict(zip(c.names, c.wins)))
+pages = [
+    ["the cat sat", "the cat sat", "the cot sat", "zzz qqq"],
+    ["zzz qqq", "a big dog", "a big dog", "a bog dog"],
+]
+wins = Counter()
+for texts in pages:
+    sources = [Hypothesis.of(text, source=f"scan{i}") for i, text in enumerate(texts, 1)]
+    c = contested([ISRIVote(nearest=3).combine(sources)])
+    wins.update(dict(zip(c.names, c.wins)))
+print(dict(wins))
 ```
 
 ```text
-{'scan2': 9, 'scan3': 9, 'scan4': 8, 'scan1': 0}
+{'scan1': 1, 'scan2': 2, 'scan3': 1, 'scan4': 0}
 ```
+
+`ISRIVote` votes on characters, so these counts are characters and not words.
 
 ## Example
 

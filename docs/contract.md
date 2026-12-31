@@ -244,7 +244,8 @@ class Network:
     slots: list[Slot]
     key: Callable[[tuple], Hashable]
     approximate: bool                 # True when an aligner did not use the exact DP everywhere
-    reordered: bool                   # True when the engine put `sources` in another order than the caller
+    dropped: tuple[Hypothesis, ...]   # sources that the engine left out; empty by default
+    reordered: bool                   # True when the engine changed the order of the sources that stay
 
     def values(self, slot, source) -> tuple       # token values of one cell
     def tokens(self, slot, source) -> tuple[Token, ...]
@@ -254,6 +255,8 @@ class Network:
     def remove(self, source) -> None              # drop a source and the slots that only it filled
     def pretty(self) -> str                        # one row per source, one column per slot
 ```
+
+pyrover does not detect a changed order or a source that is left out. An aligner or a subclass that changes the order of the sources must set `network.reordered = True`. One that leaves sources out must put them in `network.dropped`. Without this, [`contested`](diagnostics.md#what-a-source-index-means) can count wins for the wrong source.
 
 Invariant, tested after every `seed` and `merge`: for each merged source, the cells read across the slots, in slot order, give the indexes `0 .. len(tokens) - 1` exactly once and in order. So the network read along one source gives that source back.
 
@@ -776,7 +779,7 @@ class Result:
 | :--- | :--- |
 | `NBestROVER` | The hypotheses of all lists, because its network holds them all. So an index is not the position of a list in the input |
 | `LVROVER` | The kept sources, because it keeps only some sources |
-| `ISRIVote(nearest=...)` | The voting texts, the nearest first. `Network.reordered` is `True` when that is not the order of the caller |
+| `ISRIVote(nearest=...)` | The voting texts, the nearest first. `Network.reordered` is `True` when the voting texts are not in the order of the caller |
 
 Two cases need more care:
 

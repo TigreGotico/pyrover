@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from helpers import docs_section, fenced, run_printed
-from pyrover import LVROVER, ROVER, Abstain, Hypothesis, ISRIVote, edit_counts
+from pyrover import LVROVER, ROVER, Abstain, Hypothesis, ISRIVote, ProgressiveAligner, edit_counts
 from pyrover.diagnostics import Contest, agreement, contested, error_overlap
 from pyrover.metrics import alignment
 
@@ -381,6 +381,19 @@ def test_a_changed_order_needs_named_sources():
     for r in (result, *result.chunks(3)):
         with pytest.raises(ValueError, match="changed the order of the sources, so every source needs a name"):
             contested([r])
+
+
+def test_nearest_keeps_the_changed_order_of_the_aligner():
+    class Reversed(ProgressiveAligner):
+        def build(self, hypotheses):
+            network = super().build(hypotheses[::-1])
+            network.reordered = True
+            return network
+
+    # The distances keep the order of the caller here, and the aligner changes it.
+    result = ISRIVote(nearest=4, aligner=Reversed()).combine(BAD_LAST)
+    with pytest.raises(ValueError, match="changed the order"):
+        contested([result])
 
 
 def test_nearest_counts_by_name_when_the_sources_have_names():

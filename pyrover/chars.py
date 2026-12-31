@@ -128,7 +128,7 @@ class ISRIVote(_CharacterEngine):
             return self.aligner.build(sources)
         voters = self._ranked(sources)[: self.nearest]
         network = self.aligner.build([sources[s] for s in voters])
-        network.reordered = voters != sorted(voters)
+        network.reordered = network.reordered or voters != sorted(voters)  # an aligner can set it too
         network.dropped = tuple(
             dataclasses.replace(h, tokens=_without_marks(h.tokens)) for s, h in enumerate(sources) if s not in voters
         )
