@@ -369,11 +369,32 @@ def test_wins_count_the_sources_of_the_caller_without_nearest():
     assert contested([ISRIVote().combine(BAD_FIRST)]).wins[0] == 0
 
 
-@pytest.mark.xfail(strict=True, raises=pytest.fail.Exception, reason="pyrover#27")
 def test_nearest_without_source_names_is_refused():
     vote = ISRIVote(nearest=4)
     with pytest.raises(ValueError):
         contested([vote.combine(BAD_FIRST), vote.combine(BAD_LAST)])
+
+
+def test_a_changed_order_needs_named_sources():
+    result = ISRIVote(nearest=4).combine(BAD_FIRST)
+    assert result.dropped == () and result.network.reordered
+    for r in (result, *result.chunks(3)):
+        with pytest.raises(ValueError, match="changed the order of the sources, so every source needs a name"):
+            contested([r])
+
+
+def test_nearest_counts_by_name_when_the_sources_have_names():
+    got = contested([ISRIVote(nearest=4).combine(named(BAD_FIRST))])
+    want = contested([ISRIVote().combine(named(BAD_FIRST))])
+    assert got.names == ("n1", "n2", "n3", "n0")
+    assert dict(zip(got.names, got.wins)) == dict(zip(want.names, want.wins)) == {"n0": 0, "n1": 9, "n2": 9, "n3": 8}
+
+
+def test_nearest_that_keeps_the_order_needs_no_names():
+    # The bad text is last for the caller too, so the distances give the order of the caller.
+    result = ISRIVote(nearest=4).combine(BAD_LAST)
+    assert not result.network.reordered
+    assert contested([result]).wins == contested([ISRIVote().combine(BAD_LAST)]).wins
 
 
 def test_a_string_item_raises():

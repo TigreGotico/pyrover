@@ -53,6 +53,7 @@ class Network:
         self.approximate = False
         self._changes = 0  # counts the changes of the slots, for caches of a cost
         self.dropped: tuple[Hypothesis, ...] = ()
+        self.reordered = False  # True when `sources` is not in the order of the caller
 
     def values(self, slot: int, source: int) -> tuple:
         return tuple(t.value for t in self.tokens(slot, source))

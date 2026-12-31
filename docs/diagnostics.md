@@ -104,12 +104,33 @@ A decision with the flag `kept_anchor` gives the win to the sources of the ancho
 
 ### What a source index means
 
-A source index is the index in the network, which is the position in the list that the caller gave to `combine`. It does not depend on `order`.
+A source index is the index in `Result.network.sources`. For most classes, that is the position in the list that the caller gave to `combine`, and it does not depend on `order`. The exceptions:
 
 - For `NBestROVER`, the network holds the hypotheses of all lists, so an index counts hypotheses and not lists.
 - `LVROVER` and `NBestROVER` can leave sources out of the network. Then the index counts the sources that stay, and it can point to another source in another result.
+- `ISRIVote(nearest=...)` can leave sources out too, and it puts the nearest text first. So index 0 is the nearest text, and not the first text of the caller.
 
-So every result needs the same sources in the same order. When a result left a source out, every source needs a name (`Hypothesis.source`). Other results raise `ValueError`.
+So every result needs the same sources in the same order. `contested` raises `ValueError` in these cases:
+
+- The number of the sources, their names (`Hypothesis.source`) or the order of the names differ between two results.
+- A result left a source out, and a source that stays has no name.
+- A result has the sources in another order than the caller (`Result.network.reordered`), and a source has no name.
+
+With names, `names[i]` is the source of `wins[i]` and `sole_wins[i]`:
+
+```python
+from pyrover import Hypothesis, ISRIVote
+from pyrover.diagnostics import contested
+
+texts = {"scan1": "zzz qqq ccc", "scan2": "the cat sat", "scan3": "the cat sat", "scan4": "the cat sit"}
+sources = [Hypothesis.of(text, source=name) for name, text in texts.items()]
+c = contested([ISRIVote(nearest=4).combine(sources)])
+print(dict(zip(c.names, c.wins)))
+```
+
+```text
+{'scan2': 9, 'scan3': 9, 'scan4': 8, 'scan1': 0}
+```
 
 ## Example
 

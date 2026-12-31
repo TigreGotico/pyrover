@@ -239,11 +239,12 @@ class Slot:
 
 ```python no-run: a signature, not a program
 class Network:
-    sources: tuple[Hypothesis, ...]  # caller order
+    sources: tuple[Hypothesis, ...]  # caller order, unless `reordered`
     order: tuple[int, ...]           # merge order, indexes into sources
     slots: list[Slot]
     key: Callable[[tuple], Hashable]
     approximate: bool                 # True when an aligner did not use the exact DP everywhere
+    reordered: bool                   # True when the engine put `sources` in another order than the caller
 
     def values(self, slot, source) -> tuple       # token values of one cell
     def tokens(self, slot, source) -> tuple[Token, ...]
@@ -775,7 +776,7 @@ class Result:
 | :--- | :--- |
 | `NBestROVER` | The hypotheses of all lists, because its network holds them all. So an index is not the position of a list in the input |
 | `LVROVER` | The kept sources, because it keeps only some sources |
-| `ISRIVote(nearest=...)` | The voting texts, the nearest first |
+| `ISRIVote(nearest=...)` | The voting texts, the nearest first. `Network.reordered` is `True` when that is not the order of the caller |
 
 Two cases need more care:
 
