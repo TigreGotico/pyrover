@@ -113,7 +113,7 @@ A source index is the index in `Result.network.sources`. For most classes, that 
 So every result needs the same sources in the same order. `contested` raises `ValueError` in these cases:
 
 - The number of the sources, their names (`Hypothesis.source`) or the order of the names differ between two results.
-- A result left a source out, and a source that stays has no name.
+- A result left a source out (`Result.dropped` is not empty), and a source that stays has no name.
 - The engine changed the order of the sources (`Result.network.reordered` is `True`), and a source has no name.
 
 Give each source its own name. `names[i]` is the source of `wins[i]` and `sole_wins[i]`.
@@ -145,6 +145,8 @@ print(dict(wins))
 ```
 
 `ISRIVote` votes on characters, so these counts are characters and not words.
+
+A source that is left out of a result gets no win there, and `names` does not have it. So its sum can be lower only because it voted in fewer results.
 
 ## Example
 
