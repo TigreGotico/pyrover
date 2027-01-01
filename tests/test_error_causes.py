@@ -80,6 +80,41 @@ def test_arpa_bytes(lines):
         ArpaLM.parse(lines)
 
 
+ARPA_LINES = "\\data\\\nngram 1=1\n\n\\1-grams:\n-1 a\n\n\\end\\\n".splitlines()
+
+
+def with_bytes_line(index, value):
+    lines = list(ARPA_LINES)
+    lines[index] = value
+    return lines
+
+
+@pytest.mark.parametrize("lines", [
+    with_bytes_line(4, b"-1 a"),
+    with_bytes_line(1, b"ngram 1=1"),
+    with_bytes_line(3, b"\\1-grams:"),
+    with_bytes_line(6, b"\\end\\"),
+])
+def test_every_non_empty_bytes_line_gets_the_documented_refusal(lines):
+    try:
+        ArpaLM.parse(lines)
+    except TypeError as error:
+        assert str(error).startswith(
+            "ArpaLM.parse takes the lines of the file as str, not bytes"
+        ), str(error)
+    else:
+        raise AssertionError("a bytes line was accepted")
+
+
+def test_arpa_str_lines_still_parse():
+    assert ArpaLM.parse(ARPA_LINES).order == 1
+
+
+def test_a_bytes_line_before_the_header_gets_the_refusal():
+    with pytest.raises(TypeError, match="^ArpaLM.parse takes the lines of the file as str"):
+        ArpaLM.parse([b"prefix"] + ARPA_LINES)
+
+
 ADVICE = r'not its path, for example Path\(p\)\.read_text\(encoding="utf-8"\)'
 
 
