@@ -62,10 +62,10 @@ class ArpaLM:
             fields = line.split()
             if not fields:
                 continue
+            if isinstance(line, (bytes, bytearray)):
+                raise TypeError(_BYTES)
             head = fields[0]
             if not in_data:  # any text can precede the header
-                if isinstance(line, (bytes, bytearray)):  # no line of bytes is equal to the header
-                    raise TypeError(_BYTES)
                 in_data = head == "\\data\\"
             elif head == "\\end\\":
                 break

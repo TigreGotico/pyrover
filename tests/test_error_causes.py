@@ -95,7 +95,6 @@ def with_bytes_line(index, value):
     with_bytes_line(3, b"\\1-grams:"),
     with_bytes_line(6, b"\\end\\"),
 ])
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TigreGotico/pyrover#34")
 def test_every_non_empty_bytes_line_gets_the_documented_refusal(lines):
     try:
         ArpaLM.parse(lines)
